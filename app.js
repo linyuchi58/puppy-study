@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.32.0';
-  const APP_BUILD = '20261129-5';
+  const APP_VERSION = 'v3.33.0';
+  const APP_BUILD = '20261129-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3737,6 +3737,9 @@
       }
       if (window.PuppySoma) {
         ok(window.PuppySoma._t.checkAll() && window.PuppySoma.LEVELS.length === 5, '索瑪立方塊 5 關：每一關的答案都剛好填滿造型（7 塊拼成 3×3×3），積木形狀正確');
+      }
+      if (window.PuppySym) {
+        ok(window.PuppySym._t.checkAll() && window.PuppySym.LEVELS.length === 4, '對稱魔法工坊：題庫答案用程式驗算都對（斜線陣列只是點對稱、長方形對角線不是對稱軸、正 n 邊形 n 條軸、剪紙選項不重複）');
       }
       if (window.PuppyGomoku) {
         const GK = window.PuppyGomoku._t, N = GK.N, b = new Array(N * N).fill(0), ix = (x, y) => y * N + x;
