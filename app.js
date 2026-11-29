@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.36.0';
-  const APP_BUILD = '20261129-10';
+  const APP_VERSION = 'v3.37.0';
+  const APP_BUILD = '20261129-11';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3767,6 +3767,10 @@
       if (window.PuppyLabOptics) {
         const OT = window.PuppyLabOptics._t;
         ok(OT.checkAll() && window.PuppyLabOptics.LEVELS.length === 4, '光線魔法師：45 度鏡子轉 90 度、入射角＝反射角、進水偏向法線且玻璃偏更多、垂直不偏折、水底硬幣看起來變淺；反射任務一開始打不中但轉得出答案、尋寶直接瞄準會打歪' + (OT.errs && OT.errs.length ? '：' + OT.errs.join('、') : ''));
+      }
+      if (window.PuppyLabLens) {
+        const LT2 = window.PuppyLabLens._t;
+        ok(LT2.checkAll() && window.PuppyLabLens.LEVELS.length === 4, '透鏡放大鏡工坊：平行光經凸透鏡交在焦點、凹透鏡發散；2F 一樣大、F～2F 倒立放大、2F 外倒立縮小、F 以內正立放大；近視戴凹透鏡剛好聚在視網膜' + (LT2.errs && LT2.errs.length ? '：' + LT2.errs.join('、') : ''));
       }
       if (window.PuppySym) {
         ok(window.PuppySym._t.checkAll() && window.PuppySym.LEVELS.length === 4, '對稱魔法工坊：題庫答案用程式驗算都對（斜線陣列只是點對稱、長方形對角線不是對稱軸、正 n 邊形 n 條軸、剪紙選項不重複）');
