@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.37.1';
-  const APP_BUILD = '20261129-12';
+  const APP_VERSION = 'v3.38.0';
+  const APP_BUILD = '20261129-13';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -2561,8 +2561,12 @@
           學習紀錄只存在你自己的裝置，沒有上傳到任何地方，所以紀錄遺失時，作者也沒有辦法幫忙找回。
         </p>
       </div>
+      <div id="a2hsBox" hidden></div>
       <p class="section-sub" style="text-align:center;">《汪汪小精靈 學習小伙伴》網頁版 ${APP_VERSION}（建置 ${APP_BUILD}）</p>
     `;
+
+    // v3.38.0：不是從主畫面圖示打開時，最下面建議「加到主畫面」（a2hs.js）
+    if (window.PuppyA2HS) { try { window.PuppyA2HS.render(document.getElementById('a2hsBox'), 'student'); } catch (e) { /* 忽略 */ } }
 
     if (window.PuppyCloud) { try { window.PuppyCloud.render(document.getElementById('cloudBox')); } catch (e) { /* 忽略 */ } }
     if (window.PuppyVIP) { try { window.PuppyVIP.render(wrap); } catch (e) { /* 忽略 */ } }   // v3.15.0：版本號下面的淡色 🔑
@@ -3745,6 +3749,19 @@
       }
       if (window.PuppySoma) {
         ok(window.PuppySoma._t.checkAll() && window.PuppySoma.LEVELS.length === 5, '索瑪立方塊 5 關：每一關的答案都剛好填滿造型（7 塊拼成 3×3×3），積木形狀正確');
+      }
+      // v3.38.0：加到主畫面（自動測試的瀏覽器不是 App 模式，搬家碼頁最下面要出現卡片；iPad 顯示圖解步驟、有一鍵事件時顯示按鈕）
+      if (window.PuppyA2HS) {
+        const A = window.PuppyA2HS, was = activeTab;
+        switchTab('transfer');
+        const bx = document.getElementById('a2hsBox');
+        const shown = !!bx && !bx.hidden && /汪汪學習/.test(bx.textContent) && /student-192\.png/.test(bx.innerHTML);
+        const ios = A._t.stepsHtml({ ios: true }, '汪汪學習'), andr = A._t.stepsHtml({ android: true }, '汪汪學習');
+        A._t.setDeferred({ prompt() {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
+        const oneBtn = !!(bx && bx.querySelector('[data-a2hs-go]'));
+        A._t.setDeferred(null);
+        switchTab(was);
+        ok(shown && !A.isStandalone() && /加入主畫面/.test(ios) && /新增/.test(ios) && /安裝/.test(andr) && oneBtn, '搬家碼頁最下面有「加到主畫面」卡片（汪汪學習圖示）；iPad 是圖解步驟、Chrome 有一鍵按鈕');
       }
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {

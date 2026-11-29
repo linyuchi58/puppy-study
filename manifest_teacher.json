@@ -1,0 +1,19 @@
+{
+  "id": "./teacher.html",
+  "name": "汪汪小精靈 教師頁",
+  "short_name": "汪汪教師",
+  "description": "學習小伙伴的教師工具：打字測驗碼、掃描收成績、老師蓋章",
+  "start_url": "./teacher.html",
+  "scope": "./teacher.html",
+  "display": "standalone",
+  "background_color": "#fffaf4",
+  "theme_color": "#2fa86b",
+  "orientation": "any",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    { "src": "./icons/teacher-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/teacher-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/teacher-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/teacher-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

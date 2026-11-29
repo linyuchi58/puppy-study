@@ -1,0 +1,158 @@
+// 《汪汪小精靈 學習小伙伴》v3.38.0：「加到主畫面」小幫手（學生端 index.html、教師端 teacher.html 共用）
+//   - 偵測現在是不是從主畫面圖示打開（全螢幕 App 模式）；是的話什麼都不顯示。
+//   - 不是的話，顯示「加到主畫面」卡片：
+//       Android／電腦的 Chrome、Edge：有「一鍵加到主畫面」按鈕（瀏覽器的 beforeinstallprompt）。
+//       iPad／iPhone：Safari 不能一鍵，改顯示圖解步驟（分享 → 加入主畫面）。
+//       LINE、FB 等 App 裡開的網頁：提醒改用 Chrome／Safari 打開。
+//   用法：PuppyA2HS.render(放卡片的元素, 'student' 或 'teacher')
+(function () {
+  'use strict';
+  let deferred = null;           // 瀏覽器給的「安裝」事件，按按鈕時用
+  let installed = false;
+  const boxes = [];              // 畫過卡片的地方（事件來了要重畫）
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();          // 先不要跳出瀏覽器自己的小橫幅，等學生按我們的按鈕
+    deferred = e;
+    redraw();
+  });
+  window.addEventListener('appinstalled', () => { installed = true; deferred = null; redraw(); });
+
+  const INFO = {
+    student: { name: '汪汪學習', icon: './icons/student-192.png', who: '學生' },
+    teacher: { name: '汪汪教師', icon: './icons/teacher-192.png', who: '老師' }
+  };
+
+  function isStandalone() {
+    try {
+      const mm = q => window.matchMedia && window.matchMedia(q).matches;
+      if (mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)') || mm('(display-mode: window-controls-overlay)')) return true;
+    } catch (e) { /* 忽略 */ }
+    return window.navigator.standalone === true;
+  }
+
+  function platform() {
+    const ua = navigator.userAgent || '';
+    const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);   // iPadOS 會假裝成 Mac
+    const inApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua);
+    const android = /Android/i.test(ua);
+    const samsung = /SamsungBrowser/i.test(ua);
+    return { ios, inApp, android, samsung };
+  }
+
+  // 圖示：iOS 分享鈕（方框＋向上箭頭）、加入主畫面（方框＋加號）、Android 三個點
+  const SVG_SHARE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 17.5 10H16" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/></svg>';
+  const SVG_ADD = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="#333" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg>';
+  const SVG_DOTS = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="#333"/><circle cx="12" cy="12" r="2" fill="#333"/><circle cx="12" cy="19" r="2" fill="#333"/></svg>';
+
+  function css() {
+    if (document.getElementById('a2hsCss')) return;
+    const s = document.createElement('style');
+    s.id = 'a2hsCss';
+    s.textContent = `
+      .a2hs-card{background:#fff;border:2px solid #f0d9c4;border-radius:18px;padding:16px;margin:14px 0;color:#4a3b32;}
+      .a2hs-head{display:flex;align-items:center;gap:14px;}
+      .a2hs-head img{width:64px;height:64px;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.18);flex:none;}
+      .a2hs-title{font-weight:800;font-size:1.08rem;}
+      .a2hs-sub{color:#7d6e62;font-size:.92rem;margin-top:2px;}
+      .a2hs-go{display:inline-flex;align-items:center;gap:8px;margin-top:12px;border:none;border-radius:14px;padding:12px 20px;font-size:1.05rem;font-weight:800;color:#fff;background:linear-gradient(#ff9b3d,#f07a22);cursor:pointer;min-height:48px;}
+      .a2hs-go.t{background:linear-gradient(#6c8cff,#3e4fd6);}
+      .a2hs-steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;}
+      .a2hs-step{flex:1 1 150px;background:#fffaf4;border:2px dashed #f0d9c4;border-radius:14px;padding:10px 12px;font-size:.95rem;line-height:1.5;}
+      .a2hs-step b.n{display:inline-block;width:24px;height:24px;border-radius:50%;background:#2fa86b;color:#fff;text-align:center;line-height:24px;margin-right:6px;font-size:.85rem;}
+      .a2hs-key{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1.5px solid #ccc;border-radius:8px;padding:1px 8px;vertical-align:middle;font-weight:700;}
+      .a2hs-note{color:#7d6e62;font-size:.85rem;margin:10px 0 0;}
+      .a2hs-ok{color:#1f7a4f;font-weight:800;margin-top:10px;}
+    `;
+    document.head.appendChild(s);
+  }
+
+  function stepsHtml(p, name) {
+    const step = (n, html) => `<div class="a2hs-step"><b class="n">${n}</b>${html}</div>`;
+    if (p.inApp) {
+      return step(1, `這個網頁是在 LINE／FB 裡面打開的，沒辦法加到主畫面。`) +
+        step(2, `請按右上角 <span class="a2hs-key">${SVG_DOTS}</span> 或「⋯」，選「<b>用瀏覽器開啟</b>」（iPad 用 Safari、Android 用 Chrome）。`) +
+        step(3, `打開後，回到這裡照著做就可以了。`);
+    }
+    if (p.ios) {
+      return step(1, `按 Safari 網址列旁邊（或畫面下方）的「分享」<span class="a2hs-key">${SVG_SHARE}</span>`) +
+        step(2, `往下滑，按「<b>加入主畫面</b>」<span class="a2hs-key">${SVG_ADD}</span>`) +
+        step(3, `名字會是「<b>${name}</b>」，按右上角「<b>新增</b>」就完成了。`);
+    }
+    if (p.android) {
+      return step(1, `按 Chrome 右上角 <span class="a2hs-key">${SVG_DOTS}</span>`) +
+        step(2, `選「<b>加到主畫面</b>」或「<b>安裝應用程式</b>」`) +
+        step(3, `選「<b>安裝</b>」，桌面就會出現「<b>${name}</b>」圖示。`);
+    }
+    return step(1, `用 Chrome 或 Edge 打開這個網頁。`) +
+      step(2, `按網址列最右邊的「安裝」小圖示 <span class="a2hs-key">⊕</span>；找不到的話，按右上角 <span class="a2hs-key">⋮</span>，在選單裡找「<b>安裝</b>」。`) +
+      step(3, `電腦桌面和開始功能表就會出現「<b>${name}</b>」。`);
+  }
+
+  function cardHtml(kind) {
+    const info = INFO[kind] || INFO.student;
+    const p = platform();
+    let body;
+    if (installed) {
+      body = `<div class="a2hs-ok">✅ 已經加好了！以後請從主畫面的「${info.name}」圖示打開。</div>`;
+    } else if (deferred) {
+      body = `<button type="button" class="a2hs-go${kind === 'teacher' ? ' t' : ''}" data-a2hs-go>📲 一鍵加到主畫面</button>
+        <p class="a2hs-note">按下去後，再按瀏覽器跳出來的「安裝」就完成了。</p>`;
+    } else {
+      body = `<div class="a2hs-steps">${stepsHtml(p, info.name)}</div>`;
+    }
+    return `<div class="a2hs-card" data-a2hs-card="${kind}">
+      <div class="a2hs-head">
+        <img src="${info.icon}" alt="${info.name} 圖示">
+        <div><div class="a2hs-title">📲 把「${info.name}」加到主畫面</div>
+        <div class="a2hs-sub">加好後，從主畫面點圖示打開就是全螢幕，不會有網址列，${info.who}找起來也比較快。</div></div>
+      </div>
+      ${body}
+      <p class="a2hs-note">如果主畫面上已經有舊的捷徑（圖示角落有 Chrome 小圓圈），加好新的之後可以把舊的刪掉；學習紀錄不會不見。</p>
+    </div>`;
+  }
+
+  function draw(el, kind) {
+    if (!el) return;
+    if (isStandalone()) { el.innerHTML = ''; el.hidden = true; return; }
+    css();
+    el.hidden = false;
+    el.innerHTML = cardHtml(kind);
+    const go = el.querySelector('[data-a2hs-go]');
+    if (go) {
+      go.addEventListener('click', async () => {
+        const ev = deferred;
+        if (!ev) return;
+        try {
+          ev.prompt();
+          const r = await ev.userChoice;
+          deferred = null;                       // 一個事件只能用一次
+          if (r && r.outcome === 'accepted') installed = true;
+        } catch (e) { deferred = null; }
+        redraw();
+      });
+    }
+  }
+
+  function redraw() {
+    for (let i = boxes.length - 1; i >= 0; i -= 1) {
+      const b = boxes[i];
+      if (!b.el.isConnected) { boxes.splice(i, 1); continue; }
+      draw(b.el, b.kind);
+    }
+  }
+
+  function render(el, kind) {
+    if (!el) return;
+    kind = kind === 'teacher' ? 'teacher' : 'student';
+    if (!boxes.some(b => b.el === el)) boxes.push({ el, kind });
+    draw(el, kind);
+  }
+
+  window.PuppyA2HS = {
+    render,
+    isStandalone,
+    canOneClick: () => !!deferred,
+    _t: { platform, cardHtml, stepsHtml, setDeferred: v => { deferred = v; redraw(); } }
+  };
+})();

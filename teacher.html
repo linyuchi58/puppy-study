@@ -2,8 +2,16 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#2fa86b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="汪汪教師">
+  <meta name="application-name" content="汪汪教師">
+  <link rel="manifest" href="./manifest_teacher.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/teacher-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/teacher-apple-180.png">
+  <script src="./a2hs.js?v=20261129-13"></script>
   <meta name="robots" content="noindex">
   <title>教師頁｜汪汪小精靈 學習小伙伴</title>
   <style>
@@ -189,14 +197,17 @@
         </div>
       </div>
     </section>
+
+    <!-- v3.38.0：不是從主畫面圖示打開時，建議「加到主畫面」（a2hs.js） -->
+    <div id="a2hsBox" class="noprint" hidden></div>
   </main>
 
-  <script src="./stamp.js?v=20261129-8"></script>
-  <script src="./cloud_config.js?v=20261129-8"></script>
-  <script src="./teacher_stamp.js?v=20261129-8"></script>
-  <script src="./typing.js?v=20261129-8"></script>
-  <script src="./jsqr.js?v=20261129-8"></script>
-  <script src="./zxing_reader.js?v=20261129-8"></script>
+  <script src="./stamp.js?v=20261129-13"></script>
+  <script src="./cloud_config.js?v=20261129-13"></script>
+  <script src="./teacher_stamp.js?v=20261129-13"></script>
+  <script src="./typing.js?v=20261129-13"></script>
+  <script src="./jsqr.js?v=20261129-13"></script>
+  <script src="./zxing_reader.js?v=20261129-13"></script>
   <script>
   (function () {
     'use strict';
@@ -471,7 +482,7 @@
     try {
       if (window.ZXingWASM && window.WebAssembly) {
         window.ZXingWASM.prepareZXingModule({
-          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261129-8' : prefix + path) },
+          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261129-13' : prefix + path) },
           fireImmediately: true
         }).then(() => { zx = window.ZXingWASM; }).catch(() => { zx = null; });
       }
@@ -765,6 +776,10 @@
     try { if (window.PuppyTeacherStamp) window.PuppyTeacherStamp.mount(); } catch (e) { /* 忽略 */ }
     window.PuppyTeacher = { photoFiles, addPayload, rows: () => rows, csvText, makeNew, renderTable, handleFound, jsqrScan, setZoom, engine: () => (zx ? 'zxing' : detector ? 'native' : 'jsqr') };
 
+    // v3.38.0：不是從主畫面圖示打開時，頁面最下面建議「加到主畫面」；註冊離線快取（裝成 App 需要）
+    if (window.PuppyA2HS) { try { window.PuppyA2HS.render($('a2hsBox'), 'teacher'); } catch (e) { /* 忽略 */ } }
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+
     // ── 自動測試（網址加 ?apptest=1）──
     if (/[?&]apptest=1/.test(location.search)) {
       const fails = [];
@@ -854,6 +869,8 @@
         const zC = PT._t.qrPayload({ code: '121416', g: 5, c: 4, s: 30, attempt: 1, ok: 120, miss: 8, mash: 0, self: false, when: '202611171354' });
         seen.clear(); handleFound([zC]);
         ok(rows.every(goodRow) && rows.some(r => r.code === '121416' && r.s === 30), '存檔裡有壞掉的資料，也能照常收成績');
+        // v3.38.0：加到主畫面卡片（自動測試的瀏覽器不是 App 模式，應該要出現，用教師圖示）
+        { const bx = $('a2hsBox'); ok(!!window.PuppyA2HS && bx && !bx.hidden && /汪汪教師/.test(bx.textContent) && /teacher-192\.png/.test(bx.innerHTML), '教師頁最下面有「加到主畫面」卡片（汪汪教師圖示）'); }
         // v3.11.0：老師蓋章（固定數字和學生端 app.js 的自動測試一樣，兩邊算法要相同）
         const TS = window.PuppyTeacherStamp, TT = TS && TS._t;
         if (TT) {
