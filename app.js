@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.33.1';
-  const APP_BUILD = '20261129-7';
+  const APP_VERSION = 'v3.34.0';
+  const APP_BUILD = '20261129-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -2828,9 +2828,11 @@
     if (tab !== 'typing' && window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) tab = 'typing';
     // v3.10.0：先記下原本在哪一頁，離開打字頁時才會正確收起（原本先改 activeTab，這行永遠不會成立）
     if (window.PuppyTyping && activeTab === 'typing' && tab !== 'typing') window.PuppyTyping.hide();
-    activeTab = tab;
+    // v3.34.0：益智挑戰、互動實驗室也要在改 activeTab 之前收起（原本寫在後面永遠不成立）
     if (window.PuppyPuzzle && activeTab === 'puzzle' && tab !== 'puzzle') window.PuppyPuzzle.hide();
-    ['today', 'english', 'checkin', 'typing', 'math', 'puzzle', 'dex', 'transfer'].forEach(t => {
+    if (window.PuppyLab && activeTab === 'lab' && tab !== 'lab') window.PuppyLab.hide();
+    activeTab = tab;
+    ['today', 'english', 'checkin', 'typing', 'math', 'puzzle', 'lab', 'dex', 'transfer'].forEach(t => {
       const pane = document.getElementById('tab-' + t);
       if (pane) pane.style.display = t === tab ? 'block' : 'none';
     });
@@ -2848,6 +2850,7 @@
     if (tab === 'typing' && window.PuppyTyping) window.PuppyTyping.show();
     if (tab === 'math' && window.PuppyMath) window.PuppyMath.show();
     if (tab === 'puzzle' && window.PuppyPuzzle) window.PuppyPuzzle.show();
+    if (tab === 'lab' && window.PuppyLab) window.PuppyLab.show();
     if (tab !== 'english') syncFocusMode();
   }
 
@@ -3091,6 +3094,16 @@
   // v3.14.0：🧩 益智挑戰（魔術方塊）
   if (window.PuppyPuzzle) {
     window.PuppyPuzzle.mount(document.getElementById('tab-puzzle'), {
+      getState: () => state,
+      save: () => saveState(),
+      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      petSay: msg => petSay(msg, 'happy'),
+      focus: () => syncFocusMode()
+    });
+  }
+  // v3.34.0：🔬 互動實驗室（槓桿、電路、光、透鏡、對稱魔法工坊）
+  if (window.PuppyLab) {
+    window.PuppyLab.mount(document.getElementById('tab-lab'), {
       getState: () => state,
       save: () => saveState(),
       award: (xp, stars, subj, text) => award(xp, stars, subj, text),
@@ -3737,6 +3750,15 @@
       }
       if (window.PuppySoma) {
         ok(window.PuppySoma._t.checkAll() && window.PuppySoma.LEVELS.length === 5, '索瑪立方塊 5 關：每一關的答案都剛好填滿造型（7 塊拼成 3×3×3），積木形狀正確');
+      }
+      // v3.34.0：互動實驗室
+      if (window.PuppyLab) {
+        const hubSym = (window.PuppyPuzzle && window.PuppyPuzzle._t) ? !document.querySelector('#tab-puzzle [data-hub="sym"]') : true;
+        ok(window.PuppyLab.LABS.length === 5 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：大廳 5 個實驗室（含對稱魔法工坊），益智挑戰裡已經沒有對稱魔法工坊');
+      }
+      if (window.PuppyLabLever) {
+        const LT = window.PuppyLabLever._t;
+        ok(LT.checkAll() && window.PuppyLabLever.LEVELS.length === 5, '槓桿平衡工坊：5 個任務照答案掛都平衡、一開始不平衡、禮物盒量得出來；左 4×10g＝右 2×20g' + (LT.errs && LT.errs.length ? '：' + LT.errs.join('、') : ''));
       }
       if (window.PuppySym) {
         ok(window.PuppySym._t.checkAll() && window.PuppySym.LEVELS.length === 4, '對稱魔法工坊：題庫答案用程式驗算都對（斜線陣列只是點對稱、長方形對角線不是對稱軸、正 n 邊形 n 條軸、剪紙選項不重複）');

@@ -1,4 +1,4 @@
-// 《汪汪小精靈 學習小伙伴》🪞 對稱魔法工坊（v3.33.0，益智挑戰）
+// 《汪汪小精靈 學習小伙伴》🪞 對稱魔法工坊（v3.33.0 益智挑戰；v3.34.0 起搬到 🔬 互動實驗室）
 // 國小五年級「線對稱與點對稱」：操作 → 預測 → 動態驗證，答錯就用動畫教。
 //   ・自由實驗室（不計分）：✂ 互動剪紙沙盒、🔍 對稱驗證器（沿軸對摺／轉 180°）
 //   ・四大闖關：① 剪紙預言家 ② 魔鏡對摺術（含 45° 斜軸）③ 真假對稱大搜查（魔王關）④ 對稱軸獵人
@@ -503,7 +503,7 @@
   // ── 共用：上方工具列 ──
   function barHtml(title) {
     const fsOk = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-    return `<div class="sy-bar"><button class="btn btn-soft pz-quit" id="syMenu">🏠 回益智選單</button><b class="sy-title">${title}</b>
+    return `<div class="sy-bar"><button class="btn btn-soft pz-quit" id="syMenu">${esc(ctx.backLabel || "🏠 回益智選單")}</button><b class="sy-title">${title}</b>
       <button class="btn btn-soft" id="sySnd" title="音效開關">${mute ? '🔇 音效關' : '🔊 音效開'}</button>
       ${fsOk ? `<button class="btn btn-soft" id="syFs">${isFs() ? '↙ 離開全螢幕' : '⛶ 全螢幕'}</button>` : ''}</div>`;
   }
@@ -534,7 +534,7 @@
   function tipBox(html) { const el = $('#syTip'); if (el) { el.hidden = !html; el.innerHTML = html || ''; } }
   function open(v) { tok++; busy = false; view = v; ctx.enter(api); render(); }
 
-  // ── 主選單（在益智挑戰首頁裡）──
+  // ── 主選單（在互動實驗室的「對稱魔法工坊」選單裡）──
   function homeHtml() {
     const b = badges(), all3 = STAGES.every(s => b[s.id] === 3);
     const card = (s, k) => {
@@ -1002,7 +1002,7 @@
       <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${esc(r.note)}</p>` : ''}
       ${r.rate < 3 ? '<p class="section-sub">答對 85% 以上就是 3 顆星「大魔法師」，再挑戰一次吧！</p>' : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="syAgain">🔁 再玩一次</button><button class="btn btn-soft pz-quit" id="syBack">🏠 回益智選單</button>${next ? `<button class="btn btn-orange" id="syGo">下一關：${esc(next.short)} ▶</button>` : ''}</div></div></div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft" id="syAgain">🔁 再玩一次</button><button class="btn btn-soft pz-quit" id="syBack">${esc(ctx.backLabel || "🏠 回益智選單")}</button>${next ? `<button class="btn btn-orange" id="syGo">下一關：${esc(next.short)} ▶</button>` : ''}</div></div></div>`;
     bindBar();
     $('#syAgain').addEventListener('click', () => startStage(S.k));
     $('#syBack').addEventListener('click', leave);
