@@ -211,7 +211,7 @@
     { id: 'gomoku', ico: '⚫', name: '五子棋', sub: '先連成 5 顆就贏' },
     { id: 'sudoku', ico: '🔢', name: '數獨', sub: '數字不重複' },
     { id: 'slide', ico: '🔲', name: '數字華容道', sub: '滑回 1、2、3' },
-    { id: 'lever', ico: '⚖️', name: '槓桿天平', sub: '科學：讓它平衡' },
+    // v3.37.1：⚖️ 槓桿天平拿掉（和 🔬 實驗室的槓桿平衡工坊重複）
     { id: 'laser', ico: '🔦', name: '雷射迷宮', sub: '光的反射打中靶心' },
     { id: 'pento', ico: '🟩', name: '五格骨牌', sub: '5 格骨牌拼滿框框' },
     { id: 'geo', ico: '📌', name: '數學釘板', sub: '橡皮筋圍圖形' },
@@ -219,7 +219,7 @@
     { id: 'soma', ico: '🧊', name: '索瑪立方塊', sub: '3D 七巧板＋三視圖' }
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
-  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', lever: 'PuppyLever', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma' };
+  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma' };
   function subMod(id) { return SUBS[id] ? window[SUBS[id]] || null : null; }
   function hubHtml() {
     const list = HUBS.filter(h => h.id === 'cube' || subMod(h.id));
