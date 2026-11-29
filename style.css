@@ -1547,3 +1547,9 @@ body.du-on #worldCanvas { display: none; }
 .sm-pc.on { border-color: var(--c); box-shadow: 0 0 0 3px var(--c); }
 .sm-pc.used { opacity: .4; }
 @media (max-width: 560px) { .sm-views { flex-direction: row; } }
+
+/* v3.33.1：益智挑戰「🏠 回益智選單」按鈕統一、醒目（老師 11-29：學生找不到） */
+.btn.pz-quit { order: -1; background: #1e88e5; border-color: #1565c0; color: #fff; font-weight: 900; font-size: 1.05rem; min-height: 48px; padding: 8px 16px; border-radius: 999px; box-shadow: 0 4px 0 #1565c0, 0 6px 12px rgba(30, 136, 229, .25); }
+.btn.pz-quit:hover { background: #1976d2; }
+.btn.pz-quit:active { transform: translateY(2px); box-shadow: 0 2px 0 #1565c0; }
+.pz-result-btns .btn.pz-quit { order: 0; }

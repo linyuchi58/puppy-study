@@ -142,7 +142,7 @@
         <div class="pz-top">
           <b class="pz-title">${title}</b>
           <span class="pz-stat">第 <span id="gkN">0</span> 手</span>
-          <button class="btn btn-soft pz-quit" id="gkQuit">離開</button>
+          <button class="btn btn-soft pz-quit" id="gkQuit">🏠 回益智選單</button>
         </div>
         <div class="pz-msg" id="gkMsg"></div>
         <svg class="gk-board" id="gkBoard" viewBox="0 0 ${N + 1} ${N + 1}"></svg>
@@ -270,7 +270,7 @@
       ${r.win ? `<div class="ty-result-grid"><div><b>${g.hist.length}</b><span>手數</span></div><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>` : ''}
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
       <div class="pz-result-btns">
-        <button class="btn btn-soft" id="gkHome">回到益智挑戰</button>
+        <button class="btn btn-soft pz-quit" id="gkHome">🏠 回益智選單</button>
         <button class="btn btn-orange" id="gkAgain">🔁 再下一盤</button>
       </div>`;
     const on = (sel, fn) => { const el = box.querySelector(sel); if (el) el.addEventListener('click', fn); };

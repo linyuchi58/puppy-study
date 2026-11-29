@@ -88,7 +88,7 @@
   function playHtml() {
     const inv = g.lv.pz.inv;
     return `<div class="card-box pz-play">
-      <div class="pz-top"><b class="pz-title">🔦 ${ctx.esc(g.lv.name)}</b><button class="btn btn-soft pz-quit" id="lzQuit">離開</button></div>
+      <div class="pz-top"><b class="pz-title">🔦 ${ctx.esc(g.lv.name)}</b><button class="btn btn-soft pz-quit" id="lzQuit">🏠 回益智選單</button></div>
       <div class="pz-msg" id="lzMsg">選好鏡子，點空格子放上去；再點一下鏡子可以轉方向。</div>
       <svg class="ng-board lz-board" id="lzBoard" viewBox="-0.2 -0.2 ${g.lv.pz.n + 0.4} ${g.lv.pz.n + 0.4}"></svg>
       <div class="ng-tools" id="lzTools">
@@ -194,7 +194,7 @@
     box.innerHTML = `<div class="pz-win">🎯 全部打中了！</div>
       <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="lzHome">回到益智挑戰</button>${next ? '<button class="btn btn-orange" id="lzNext">下一關 ▶</button>' : ''}</div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="lzHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="lzNext">下一關 ▶</button>' : ''}</div>`;
     box.querySelector('#lzHome').addEventListener('click', () => { g = null; ctx.back(); });
     const nb = box.querySelector('#lzNext'); if (nb) nb.addEventListener('click', () => start(next.id));
     say('');

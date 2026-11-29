@@ -62,7 +62,7 @@
   }
   function playHtml() {
     return `<div class="card-box pz-play">
-      <div class="pz-top"><b class="pz-title">🟩 ${ctx.esc(g.lv.name)}（${g.lv.pz.set.length} 塊）</b><button class="btn btn-soft pz-quit" id="peQuit">離開</button></div>
+      <div class="pz-top"><b class="pz-title">🟩 ${ctx.esc(g.lv.name)}（${g.lv.pz.set.length} 塊）</b><button class="btn btn-soft pz-quit" id="peQuit">🏠 回益智選單</button></div>
       <div class="pz-msg" id="peMsg">把下面的骨牌拖進框框裡，全部拼滿！</div>
       <svg class="ng-board pe-board" id="peBoard"></svg>
       <div class="ng-tools">
@@ -199,7 +199,7 @@
     box.innerHTML = `<div class="pz-win">🟩 拼滿了！用了 ${ctx.fmtTime(r.sec)}</div>
       <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="peHome">回到益智挑戰</button>${next ? '<button class="btn btn-orange" id="peNext">下一關 ▶</button>' : ''}</div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="peHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="peNext">下一關 ▶</button>' : ''}</div>`;
     box.querySelector('#peHome').addEventListener('click', () => { g = null; ctx.back(); });
     const nb = box.querySelector('#peNext'); if (nb) nb.addEventListener('click', () => start(next.id));
     say('');

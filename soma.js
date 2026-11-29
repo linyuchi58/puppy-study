@@ -48,7 +48,7 @@
   }
   function playHtml() {
     return `<div class="card-box pz-play">
-      <div class="pz-top"><b class="pz-title">🧊 ${ctx.esc(g.lv.name)}</b><button class="btn btn-soft pz-quit" id="smQuit">離開</button></div>
+      <div class="pz-top"><b class="pz-title">🧊 ${ctx.esc(g.lv.name)}</b><button class="btn btn-soft pz-quit" id="smQuit">🏠 回益智選單</button></div>
       <div class="pz-msg" id="smMsg">選一塊積木，轉好方向，再點<b>發亮的空格</b>放上去。</div>
       <div class="sm-wrap">
         <div class="sm-stage" id="smStage"><div class="sm-scene" id="smScene"></div></div>
@@ -199,7 +199,7 @@
     box.innerHTML = `<div class="pz-win">🧊 拼好了！用了 ${ctx.fmtTime(r.sec)}</div>
       <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="smHome">回到益智挑戰</button>${next ? '<button class="btn btn-orange" id="smNext">下一關 ▶</button>' : ''}</div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="smHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="smNext">下一關 ▶</button>' : ''}</div>`;
     box.querySelector('#smHome').addEventListener('click', () => { g = null; ctx.back(); });
     const nb = box.querySelector('#smNext'); if (nb) nb.addEventListener('click', () => start(next.id));
     say('');

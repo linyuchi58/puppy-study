@@ -81,7 +81,7 @@
           <b class="pz-title">🔲 ${ctx.esc(g.lv.name)}</b>
           <span class="pz-stat">⏱ <span id="slTime">0 秒</span></span>
           <span class="pz-stat">👆 <span id="slMoves">0</span> 步</span>
-          <button class="btn btn-soft pz-quit" id="slQuit">離開</button>
+          <button class="btn btn-soft pz-quit" id="slQuit">🏠 回益智選單</button>
         </div>
         <div class="pz-msg" id="slMsg">點空格旁邊的方塊，讓它滑過去。</div>
         <div class="sl-grid" id="slGrid" style="--n:${g.lv.n}"></div>
@@ -142,7 +142,7 @@
         <div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div>
       </div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="slHome">回到益智挑戰</button><button class="btn btn-orange" id="slAgain">🔁 再玩一次</button></div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="slHome">🏠 回益智選單</button><button class="btn btn-orange" id="slAgain">🔁 再玩一次</button></div>`;
     box.querySelector('#slHome').addEventListener('click', () => { g = null; ctx.back(); });
     box.querySelector('#slAgain').addEventListener('click', () => start(g.lv.id));
     const m = ctx.pane.querySelector('#slMsg'); if (m) m.textContent = '';

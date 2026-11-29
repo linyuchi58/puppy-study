@@ -236,7 +236,7 @@
           <b class="pz-title">${title}</b>
           <span class="pz-stat">⏱ <span id="pzTime">0 秒</span></span>
           <span class="pz-stat">🔄 <span id="pzMoves">0</span> 步</span>
-          <button class="btn btn-soft pz-quit" id="pzQuit">${lv ? '放棄' : '離開'}</button>
+          <button class="btn btn-soft pz-quit" id="pzQuit">🏠 回益智選單</button>
         </div>
         <div class="pz-msg" id="pzMsg"></div>
         <div class="pz-stage" id="pzStage"><div class="pz-cube" id="pzCube"></div></div>
@@ -459,7 +459,7 @@
       ${r.note ? `<p class="ty-note">${esc(r.note)}</p>` : ''}
       ${r.practice ? '<p class="section-sub">練習模式沒有獎勵。到「益智挑戰」選一關正式挑戰吧！</p>' : ''}
       <div class="pz-result-btns">
-        <button class="btn btn-soft" id="pzHome">回到益智挑戰</button>
+        <button class="btn btn-soft pz-quit" id="pzHome">🏠 回益智選單</button>
         ${g.lv ? '<button class="btn btn-orange" id="pzAgain">🔁 再挑戰一次</button>' : '<button class="btn btn-orange" id="pzMix2">🔀 再打亂一次</button>'}
       </div>`;
     const on = (sel, fn) => { const el = box.querySelector(sel); if (el) el.addEventListener('click', fn); };

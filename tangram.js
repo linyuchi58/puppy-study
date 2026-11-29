@@ -142,7 +142,7 @@
         <div class="pz-top">
           <b class="pz-title">🔺 ${ctx.esc(lv.short)}（${PRIZE[lv.lv].label}）</b>
           <span class="pz-stat">⏱ <span id="tgTime">0 秒</span></span>
-          <button class="btn btn-soft pz-quit" id="tgQuit">離開</button>
+          <button class="btn btn-soft pz-quit" id="tgQuit">🏠 回益智選單</button>
         </div>
         <div class="pz-msg" id="tgMsg">把下面的 7 片拖到灰色圖形裡。點一下可以轉，蓋滿就過關！</div>
         <svg class="tg-board" id="tgBoard" viewBox="0 0 ${play.W} ${play.H}"></svg>
@@ -300,7 +300,7 @@
       </div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
       <div class="pz-result-btns">
-        <button class="btn btn-soft" id="tgHome">回到題目</button>
+        <button class="btn btn-soft pz-quit" id="tgHome">🏠 回益智選單</button>
         ${next ? `<button class="btn btn-orange" id="tgNext">下一題：${ctx.esc(next.short)} ▶</button>` : ''}
       </div>`;
     const on = (sel, fn) => { const el = box.querySelector(sel); if (el) el.addEventListener('click', fn); };

@@ -66,7 +66,7 @@
       <div class="card-box pz-play lv-play">
         <div class="pz-top">
           <b class="pz-title">⚖️ ${ctx.esc(g.lv.name)}</b>
-          <button class="btn btn-soft pz-quit" id="lvQuit">離開</button>
+          <button class="btn btn-soft pz-quit" id="lvQuit">🏠 回益智選單</button>
         </div>
         <div class="pz-msg" id="lvMsg">把下面盤子裡的砝碼拖到蹺蹺板上（全部都要放），讓它平衡！</div>
         <svg class="lv-board" id="lvBoard" viewBox="0 0 120 82"></svg>
@@ -205,7 +205,7 @@
         <div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div>
       </div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="lvHome">回到益智挑戰</button>${next ? `<button class="btn btn-orange" id="lvNext">下一關 ▶</button>` : ''}</div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="lvHome">🏠 回益智選單</button>${next ? `<button class="btn btn-orange" id="lvNext">下一關 ▶</button>` : ''}</div>`;
     box.querySelector('#lvHome').addEventListener('click', () => { g = null; ctx.back(); });
     const nb = box.querySelector('#lvNext'); if (nb) nb.addEventListener('click', () => start(next.id));
     say('');

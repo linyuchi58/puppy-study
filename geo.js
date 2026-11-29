@@ -86,7 +86,7 @@
   }
   function playHtml() {
     return `<div class="card-box pz-play">
-      <div class="pz-top"><b class="pz-title">📌 ${g.lv ? ctx.esc(g.lv.name) : '自由玩'}</b><button class="btn btn-soft pz-quit" id="gbQuit">離開</button></div>
+      <div class="pz-top"><b class="pz-title">📌 ${g.lv ? ctx.esc(g.lv.name) : '自由玩'}</b><button class="btn btn-soft pz-quit" id="gbQuit">🏠 回益智選單</button></div>
       ${g.lv ? `<div class="gb-goal">🎯 ${g.lv.go.t}</div>` : ''}
       <div class="pz-msg" id="gbMsg">點一根釘子開始套橡皮筋。</div>
       <svg class="ng-board gb-board" id="gbBoard" viewBox="-0.6 -0.6 ${N - 1 + 1.2} ${N - 1 + 1.2}"></svg>
@@ -191,7 +191,7 @@
     box.innerHTML = `<div class="pz-win">📌 答對了！</div>
       <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="gbHome">回到益智挑戰</button>${next ? '<button class="btn btn-orange" id="gbNext">下一關 ▶</button>' : ''}</div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="gbHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="gbNext">下一關 ▶</button>' : ''}</div>`;
     box.querySelector('#gbHome').addEventListener('click', () => { g = null; ctx.back(); });
     const nb = box.querySelector('#gbNext'); if (nb) nb.addEventListener('click', () => start(next.id));
     say('');

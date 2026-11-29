@@ -503,7 +503,7 @@
   // ── 共用：上方工具列 ──
   function barHtml(title) {
     const fsOk = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-    return `<div class="sy-bar"><button class="btn btn-soft" id="syMenu">🏠 主選單</button><b class="sy-title">${title}</b>
+    return `<div class="sy-bar"><button class="btn btn-soft pz-quit" id="syMenu">🏠 回益智選單</button><b class="sy-title">${title}</b>
       <button class="btn btn-soft" id="sySnd" title="音效開關">${mute ? '🔇 音效關' : '🔊 音效開'}</button>
       ${fsOk ? `<button class="btn btn-soft" id="syFs">${isFs() ? '↙ 離開全螢幕' : '⛶ 全螢幕'}</button>` : ''}</div>`;
   }
@@ -1002,7 +1002,7 @@
       <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${esc(r.note)}</p>` : ''}
       ${r.rate < 3 ? '<p class="section-sub">答對 85% 以上就是 3 顆星「大魔法師」，再挑戰一次吧！</p>' : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="syAgain">🔁 再玩一次</button><button class="btn btn-soft" id="syBack">回到工坊</button>${next ? `<button class="btn btn-orange" id="syGo">下一關：${esc(next.short)} ▶</button>` : ''}</div></div></div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft" id="syAgain">🔁 再玩一次</button><button class="btn btn-soft pz-quit" id="syBack">🏠 回益智選單</button>${next ? `<button class="btn btn-orange" id="syGo">下一關：${esc(next.short)} ▶</button>` : ''}</div></div></div>`;
     bindBar();
     $('#syAgain').addEventListener('click', () => startStage(S.k));
     $('#syBack').addEventListener('click', leave);

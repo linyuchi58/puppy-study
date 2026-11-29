@@ -123,7 +123,7 @@
         <div class="pz-top">
           <b class="pz-title">🔢 ${ctx.esc(lv.name)}</b>
           <span class="pz-stat">⏱ <span id="sdTime">0 秒</span></span>
-          <button class="btn btn-soft pz-quit" id="sdQuit">離開</button>
+          <button class="btn btn-soft pz-quit" id="sdQuit">🏠 回益智選單</button>
         </div>
         <div class="pz-msg" id="sdMsg">點一個空格，再點下面的數字。</div>
         <div class="sd-grid n${lv.n}" id="sdGrid" style="--n:${lv.n}"></div>
@@ -215,7 +215,7 @@
         <div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div>
       </div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
-      <div class="pz-result-btns"><button class="btn btn-soft" id="sdHome">回到益智挑戰</button><button class="btn btn-orange" id="sdAgain">🔁 再來一題</button></div>`;
+      <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="sdHome">🏠 回益智選單</button><button class="btn btn-orange" id="sdAgain">🔁 再來一題</button></div>`;
     box.querySelector('#sdHome').addEventListener('click', () => { g = null; ctx.back(); });
     box.querySelector('#sdAgain').addEventListener('click', () => start(g.lv.id));
     say('');
