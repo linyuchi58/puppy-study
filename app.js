@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.34.0';
-  const APP_BUILD = '20261129-8';
+  const APP_VERSION = 'v3.35.0';
+  const APP_BUILD = '20261129-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3759,6 +3759,10 @@
       if (window.PuppyLabLever) {
         const LT = window.PuppyLabLever._t;
         ok(LT.checkAll() && window.PuppyLabLever.LEVELS.length === 5, '槓桿平衡工坊：5 個任務照答案掛都平衡、一開始不平衡、禮物盒量得出來；左 4×10g＝右 2×20g' + (LT.errs && LT.errs.length ? '：' + LT.errs.join('、') : ''));
+      }
+      if (window.PuppyLabCircuit) {
+        const CT = window.PuppyLabCircuit._t;
+        ok(CT.checkAll() && window.PuppyLabCircuit.LEVELS.length === 5, '小小電路實驗室：電池串聯更亮、反接抵消、並聯亮度不變；燈泡串聯變暗且拔一顆全滅；短路會偵測；導體／絕緣體正確；5 個任務照答案接都過關' + (CT.errs && CT.errs.length ? '：' + CT.errs.join('、') : ''));
       }
       if (window.PuppySym) {
         ok(window.PuppySym._t.checkAll() && window.PuppySym.LEVELS.length === 4, '對稱魔法工坊：題庫答案用程式驗算都對（斜線陣列只是點對稱、長方形對角線不是對稱軸、正 n 邊形 n 條軸、剪紙選項不重複）');
