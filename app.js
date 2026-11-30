@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.42.0';
-  const APP_BUILD = '20261201-1';
+  const APP_VERSION = 'v3.43.0';
+  const APP_BUILD = '20261201-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -740,6 +740,7 @@
       petSay(`✨ ${reasonText}：獲得 +${totalXp} XP${stars > 0 ? `、+${stars}⭐` : ''} ${bonusNote}`, 'happy');
     }
     wheelSoon();
+    if (totalXp > 0 && window.PuppyStory) { window.PuppyStory.onLearn(); updateTodayBadge(); }   // v3.43.0：今天學習後提醒看故事
   }
 
   // ════════════════════════════════════════════════════════════════════
@@ -761,6 +762,7 @@
     if (currentQuiz && activeTab === 'english') return true;
     if (window.PuppySEL && window.PuppySEL.isOpen && window.PuppySEL.isOpen()) return true;
     if (window.PuppyDuel && window.PuppyDuel.isOpen()) return true;
+    if (window.PuppyStory && window.PuppyStory.isOpen()) return true;
     const bd = document.getElementById('modalBackdrop');
     if (bd && bd.classList.contains('open')) return true;
     return false;
@@ -3056,6 +3058,21 @@
       petSay: msg => petSay(msg, 'happy')
     });
   }
+  // v3.43.0：📖 汪汪冒險故事（卡片在「🌟 今天」分頁）
+  if (window.PuppyStory) {
+    window.PuppyStory.mount({
+      getState: () => state,
+      save: () => saveState(),
+      learnedToday: () => ((state.history[todayStr()] || {}).xp || 0) > 0,
+      petSay: msg => petSay(msg, 'happy'),
+      refresh: () => { if (activeTab === 'today' && window.PuppyToday) window.PuppyToday.show(); updateTodayBadge(); },
+      go: t => {
+        if (String(t).startsWith('kit:')) { switchTab('math'); if (window.PuppyMath && window.PuppyMath.openKit) window.PuppyMath.openKit(t.slice(4)); }
+        else if (t === 'mood') { if (window.PuppySEL) window.PuppySEL.station(); }
+        else switchTab(t);
+      }
+    });
+  }
   // v3.23.0：🌟 今天（錯題複習本……）
   if (window.PuppyToday) {
     window.PuppyToday.mount(document.getElementById('tab-today'), {
@@ -4039,6 +4056,25 @@
         ok(t1.done && state.stars === s0 + 1 && state.xp_total === x0 + 6 && K.today().pv1 === 1, '教具箱一回 5 題完成：今天第一次 +6 經驗值、+1⭐，實際 ' + (state.stars - s0) + '⭐ ' + (state.xp_total - x0));
         round(); round(); const x3 = state.xp_total; round();
         ok(state.stars === s0 + 1 && x3 === x0 + 12 && state.xp_total === x3 && K.today().pv1 === 4, '同一關再練：第 2、3 次各 +3 經驗值、沒有星星，第 4 次沒有經驗值');
+        state = loadState();
+      }
+      // v3.43.0：📖 汪汪冒險故事
+      if (window.PuppyStory) {
+        state = loadState();
+        const S = window.PuppyStory, ST = S._t, td = todayStr();
+        state.history = {}; state.story = {};
+        const GO = ['english', 'typing', 'math', 'puzzle', 'lab', 'checkin', 'mood', 'kit:pv', 'kit:ck', 'kit:fr'];
+        ok(S.CHAPTERS.length >= 14 && S.CHAPTERS.every(c => c[0] && c[1].length >= 4 && c[2] && c[1].every(p => p[0] && p[1]) && (!c[3] || GO.includes(c[3].go))), '故事：14 章以上，每章至少 4 頁、有預告，練習按鈕都連到存在的功能');
+        ok(ST.nextStatus() === 'learn' && ST.unlockNext() === 0 && ST.gotN() === 0, '故事：今天還沒學習，第 1 章打不開');
+        state.history[td] = { xp: 5 };
+        ok(ST.nextStatus() === 'ok' && window.PuppyStory.readyCount() === 1 && ST.unlockNext() === 1 && ST.gotN() === 1 && ST.nextStatus() === 'tomorrow' && ST.unlockNext() === 0, '故事：學習後打開第 1 章；一天只能開一章');
+        state.story.got[1] = '2000-01-01';
+        ok(ST.nextStatus() === 'ok' && ST.unlockNext() === 2 && ST.gotN() === 2, '故事：隔天學習後接著開第 2 章（漏掉的日子不累積）');
+        ok(S.open(2) && S.isOpen() && !!document.querySelector('.sy-ov .sy-text'), '故事：可以打開已解鎖的章節');
+        for (let i = 0; i < 10; i++) ST.next();
+        ok(!!document.querySelector('.sy-ov [data-sy="try"]'), '故事：最後一頁有預告和「去練習」按鈕');
+        S.close();
+        ok(!S.isOpen() && S.open(3) === false, '故事：還沒解鎖的章節不能看');
         state = loadState();
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);

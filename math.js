@@ -811,6 +811,7 @@
       if (!ticker) ticker = setInterval(() => { if (view === 'play' && run && pane) { const t = pane.querySelector('#mcTime'); if (t) t.textContent = Math.round((Date.now() - run.started) / 1000) + ' 秒'; } }, 500);
     },
     show() { render(); },
+    openKit(t) { if (!pane || !window.PuppyMathKit) return false; run = null; view = 'kit'; window.PuppyMathKit.open(pane, () => { view = 'home'; render(); }, t); return true; },   // v3.43.0：故事裡的「去玩教具」
     startReview() { if (!api) return false; const ok = startReview(); return ok; },
     reviewStats() { try { return api ? rvStats() : { due: 0, total: 0, grad: 0, next: '' }; } catch (e) { return { due: 0, total: 0, grad: 0, next: '' }; } },
     hide() { },

@@ -291,6 +291,7 @@
         <div class="section-title"><span>🌟 今天</span><span class="td-pill">🔥 連續 ${(H.getState().streak || {}).n || 0} 天</span></div>
         <p class="section-sub">每天回來先看這一頁：今天的任務、該複習什麼、成長地圖走到哪裡，一眼就知道。</p>
       </div>
+      ${window.PuppyStory ? window.PuppyStory.cardHtml() : ''}
       ${questHtml()}
       ${reviewHtml()}
       ${mapHtml()}
@@ -300,6 +301,7 @@
     on('#tdRvMath', () => H.goMathReview());
     on('#tdRvEng', () => H.goEnglishReview());
     if (window.PuppyDuel) window.PuppyDuel.bindCard(pane, render);
+    if (window.PuppyStory) window.PuppyStory.bindCard(pane, render);   // v3.43.0 📖 汪汪冒險故事
     pane.querySelectorAll('[data-qgo]').forEach(b => b.addEventListener('click', () => H.switchTab(b.dataset.qgo)));
     on('#tdQuestClaim', () => { if (claimQuest()) render(); });
     on('#tdWkPrev', () => { weekOff -= 1; render(); });
@@ -324,7 +326,7 @@
     try {
       const e = H.engReview ? H.engReview() : { due: 0, mistakes: 0 };
       const m = window.PuppyMath && window.PuppyMath.reviewStats ? window.PuppyMath.reviewStats() : { due: 0 };
-      return e.due + e.mistakes + m.due + mapReady().length + (questStatus().ready ? 1 : 0);
+      return e.due + e.mistakes + m.due + mapReady().length + (questStatus().ready ? 1 : 0) + (window.PuppyStory ? window.PuppyStory.readyCount() : 0);
     } catch (err) { return 0; }
   }
 
