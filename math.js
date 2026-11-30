@@ -520,6 +520,7 @@
     view = 'result';
     api.save();
     if (xp > 0 || stars > 0) api.award(xp, stars, 'math', '錯題複習');
+    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('math:review', '心算錯題複習'); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間
     render();
   }
   function finish() {
@@ -562,6 +563,7 @@
     if (api.mathCorrect) api.mathCorrect(last.firstOk);
     api.save();
     if (xp > 0 || gotStars > 0) api.award(xp, gotStars, 'math', `心算：${c.name}`);
+    try { if (s > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('math:' + c.id, `心算：${c.name}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 過關（有星星）才算
     render();
   }
 

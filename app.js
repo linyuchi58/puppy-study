@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.38.0';
-  const APP_BUILD = '20261129-13';
+  const APP_VERSION = 'v3.39.0';
+  const APP_BUILD = '20261130-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1732,6 +1732,8 @@
     }
   }
 
+  // v3.39.0：⏰ 完成學習關卡 → 益智遊戲時間 +2 分鐘（playtime.js；同一關每天一次）
+  function ptEarn(key, name) { try { if (window.PuppyPlaytime) return window.PuppyPlaytime.earn(key, name); } catch (e) { /* 忽略 */ } return 0; }
   function finishQuiz() {
     const qz = currentQuiz;
     currentQuiz = null;
@@ -1748,9 +1750,11 @@
       const stars = times < REVIEW_STAR_TIMES ? 1 + (perfect ? 1 : 0) : 0;
       award(8 + (perfect ? 3 : 0), stars, 'english',
         stars ? '完成單字複習（愛心 +1❤️）' : '完成單字複習（愛心 +1❤️；今天複習的星星已經拿滿，經驗值照樣算）');
+      ptEarn('en:review', '英語單字複習');   // v3.39.0：⏰ 單字複習每天算一次
     } else {
       const gIdx = qz.unitIdx * 3 + qz.lessonIdx;
       const curDone = state.eng.prog[qz.track] || 0;
+      ptEarn('en:' + qz.track + ':' + gIdx, '英語闖關');   // v3.39.0：⏰ 新關卡、舊關卡重玩都算（同一關每天一次）
       if (gIdx >= curDone) {
         // 第一次過這一關：算進「英語闖關完成幾關」（解鎖柴犬、小藍龍看這個數字）
         state.eng.prog[qz.track] = gIdx + 1;
@@ -2057,7 +2061,10 @@
     t.pending = null;
     state.totals.teacher_stamps = (state.totals.teacher_stamps || 0) + 1;
     award(TSTAMP_XP, n, 'homework', `${t.name || '老師'}蓋章！`);
-    return [true, `👍 ${t.name || '老師'}蓋章了！+${n}⭐、+${TSTAMP_XP} 經驗值`];
+    // v3.39.0：⏰ 老師給的星星也加益智遊戲時間（1⭐＝1 分鐘，可以超過每日上限）
+    let ptAdd = 0;
+    try { if (window.PuppyPlaytime) ptAdd = window.PuppyPlaytime.addBonus(n); } catch (e) { /* 忽略 */ }
+    return [true, `👍 ${t.name || '老師'}蓋章了！+${n}⭐、+${TSTAMP_XP} 經驗值${ptAdd ? `、益智遊戲時間 +${ptAdd} 分鐘` : ''}`];
   }
   function teacherCardHtml() {
     if (!tsCfg()) return '';
@@ -2855,6 +2862,7 @@
     if (tab === 'math' && window.PuppyMath) window.PuppyMath.show();
     if (tab === 'puzzle' && window.PuppyPuzzle) window.PuppyPuzzle.show();
     if (tab === 'lab' && window.PuppyLab) window.PuppyLab.show();
+    if (window.PuppyPlaytime) window.PuppyPlaytime.refresh();   // v3.39.0：⏰ 益智挑戰上面的時間列
     if (tab !== 'english') syncFocusMode();
   }
 
@@ -3093,6 +3101,15 @@
         if (out.length < 30) ((vocabDB.tracks[state.eng.track || 'kid'] || []).slice(0, 60)).forEach(add);
         return out;
       }
+    });
+  }
+  // v3.39.0：⏰ 益智遊戲每日時間（要在益智挑戰之前掛上）
+  if (window.PuppyPlaytime) {
+    window.PuppyPlaytime.mount({
+      getState: () => state,
+      save: () => saveState(),
+      petSay: msg => petSay(msg, 'happy'),
+      switchTab: t => switchTab(t)
     });
   }
   // v3.14.0：🧩 益智挑戰（魔術方塊）
@@ -3762,6 +3779,47 @@
         A._t.setDeferred(null);
         switchTab(was);
         ok(shown && !A.isStandalone() && /加入主畫面/.test(ios) && /新增/.test(ios) && /安裝/.test(andr) && oneBtn, '搬家碼頁最下面有「加到主畫面」卡片（汪汪學習圖示）；iPad 是圖解步驟、Chrome 有一鍵按鈕');
+      }
+      // v3.39.0：⏰ 益智遊戲每日時間（基本 8 分、每關 +2 分最多 20 分、老師星星可超過上限、不留到隔天、用完這一局玩完才鎖）
+      if (window.PuppyPlaytime && window.PuppyPuzzle) {
+        const T = window.PuppyPlaytime, PZ = window.PuppyPuzzle, was = activeTab, keep = state.playtime;
+        let paneDisp = null;
+        const msgs = [];
+        try {
+          state.playtime = {};
+          const yd = new Date(Date.now() - 86400000), z = v => String(v).padStart(2, '0');
+          state.playtime.days = { [`${yd.getFullYear()}-${z(yd.getMonth() + 1)}-${z(yd.getDate())}`]: { used: 0, lv: { a: 1, b: 1, c: 1 }, bonus: 30 } };
+          if (T.info().total !== 8 * 60) msgs.push('昨天的時間留到今天了');
+          const a1 = T.earn('t:a', ''), a2 = T.earn('t:a', '');
+          if (a1 !== 2 || a2 !== 0) msgs.push('同一關一天只能加一次');
+          for (let i = 0; i < 15; i++) T.earn('t:x' + i, '');
+          if (T.info().total !== 28 * 60) msgs.push('關卡加時沒有停在 20 分');
+          if (T.addBonus(5) !== 5 || T.info().total !== 33 * 60) msgs.push('老師星星沒有超過上限加上去');
+          T._t.today().used = T.info().total;
+          // 打字測驗的測試可能把分頁鎖在打字，所以直接把益智挑戰分頁打開（測完還原）
+          const pane = document.getElementById('tab-puzzle');
+          paneDisp = pane.style.display;
+          pane.style.display = 'block';
+          PZ.stop();   // 前面的測試可能停在某個子遊戲裡
+          T.refresh();
+          const bar = document.getElementById('ptBar');
+          if (!T.locked() || !pane.querySelector('.pt-lock') || !bar || bar.style.display === 'none' || !/0:00/.test(bar.textContent)) msgs.push('時間用完沒有顯示休息卡和 0:00');
+          T._t.setGrace(true);
+          PZ._t.startLevel('c3a');
+          if (!PZ.isPlaying()) msgs.push('時間剛好用完時正在玩的那一局應該可以玩完');
+          T._t.setGrace(false);
+          T._t.tick();
+          if (PZ.isPlaying() || !pane.querySelector('.pt-lock')) msgs.push('用完時間後開新的一局沒有被擋下');
+          T._t.today().used = 0;
+          PZ.show(); T.refresh();
+          if (pane.querySelector('.pt-lock') || !/33:00/.test(bar.textContent)) msgs.push('還有時間時應該看到遊戲選單和剩下時間');
+        } catch (e) { msgs.push('出錯：' + e.message); }
+        T._t.reset();
+        state.playtime = keep;
+        try { if (window.PuppyPuzzle.stop) window.PuppyPuzzle.stop(); } catch (e) { /* 忽略 */ }
+        if (paneDisp !== null) document.getElementById('tab-puzzle').style.display = paneDisp;
+        switchTab(was);
+        ok(!msgs.length, '益智遊戲每日時間：基本 8 分、每關 +2 分（同關一天一次、最多 20 分）、老師星星可超過上限、昨天的不留、用完這局玩完才鎖' + (msgs.length ? '：' + msgs.join('、') : ''));
       }
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {

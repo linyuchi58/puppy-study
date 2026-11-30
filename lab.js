@@ -100,6 +100,7 @@
     if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `互動實驗室：${lv.name}`);
     else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
     if (r.note) r.note = r.note.replace('益智挑戰的經驗值', '益智挑戰＋實驗室的經驗值');
+    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('lab:' + lv.id, `實驗室：${lv.name}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間
     return r;
   }
   function dayLeft(lv) {

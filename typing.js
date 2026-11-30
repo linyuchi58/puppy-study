@@ -900,6 +900,7 @@
     if (api.focus) api.focus(false);
     api.save();
     if (xp > 0) api.award(xp, gotStars, 'typing', `${SUBJ[mode]}練習：${lastResult.title}`);
+    try { if (stars > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('ty:' + mode + ':' + lastResult.id, `${SUBJ[mode]}：${lastResult.title}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 有星星（沒亂按）才算
     render();
   }
 
@@ -955,6 +956,7 @@
     if (api.focus) api.focus(false);
     api.save();
     if (xp > 0) api.award(xp, 0, 'typing', `${test.self ? '自己挑戰' : '全班測驗'}完成（${score} 分）`);
+    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('ty:test:' + mode, '打字測驗'); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰
     render();
   }
 
