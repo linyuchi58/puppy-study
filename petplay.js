@@ -38,11 +38,12 @@
     const s = st();
     const stars = s.stars || 0;
     const I = api.ITEMS;
-    const price = k => `⭐ ${I[k][2]}`;
+    const free = k => (window.PuppyGift ? window.PuppyGift.inv(k) : 0);   // v3.44.0：禮物盒的免費道具
+    const price = k => (free(k) ? `🎁 免費×${free(k)}` : `⭐ ${I[k][2]}`);
     if (sub === 'props') {
       return back() + Object.keys(I).map(k => {
         const [icon, name, cost] = I[k];
-        return `<button class="chip-btn ${stars < cost ? 'chip-poor' : ''}" data-pp="item:${k}">${icon} ${esc(name)}<small>⭐ ${cost}</small></button>`;
+        return `<button class="chip-btn ${!free(k) && stars < cost ? 'chip-poor' : ''}" data-pp="item:${k}">${icon} ${esc(name)}<small>${price(k)}</small></button>`;
       }).join('');
     }
     if (sub === 'acc') {
