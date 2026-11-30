@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.41.0';
-  const APP_BUILD = '20261130-3';
+  const APP_VERSION = 'v3.42.0';
+  const APP_BUILD = '20261201-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3047,6 +3047,15 @@
       mathCorrect: n => { state.totals.math_correct = (state.totals.math_correct || 0) + Math.max(0, n || 0); }
     });
   }
+  // v3.42.0：🧱 數學教具箱（畫在心算挑戰分頁裡）
+  if (window.PuppyMathKit) {
+    window.PuppyMathKit.mount({
+      getState: () => state,
+      save: () => saveState(),
+      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      petSay: msg => petSay(msg, 'happy')
+    });
+  }
   // v3.23.0：🌟 今天（錯題複習本……）
   if (window.PuppyToday) {
     window.PuppyToday.mount(document.getElementById('tab-today'), {
@@ -3989,6 +3998,47 @@
         ok(TT.questProgress('eng', td) === 2 && TT.questProgress('engrv', td) === 1 && TT.questProgress('math', td) === 1 && TT.questProgress('typing', td) === 1 && TT.questProgress('checkin', td) === 2 && TT.questProgress('xp', td) === 40, '任務進度直接從今天的紀錄算（英語闖關不含複習）');
         const qs0 = state.stars;
         ok(TT.questStatus().all && TT.claimQuest() && state.stars === qs0 + 3 && !TT.claimQuest() && state.stars === qs0 + 3, '三項都完成：+3⭐，一天只能領一次');
+        state = loadState();
+      }
+      // v3.42.0：🧱 數學教具箱
+      if (window.PuppyMathKit) {
+        state = loadState();
+        const K = window.PuppyMathKit._t;
+        K.pvDo('clear'); for (let i = 0; i < 12; i++) K.pvDo('o+');
+        ok(K.pvVal() === 12 && !K.pvTidy() && K.pvDo('o>t') && K.pv.t === 1 && K.pv.o === 2 && K.pvTidy(), '位值積木：12 個一，10 個換成 1 條，變成 1 條 2 個');
+        K.pvDo('clear'); K.pv.h = 3;
+        ok(K.pvDo('o-') === false && K.pvDo('h>t') && K.pvDo('t>o') && K.pv.h === 2 && K.pv.t === 9 && K.pv.o === 10 && K.pvVal() === 300, '位值積木：個位沒有就不能拿，要先拆開（300 ＝ 2 片 9 條 10 個）');
+        let bad = '';
+        for (let i = 0; i < 300 && !bad; i++) {
+          const a = K.pvTask('pv1'), b = K.pvTask('pv2'), c = K.pvTask('pv3');
+          if (a.target < 11 || a.target > 99) bad = 'pv1 ' + a.target;
+          else if (b.target < 1 || b.target > 999 || b.start[0] > 9 || b.start[1] > 19 || b.start[2] > 19 || (b.start.some(x => x) && b.target !== b.start[0] * 100 + b.start[1] * 10 + b.start[2])) bad = 'pv2 ' + JSON.stringify(b);
+          else if (c.target < 10 || c.a % 10 >= c.b % 10 || c.target !== c.a - c.b) bad = 'pv3 ' + JSON.stringify(c);
+          const d = K.ckTask('ck1'), e = K.ckTask('ck2'), f = K.ckTask('ck3');
+          if (!bad && (d.target % 30 !== 0 || d.target < 0 || d.target >= 720)) bad = 'ck1 ' + d.target;
+          else if (!bad && (e.target % 5 !== 0 || e.target % 60 === 0 || e.target >= 720)) bad = 'ck2 ' + e.target;
+          else if (!bad && (f.target !== K.norm(f.from + f.d) || f.d < 10)) bad = 'ck3 ' + JSON.stringify(f);
+          const g = K.frTask('fr1');
+          if (!bad && !(g.a >= 1 && g.a < g.d)) bad = 'fr1 ' + JSON.stringify(g);
+          const h = K.frTask('fr2');
+          if (!bad && !(Number.isInteger(h.a) && h.a >= 1 && h.a < h.d && h.a * h.given[1] === h.given[0] * h.d && K.fr.lock[h.given[1]])) bad = 'fr2 ' + JSON.stringify(h);
+          const j = K.frTask('fr3');
+          if (!bad && (j.cmp !== Math.sign(j.a * j.d - j.c * j.b) || j.ask.length !== 3 || (j.a === j.c && j.b === j.d))) bad = 'fr3 ' + JSON.stringify(j);
+        }
+        ok(!bad, '教具箱 9 種任務各出 300 題：數字範圍、借位、時間、等值分數、比大小答案都正確' + (bad ? '：' + bad : ''));
+        ok(K.timeZh(0) === '12 點整' && K.timeZh(270) === '4 點半' && K.timeDig(545) === '9:05' && K.timeZh(K.norm(-5)) === '11 點 55 分', '時鐘讀法：12 點整、4 點半、9:05、11 點 55 分');
+        K.frTask('fr1'); K.fr.n = {}; K.fr.lock = {};
+        K.frTap(4, 2); const f3 = K.fr.n[4]; K.frTap(4, 2); const f2 = K.fr.n[4];
+        ok(f3 === 3 && f2 === 2, '分數條：點第 3 格塗到第 3 格，再點一次少一格');
+        const s0 = state.stars, x0 = state.xp_total;
+        const solve = () => { const q = K.task().q; K.pv.h = Math.floor(q.target / 100); K.pv.t = Math.floor(q.target / 10) % 10; K.pv.o = q.target % 10; };
+        const round = () => { K.startTask('pv1'); for (let i = 0; i < K.TASK_N; i++) { if (i) K.newQ(); solve(); K.check(); } return K.task(); };
+        K.startTask('pv1'); K.pv.h = 0; K.pv.t = 0; K.pv.o = 0;
+        ok(K.check() === false && !K.task().done, '教具箱：答錯不會過關');
+        let t1 = round();
+        ok(t1.done && state.stars === s0 + 1 && state.xp_total === x0 + 6 && K.today().pv1 === 1, '教具箱一回 5 題完成：今天第一次 +6 經驗值、+1⭐，實際 ' + (state.stars - s0) + '⭐ ' + (state.xp_total - x0));
+        round(); round(); const x3 = state.xp_total; round();
+        ok(state.stars === s0 + 1 && x3 === x0 + 12 && state.xp_total === x3 && K.today().pv1 === 4, '同一關再練：第 2、3 次各 +3 經驗值、沒有星星，第 4 次沒有經驗值');
         state = loadState();
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);
