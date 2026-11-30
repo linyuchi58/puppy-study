@@ -1,0 +1,256 @@
+// 《汪汪小精靈 學習小伙伴》⏰ 益智遊戲每日時間（v3.39.0，老師 11-30 決定）
+//   ・益智挑戰每天基本 BASE_MIN 分鐘。
+//   ・完成英語、心算、打字、實驗室的關卡：每關 +PER_LEVEL_MIN 分鐘；同一關每天只算一次；這部分每天最多 LEVEL_CAP_MIN 分鐘。
+//   ・老師蓋章給的星星：1 顆星 ＝ STAR_MIN 分鐘，這部分可以超過每日上限。
+//   ・沒用完的時間不留到隔天，每天重算。
+//   ・只有「益智挑戰」分頁裡正在玩一局、而且畫面沒有切走時才扣時間；在選單看不扣。
+//   ・時間用完時：正在玩的那一局可以玩完，玩完就鎖，狗狗提示「去學習區賺時間吧」。
+// 紀錄在 state.playtime.days['YYYY-MM-DD'] = { used: 已玩秒數, lv: { 關卡代號: 1 }, bonus: 老師星星換來的分鐘 }，只留 7 天。
+// 雲端合併用 cloud_merge.js 原本的規則：數字取大的、關卡兩邊都留（同一天兩台裝置玩的秒數取大的，不會相加）。
+(function () {
+  'use strict';
+
+  const BASE_MIN = 8;
+  const PER_LEVEL_MIN = 2;
+  const LEVEL_CAP_MIN = 20;
+  const STAR_MIN = 1;
+  const KEEP_DAYS = 7;
+  const SAVE_EVERY = 15;      // 玩的時候每 15 秒存一次
+
+  let api = null;
+  let grace = false;          // 時間用完那一刻正在玩的那一局：可以玩完
+  let wasPlaying = false;
+  let unsaved = 0;
+  let ticker = 0;
+  let bar = null;
+  let warned = {};            // 這一天已經提醒過的「剩 1 分鐘」等
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function todayStr() { const d = new Date(); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
+
+  function data() {
+    const st = api ? api.getState() : null;
+    if (!st) return null;
+    if (!st.playtime || typeof st.playtime !== 'object' || Array.isArray(st.playtime)) st.playtime = {};
+    const p = st.playtime;
+    if (!p.days || typeof p.days !== 'object' || Array.isArray(p.days)) p.days = {};
+    return p;
+  }
+  function today() {
+    const p = data();
+    if (!p) return { used: 0, lv: {}, bonus: 0 };
+    const td = todayStr();
+    let d = p.days[td];
+    if (!d || typeof d !== 'object' || Array.isArray(d)) d = p.days[td] = {};
+    if (!d.lv || typeof d.lv !== 'object' || Array.isArray(d.lv)) d.lv = {};
+    if (typeof d.used !== 'number' || !isFinite(d.used) || d.used < 0) d.used = 0;
+    if (typeof d.bonus !== 'number' || !isFinite(d.bonus) || d.bonus < 0) d.bonus = 0;
+    Object.keys(p.days).sort().slice(0, -KEEP_DAYS).forEach(k => { delete p.days[k]; });
+    return d;
+  }
+
+  // 今天的時間（單位：秒）
+  function info() {
+    const d = today();
+    const levels = Object.keys(d.lv).length;
+    const levelMin = Math.min(LEVEL_CAP_MIN, levels * PER_LEVEL_MIN);
+    const bonusMin = d.bonus * STAR_MIN;
+    const total = (BASE_MIN + levelMin + bonusMin) * 60;
+    const left = Math.max(0, total - d.used);
+    return { total, used: d.used, left, levels, levelMin, levelFull: levelMin >= LEVEL_CAP_MIN, bonusMin };
+  }
+  function fmt(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+  function fmtMin(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return s ? `${m} 分 ${s} 秒` : `${m} 分鐘`;
+  }
+
+  function say(msg) { try { if (api && api.petSay) api.petSay(msg); } catch (e) { /* 忽略 */ } }
+  function save() { unsaved = 0; try { if (api && api.save) api.save(); } catch (e) { /* 忽略 */ } }
+
+  // 完成一個學習關卡（英語、心算、打字、實驗室）：同一關每天只算一次
+  // 回傳加了幾分鐘（0＝今天這一關算過了，或今天關卡加時已經滿了）
+  function earn(key, name) {
+    if (!api || !key) return 0;
+    const d = today();
+    key = String(key);
+    if (d.lv[key]) return 0;
+    const before = info();
+    d.lv[key] = 1;
+    const after = info();
+    const add = Math.round((after.levelMin - before.levelMin));
+    save();
+    refresh();
+    if (add > 0) {
+      setTimeout(() => say(`⏰ ${name ? '完成「' + name + '」，' : ''}益智遊戲時間 +${add} 分鐘！今天還可以玩 ${fmtMin(after.left)}。`), 2600);
+    }
+    return add;
+  }
+  // 老師蓋章給的星星：1 顆星 = 1 分鐘（可以超過每日上限）
+  function addBonus(stars) {
+    stars = Math.max(0, Math.round(+stars || 0));
+    if (!api || !stars) return 0;
+    const d = today();
+    d.bonus += stars;
+    save();
+    refresh();
+    const add = stars * STAR_MIN;
+    setTimeout(() => say(`⏰ 老師給的 ${stars}⭐，益智遊戲時間也 +${add} 分鐘！`), 2600);
+    return add;
+  }
+
+  function pz() { return window.PuppyPuzzle || null; }
+  function puzzleShown() {
+    const el = document.getElementById('tab-puzzle');
+    return !!el && el.style.display !== 'none' && !!el.getClientRects().length;
+  }
+  function locked() { return info().left <= 0; }
+
+  // 每秒：正在玩就扣時間；時間到了就處理鎖定
+  function tick() {
+    if (!api) return;
+    const P = pz();
+    const playing = !!(P && P.isPlaying && P.isPlaying());
+    const shown = puzzleShown();
+    if (playing && shown && !document.hidden) {
+      const before = info().left;
+      const d = today();
+      d.used += 1;
+      unsaved++;
+      const left = before - 1;
+      if (before > 0 && left <= 0) {
+        // 剛剛用完：這一局可以玩完
+        grace = true;
+        save();
+        say('⏰ 今天的益智遊戲時間用完了！這一局可以玩完，玩完就去學習區賺時間吧！');
+      } else if (left === 60 && !warned['1m' + todayStr()]) {
+        warned['1m' + todayStr()] = 1;
+        say('⏰ 益智遊戲時間只剩 1 分鐘囉！');
+      }
+      if (unsaved >= SAVE_EVERY) save();
+    }
+    // 時間用完、這一局玩完了 → 鎖起來
+    if (locked()) {
+      if (!playing) {
+        if (wasPlaying || grace) { grace = false; save(); }
+        // 這一局玩完回到選單 → 換成休息卡（看結果畫面時先不打擾）
+        if (shown && P && P.atHome && P.atHome() && !document.querySelector('#tab-puzzle .pt-lock')) P.show();
+      } else if (!grace && shown) {
+        // 時間已經用完還開新的一局：回到休息卡
+        if (P && P.stop) P.stop();
+        say('⏰ 今天的益智遊戲時間用完了，去學習區賺時間吧！完成英語、心算、打字、實驗室的關卡，每關 +2 分鐘。');
+      }
+    } else {
+      grace = false;
+    }
+    wasPlaying = playing;
+    refresh();
+  }
+
+  // ── 畫面最上面的時間列 ──
+  function ensureBar() {
+    if (bar && bar.isConnected) return bar;
+    const pane = document.getElementById('tab-puzzle');
+    if (!pane || !pane.parentNode) return null;
+    bar = document.getElementById('ptBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'ptBar';
+      bar.className = 'pt-bar';
+      bar.setAttribute('role', 'status');
+      pane.parentNode.insertBefore(bar, pane);
+    }
+    return bar;
+  }
+  function barHtml() {
+    const t = info();
+    const pct = t.total ? Math.max(0, Math.min(100, Math.round(t.left / t.total * 100))) : 0;
+    const lvTxt = t.levelFull ? `學習加時已滿 ${LEVEL_CAP_MIN} 分` : `學習加時 ${t.levelMin}／${LEVEL_CAP_MIN} 分`;
+    return `<span class="pt-ico">⏰</span>
+      <span class="pt-main">今天還可以玩 <b class="pt-left${t.left <= 60 ? ' low' : ''}">${t.left > 0 ? fmt(t.left) : '0:00'}</b></span>
+      <span class="pt-meter"><i style="width:${pct}%"></i></span>
+      <span class="pt-sub">基本 ${BASE_MIN} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}</span>`;
+  }
+  let lastHtml = '';
+  function refresh() {
+    const b = ensureBar();
+    if (!b) return;
+    const show = puzzleShown();
+    b.style.display = show ? '' : 'none';
+    if (!show) return;
+    const h = barHtml();
+    if (h !== lastHtml) { b.innerHTML = h; lastHtml = h; }
+    b.classList.toggle('pt-out', info().left <= 0);
+  }
+
+  // 益智挑戰首頁：時間用完時換成這張休息卡
+  function lockHtml() {
+    const t = info();
+    const canEarn = !t.levelFull;
+    return `
+      <div class="card-box pt-lock">
+        <div class="pt-lock-dog">🐶💤</div>
+        <h3>今天的益智遊戲時間用完了！</h3>
+        <p>${canEarn
+          ? `去學習區賺時間吧！完成<b>英語、心算、打字、實驗室</b>的關卡，每一關 <b>+${PER_LEVEL_MIN} 分鐘</b>（同一關每天算一次，今天還可以再賺 <b>${LEVEL_CAP_MIN - t.levelMin} 分鐘</b>）。`
+          : `今天學習加時已經賺滿 ${LEVEL_CAP_MIN} 分鐘了，好厲害！明天再來玩吧。老師蓋章的星星還可以再加時間喔！`}</p>
+        <div class="pt-lock-go">
+          <button class="btn btn-orange" data-pt-go="english">🔤 英語闖關</button>
+          <button class="btn btn-orange" data-pt-go="math">🧮 心算</button>
+          <button class="btn btn-orange" data-pt-go="typing">⌨️ 打字</button>
+          <button class="btn btn-orange" data-pt-go="lab">🔬 實驗室</button>
+        </div>
+        <p class="section-sub">每天基本 ${BASE_MIN} 分鐘，沒用完的時間不會留到明天。</p>
+      </div>`;
+  }
+  function bindLock(el) {
+    if (!el) return;
+    el.querySelectorAll('[data-pt-go]').forEach(b => b.addEventListener('click', () => {
+      try { if (api && api.switchTab) api.switchTab(b.dataset.ptGo); } catch (e) { /* 忽略 */ }
+    }));
+  }
+
+  function injectCss() {
+    if (document.getElementById('ptCss')) return;
+    const st = document.createElement('style');
+    st.id = 'ptCss';
+    st.textContent = `
+.pt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 10px;padding:8px 14px;border-radius:14px;background:#fff7e6;border:2px solid #ffd27a;color:#5b4300;font-size:1rem;position:sticky;top:0;z-index:5}
+.pt-bar .pt-ico{font-size:1.3rem}
+.pt-bar .pt-left{font-size:1.35rem;color:#d35400;font-variant-numeric:tabular-nums}
+.pt-bar .pt-left.low{color:#c0392b}
+.pt-bar .pt-meter{flex:1 1 90px;min-width:80px;height:10px;border-radius:6px;background:#ffe7b3;overflow:hidden}
+.pt-bar .pt-meter i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ff7a00);border-radius:6px}
+.pt-bar .pt-sub{font-size:.85rem;color:#8a6d1f;width:100%}
+.pt-bar.pt-out{background:#fdecea;border-color:#f5a8a0}
+.pt-lock{text-align:center;padding:22px 16px}
+.pt-lock .pt-lock-dog{font-size:3rem;line-height:1.2}
+.pt-lock h3{margin:6px 0 8px;color:#c0392b}
+.pt-lock p{line-height:1.7}
+.pt-lock-go{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
+.pt-lock-go .btn{min-width:120px;font-size:1.05rem}
+`;
+    document.head.appendChild(st);
+  }
+
+  window.PuppyPlaytime = {
+    BASE_MIN, PER_LEVEL_MIN, LEVEL_CAP_MIN, STAR_MIN,
+    mount(hooks) {
+      api = hooks;
+      injectCss();
+      today();
+      if (!ticker) ticker = setInterval(tick, 1000);
+      document.addEventListener('visibilitychange', () => { if (document.hidden && unsaved) save(); });
+      refresh();
+    },
+    earn, addBonus, info, locked, refresh,
+    isGrace: () => grace,
+    lockHtml, bindLock,
+    _t: { tick, today, data, fmt, setGrace: g => { grace = !!g; }, reset: () => { grace = false; wasPlaying = false; warned = {}; } }
+  };
+})();

@@ -272,6 +272,13 @@
     } else {
       view = 'home';
       els = null;
+      if (timeOut()) {
+        // v3.39.0：今天的益智遊戲時間用完了 → 休息卡（去學習區賺時間）
+        pane.innerHTML = PT().lockHtml();
+        PT().bindLock(pane);
+        try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ }
+        return;
+      }
       pane.innerHTML = homeHtml();
       pane.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => startLevel(b.dataset.lv)));
       pane.querySelectorAll('[data-practice]').forEach(b => b.addEventListener('click', () => startPractice(+b.dataset.practice)));
@@ -320,7 +327,7 @@
     game.cube.cubies.forEach((c, i) => { els.cubieEls[i].style.transform = cubieTf(c, els.s); });
   }
   function paintLayer(axis, layer, deg) {
-    if (!els) return;
+    if (!els || !game) return;
     game.cube.cubies.forEach((c, i) => {
       if (c.p[axis] !== layer) return;
       els.cubieEls[i].style.transform = `rotate${AX[axis]}(${deg}deg) ${cubieTf(c, els.s)}`;
@@ -357,7 +364,9 @@
   }
   // 轉一層（含動畫），轉完更新模型
   function doTurn(axis, layer, q, fromDeg, ms, done) {
+    const g0 = game;
     animate(fromDeg || 0, q * 90, ms, deg => paintLayer(axis, layer, deg), () => {
+      if (!g0 || game !== g0) return;   // v3.39.0：動畫中途被「時間用完」關掉了
       turn(game.cube, axis, layer, q);
       paintAll();
       if (done) done();
@@ -365,7 +374,11 @@
   }
 
   // ── 開始遊戲 ──
+  // v3.39.0：⏰ 每日遊戲時間用完（而且不是「玩完這一局」的寬限）就不能開新的一局
+  const PT = () => window.PuppyPlaytime || null;
+  function timeOut() { const t = PT(); return !!(t && t.locked() && !t.isGrace()); }
   function newGame(lv, n) {
+    if (timeOut()) { view = 'home'; game = null; render(); return; }
     game = { lv, n, cube: makeCube(n), moves: 0, undo: [], started: 0, endAt: 0, scrambling: false, solved: false, result: null };
     rx = -28; ry = -38;
     view = 'play';
@@ -582,6 +595,15 @@
   }
   function stopDrag() { drag = null; }
 
+  // v3.39.0：⏰ 每日遊戲時間用完 → 結束目前畫面，回到首頁（首頁會顯示休息卡）
+  function stopAll() {
+    stopDrag();
+    if (sub && sub.hide) { try { sub.hide(); } catch (e) { /* 忽略 */ } }
+    sub = null; game = null; view = 'home'; busy = false; els = null;
+    if (pane && pane.getClientRects().length) render();
+    else document.body.classList.remove('pz-playing');
+  }
+
   const ctx = {
     get pane() { return pane; },
     esc, fmtTime,
@@ -597,6 +619,8 @@
     wins(id) { return data().wins[id] || 0; },
     best(id) { return data().best[id] || 0; },
     enter(mod) {
+      // v3.39.0：時間用完還開新的一局 → 馬上回到休息卡（子遊戲會先畫出來，下一瞬間換掉）
+      if (timeOut()) { setTimeout(() => { if (timeOut()) stopAll(); }, 0); }
       sub = mod; view = 'sub';
       document.body.classList.add('pz-playing');
       try { if (pane.getBoundingClientRect().top < 0) pane.scrollIntoView({ block: 'start' }); } catch (e) { /* 忽略 */ }
@@ -618,6 +642,8 @@
       });
     },
     show() { render(); },
+    stop() { stopAll(); },
+    atHome() { return view === 'home'; },
     hide() { stopDrag(); if (sub && sub.hide) sub.hide(); document.body.classList.remove('pz-playing'); },
     LEVELS,
     ctx,
