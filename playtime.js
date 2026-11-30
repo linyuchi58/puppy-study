@@ -1,6 +1,8 @@
 // 《汪汪小精靈 學習小伙伴》⏰ 益智遊戲每日時間（v3.39.0，老師 11-30 決定）
 //   ・益智挑戰每天基本 BASE_MIN 分鐘。
 //   ・完成英語、心算、打字、實驗室的關卡：每關 +PER_LEVEL_MIN 分鐘；同一關每天只算一次；這部分每天最多 LEVEL_CAP_MIN 分鐘。
+//   ・v3.40.0：狗狗親密度等級每升一級（所有夥伴裡最高的那一級），每天多 PER_LV_MIN 分鐘（Lv1 不加）；
+//     基本＋等級＋學習加時合計每天最多 DAY_MAX_MIN 分鐘。
 //   ・老師蓋章給的星星：1 顆星 ＝ STAR_MIN 分鐘，這部分可以超過每日上限。
 //   ・沒用完的時間不留到隔天，每天重算。
 //   ・只有「益智挑戰」分頁裡正在玩一局、而且畫面沒有切走時才扣時間；在選單看不扣。
@@ -14,6 +16,8 @@
   const PER_LEVEL_MIN = 2;
   const LEVEL_CAP_MIN = 20;
   const STAR_MIN = 1;
+  const PER_LV_MIN = 3;       // v3.40.0：狗狗親密度每升一級，每天多 3 分鐘（Lv1 不加）
+  const DAY_MAX_MIN = 60;     // v3.40.0：基本＋等級＋學習加時，每天最多 60 分鐘（老師星星可以超過）
   const KEEP_DAYS = 7;
   const SAVE_EVERY = 15;      // 玩的時候每 15 秒存一次
 
@@ -49,15 +53,23 @@
     return d;
   }
 
+  function petLevel() {
+    let lv = 1;
+    try { if (api && api.level) lv = Math.max(1, Math.floor(+api.level() || 1)); } catch (e) { /* 忽略 */ }
+    return lv;
+  }
   // 今天的時間（單位：秒）
   function info() {
     const d = today();
     const levels = Object.keys(d.lv).length;
     const levelMin = Math.min(LEVEL_CAP_MIN, levels * PER_LEVEL_MIN);
     const bonusMin = d.bonus * STAR_MIN;
-    const total = (BASE_MIN + levelMin + bonusMin) * 60;
+    const lv = petLevel();
+    const lvMin = Math.max(0, lv - 1) * PER_LV_MIN;
+    const capped = Math.min(DAY_MAX_MIN, BASE_MIN + lvMin + levelMin);
+    const total = (capped + bonusMin) * 60;
     const left = Math.max(0, total - d.used);
-    return { total, used: d.used, left, levels, levelMin, levelFull: levelMin >= LEVEL_CAP_MIN, bonusMin };
+    return { total, used: d.used, left, levels, levelMin, levelFull: levelMin >= LEVEL_CAP_MIN, bonusMin, lv, lvMin, dayMax: capped >= DAY_MAX_MIN };
   }
   function fmt(sec) {
     sec = Math.max(0, Math.round(sec));
@@ -174,7 +186,8 @@
     return `<span class="pt-ico">⏰</span>
       <span class="pt-main">今天還可以玩 <b class="pt-left${t.left <= 60 ? ' low' : ''}">${t.left > 0 ? fmt(t.left) : '0:00'}</b></span>
       <span class="pt-meter"><i style="width:${pct}%"></i></span>
-      <span class="pt-sub">基本 ${BASE_MIN} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}</span>`;
+      <span class="pt-sub">基本 ${BASE_MIN} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}${t.dayMax ? `｜已達每天最多 ${DAY_MAX_MIN} 分` : ''}</span>
+      <span class="pt-lv">🐶 親密度 <b>Lv${t.lv}</b>：每天多 <b>${t.lvMin} 分鐘</b>${t.lv < 10 ? `　升到 Lv${t.lv + 1} 再多 ${PER_LV_MIN} 分鐘！` : '　已經最高級了！'}</span>`;
   }
   let lastHtml = '';
   function refresh() {
@@ -205,7 +218,7 @@
           <button class="btn btn-orange" data-pt-go="typing">⌨️ 打字</button>
           <button class="btn btn-orange" data-pt-go="lab">🔬 實驗室</button>
         </div>
-        <p class="section-sub">每天基本 ${BASE_MIN} 分鐘，沒用完的時間不會留到明天。</p>
+        <p class="section-sub">每天基本 ${BASE_MIN} 分鐘；狗狗親密度每升一級每天多 ${PER_LV_MIN} 分鐘（現在 Lv${t.lv}，多 ${t.lvMin} 分）；沒用完的時間不會留到明天。</p>
       </div>`;
   }
   function bindLock(el) {
@@ -227,6 +240,8 @@
 .pt-bar .pt-meter{flex:1 1 90px;min-width:80px;height:10px;border-radius:6px;background:#ffe7b3;overflow:hidden}
 .pt-bar .pt-meter i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ff7a00);border-radius:6px}
 .pt-bar .pt-sub{font-size:.85rem;color:#8a6d1f;width:100%}
+.pt-bar .pt-lv{width:100%;font-size:.95rem;color:#b03a7a;background:#fff0f7;border-radius:10px;padding:3px 10px}
+.pt-bar .pt-lv b{color:#d6336c}
 .pt-bar.pt-out{background:#fdecea;border-color:#f5a8a0}
 .pt-lock{text-align:center;padding:22px 16px}
 .pt-lock .pt-lock-dog{font-size:3rem;line-height:1.2}
@@ -239,7 +254,7 @@
   }
 
   window.PuppyPlaytime = {
-    BASE_MIN, PER_LEVEL_MIN, LEVEL_CAP_MIN, STAR_MIN,
+    BASE_MIN, PER_LEVEL_MIN, LEVEL_CAP_MIN, STAR_MIN, PER_LV_MIN, DAY_MAX_MIN,
     mount(hooks) {
       api = hooks;
       injectCss();
@@ -251,6 +266,6 @@
     earn, addBonus, info, locked, refresh,
     isGrace: () => grace,
     lockHtml, bindLock,
-    _t: { tick, today, data, fmt, setGrace: g => { grace = !!g; }, reset: () => { grace = false; wasPlaying = false; warned = {}; } }
+    _t: { setLevel: f => { if (api) api.level = f; }, tick, today, data, fmt, setGrace: g => { grace = !!g; }, reset: () => { grace = false; wasPlaying = false; warned = {}; } }
   };
 })();
