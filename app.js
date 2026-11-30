@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.39.0';
-  const APP_BUILD = '20261130-1';
+  const APP_VERSION = 'v3.40.0';
+  const APP_BUILD = '20261130-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3109,7 +3109,8 @@
       getState: () => state,
       save: () => saveState(),
       petSay: msg => petSay(msg, 'happy'),
-      switchTab: t => switchTab(t)
+      switchTab: t => switchTab(t),
+      level: () => maxBondLevel()   // v3.40.0：狗狗親密度等級（所有夥伴裡最高的）
     });
   }
   // v3.14.0：🧩 益智挑戰（魔術方塊）
@@ -3787,6 +3788,7 @@
         const msgs = [];
         try {
           state.playtime = {};
+          T._t.setLevel(() => 1);
           const yd = new Date(Date.now() - 86400000), z = v => String(v).padStart(2, '0');
           state.playtime.days = { [`${yd.getFullYear()}-${z(yd.getMonth() + 1)}-${z(yd.getDate())}`]: { used: 0, lv: { a: 1, b: 1, c: 1 }, bonus: 30 } };
           if (T.info().total !== 8 * 60) msgs.push('昨天的時間留到今天了');
@@ -3795,6 +3797,12 @@
           for (let i = 0; i < 15; i++) T.earn('t:x' + i, '');
           if (T.info().total !== 28 * 60) msgs.push('關卡加時沒有停在 20 分');
           if (T.addBonus(5) !== 5 || T.info().total !== 33 * 60) msgs.push('老師星星沒有超過上限加上去');
+          // v3.40.0：親密度每升一級 +3 分（Lv1 不加）；基本＋等級＋學習最多 60 分，老師星星另外加
+          T._t.setLevel(() => 5);
+          if (T.info().lvMin !== 12 || T.info().total !== 45 * 60) msgs.push('Lv5 應該每天多 12 分鐘');
+          T._t.setLevel(() => 20);
+          if (T.info().total !== 65 * 60 || !T.info().dayMax) msgs.push('基本＋等級＋學習加時沒有停在 60 分（老師星星應該另外加）');
+          T._t.setLevel(() => 1);
           T._t.today().used = T.info().total;
           // 打字測驗的測試可能把分頁鎖在打字，所以直接把益智挑戰分頁打開（測完還原）
           const pane = document.getElementById('tab-puzzle');
@@ -3815,11 +3823,12 @@
           if (pane.querySelector('.pt-lock') || !/33:00/.test(bar.textContent)) msgs.push('還有時間時應該看到遊戲選單和剩下時間');
         } catch (e) { msgs.push('出錯：' + e.message); }
         T._t.reset();
+        T._t.setLevel(() => maxBondLevel());
         state.playtime = keep;
         try { if (window.PuppyPuzzle.stop) window.PuppyPuzzle.stop(); } catch (e) { /* 忽略 */ }
         if (paneDisp !== null) document.getElementById('tab-puzzle').style.display = paneDisp;
         switchTab(was);
-        ok(!msgs.length, '益智遊戲每日時間：基本 8 分、每關 +2 分（同關一天一次、最多 20 分）、老師星星可超過上限、昨天的不留、用完這局玩完才鎖' + (msgs.length ? '：' + msgs.join('、') : ''));
+        ok(!msgs.length, '益智遊戲每日時間：基本 8 分、親密度每級 +3 分（最多 60）、每關 +2 分（同關一天一次、最多 20 分）、老師星星可超過上限、昨天的不留、用完這局玩完才鎖' + (msgs.length ? '：' + msgs.join('、') : ''));
       }
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
