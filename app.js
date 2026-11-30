@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.40.0';
-  const APP_BUILD = '20261130-2';
+  const APP_VERSION = 'v3.41.0';
+  const APP_BUILD = '20261130-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3656,6 +3656,10 @@
         let bad = '';
         MC.forEach(c => { for (let i = 0; i < 40 && !bad; i++) { const q = c.gen(); if (!q || !q.q || !q.a || !q.hint || MT.normAns(q.a) !== q.a) bad = c.id; } });
         ok(MC.length >= 50 && !bad, '心算課程 ' + MC.length + ' 門，每門課都出得了題（有答案、有提示）' + (bad ? '：' + bad + ' 有問題' : ''));
+        // v3.41.0：10／100／1000 減多少
+        let cbad = '';
+        [['s9', 10, 1, 9], ['s10', 100, 1, 99], ['s11', 1000, 1, 999]].forEach(([id, N, lo, hi]) => { const c = MT.BY_ID[id]; for (let i = 0; i < 300 && !cbad; i++) { const q = c && c.gen(), m = q && q.q.match(/^(\d+) － (\d+) ＝ ？$/); if (!m || +m[1] !== N || +m[2] < lo || +m[2] > hi || q.a !== String(N - +m[2]) || /NaN|undefined/.test(q.hint)) cbad = id + '：' + (q && q.q); } });
+        ok(!cbad && MT.BY_ID.s9.gr === 1 && MT.BY_ID.s11.g === 'sub', '新題型「10、100、1000 減多少」出題正確（被減數固定、答案是正整數）' + (cbad ? '：' + cbad : ''));
         ok(MT.sameAns('1/2', '6/12') && MT.sameAns('2.50', '2.5') && !MT.sameAns('0.5', '1/2') && !MT.sameAns('8', '7'), '心算答案：數值一樣就算對（分數題要打分數）');
         // v3.17.0：分數題（帶分數、假分數都算對）
         const J = (w, n, d, q) => MT.judgeFrac({ w, n, d }, q), q73 = { v: MT.fr(7, 3) }, q1 = { v: MT.fr(1, 1) };

@@ -167,6 +167,16 @@
   const carryAdd = (a, b) => (a % 10) + (b % 10) >= 10 || (Math.floor(a / 10) % 10) + (Math.floor(b / 10) % 10) >= 10;
   const borrowSub = (a, b) => (a % 10) < (b % 10) || (Math.floor(a / 10) % 10) < (Math.floor(b / 10) % 10);
   function until(gen, ok) { for (let i = 0; i < 200; i++) { const v = gen(); if (ok(v)) return v; } return gen(); }
+  // v3.41.0：10／100／1000 減多少（湊整、補數）：前面的位數湊 9，最後一個不是 0 的位數湊 10（後面的 0 照寫）
+  function compQ(N, b) {
+    const k = String(N).length - 1, ds = String(b).padStart(k, '0').split('').map(Number);
+    let last = ds.length - 1; while (last > 0 && ds[last] === 0) last--;
+    const parts = ds.slice(0, last + 1).map((d, i) => i < last ? `${d} ＋ ${9 - d} ＝ 9` : `${d} ＋ ${10 - d} ＝ 10`);
+    const hint = N === 10 ? `10 的好朋友：${b} 和 ${10 - b} 合起來是 10`
+      : b % (N / 10) === 0 ? `想成整${N === 100 ? '十' : '百'}：${N / (N / 10)} 個${N === 100 ? '十' : '百'}拿走 ${b / (N / 10)} 個，剩下 ${(N - b) / (N / 10)} 個${N === 100 ? '十' : '百'}`
+      : `湊整找朋友：前面的位數湊 9，最後一位湊 10（${parts.join('，')}${last < ds.length - 1 ? '，後面的 0 照寫 0' : ''}）`;
+    return { q: `${N} － ${b} ＝ ？`, a: String(N - b), hint };
+  }
 
   // 單位換算的小工具：「大單位 小單位 ＝ □ 小單位」或「小單位 ＝ □ 大單位 □」
   function unitQ(big, small, rate, maxBig, opt) {
@@ -204,12 +214,15 @@
     // 減法
     { id: 's1', g: 'sub', name: '10 以內的減法', gr: 1, t: 3, gen: () => { const a = R(2, 10); return subQ(a, R(1, a - 1)); } },
     { id: 's2', g: 'sub', name: '20 以內的退位減法', gr: 1, t: 4, gen: () => { const a = R(11, 18); return subQ(a, R(a - 9, 9)); } },
+    { id: 's9', g: 'sub', name: '10 減多少（湊十的好朋友）', gr: 1, t: 3, gen: () => compQ(10, R(1, 9)) },
     { id: 's3', g: 'sub', name: '二位數－一位數', gr: 1, t: 4, gen: () => subQ(R(20, 99), R(1, 9)) },
     { id: 's4', g: 'sub', name: '二位數－二位數（不退位）', gr: 2, t: 5, gen: () => { const [a, b] = until(() => [R(30, 99), R(11, 60)], ([a, b]) => a > b && !borrowSub(a, b)); return subQ(a, b); } },
     { id: 's5', g: 'sub', name: '二位數－二位數（要退位）', gr: 2, t: 6, gen: () => { const [a, b] = until(() => [R(30, 99), R(12, 79)], ([a, b]) => a > b && borrowSub(a, b)); return subQ(a, b); } },
     { id: 's6', g: 'sub', name: '整十、整百的減法', gr: 2, t: 4, gen: () => { if (R(0, 1)) { const a = R(3, 9) * 10; return subQ(a, R(1, a / 10 - 1) * 10); } const a = R(3, 9) * 100; return subQ(a, R(1, a / 100 - 1) * 100); } },
+    { id: 's10', g: 'sub', name: '100 減多少（湊百）', gr: 2, t: 5, gen: () => compQ(100, R(0, 5) ? until(() => R(11, 99), b => b % 10 !== 0) : R(1, 9) * 10) },
     { id: 's7', g: 'sub', name: '三位數－二位數', gr: 3, t: 7, gen: () => subQ(R(120, 999), R(11, 99)) },
     { id: 's8', g: 'sub', name: '三位數－三位數', gr: 3, t: 9, gen: () => { const a = R(300, 999); return subQ(a, R(101, a - 50)); } },
+    { id: 's11', g: 'sub', name: '1000 減多少（湊千）', gr: 3, t: 7, gen: () => { const k = R(0, 9); return compQ(1000, k === 0 ? R(1, 9) * 100 : k === 1 ? until(() => R(11, 99) * 10, b => b % 100 !== 0) : k === 2 ? until(() => R(11, 99), b => b % 10 !== 0) : until(() => R(101, 999), b => b % 10 !== 0)); } },
     // 乘法
     { id: 'm1', g: 'mul', name: '2、5、10 的乘法', gr: 2, t: 3, gen: () => { const a = pick([2, 5, 10]), b = R(1, 9); return R(0, 1) ? mulQ(a, b) : mulQ(b, a); } },
     { id: 'm2', g: 'mul', name: '3、4 的乘法', gr: 2, t: 3, gen: () => { const a = pick([3, 4]), b = R(1, 9); return R(0, 1) ? mulQ(a, b) : mulQ(b, a); } },
