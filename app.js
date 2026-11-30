@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.41.0';
-  const APP_BUILD = '20261130-3';
+  const APP_VERSION = 'v3.44.0';
+  const APP_BUILD = '20261201-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -740,6 +740,7 @@
       petSay(`✨ ${reasonText}：獲得 +${totalXp} XP${stars > 0 ? `、+${stars}⭐` : ''} ${bonusNote}`, 'happy');
     }
     wheelSoon();
+    if (totalXp > 0 && window.PuppyStory) { window.PuppyStory.onLearn(); updateTodayBadge(); }   // v3.43.0：今天學習後提醒看故事
   }
 
   // ════════════════════════════════════════════════════════════════════
@@ -761,6 +762,8 @@
     if (currentQuiz && activeTab === 'english') return true;
     if (window.PuppySEL && window.PuppySEL.isOpen && window.PuppySEL.isOpen()) return true;
     if (window.PuppyDuel && window.PuppyDuel.isOpen()) return true;
+    if (window.PuppyStory && window.PuppyStory.isOpen()) return true;
+    if (window.PuppyGift && window.PuppyGift.isOpen()) return true;
     const bd = document.getElementById('modalBackdrop');
     if (bd && bd.classList.contains('open')) return true;
     return false;
@@ -801,12 +804,15 @@
       petSay('🥺 肚子好餓，沒有力氣玩了…先餵我吃點東西好嗎？', 'normal');
       return false;
     }
-    if ((state.stars || 0) < cost) {
+    // v3.44.0：禮物盒抽到的免費道具先用
+    const free = !!(window.PuppyGift && window.PuppyGift.inv(kind) > 0);
+    if (!free && (state.stars || 0) < cost) {
       petSay(`⭐ ${name}要 ${cost} 顆星星，你現在有 ${state.stars || 0} 顆。完成一關英語闖關或自我打卡就能賺到喔！`, 'normal');
       return false;
     }
-    state.stars -= cost;
-    state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), kind]]);
+    if (free) window.PuppyGift.useFree(kind);
+    else state.stars -= cost;
+    state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), free ? 'gift:' + kind : kind]]);
     state.totals.shop = (state.totals.shop || 0) + 1;
     addFullness(fullDelta);
     const pid = state.pets.current || 'dog:威爾斯柯基';
@@ -824,7 +830,7 @@
       bath: '🛁 洗香香泡泡浴～洗完還會甩水喔！'
     };
     saveState();
-    if (!announceBond(res, petRow[2])) petSay(`${lines[kind] || icon + ' 謝謝你！'}（−${cost}⭐、親密度 +2）`, 'normal');
+    if (!announceBond(res, petRow[2])) petSay(`${lines[kind] || icon + ' 謝謝你！'}（${free ? `🎁 用了免費道具，還剩 ${window.PuppyGift.inv(kind)} 個` : `−${cost}⭐`}、親密度 +2）`, 'normal');
     const pi = window.PuppyInteractive;
     if (pi) {
       if (kind === 'can' || kind === 'bowl') pi.feedBowl(kind);
@@ -905,7 +911,8 @@
     } else {
       grid = Object.keys(ITEMS).filter(k => ITEMS[k][4] === playTab).map(k => {
         const [icon, name, cost] = ITEMS[k];
-        return `<button class="chip-btn ${stars < cost ? 'chip-poor' : ''}" data-item="${k}">${icon} ${name}<small>⭐ ${cost}</small></button>`;
+        const fr = window.PuppyGift ? window.PuppyGift.inv(k) : 0;   // v3.44.0：禮物盒的免費道具
+        return `<button class="chip-btn ${!fr && stars < cost ? 'chip-poor' : ''}" data-item="${k}">${icon} ${name}<small>${fr ? `🎁 免費×${fr}` : `⭐ ${cost}`}</small></button>`;
       }).join('');
     }
     const nextTrick = TRICKS.find(t => t[3] > lv);
@@ -2285,6 +2292,10 @@
       petSay(`🗺️ 「${name}」是成長地圖的禮物：累積學習 ${val} 天（不用連續），到「🌟 今天」分頁領取！現在 ${learnDays()} 天。`, 'normal');
       return false;
     }
+    if (st[0] === 'gift') {
+      petSay(`🎁 「${name}」是連續登入禮物盒限定：連續兩天以上打開網站，禮物盒的轉盤就有機會抽到！`, 'normal');
+      return false;
+    }
     if (st[0] === 'season') {
       petSay(`${sea.icon} 「${name}」是${sea.name}限定禮物，${sea.when}學習就能免費領喔！`, 'normal');
       return false;
@@ -2341,6 +2352,7 @@
     if (st[0] === 'lv') return [false, `🔒 Lv${st[1]}`];
     if (st[0] === 'star') return [false, `⭐ ${st[1]}`];
     if (st[0] === 'map') return [false, `🗺️ 第 ${st[1]} 天`];
+    if (st[0] === 'gift') return [false, '🎁 禮物盒限定'];
     if (st[0] === 'claim') return [false, '🎁 免費領'];
     if (st[0] === 'claim_wait') return [false, '🎁 學習後領'];
     if (st[0] === 'season') return [false, `${sea.icon} 節日限定`];
@@ -3045,6 +3057,64 @@
       award: (xp, stars, subj, text) => award(xp, stars, subj, text),
       focus: () => syncFocusMode(),
       mathCorrect: n => { state.totals.math_correct = (state.totals.math_correct || 0) + Math.max(0, n || 0); }
+    });
+  }
+  // v3.42.0：🧱 數學教具箱（畫在心算挑戰分頁裡）
+  if (window.PuppyMathKit) {
+    window.PuppyMathKit.mount({
+      getState: () => state,
+      save: () => saveState(),
+      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      petSay: msg => petSay(msg, 'happy')
+    });
+  }
+  // v3.44.0：🎁 連續登入禮物盒（連續第 2 天起，打開網站自己跳出來）
+  if (window.PuppyGift) {
+    window.PuppyGift.mount({
+      getState: () => state,
+      save: () => saveState(),
+      // 只加星星，不算「今天有學習」（不影響連續學習天數、故事、轉盤）
+      addStars: (n, text) => {
+        state.stars = (state.stars || 0) + n;
+        state.totals.stars_earned = (state.totals.stars_earned || 0) + n;
+        ledgerAdd(n, 0);
+        saveState();
+        updatePetSidebar();
+        petSay(`✨ ${text}`, 'happy');
+      },
+      giveWear: id => {
+        const W = window.PuppyWear;
+        const r = W && W.BY_ID[id];
+        if (!r) return false;
+        state.pets.closet[id] = todayStr();
+        W.worn(state.pets)[r[3]] = id;
+        W.syncAcc(state.pets);
+        saveState();
+        updatePetSidebar();
+        return true;
+      },
+      wearOf: id => (window.PuppyWear && window.PuppyWear.BY_ID[id]) || null,
+      ITEMS,
+      petName: () => (PETS.find(r => r[0] === state.pets.current) || PETS[0])[2],
+      dog: kind => { try { if (window.PuppyInteractive && window.PuppyInteractive.react) window.PuppyInteractive.react(kind); } catch (e) { /* 忽略 */ } },
+      noPopup: SELFTEST,
+      busy: () => wheelBusy() || !!(window.PuppyWheel && window.PuppyWheel.isOpen()),
+      refresh: () => { try { renderPlayground(); updatePetSidebar(); if (activeTab === 'dex') renderDexTab(); } catch (e) { /* 忽略 */ } }
+    });
+  }
+  // v3.43.0：📖 汪汪冒險故事（卡片在「🌟 今天」分頁）
+  if (window.PuppyStory) {
+    window.PuppyStory.mount({
+      getState: () => state,
+      save: () => saveState(),
+      learnedToday: () => ((state.history[todayStr()] || {}).xp || 0) > 0,
+      petSay: msg => petSay(msg, 'happy'),
+      refresh: () => { if (activeTab === 'today' && window.PuppyToday) window.PuppyToday.show(); updateTodayBadge(); },
+      go: t => {
+        if (String(t).startsWith('kit:')) { switchTab('math'); if (window.PuppyMath && window.PuppyMath.openKit) window.PuppyMath.openKit(t.slice(4)); }
+        else if (t === 'mood') { if (window.PuppySEL) window.PuppySEL.station(); }
+        else switchTab(t);
+      }
     });
   }
   // v3.23.0：🌟 今天（錯題複習本……）
@@ -3989,6 +4059,102 @@
         ok(TT.questProgress('eng', td) === 2 && TT.questProgress('engrv', td) === 1 && TT.questProgress('math', td) === 1 && TT.questProgress('typing', td) === 1 && TT.questProgress('checkin', td) === 2 && TT.questProgress('xp', td) === 40, '任務進度直接從今天的紀錄算（英語闖關不含複習）');
         const qs0 = state.stars;
         ok(TT.questStatus().all && TT.claimQuest() && state.stars === qs0 + 3 && !TT.claimQuest() && state.stars === qs0 + 3, '三項都完成：+3⭐，一天只能領一次');
+        state = loadState();
+      }
+      // v3.42.0：🧱 數學教具箱
+      if (window.PuppyMathKit) {
+        state = loadState();
+        const K = window.PuppyMathKit._t;
+        K.pvDo('clear'); for (let i = 0; i < 12; i++) K.pvDo('o+');
+        ok(K.pvVal() === 12 && !K.pvTidy() && K.pvDo('o>t') && K.pv.t === 1 && K.pv.o === 2 && K.pvTidy(), '位值積木：12 個一，10 個換成 1 條，變成 1 條 2 個');
+        K.pvDo('clear'); K.pv.h = 3;
+        ok(K.pvDo('o-') === false && K.pvDo('h>t') && K.pvDo('t>o') && K.pv.h === 2 && K.pv.t === 9 && K.pv.o === 10 && K.pvVal() === 300, '位值積木：個位沒有就不能拿，要先拆開（300 ＝ 2 片 9 條 10 個）');
+        let bad = '';
+        for (let i = 0; i < 300 && !bad; i++) {
+          const a = K.pvTask('pv1'), b = K.pvTask('pv2'), c = K.pvTask('pv3');
+          if (a.target < 11 || a.target > 99) bad = 'pv1 ' + a.target;
+          else if (b.target < 1 || b.target > 999 || b.start[0] > 9 || b.start[1] > 19 || b.start[2] > 19 || (b.start.some(x => x) && b.target !== b.start[0] * 100 + b.start[1] * 10 + b.start[2])) bad = 'pv2 ' + JSON.stringify(b);
+          else if (c.target < 10 || c.a % 10 >= c.b % 10 || c.target !== c.a - c.b) bad = 'pv3 ' + JSON.stringify(c);
+          const d = K.ckTask('ck1'), e = K.ckTask('ck2'), f = K.ckTask('ck3');
+          if (!bad && (d.target % 30 !== 0 || d.target < 0 || d.target >= 720)) bad = 'ck1 ' + d.target;
+          else if (!bad && (e.target % 5 !== 0 || e.target % 60 === 0 || e.target >= 720)) bad = 'ck2 ' + e.target;
+          else if (!bad && (f.target !== K.norm(f.from + f.d) || f.d < 10)) bad = 'ck3 ' + JSON.stringify(f);
+          const g = K.frTask('fr1');
+          if (!bad && !(g.a >= 1 && g.a < g.d)) bad = 'fr1 ' + JSON.stringify(g);
+          const h = K.frTask('fr2');
+          if (!bad && !(Number.isInteger(h.a) && h.a >= 1 && h.a < h.d && h.a * h.given[1] === h.given[0] * h.d && K.fr.lock[h.given[1]])) bad = 'fr2 ' + JSON.stringify(h);
+          const j = K.frTask('fr3');
+          if (!bad && (j.cmp !== Math.sign(j.a * j.d - j.c * j.b) || j.ask.length !== 3 || (j.a === j.c && j.b === j.d))) bad = 'fr3 ' + JSON.stringify(j);
+        }
+        ok(!bad, '教具箱 9 種任務各出 300 題：數字範圍、借位、時間、等值分數、比大小答案都正確' + (bad ? '：' + bad : ''));
+        ok(K.timeZh(0) === '12 點整' && K.timeZh(270) === '4 點半' && K.timeDig(545) === '9:05' && K.timeZh(K.norm(-5)) === '11 點 55 分', '時鐘讀法：12 點整、4 點半、9:05、11 點 55 分');
+        K.frTask('fr1'); K.fr.n = {}; K.fr.lock = {};
+        K.frTap(4, 2); const f3 = K.fr.n[4]; K.frTap(4, 2); const f2 = K.fr.n[4];
+        ok(f3 === 3 && f2 === 2, '分數條：點第 3 格塗到第 3 格，再點一次少一格');
+        const s0 = state.stars, x0 = state.xp_total;
+        const solve = () => { const q = K.task().q; K.pv.h = Math.floor(q.target / 100); K.pv.t = Math.floor(q.target / 10) % 10; K.pv.o = q.target % 10; };
+        const round = () => { K.startTask('pv1'); for (let i = 0; i < K.TASK_N; i++) { if (i) K.newQ(); solve(); K.check(); } return K.task(); };
+        K.startTask('pv1'); K.pv.h = 0; K.pv.t = 0; K.pv.o = 0;
+        ok(K.check() === false && !K.task().done, '教具箱：答錯不會過關');
+        let t1 = round();
+        ok(t1.done && state.stars === s0 + 1 && state.xp_total === x0 + 6 && K.today().pv1 === 1, '教具箱一回 5 題完成：今天第一次 +6 經驗值、+1⭐，實際 ' + (state.stars - s0) + '⭐ ' + (state.xp_total - x0));
+        round(); round(); const x3 = state.xp_total; round();
+        ok(state.stars === s0 + 1 && x3 === x0 + 12 && state.xp_total === x3 && K.today().pv1 === 4, '同一關再練：第 2、3 次各 +3 經驗值、沒有星星，第 4 次沒有經驗值');
+        state = loadState();
+      }
+      // v3.43.0：📖 汪汪冒險故事
+      if (window.PuppyStory) {
+        state = loadState();
+        const S = window.PuppyStory, ST = S._t, td = todayStr();
+        state.history = {}; state.story = {};
+        const GO = ['english', 'typing', 'math', 'puzzle', 'lab', 'checkin', 'mood', 'kit:pv', 'kit:ck', 'kit:fr'];
+        ok(S.CHAPTERS.length >= 14 && S.CHAPTERS.every(c => c[0] && c[1].length >= 4 && c[2] && c[1].every(p => p[0] && p[1]) && (!c[3] || GO.includes(c[3].go))), '故事：14 章以上，每章至少 4 頁、有預告，練習按鈕都連到存在的功能');
+        ok(ST.nextStatus() === 'learn' && ST.unlockNext() === 0 && ST.gotN() === 0, '故事：今天還沒學習，第 1 章打不開');
+        state.history[td] = { xp: 5 };
+        ok(ST.nextStatus() === 'ok' && window.PuppyStory.readyCount() === 1 && ST.unlockNext() === 1 && ST.gotN() === 1 && ST.nextStatus() === 'tomorrow' && ST.unlockNext() === 0, '故事：學習後打開第 1 章；一天只能開一章');
+        state.story.got[1] = '2000-01-01';
+        ok(ST.nextStatus() === 'ok' && ST.unlockNext() === 2 && ST.gotN() === 2, '故事：隔天學習後接著開第 2 章（漏掉的日子不累積）');
+        ok(S.open(2) && S.isOpen() && !!document.querySelector('.sy-ov .sy-text'), '故事：可以打開已解鎖的章節');
+        for (let i = 0; i < 10; i++) ST.next();
+        ok(!!document.querySelector('.sy-ov [data-sy="try"]'), '故事：最後一頁有預告和「去練習」按鈕');
+        S.close();
+        ok(!S.isOpen() && S.open(3) === false, '故事：還沒解鎖的章節不能看');
+        state = loadState();
+      }
+      // v3.44.0：🎁 連續登入禮物盒
+      if (window.PuppyGift) {
+        state = loadState();
+        const G = window.PuppyGift, GT = G._t, td = todayStr();
+        state.login = {}; state.history = {}; state.streak = { n: 0, last: '', best: 0, freeze: 0 };
+        ok(GT.touch() === 1 && !G.due(), '禮物盒：第一天來，不出現');
+        state.login.last = GT.todayStr(-1); state.login.n = 1;
+        ok(GT.touch() === 2 && G.due(), '禮物盒：昨天來、今天又來（連續第 2 天）會出現');
+        state.login.last = GT.todayStr(-3); state.login.n = 5; state.login.best = 5;
+        ok(GT.touch() === 1 && !G.due() && state.login.best >= 5, '禮物盒：中間斷了，連續天數從 1 天重算（最佳紀錄留著）');
+        state.login.last = GT.todayStr(-1); state.login.n = 3; state.login.box = '';
+        GT.touch();
+        ok(G.SLICES.length === 12 && G.SLICES.filter(x => x[4] !== 'star').length === 8 && G.SLICES.filter(x => x[4] === 'star').every(x => x[5] >= 1 && x[5] <= G.STAR_MAX) && Math.max(...G.SLICES.filter(x => x[4] === 'star').map(x => x[5])) === 5, '禮物盒轉盤：12 格，8 格狗狗道具、4 格星星（1～5 顆，最多 5 顆）');
+        ok(G.GIFT_WEAR.every(id => window.PuppyWear.BY_ID[id] && window.PuppyWear.BY_ID[id][4] === 'gift') && G.SLICES.filter(x => x[4] === 'item').every(x => ITEMS[x[0]]), '禮物盒的限定裝飾都在衣櫃清單裡、免費道具都是真的道具');
+        ok(window.PuppyWear.status('gift_bell', wearInfo())[0] === 'gift' && wearAction('gift_bell') === false, '還沒抽到的限定裝飾不能戴、不能用星星買');
+        let seen = new Set(); for (let i = 0; i < 1200; i++) seen.add(GT.draw(i / 1200));
+        ok(seen.size === 12 && GT.draw(0) === 0 && GT.draw(0.99999) === 11, '轉盤每一格都抽得到、機會一樣');
+        const s0 = state.stars;
+        const r1 = GT.grant(G.SLICES.findIndex(x => x[0] === 'star5'));
+        ok(state.stars === s0 + 5 && !G.due() && state.login.box === td && r1.code === 'star5' && !(state.history[td] && state.history[td].xp) && state.streak.last !== td, '抽到 5 顆星：+5⭐（不算今天有學習），今天的禮物盒就領過了');
+        ok(G.show() === false, '一天只能開一次禮物盒');
+        state.login.box = '';
+        GT.grant(G.SLICES.findIndex(x => x[0] === 'bone'));
+        const st1 = state.stars, f0 = state.pets.fullness = 50;
+        ok(G.inv('bone') === 2 && useItem('bone') === true && state.stars === st1 && G.inv('bone') === 1, '抽到潔牙骨×2：放進道具袋，餵的時候先用免費的、不扣星星');
+        state.login.box = '';
+        const r3 = GT.grant(0, 0);
+        ok(state.pets.closet.gift_bone && state.pets.wear.head === 'gift_bone' && r3.code === 'wear:gift_bone' && window.PuppyWear.status('gift_bone', wearInfo())[0] === 'ok', '抽到限定裝飾：永久擁有、直接戴上');
+        G.GIFT_WEAR.forEach(id => { state.pets.closet[id] = td; });
+        state.login.box = ''; const s3 = state.stars;
+        ok(GT.grant(0).code === 'wear_star' && state.stars === s3 + 3, '限定裝飾全部都有了：改送 3⭐');
+        state.login.box = ''; state.login.last = td; state.login.n = 2;
+        ok(G.show() === true && G.isOpen(), '連續第 2 天：禮物盒視窗會跳出來');
+        GT.close();
         state = loadState();
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);

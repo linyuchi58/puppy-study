@@ -695,6 +695,7 @@
         <div class="section-title"><span>🧮 心算挑戰</span><span class="ty-today-pill">今天心算經驗值 ${d.xp || 0}／${DAY_XP_CAP}</span></div>
         <p class="section-sub">自己挑一門課，一回 10 題。答錯會出現 <b>💡 提示</b>，再答一次。<b>一次就全對、又在時間內</b>可以拿 3 顆星。<br>
           每門課的星星最多 3 顆；同一門課每天重複練習最多 ${REPLAY_PER_DAY} 次有經驗值${mg >= 3 ? `；比你已經精熟的程度（${mg} 年級）簡單兩級以上的課，重複練習不加經驗值` : ''}。</p>
+        ${window.PuppyMathKit ? window.PuppyMathKit.entryHtml() : ''}
         ${rvBanner()}
         <div class="mc-tools"><label class="mc-speak"><input type="checkbox" id="mcSpeak" ${speak ? 'checked' : ''}> 🔊 唸出題目</label><span class="section-sub" style="margin:0;">已經過關 ${doneN}／${COURSES.length} 門課</span></div>
         ${GROUPS.map(([g, label]) => {
@@ -770,6 +771,7 @@
   }
   function render() {
     if (!pane) return;
+    if (view === 'kit' && window.PuppyMathKit) { if (!window.PuppyMathKit.isOpen()) window.PuppyMathKit.open(pane, () => { view = 'home'; render(); }); return; }   // v3.42.0 🧱 數學教具箱
     pane.innerHTML = view === 'play' && run ? playHtml() : view === 'result' && last ? resultHtml() : homeHtml();
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
     pane.querySelectorAll('[data-course]').forEach(b => b.addEventListener('click', () => startCourse(b.dataset.course)));
@@ -781,6 +783,7 @@
     on('#mcAgain', () => startCourse(last.c.id));
     on('#mcRvAgain', () => startReview());
     on('#mcRvGo', () => startReview());
+    on('#mcKit', () => { view = 'kit'; render(); });
     if (view === 'play') { paintAll(); initPad(); }
     try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ }   // 作答時狗狗到角落，不擋按鍵
   }
@@ -808,6 +811,7 @@
       if (!ticker) ticker = setInterval(() => { if (view === 'play' && run && pane) { const t = pane.querySelector('#mcTime'); if (t) t.textContent = Math.round((Date.now() - run.started) / 1000) + ' 秒'; } }, 500);
     },
     show() { render(); },
+    openKit(t) { if (!pane || !window.PuppyMathKit) return false; run = null; view = 'kit'; window.PuppyMathKit.open(pane, () => { view = 'home'; render(); }, t); return true; },   // v3.43.0：故事裡的「去玩教具」
     startReview() { if (!api) return false; const ok = startReview(); return ok; },
     reviewStats() { try { return api ? rvStats() : { due: 0, total: 0, grad: 0, next: '' }; } catch (e) { return { due: 0, total: 0, grad: 0, next: '' }; } },
     hide() { },

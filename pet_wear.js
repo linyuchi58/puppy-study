@@ -50,7 +50,15 @@
     ['map_compass', '🧭', '指南針項鍊', 'neck', 'map', 7],
     ['map_rainbow', '🌈', '彩虹圍巾', 'neck', 'map', 11],
     ['map_star', '🌟', '閃亮星星髮夾', 'head', 'map', 15],
-    ['map_trophy', '🏆', '探險家獎盃項鍊', 'neck', 'map', 20]
+    ['map_trophy', '🏆', '探險家獎盃項鍊', 'neck', 'map', 20],
+
+    // v3.44.0 🎁 連續登入禮物盒限定（只有禮物盒轉盤抽得到；giftbox.js 的 GIFT_WEAR）
+    ['gift_bone', '🦴', '骨頭髮夾', 'head', 'gift', 0],
+    ['gift_sunflower', '🌻', '向日葵髮夾', 'head', 'gift', 0],
+    ['gift_berry', '🍓', '草莓髮夾', 'head', 'gift', 0],
+    ['gift_bell', '🔔', '小鈴鐺項圈', 'neck', 'gift', 0],
+    ['gift_paw', '🐾', '腳印項鍊', 'neck', 'gift', 0],
+    ['gift_bandana', '🧣', '藍色小領巾', 'neck', 'gift', 0]
   ];
   const BY_ID = {};
   CATALOG.forEach(r => { BY_ID[r[0]] = r; });
@@ -106,6 +114,7 @@
     if (owned) return ['ok'];
     if (how === 'star') return ['star', val];
     if (how === 'map') return ['map', val];
+    if (how === 'gift') return ['gift'];
     if (!inSeason(how, info.today)) return ['season', how];
     return info.learnedToday ? ['claim', how] : ['claim_wait', how];
   }
@@ -436,6 +445,9 @@
       case 'fu': fuCharm(ctx, x, y, u); break;
       case 'map_clover': emoji(ctx, '🍀', x + (d ? -d * 0.35 : 0.45) * u, y - 0.02 * u, 0.85 * u); break;
       case 'map_star': emoji(ctx, '🌟', x + (d ? -d * 0.3 : -0.45) * u, y - 0.05 * u, 0.85 * u); break;
+      case 'gift_bone': emoji(ctx, '🦴', x + (d ? -d * 0.3 : 0.42) * u, y - 0.05 * u, 0.85 * u); break;
+      case 'gift_sunflower': emoji(ctx, '🌻', x + (d ? -d * 0.3 : -0.42) * u, y - 0.05 * u, 0.9 * u); break;
+      case 'gift_berry': emoji(ctx, '🍓', x + (d ? -d * 0.3 : 0.42) * u, y - 0.02 * u, 0.8 * u); break;
       default: break;
     }
   }
@@ -456,6 +468,9 @@
     else if (id === 'map_compass') pendant(ctx, A, '🧭', '#8d6e63');
     else if (id === 'map_trophy') pendant(ctx, A, '🏆', '#f9a825');
     else if (id === 'map_rainbow') scarf(ctx, A, ['#ef5350', '#ffee58', '#42a5f5']);
+    else if (id === 'gift_bell') pendant(ctx, A, '🔔', '#e53935');
+    else if (id === 'gift_paw') pendant(ctx, A, '🐾', '#8d6e63');
+    else if (id === 'gift_bandana') scarf(ctx, A, ['#1e88e5', '#ffffff', '#1e88e5']);
   }
 
   // 一次畫完三個位置。順序：脖子 → 臉 → 頭（帽子蓋在最上面）
