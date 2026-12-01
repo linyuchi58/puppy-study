@@ -1,7 +1,7 @@
 // -*- coding: utf-8 -*-
 // 《汪汪小精靈 學習小伙伴》網頁版 —— 🧱 數學教具箱（v3.42.0）
 // 老師 2026-12-01：「數學教具箱（位值積木、會轉的時鐘、分數條）」
-// 放在「🧮 心算挑戰」分頁最上面的入口。三個教具都有「自由玩」和「任務挑戰」：
+// 放在「🧮 數學教室」分頁最上面的入口。三個教具都有「自由玩」和「任務挑戰」：
 //   🧱 位值積木（1～3 年級）：百格片、十條、一個；10 個換 1 條、10 條換 1 片，也可以拆開（看懂進位、退位）
 //   🕒 會轉的時鐘（1～3 年級）：拖長針、短針（長針轉一圈，短針走一格），撥到指定的時間、算經過多久
 //   🍫 分數條（3～5 年級）：1、1/2…1/12 疊成分數牆，點格子塗色，看等值分數、比大小
@@ -436,7 +436,7 @@
   function menuHtml() {
     const d = today();
     return `<div class="card-box mk-menu">
-      <div class="section-title"><span>🧱 數學教具箱</span><button class="btn btn-soft pz-quit" id="mkBack">🏠 回心算挑戰</button></div>
+      <div class="section-title"><span>🧱 數學教具箱</span><button class="btn btn-soft pz-quit" id="mkBack">🏠 回數學教室</button></div>
       <p class="section-sub">看得見、摸得到的數學！先「自由玩」，再挑一關「任務挑戰」（一回 ${TASK_N} 題）。每一關每天第一次完成 +${FIRST_XP} 經驗值、+${FIRST_STAR}⭐，也能賺益智遊戲時間。</p>
       <div class="mk-cards">${TOOLS.map(t => `
         <div class="mk-card">
@@ -522,7 +522,9 @@
     st.id = 'mathkitStyle';
     st.textContent = `
 .mk-entry{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(90deg,#fff3e0,#e8f5e9);border:2px solid #ffcc80;border-radius:16px;padding:10px 14px;margin:0 0 10px;font-weight:800;color:#5d4037}
-.mk-entry .mk-ei{font-size:1.9rem}.mk-entry span{flex:1 1 200px;line-height:1.5}
+.mk-entry .mk-ei{font-size:1.9rem}
+.mk-entry-sym{background:linear-gradient(90deg,#ede7f6,#e3f2fd);border-color:#b39ddb;color:#4527a0}
+.mc-subhead{font-weight:900;color:#5d4037;margin:14px 0 2px;font-size:1.08rem}.mk-entry span{flex:1 1 200px;line-height:1.5}
 .mk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px}
 .mk-card{background:#fffdf8;border:2px solid #f0e2cc;border-radius:18px;padding:12px;text-align:center}
 .mk-cico{font-size:2.6rem}.mk-cname{font-size:1.2rem;font-weight:900;color:#4a3b32}.mk-cname small{display:block;font-size:.85rem;color:#8a6d5a;font-weight:700}
@@ -592,11 +594,11 @@
 
   window.PuppyMathKit = {
     mount(hooks) { api = hooks; },
-    // 心算挑戰首頁上面的入口卡
+    // 數學教室首頁上面的入口卡
     entryHtml() {
       return `<div class="mk-entry"><span class="mk-ei">🧱🕒🍫</span><span><b>數學教具箱</b>：位值積木、會轉的時鐘、分數條。看得見、摸得到的數學！</span><button class="btn btn-orange" id="mcKit">打開教具箱</button></div>`;
     },
-    // 在 el 裡畫教具箱；back：按「回心算挑戰」時呼叫
+    // 在 el 裡畫教具箱；back：按「回數學教室」時呼叫
     open(el, back, toolId) { pane = el; onBack = back; addStyle(); tool = ''; task = null; setMsg(); if (toolId) openTool(toolId); else render(); },
     isOpen() { return !!pane && !!pane.querySelector('.mk-menu, .mk-tool, .mk-done'); },
     TOOLS, LEVEL,

@@ -13,7 +13,8 @@
     { id: 'circuit', mod: 'PuppyLabCircuit', ico: '💡', name: '小小電路實驗室', grade: '四年級・奇妙的電路', sub: '通路、斷路、串聯、並聯、短路', color: '#f2b705' },
     { id: 'optics', mod: 'PuppyLabOptics', ico: '🔦', name: '光線魔法師', grade: '中高年級・光的反射與折射', sub: '平面鏡反射、光進入水和玻璃會偏折', color: '#e0533a' },
     { id: 'lens', mod: 'PuppyLabLens', ico: '🔍', name: '透鏡放大鏡工坊', grade: '國小～國中・凸透鏡與凹透鏡', sub: '聚光點火、放大鏡、倒立的像', color: '#3d8fd6' },
-    { id: 'sym', mod: 'PuppySym', ico: '🪞', name: '對稱魔法工坊', grade: '五年級・線對稱與點對稱', sub: '剪紙、對摺、轉 180°', color: '#7e57c2', short: '對稱' }
+    // v3.45.0：對稱魔法工坊搬到「🧮 數學教室」（home: 'math'），大廳不再顯示；畫面借用實驗室的框架，畫在數學教室分頁裡
+    { id: 'sym', mod: 'PuppySym', ico: '🪞', name: '對稱魔法工坊', grade: '五年級・線對稱與點對稱', sub: '剪紙、對摺、轉 180°', color: '#7e57c2', short: '對稱', home: 'math' }
   ];
   const BY = {};
   LABS.forEach(l => { BY[l.id] = l; });
@@ -27,6 +28,8 @@
   }
 
   let api = null, pane = null;
+  let labPane = null, host = null;   // v3.45.0：host＝{ el, back }，借別的分頁（數學教室）畫某個實驗室
+  const inHall = l => !l.home;
   let view = 'hall';        // hall（大廳）｜menu（某個實驗室的選單）｜sub（實驗中，由模組自己畫）
   let sel = null;           // 目前的實驗室代號
   let sub = null;           // view === 'sub' 時的模組
@@ -128,7 +131,8 @@
   }
   function snd(k) { if (!mute && window.PuppyFx) window.PuppyFx.tone(k); }
   function switcherHtml() {
-    const list = LABS.filter(l => modOf(l.id));
+    if (host) return '';
+    const list = LABS.filter(l => modOf(l.id) && inHall(l));
     return `<select id="lbSwitch" title="切換實驗室" aria-label="切換實驗室">${list.map(l => `<option value="${l.id}"${l.id === sel ? ' selected' : ''}>${l.ico} ${esc(l.name)}</option>`).join('')}</select>`;
   }
   // opts.reset：有「重置」按鈕
@@ -190,7 +194,7 @@
     return `<div class="card-box">
       <div class="lb-hall-head"><h2>🔬 科學實驗室大廳</h2><span class="section-sub" style="margin:0">動手拖一拖、轉一轉，看看會發生什麼事！</span></div>
       <p class="section-sub">每個實驗室都有<b>🧪 自由實驗</b>（沒有時間和分數壓力，老師上課示範也好用）和<b>🏆 任務挑戰</b>（過關拿星星，每關每天可以領一次）。右邊的勾選框可以打開「科學小提示」。</p>
-      <div class="lb-cards">${LABS.map(l => {
+      <div class="lb-cards">${LABS.filter(inHall).map(l => {
         const ready = !!modOf(l.id);
         return `<button class="lb-card${ready ? '' : ' soon'}" data-lab="${l.id}" style="--lc:${l.color};--lcl:${l.color}22"${ready ? '' : ' disabled'}>
           ${ready ? '' : '<span class="lb-soon">🚧 即將開放</span>'}
@@ -201,7 +205,7 @@
   function menuHtml() {
     const l = BY[sel];
     return `<div class="card-box lb-menu">
-      <div class="lb-bar"><button class="btn btn-soft pz-quit" id="lbHall">🏠 回實驗室大廳</button><b class="lb-title">${l.ico} ${esc(l.name)}</b>${switcherHtml()}</div>
+      <div class="lb-bar"><button class="btn btn-soft pz-quit" id="lbHall">${host ? '🏠 回數學教室' : '🏠 回實驗室大廳'}</button><b class="lb-title">${l.ico} ${esc(l.name)}</b>${switcherHtml()}</div>
       <div id="lbSubHome"></div></div>`;
   }
   function render() {
@@ -211,7 +215,7 @@
     if (view === 'sub' && sub) { sub.render(); focus(); return; }
     if (view === 'menu' && sel && modOf(sel)) {
       pane.innerHTML = menuHtml();
-      pane.querySelector('#lbHall').addEventListener('click', () => { snd('tap'); view = 'hall'; sel = null; render(); });
+      pane.querySelector('#lbHall').addEventListener('click', () => { snd('tap'); if (host) { leaveHost(true); return; } view = 'hall'; sel = null; render(); });
       const w = pane.querySelector('#lbSwitch'); if (w) w.addEventListener('change', () => switchLab(w.value));
       modOf(sel).home(pane.querySelector('#lbSubHome'));
     } else {
@@ -239,6 +243,24 @@
     if (isFs()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* 忽略 */ } }
     ctx.back();
   }
+  // v3.45.0：在別的分頁（例如數學教室）打開某個實驗室；back：按「回數學教室」時呼叫
+  function openIn(el, id, back) {
+    if (!el || !modOf(id)) return false;
+    if (sub && sub.leave) { try { sub.leave(); } catch (e) { /* 忽略 */ } }
+    host = { el, back };
+    pane = el; sel = id; view = 'menu'; sub = null;
+    render();
+    return true;
+  }
+  function leaveHost(goBack) {
+    if (!host) return;
+    const h = host;
+    if (sub && sub.hide) { try { sub.hide(); } catch (e) { /* 忽略 */ } }
+    if (sub && sub.leave) { try { sub.leave(); } catch (e) { /* 忽略 */ } }
+    host = null; pane = labPane; sub = null; view = 'hall'; sel = null;
+    document.body.classList.remove('pz-playing');
+    if (goBack && h.back) h.back();
+  }
   function focus() { try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ } }
 
   const ctx = {
@@ -265,13 +287,15 @@
     ctx,
     isPlaying() { return view === 'sub' && !!sub && !!sub.isPlaying && !!sub.isPlaying(); },
     mount(el, hooks) {
-      pane = el; api = hooks;
+      pane = el; labPane = el; api = hooks;
       injectCss();
       LABS.forEach(l => { const m = modOf(l.id); if (m && m.attach) m.attach(ctx); });
       document.addEventListener('fullscreenchange', onFsChange);
       document.addEventListener('webkitfullscreenchange', onFsChange);
     },
-    show() { render(); },
+    show() { if (host) leaveHost(false); render(); },
+    openIn, leaveHost,
+    hostedIn: el => !!host && host.el === el,
     hide() { if (sub && sub.hide) sub.hide(); document.body.classList.remove('pz-playing'); },
     _t: { open: openLab, view: () => view, sel: () => sel, sub: () => sub, hall: () => { if (sub && sub.leave) sub.leave(); sub = null; view = 'hall'; sel = null; render(); } }
   };

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.44.0';
-  const APP_BUILD = '20261201-3';
+  const APP_VERSION = 'v3.45.1';
+  const APP_BUILD = '20261201-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -473,6 +473,8 @@
       if (!cloudShared()) dailySnapshot(txt, false);
     }
     if (window.PuppyCloud) { try { window.PuppyCloud.changed(); } catch (e) { /* 雲端出錯不影響存檔 */ } }
+    // v3.45.1 轉移碼、雲端同步、匯入、還原都會整份換掉 state 再存檔 → 每次存檔後讓禮物盒重新檢查今天
+    if (window.PuppyGift && window.PuppyGift.check) window.PuppyGift.check();
     updateTopBar();
     updatePetSidebar();
     renderPlayground();
@@ -2854,6 +2856,7 @@
     // v3.34.0：益智挑戰、互動實驗室也要在改 activeTab 之前收起（原本寫在後面永遠不成立）
     if (window.PuppyPuzzle && activeTab === 'puzzle' && tab !== 'puzzle') window.PuppyPuzzle.hide();
     if (window.PuppyLab && activeTab === 'lab' && tab !== 'lab') window.PuppyLab.hide();
+    if (window.PuppyMath && window.PuppyMath.hideSym && activeTab === 'math' && tab !== 'math') window.PuppyMath.hideSym();   // v3.45.0：數學教室裡的對稱魔法工坊
     activeTab = tab;
     ['today', 'english', 'checkin', 'typing', 'math', 'puzzle', 'lab', 'dex', 'transfer'].forEach(t => {
       const pane = document.getElementById('tab-' + t);
@@ -3049,7 +3052,7 @@
       focus: () => syncFocusMode()
     });
   }
-  // v3.10.0：🧮 心算挑戰
+  // v3.10.0：🧮 心算挑戰（v3.45.0 分頁改名「數學教室」）
   if (window.PuppyMath) {
     window.PuppyMath.mount(document.getElementById('tab-math'), {
       getState: () => state,
@@ -3907,7 +3910,20 @@
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
         const hubSym = (window.PuppyPuzzle && window.PuppyPuzzle._t) ? !document.querySelector('#tab-puzzle [data-hub="sym"]') : true;
-        ok(window.PuppyLab.LABS.length === 5 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：大廳 5 個實驗室（含對稱魔法工坊），益智挑戰裡已經沒有對稱魔法工坊');
+        ok(window.PuppyLab.LABS.length === 5 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：5 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
+        // v3.45.0：對稱魔法工坊搬到數學教室
+        switchTab('lab'); window.PuppyLab._t.hall();
+        const hallSym = !!document.querySelector('#tab-lab [data-lab="sym"]'), hallN = document.querySelectorAll('#tab-lab [data-lab]').length;
+        switchTab('math'); window.PuppyMath._t.setView('home'); window.PuppyMath.show();
+        const mp = document.getElementById('tab-math');
+        const navOk = /數學教室/.test(document.querySelector('.nav-tab[data-tab="math"]').textContent) && /數學教室/.test(mp.textContent);
+        const btn = mp.querySelector('#mcSym'); if (btn) btn.click();
+        const symIn = window.PuppyLab.hostedIn(mp) && !!mp.querySelector('#lbSubHome') && /回數學教室/.test(mp.textContent);
+        const hb = mp.querySelector('#lbHall'); if (hb) hb.click();
+        const backOk = !window.PuppyLab.hostedIn(mp) && !!mp.querySelector('#mcSym');
+        switchTab('lab'); const labOk = !!document.querySelector('#tab-lab [data-lab="lever"]');
+        switchTab('today');
+        ok(!hallSym && hallN === 4 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳剩 4 個');
       }
       if (window.PuppyLabLever) {
         const LT = window.PuppyLabLever._t;
@@ -4155,6 +4171,34 @@
         state.login.box = ''; state.login.last = td; state.login.n = 2;
         ok(G.show() === true && G.isOpen(), '連續第 2 天：禮物盒視窗會跳出來');
         GT.close();
+        state = loadState();
+      }
+      // v3.45.1：🎁 同步後重新檢查、往回推連續天數、見面禮
+      if (window.PuppyGift && window.PuppyGift.check) {
+        state = loadState();
+        const G = window.PuppyGift, GT = G._t, td = todayStr();
+        const clean = () => { state.login = {}; state.history = {}; state.checkins = {}; state.streak = { n: 0, last: '', best: 0, freeze: 0 }; ['typing', 'playtime', 'mathkit', 'mathc'].forEach(k => { if (state[k] && state[k].days) state[k].days = {}; }); };
+        clean();
+        [1, 2, 3].forEach(i => { state.history[GT.todayStr(-i)] = { xp: 10 }; });
+        G.check();
+        ok(state.login.n === 4 && state.login.last === td && state.login.v === 2 && G.due(), '禮物盒：升級前已經連續學習 3 天 → 往回推，今天算連續第 4 天，禮物盒會出現');
+        clean();
+        state.history[GT.todayStr(-6)] = { xp: 5 };
+        G.check();
+        ok(state.login.n === 1 && state.login.first === td && G.due(), '禮物盒：以前用過、但沒有連續 → 第一次看到新功能送一次見面禮');
+        GT.grant(G.SLICES.findIndex(x => x[0] === 'star1'));
+        state.login.v = 2; G.check();
+        ok(!G.due(), '見面禮只送一次');
+        clean();
+        G.check();
+        ok(state.login.n === 1 && !state.login.first && !G.due(), '禮物盒：全新的學生沒有任何紀錄 → 第一天不出現');
+        // 模擬「轉移碼／雲端／匯入」：整份 state 換成另一台的（昨天連續第 2 天），存檔後要馬上重新檢查
+        const other = JSON.parse(JSON.stringify(state));
+        other.login = { last: GT.todayStr(-1), n: 2, best: 2, box: GT.todayStr(-1), opens: 1, inv: {}, log: [], v: 2 };
+        state = other;
+        ok(!G.due(), '（換成另一台的資料，還沒存檔）');
+        saveState();
+        ok(state.login.last === td && state.login.n === 3 && G.due(), '禮物盒：用同步碼／雲端換成另一台的資料後，馬上重新算（連續第 3 天）並出現');
         state = loadState();
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);
