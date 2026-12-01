@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// 《汪汪小精靈 學習小伙伴》網頁版 —— 🎁 連續登入禮物盒（v3.44.0）
+// 《汪汪小精靈 學習小伙伴》網頁版 —— 🎁 連續登入禮物盒（v3.44.0；v3.45.1 同步後重新檢查＋往回推天數＋見面禮）
 // 老師 2026-12-01：「只要連續進來，就主動在第二天出現禮物盒，可以旋轉抽禮物，都是屬於解鎖狗狗相關的，
 //                   以道具為主，也提供加星星的抽中，最多5顆」
 // 規則（AI 先訂的預設，等老師確認）：
@@ -66,7 +66,54 @@
   }
   function due() {
     const L = data(), td = todayStr();
-    return L.last === td && L.n >= 2 && L.box !== td;
+    return L.last === td && (L.n >= 2 || (WELCOME && L.first === td)) && L.box !== td;
+  }
+  // v3.45.1 老師 2026-12-01：「我第三天進來也沒出現抽獎」——v3.44.0 以前網站沒有記「哪天有進來」，
+  //   所以第一次升級時，用以前留下的學習紀錄（有學習、打卡、英打、遊戲時間的日子）往回推連續天數；
+  //   而且以前就用過的學生，第一次看到這個功能直接送一次「見面禮」。只做一次（L.v = 2）。
+  const BACKFILL = true;   // false＝不往回推，從今天重新算
+  const WELCOME = true;    // false＝不送見面禮
+  function activeDays(st) {
+    const set = {};
+    const add = d => { if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) set[d] = 1; };
+    const keysOf = o => (o && typeof o === 'object' && !Array.isArray(o)) ? Object.keys(o) : [];
+    keysOf(st.history).forEach(d => { const h = st.history[d]; if (h && (+h.xp > 0 || +h.stars > 0)) add(d); });
+    keysOf(st.checkins).forEach(d => { if (keysOf(st.checkins[d]).length) add(d); });
+    ['typing', 'playtime', 'mathkit', 'mathc'].forEach(k => keysOf(st[k] && st[k].days).forEach(add));
+    if (st.streak) add(st.streak.last);
+    return set;
+  }
+  function migrate() {
+    const L = data();
+    if (L.v === 2) return false;
+    const st = H.getState(), td = todayStr(), days = activeDays(st);
+    if (L.last && L.last !== td) days[L.last] = 1;
+    const had = Object.keys(days).some(d => d < td);
+    if (BACKFILL) {
+      let k = 0;
+      while (days[todayStr(-(k + 1))]) k++;
+      if (k > 0) {
+        if (L.last === td) L.n = Math.max(L.n, k + 1);
+        else { L.n = k; L.last = todayStr(-1); }   // 接下來 touch() 會把今天算進去
+        L.best = Math.max(L.best, L.n);
+      }
+    }
+    if (WELCOME && had && L.box !== td && !L.opens) L.first = td;
+    L.v = 2;
+    return true;
+  }
+  // 任何同步（轉移碼、雲端、匯入、還原備份）存檔後都會呼叫：重新算今天、該出現就跳出來
+  let checking = false;
+  function check() {
+    if (!H || checking) return;
+    checking = true;
+    try {
+      const changed = migrate();
+      if (data().last !== todayStr()) touch();
+      else if (changed) H.save();
+      soon(1500);
+    } catch (e) { /* 禮物盒出錯不影響存檔 */ }
+    checking = false;
   }
   function inv(kind) { try { return H ? Math.max(0, +data().inv[kind] || 0) : 0; } catch (e) { return 0; } }
   // 用掉一個免費道具。回傳 true＝有用到
@@ -94,7 +141,7 @@
     let out;
     if (kind === 'star') {
       const n = Math.min(STAR_MAX, val);
-      H.addStars(n, `🎁 連續來 ${L.n} 天的禮物盒：+${n}⭐`);
+      H.addStars(n, L.n >= 2 ? `🎁 連續來 ${L.n} 天的禮物盒：+${n}⭐` : `🎁 見面禮物盒：+${n}⭐`);
       out = { icon, text: `${n} 顆星星！`, code };
     } else if (kind === 'item') {
       L.inv[code] = (+L.inv[code] || 0) + val;
@@ -142,8 +189,9 @@
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = `<div class="gb-panel">
-      <div class="gb-title">🎁 連續來 <b>${L.n}</b> 天的禮物盒！</div>
-      <div class="gb-sub">謝謝你每天都來找${esc(H.petName())}！打開禮物盒，轉轉看會抽到什麼～</div>
+      ${L.n >= 2 ? `<div class="gb-title">🎁 連續來 <b>${L.n}</b> 天的禮物盒！</div>
+      <div class="gb-sub">謝謝你每天都來找${esc(H.petName())}！打開禮物盒，轉轉看會抽到什麼～</div>` : `<div class="gb-title">🎁 新功能見面禮！</div>
+      <div class="gb-sub">${esc(H.petName())}準備了禮物盒送你！以後只要連續每天都來，從第 2 天起每天都有一次～</div>`}
       <button class="gb-box" id="gbBox" aria-label="打開禮物盒"><span class="gb-lid">🎀</span><span class="gb-body">🎁</span><span class="gb-tap">點我打開！</span></button>
       <div class="gb-spin" id="gbSpin" hidden>
         <div class="gb-wrap"><div class="gb-pin">▼</div>${wheelSvg()}</div>
@@ -245,14 +293,15 @@
   window.PuppyGift = {
     mount(hooks) {
       H = hooks; addStyle();
-      touch();
+      checking = true;
+      try { const m = migrate(); const was = data().last; touch(); if (m && was === data().last) H.save(); } finally { checking = false; }
       soon(4500);
       // 網頁開著過了半夜、或從背景切回來：換日就重新算
       document.addEventListener('visibilitychange', () => { if (!document.hidden && H) { if (data().last !== todayStr()) { touch(); if (H.refresh) H.refresh(); } soon(1500); } });
     },
     isOpen: () => !!ov,
-    inv, useFree, due, show, soon,
+    inv, useFree, due, show, soon, check,
     SLICES, GIFT_WEAR, STAR_MAX,
-    _t: { data, touch, draw, grant, missingWear, daysBetween, todayStr, close }
+    _t: { data, touch, migrate, activeDays, BACKFILL, WELCOME, draw, grant, missingWear, daysBetween, todayStr, close }
   };
 })();
