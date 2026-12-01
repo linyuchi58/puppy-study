@@ -6,6 +6,8 @@
 //   ・老師蓋章給的星星：1 顆星 ＝ STAR_MIN 分鐘，這部分可以超過每日上限。
 //   ・沒用完的時間不留到隔天，每天重算。
 //   ・只有「益智挑戰」分頁裡正在玩一局、而且畫面沒有切走時才扣時間；在選單看不扣。
+//   ・v3.46.0（老師 12-01）：學生超過 IDLE_SEC 秒沒有任何操作（點、觸控、拖曳、滑鼠移動、按鍵、滾輪），
+//     就暫停扣時間（可能被叫去做別的事），時間列顯示「⏸ 暫停中」；一有操作馬上恢復。遊戲自己的動畫不算操作。
 //   ・時間用完時：正在玩的那一局可以玩完，玩完就鎖，狗狗提示「去學習區賺時間吧」。
 // 紀錄在 state.playtime.days['YYYY-MM-DD'] = { used: 已玩秒數, lv: { 關卡代號: 1 }, bonus: 老師星星換來的分鐘 }，只留 7 天。
 // 雲端合併用 cloud_merge.js 原本的規則：數字取大的、關卡兩邊都留（同一天兩台裝置玩的秒數取大的，不會相加）。
@@ -20,6 +22,7 @@
   const DAY_MAX_MIN = 60;     // v3.40.0：基本＋等級＋學習加時，每天最多 60 分鐘（老師星星可以超過）
   const KEEP_DAYS = 7;
   const SAVE_EVERY = 15;      // 玩的時候每 15 秒存一次
+  const IDLE_SEC = 30;        // v3.46.0：超過 30 秒沒有操作就暫停扣時間
 
   let api = null;
   let grace = false;          // 時間用完那一刻正在玩的那一局：可以玩完
@@ -28,6 +31,13 @@
   let ticker = 0;
   let bar = null;
   let warned = {};            // 這一天已經提醒過的「剩 1 分鐘」等
+  let lastInput = Date.now(); // v3.46.0：最後一次操作的時間
+  let paused = false;         // v3.46.0：正在玩但閒置太久 → 暫停扣時間
+  function poke() {
+    lastInput = Date.now();
+    if (paused) { paused = false; refresh(); }
+  }
+  function idle() { return Date.now() - lastInput > IDLE_SEC * 1000; }
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function todayStr() { const d = new Date(); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
@@ -129,7 +139,10 @@
     const P = pz();
     const playing = !!(P && P.isPlaying && P.isPlaying());
     const shown = puzzleShown();
-    if (playing && shown && !document.hidden) {
+    // v3.46.0：剛開始玩的那一刻算一次操作（從選單點進去）
+    if (playing && !wasPlaying) lastInput = Math.max(lastInput, Date.now() - 1000);
+    paused = !!(playing && shown && !document.hidden && idle());
+    if (playing && shown && !document.hidden && !paused) {
       const before = info().left;
       const d = today();
       d.used += 1;
@@ -184,7 +197,7 @@
     const pct = t.total ? Math.max(0, Math.min(100, Math.round(t.left / t.total * 100))) : 0;
     const lvTxt = t.levelFull ? `學習加時已滿 ${LEVEL_CAP_MIN} 分` : `學習加時 ${t.levelMin}／${LEVEL_CAP_MIN} 分`;
     return `<span class="pt-ico">⏰</span>
-      <span class="pt-main">今天還可以玩 <b class="pt-left${t.left <= 60 ? ' low' : ''}">${t.left > 0 ? fmt(t.left) : '0:00'}</b></span>
+      <span class="pt-main">今天還可以玩 <b class="pt-left${t.left <= 60 ? ' low' : ''}">${t.left > 0 ? fmt(t.left) : '0:00'}</b></span>${paused ? `<span class="pt-pause">⏸ 暫停中（${IDLE_SEC} 秒沒有操作，不扣時間；點一下就繼續）</span>` : ''}
       <span class="pt-meter"><i style="width:${pct}%"></i></span>
       <span class="pt-sub">基本 ${BASE_MIN} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}${t.dayMax ? `｜已達每天最多 ${DAY_MAX_MIN} 分` : ''}</span>
       <span class="pt-lv">🐶 親密度 <b>Lv${t.lv}</b>：每天多 <b>${t.lvMin} 分鐘</b>${t.lv < 10 ? `　升到 Lv${t.lv + 1} 再多 ${PER_LV_MIN} 分鐘！` : '　已經最高級了！'}</span>`;
@@ -199,6 +212,7 @@
     const h = barHtml();
     if (h !== lastHtml) { b.innerHTML = h; lastHtml = h; }
     b.classList.toggle('pt-out', info().left <= 0);
+    b.classList.toggle('pt-paused', paused);
   }
 
   // 益智挑戰首頁：時間用完時換成這張休息卡
@@ -242,6 +256,8 @@
 .pt-bar .pt-sub{font-size:.85rem;color:#8a6d1f;width:100%}
 .pt-bar .pt-lv{width:100%;font-size:.95rem;color:#b03a7a;background:#fff0f7;border-radius:10px;padding:3px 10px}
 .pt-bar .pt-lv b{color:#d6336c}
+.pt-bar .pt-pause{font-size:.95rem;font-weight:bold;color:#1565c0;background:#e3f2fd;border-radius:10px;padding:2px 10px}
+.pt-bar.pt-paused{background:#eef6ff;border-color:#90caf9}
 .pt-bar.pt-out{background:#fdecea;border-color:#f5a8a0}
 .pt-lock{text-align:center;padding:22px 16px}
 .pt-lock .pt-lock-dog{font-size:3rem;line-height:1.2}
@@ -261,11 +277,15 @@
       today();
       if (!ticker) ticker = setInterval(tick, 1000);
       document.addEventListener('visibilitychange', () => { if (document.hidden && unsaved) save(); });
+      // v3.46.0：任何操作都算「學生還在」（capture 階段，遊戲自己擋掉事件也收得到）
+      ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'mousedown', 'mousemove', 'keydown', 'wheel'].forEach(ev =>
+        window.addEventListener(ev, poke, { capture: true, passive: true }));
       refresh();
     },
     earn, addBonus, info, locked, refresh,
     isGrace: () => grace,
+    isPaused: () => paused,
     lockHtml, bindLock,
-    _t: { setLevel: f => { if (api) api.level = f; }, tick, today, data, fmt, setGrace: g => { grace = !!g; }, reset: () => { grace = false; wasPlaying = false; warned = {}; } }
+    _t: { setLevel: f => { if (api) api.level = f; }, tick, today, data, fmt, setGrace: g => { grace = !!g; }, reset: () => { grace = false; wasPlaying = false; warned = {}; lastInput = Date.now(); paused = false; }, idleFor: sec => { lastInput = Date.now() - sec * 1000; }, poke }
   };
 })();
