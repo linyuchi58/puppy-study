@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.44.0';
-  const APP_BUILD = '20261201-3';
+  const APP_VERSION = 'v3.45.0';
+  const APP_BUILD = '20261201-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -2854,6 +2854,7 @@
     // v3.34.0：益智挑戰、互動實驗室也要在改 activeTab 之前收起（原本寫在後面永遠不成立）
     if (window.PuppyPuzzle && activeTab === 'puzzle' && tab !== 'puzzle') window.PuppyPuzzle.hide();
     if (window.PuppyLab && activeTab === 'lab' && tab !== 'lab') window.PuppyLab.hide();
+    if (window.PuppyMath && window.PuppyMath.hideSym && activeTab === 'math' && tab !== 'math') window.PuppyMath.hideSym();   // v3.45.0：數學教室裡的對稱魔法工坊
     activeTab = tab;
     ['today', 'english', 'checkin', 'typing', 'math', 'puzzle', 'lab', 'dex', 'transfer'].forEach(t => {
       const pane = document.getElementById('tab-' + t);
@@ -3049,7 +3050,7 @@
       focus: () => syncFocusMode()
     });
   }
-  // v3.10.0：🧮 心算挑戰
+  // v3.10.0：🧮 心算挑戰（v3.45.0 分頁改名「數學教室」）
   if (window.PuppyMath) {
     window.PuppyMath.mount(document.getElementById('tab-math'), {
       getState: () => state,
@@ -3907,7 +3908,20 @@
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
         const hubSym = (window.PuppyPuzzle && window.PuppyPuzzle._t) ? !document.querySelector('#tab-puzzle [data-hub="sym"]') : true;
-        ok(window.PuppyLab.LABS.length === 5 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：大廳 5 個實驗室（含對稱魔法工坊），益智挑戰裡已經沒有對稱魔法工坊');
+        ok(window.PuppyLab.LABS.length === 5 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：5 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
+        // v3.45.0：對稱魔法工坊搬到數學教室
+        switchTab('lab'); window.PuppyLab._t.hall();
+        const hallSym = !!document.querySelector('#tab-lab [data-lab="sym"]'), hallN = document.querySelectorAll('#tab-lab [data-lab]').length;
+        switchTab('math'); window.PuppyMath._t.setView('home'); window.PuppyMath.show();
+        const mp = document.getElementById('tab-math');
+        const navOk = /數學教室/.test(document.querySelector('.nav-tab[data-tab="math"]').textContent) && /數學教室/.test(mp.textContent);
+        const btn = mp.querySelector('#mcSym'); if (btn) btn.click();
+        const symIn = window.PuppyLab.hostedIn(mp) && !!mp.querySelector('#lbSubHome') && /回數學教室/.test(mp.textContent);
+        const hb = mp.querySelector('#lbHall'); if (hb) hb.click();
+        const backOk = !window.PuppyLab.hostedIn(mp) && !!mp.querySelector('#mcSym');
+        switchTab('lab'); const labOk = !!document.querySelector('#tab-lab [data-lab="lever"]');
+        switchTab('today');
+        ok(!hallSym && hallN === 4 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳剩 4 個');
       }
       if (window.PuppyLabLever) {
         const LT = window.PuppyLabLever._t;
