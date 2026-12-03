@@ -1192,6 +1192,7 @@
 
     // v3.21.1：手指用的寬鬆判定（整隻狗狗的範圍再放大一點，耳朵、腳、尾巴都算）
     hitLoose(x, y) {
+      if (this.qq && this.qq.hit(x, y, 12 * world.S)) return true;   // v3.47.0：QQ龍比狗狗高，用畫出來的範圍判斷
       if (this.hit(x, y) || this.hitHead(x, y)) return true;
       const S = world.S;
       const pts = Object.values(this.rendered);
@@ -1204,6 +1205,7 @@
 
     hitHead(x, y) {
       const S = world.S;
+      if (this.qqHead) return Math.hypot(x - this.qqHead[0], y - this.qqHead[1]) <= 34 * S;   // v3.47.0：QQ龍的頭
       const [hx, hy] = this.rendered.head || [this.x, this.y - 60 * S];
       return Math.hypot(x - hx, y - hy) <= 42 * S;
     }
@@ -1329,6 +1331,27 @@
     ctx.ellipse(sx, fl + 2 * S, sw, 5 * S, 0, 0, TAU);
     ctx.fillStyle = 'rgba(40,30,20,0.18)';
     ctx.fill();
+
+    // v3.47.0：🐲 QQ龍畫真的 3D 角色（pet3d.js），動作跟著狗狗的大腦（走路、坐下、睡覺、被拎起、才藝…）
+    const QQ = window.PUPPY_QQ;
+    if (QQ && pid === QQ.pid && window.Puppy3D && window.Puppy3D.has(QQ.model)) {
+      if (!world.qqActor) world.qqActor = new window.Puppy3D.Actor(QQ.model);
+      const now = performance.now();
+      const dt = world.qqLast ? (now - world.qqLast) / 1000 : 0.016;
+      world.qqLast = now;
+      const look = QQ.look();
+      const mood = dog.state === 'angry' ? 'sad' : '';
+      const info = world.qqActor.draw(ctx, dog, dt, { S, heightPx: 108 * S, variant: look.variant, outfits: look.outfits, mood });
+      dog.qq = world.qqActor;
+      if (info && info.anchor) {
+        dog.qqHead = info.anchor.head;
+        dog.qqTop = info.anchor.headTop;
+        if (acc && window.PuppyWear) window.PuppyWear.draw(ctx, QQ.wear2D(acc, look.outfits), info.anchor);
+      }
+      return;
+    }
+    dog.qq = null;
+    dog.qqHead = null;
 
     // 若選擇 3D 小熊可可、小藍龍或立牌，用全身 Q 版彈跳角色繪製
     if (!pid.startsWith('dog:')) {
@@ -1635,8 +1658,9 @@
     // 7. 狗狗頭頂對話小氣泡（v3.5.0：坐在角落時不畫，避免蓋住題目和鍵盤；側欄的對話框會顯示同一句話）
     if (!world.peekMode && world.speech.timer > 0 && world.speech.text) {
       const [hx, hy] = world.dog.rendered.head || [world.dog.x, world.dog.y - 65 * S];
-      const bx = clamp(hx, 150, world.W - 150);
-      const by = Math.max(48, hy - 54 * S);
+      const qt = world.dog.qqTop;   // v3.47.0：QQ龍比較高，對話框放在牠頭頂上
+      const bx = clamp(qt ? qt[0] : hx, 150, world.W - 150);
+      const by = Math.max(48, qt ? qt[1] - 30 * S : hy - 54 * S);
       ctx.save();
       ctx.font = 'bold 14px "Microsoft JhengHei UI", sans-serif';
       const msg = world.speech.text.length > 26 ? world.speech.text.slice(0, 26) + '…' : world.speech.text;
