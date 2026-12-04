@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.47.2';
-  const APP_BUILD = '20261204-3';
+  const APP_VERSION = 'v3.48.0';
+  const APP_BUILD = '20261204-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4049,6 +4049,33 @@
         const b3 = [1, 2, 3, 0, 5, 6, 7, 4, 9, 10, 11, 8, 13, 14, 15, 12];
         const moved3 = SL.slide(b3, 4, 15);
         ok(!SL.isSolved(b) && b.slice().sort((x, y) => x - y).join() === Array.from({ length: 16 }, (_, i) => i).join() && moved === 1 && SL.isSolved(b2) && moved3 === 3 && SL.isSolved(b3), '數字華容道：打亂後不是原樣、數字齊全；點同一欄最下面一次滑 3 格');
+      }
+      // v3.48.0：🔐 密碼破解王、🎯 24 點、🚗 塞車大脫困
+      if (window.PuppyCode) {
+        const C = window.PuppyCode._t, L4 = C.BY_ID.cbn4;
+        const s1 = C.score(['1', '2', '3'], ['1', '3', '5']), s2 = C.score(['5', '0', '7', '2'], ['5', '0', '7', '2']);
+        const mk = C.marks(['r', 'y', 'g'], ['r', 'g', 'b']).join();
+        const cand = C.candidates(L4, [{ g: ['1', '2', '3', '4'], a: 0, b: 1, marks: [] }]).length;
+        ok(s1.a === 1 && s1.b === 1 && s2.a === 4 && mk === 'ok,near,no' && C.starsFor(L4, 7) === 5 && C.starsFor(L4, 9) === 4 && C.starsFor(L4, 12) === 2 && cand === 1440,
+          '密碼破解王：1A2B 計算正確（123 猜 135＝1A1B）、顏色每格提示正確、猜越少次星星越多、「還有幾種可能」算得對');
+      }
+      if (window.Puppy24) {
+        const T = window.Puppy24._t;
+        let good = true;
+        window.Puppy24.LEVELS.forEach(lv => {
+          for (let k = 0; k < 15; k++) {
+            const pr = T.makeProblem(lv);
+            if (pr.nums.length !== lv.n || pr.nums.some(n => n < 1 || n > lv.max) || !pr.sol || pr.sol.length !== lv.n - 1 || pr.sol[pr.sol.length - 1][3].join() !== lv.target + ',1') good = false;
+          }
+        });
+        const hard = T.solve(T.BY_ID.m24c, [3, 3, 8, 8]), noFrac = T.solve(T.BY_ID.m24b, [3, 3, 8, 8]);
+        ok(good && !!hard && !noFrac && !!T.stepOk(T.BY_ID.m24a, T.fr(3), '-', T.fr(5)) && !!T.stepOk(T.BY_ID.m24b, T.fr(7), '/', T.fr(2)) && !T.stepOk(T.BY_ID.m24c, T.fr(7), '/', T.fr(2)),
+          '24 點：每一關出的題目都有解（數字範圍、符號照關卡）；3、3、8、8 要用分數才算得出來；不能變負數、整數關要除得盡');
+      }
+      if (window.PuppyJam) {
+        const J = window.PuppyJam._t, B = window.PuppyJam.BANK;
+        const sizes = ['jp1', 'jp2', 'jp3', 'jk1', 'jk2', 'jk3'].map(id => (B[id] || []).length);
+        ok(sizes.every(n => n > 0) && J.checkAll(['jp1', 'jp2', 'jp3', 'jk1', 'jk2']), '塞車大脫困：每一題木塊都不重疊，用程式解出來的最少步數和關卡標的一樣（' + sizes.join('、') + ' 題）');
       }
       if (window.PuppyLaser) {
         ok(window.PuppyLaser._t.checkAll() && window.PuppyLaser.LEVELS.length === 8, '雷射迷宮 8 關：每一關照答案放鏡子都打得中全部靶心、什麼都不放時打不中');

@@ -178,7 +178,7 @@
     return `
       <div class="card-box pz-home">
         <div class="section-title"><span>🧩 益智挑戰</span><span class="ty-today-pill">今天益智經驗值 ${d.xp || 0}／${DAY_XP_CAP}</span></div>
-        <p class="section-sub">動動腦、練空間感！過關就有星星和經驗值。每一關每天可以領的次數有限，領完還是可以玩、刷新自己的紀錄。</p>
+        <p class="section-sub">動動腦、練空間感、推理和心算！過關就有星星和經驗值。每一關每天可以領的次數有限，領完還是可以玩、刷新自己的紀錄。</p>
         ${hubHtml()}
         ${hub !== 'cube' && subMod(hub) ? '<div id="pzSubHome"></div></div>' : ''}
         ${hub !== 'cube' && subMod(hub) ? '' : `
@@ -216,10 +216,14 @@
     { id: 'pento', ico: '🟩', name: '五格骨牌', sub: '5 格骨牌拼滿框框' },
     { id: 'geo', ico: '📌', name: '數學釘板', sub: '橡皮筋圍圖形' },
     { id: 'marble', ico: '🎱', name: '滾珠軌道', sub: '物理：彈珠滾進杯子' },
-    { id: 'soma', ico: '🧊', name: '索瑪立方塊', sub: '3D 七巧板＋三視圖' }
+    { id: 'soma', ico: '🧊', name: '索瑪立方塊', sub: '3D 七巧板＋三視圖' },
+    // v3.48.0：推理、心算、規劃三款
+    { id: 'code', ico: '🔐', name: '密碼破解王', sub: '猜數字 1A2B、顏色密碼' },
+    { id: 'm24', ico: '🎯', name: '24 點', sub: '＋－×÷ 算出 24' },
+    { id: 'jam', ico: '🚗', name: '塞車大脫困', sub: '停車場、曹操華容道' }
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
-  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma' };
+  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam' };
   function subMod(id) { return SUBS[id] ? window[SUBS[id]] || null : null; }
   function hubHtml() {
     const list = HUBS.filter(h => h.id === 'cube' || subMod(h.id));
