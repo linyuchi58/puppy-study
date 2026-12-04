@@ -198,7 +198,7 @@
   // id 不要改（進度用 id 存）；t＝三顆星每題平均秒數
   const GROUPS = [
     ['add', '➕ 加法'], ['sub', '➖ 減法'], ['mul', '✖️ 乘法'], ['div', '➗ 除法'],
-    ['mix', '🧩 綜合與巧算'], ['num', '🔢 大數與概數'], ['frac', '🍰 分數、小數、百分率'], ['frac2', '✖️ 分數乘除、四則運算'],
+    ['mix', '🧩 填空與四則運算'], ['num', '🔢 大數與概數'], ['frac', '🍰 分數、小數、百分率'], ['frac2', '✖️ 分數乘除、四則運算'],
     ['unit', '📏 量與實測（單位換算）'], ['adv', '🎓 高年級挑戰']
   ];
   const COURSES = [
@@ -237,7 +237,7 @@
     { id: 'd2', g: 'div', name: '有餘數的除法（求餘數）', gr: 3, t: 6, gen: () => { const b = R(3, 9), q = R(2, 9), r = R(1, b - 1), a = b * q + r; return { q: `${a} ÷ ${b} ＝ ${q} 餘 □`, a: String(r), hint: `${b} × ${q} ＝ ${b * q}，${a} 還差多少到 ${b * q}？想：${a} － ${b * q}` }; } },
     { id: 'd3', g: 'div', name: '二位數÷一位數（整除）', gr: 3, t: 7, gen: () => { const b = R(2, 8), q = R(11, Math.floor(98 / b)); return divQ(b * q, b); } },
     { id: 'd4', g: 'div', name: '整十、整百的除法', gr: 4, t: 5, gen: () => { const b = R(2, 9), q = R(2, 9) * pick([10, 100]); return { ...divQ(b * q, b), hint: `先不看 0：${b * q / (q >= 100 ? 100 : 10)} ÷ ${b} ＝ ${q / (q >= 100 ? 100 : 10)}，再把 0 補回去` }; } },
-    // 綜合與巧算
+    // 填空與四則運算（v3.47.2 起改名，原本叫「綜合與巧算」）
     { id: 'x1', g: 'mix', name: '□ 填空（加減）', gr: 2, t: 6, gen: () => { if (R(0, 1)) { const ans = R(5, 50), b = R(5, 45); return { q: `□ ＋ ${b} ＝ ${ans + b}`, a: String(ans), hint: `逆思考：${ans + b} － ${b} ＝ □` }; } const ans = R(5, 40), c = R(5, 50); return { q: `${ans + c} － □ ＝ ${c}`, a: String(ans), hint: `逆思考：${ans + c} － ${c} ＝ □` }; } },
     { id: 'x2', g: 'mix', name: '□ 填空（乘除）', gr: 3, t: 5, gen: () => { const a = R(2, 9), ans = R(2, 9); if (R(0, 1)) return { q: `${a} × □ ＝ ${a * ans}`, a: String(ans), hint: `想：${a} 的幾倍是 ${a * ans}？` }; return { q: `□ ÷ ${a} ＝ ${ans}`, a: String(a * ans), hint: `逆思考：${a} × ${ans} ＝ □` }; } },
     { id: 'x3', g: 'mix', name: '先乘除，後加減', gr: 4, t: 8, gen: () => { const b = R(2, 9), c = R(2, 9), p = b * c; if (R(0, 1)) { const a = R(10, 50); return { q: `${a} ＋ ${b} × ${c} ＝ ？`, a: String(a + p), hint: `先乘除後加減：先算 ${b} × ${c} ＝ ${p}` }; } const a = R(p + 5, p + 45); return { q: `${a} － ${b} × ${c} ＝ ？`, a: String(a - p), hint: `先乘除後加減：先算 ${b} × ${c} ＝ ${p}` }; } },
