@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.48.0';
-  const APP_BUILD = '20261204-4';
+  const APP_VERSION = 'v3.49.0';
+  const APP_BUILD = '20261205-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4076,6 +4076,53 @@
         const J = window.PuppyJam._t, B = window.PuppyJam.BANK;
         const sizes = ['jp1', 'jp2', 'jp3', 'jk1', 'jk2', 'jk3'].map(id => (B[id] || []).length);
         ok(sizes.every(n => n > 0) && J.checkAll(['jp1', 'jp2', 'jp3', 'jk1', 'jk2']), '塞車大脫困：每一題木塊都不重疊，用程式解出來的最少步數和關卡標的一樣（' + sizes.join('、') + ' 題）');
+      }
+      // v3.49.0：第二批 🔗 一筆連線、🤖 小狗程式迷宮、🔤 英語猜字、🃏 找一組、🗼 河內塔
+      if (window.PuppyHanoi) {
+        const H = window.PuppyHanoi._t;
+        let ok6 = true;
+        [3, 4, 5, 6].forEach(n => {
+          const pegs = [[], [], []]; for (let d = n; d >= 1; d--) pegs[0].push(d);
+          let k = 0;
+          while (pegs[2].length < n && k < 100) { const m = H.nextMove(pegs, n, 2); if (!m || !H.canMove(pegs, m[0], m[1])) { ok6 = false; break; } pegs[m[1]].push(pegs[m[0]].pop()); k++; }
+          if (k !== H.best(n)) ok6 = false;
+        });
+        ok(ok6 && !H.canMove([[1], [2], []], 1, 0), '河內塔：照提示一路搬，3～6 個盤子都剛好用最少步數（7、15、31、63）；大的不能壓在小的上面');
+      }
+      if (window.PuppyWord) {
+        const Wd = window.PuppyWord._t, B = Wd.bank();
+        const g1 = Wd.grade('apple', 'paper').join(), g2 = Wd.grade('speed', 'erase').join();
+        const kid = [3, 4, 5].every(n => B.answers[n].length > 100 && B.answers[n].every(w => w.length === n && B.valid.has(w) && !(window.PUPPY_VOCAB_BLOCK || []).includes(w)));
+        ok(g1 === 'near,near,ok,near,no' && g2 === 'near,no,no,near,near' && kid && !B.answers[3].includes('gun') && B.valid.has('gun'),
+          '英語猜字：重複字母的顏色算得對；3～5 個字母的題目各 100 題以上、都在單字庫裡、不會出到不適合的字');
+      }
+      if (window.PuppySet) {
+        const St = window.PuppySet._t;
+        const okSet = !St.check([0, 0, 0, 0], [0, 0, 1, 0], [0, 0, 2, 0], 3).length && St.check([0, 0, 0, 0], [0, 0, 1, 0], [1, 0, 2, 0], 3).join() === '0';
+        const all4 = St.deck(4), all3 = St.deck(3);
+        ok(okSet && all4.length === 81 && all3.length === 27 && St.findSets(all3.slice(0, 9), 3).length >= 0, '找一組：判斷是不是一組、錯的時候指出是哪一種特徵；牌組 27／81 張');
+      }
+      if (window.PuppyFlow) {
+        const Fl = window.PuppyFlow._t;
+        let fine = true;
+        window.PuppyFlow.LEVELS.forEach(lv => {
+          for (let t = 0; t < 5; t++) {
+            let p = null; for (let k = 0; k < 20 && !p; k++) p = Fl.generate(lv.n, lv.k);
+            if (!p || p.length !== lv.k) { fine = false; continue; }
+            const cells = p.flatMap(x => x.sol);
+            const step = (a, b) => (Math.abs(a - b) === 1 && Math.floor(a / lv.n) === Math.floor(b / lv.n)) || Math.abs(a - b) === lv.n;
+            if (cells.length !== lv.n * lv.n || new Set(cells).size !== cells.length || p.some(x => x.sol.some((c, i) => i && !step(c, x.sol[i - 1])))) fine = false;
+          }
+        });
+        ok(fine, '一筆連線：5×5～8×8 每一題都有答案（電腦的路線剛好填滿每一格、不重疊、一格一格相連）');
+      }
+      if (window.PuppyBot) {
+        const Bt = window.PuppyBot._t;
+        const all = window.PuppyBot.LEVELS.every(lv => Bt.run(lv, lv.sol).result === 'ok' && lv.sol.m.length <= lv.main && lv.sol.p.length <= lv.proc && lv.sol.m.length + lv.sol.p.length === lv.par);
+        const needProc = window.PuppyBot.LEVELS.filter(lv => lv.proc).every(lv => lv.sol.m.split('').map(c => (c === 'P' ? lv.sol.p : c)).join('').length > lv.main);
+        const lv1 = Bt.BY_ID.db1;
+        ok(all && needProc && Bt.run(lv1, { m: 'FFFFF', p: '' }).result === 'fall' && Bt.run(lv1, { m: 'FFFB', p: '' }).result === 'nobone' && Bt.run(lv1, { m: 'FFFF', p: '' }).result === 'left',
+          '小狗程式迷宮：9 關都照參考答案跑得過、指令數等於建議數；第 6 關以後不用小程式放不下；掉下去、沒骨頭、沒撿完都會被抓到');
       }
       if (window.PuppyLaser) {
         ok(window.PuppyLaser._t.checkAll() && window.PuppyLaser.LEVELS.length === 8, '雷射迷宮 8 關：每一關照答案放鏡子都打得中全部靶心、什麼都不放時打不中');

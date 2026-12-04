@@ -1624,3 +1624,86 @@ body.du-on #worldCanvas { display: none; }
 @keyframes jamHint { from { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #facc15; } to { box-shadow: 0 0 0 3px #fff, 0 0 14px 8px #facc15; } }
 .jam-board.park .jam-piece.hero.escape { transition: transform .6s ease-in; transform: translateX(180%); }
 .jam-board.klotski .jam-piece.hero.escape { transition: transform .6s ease-in; transform: translateY(80%); }
+
+/* ── v3.49.0：外部網站按鈕（猜畫小遊戲 Quick, Draw!）── */
+a.pz-hub-btn.pz-hub-ext { text-decoration: none; color: inherit; border-style: dashed; }
+a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
+
+/* ── v3.49.0：🗼 河內塔 ── */
+.hn-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 620px; margin: 10px auto; }
+.hn-peg { position: relative; height: 260px; border-radius: 16px; background: #fbf4ec; border: 3px solid transparent; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 6px 30px; touch-action: manipulation; }
+.hn-peg.sel { border-color: #e0533a; background: #fff1ec; }
+.hn-peg.from { border-color: #facc15; } .hn-peg.to { border-color: #22a06b; border-style: dashed; }
+.hn-pole { position: absolute; bottom: 30px; left: calc(50% - 6px); width: 12px; height: 205px; border-radius: 6px; background: #b98a5e; }
+.hn-stack { position: relative; width: 100%; display: flex; flex-direction: column-reverse; align-items: center; gap: 3px; }
+.hn-disk { height: 26px; border-radius: 13px; color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .2); text-shadow: 0 1px 2px rgba(0, 0, 0, .4); transition: transform .15s; }
+.hn-disk.up { transform: translateY(-16px); }
+.hn-label { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: .9rem; color: #8a7a6a; }
+.hn-peg::after { content: ''; position: absolute; bottom: 26px; left: 6%; right: 6%; height: 8px; border-radius: 4px; background: #8a6440; }
+@media (max-width: 560px) { .hn-peg { height: 220px; } .hn-pole { height: 170px; } .hn-disk { height: 22px; font-size: .8rem; } }
+
+/* ── v3.49.0：🔤 英語猜字 ── */
+.wd-chip { display: inline-block; padding: 0 6px; border-radius: 6px; color: #fff; }
+.wd-chip.ok, .wd-cell.ok, .wd-key.ok { background: #22a06b; color: #fff; border-color: #22a06b; }
+.wd-chip.near, .wd-cell.near, .wd-key.near { background: #e8b100; color: #fff; border-color: #e8b100; }
+.wd-chip.no, .wd-cell.no { background: #9aa0a6; color: #fff; border-color: #9aa0a6; }
+.wd-key.no { background: #d5d8dc; color: #888; }
+.wd-cn { text-align: center; font-size: 1.05rem; min-height: 1.4em; margin-top: 4px; }
+.wd-grid { display: grid; grid-template-columns: repeat(var(--n), 52px); gap: 6px; justify-content: center; margin: 10px 0; }
+.wd-cell { width: 52px; height: 52px; border: 3px solid #e2d6cc; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.6rem; color: #4a3b2c; background: #fff; text-transform: uppercase; }
+.wd-cell.typed { border-color: #a08f80; }
+.wd-kb { display: flex; flex-direction: column; gap: 6px; align-items: center; max-width: 560px; margin: 0 auto; }
+.wd-kb-row { display: flex; gap: 5px; width: 100%; justify-content: center; }
+.wd-key { flex: 1 1 0; max-width: 46px; min-height: 50px; border-radius: 10px; border: 2px solid #d9c8bb; background: #fff; font-family: inherit; font-weight: 900; font-size: 1.1rem; color: #4a3b2c; cursor: pointer; touch-action: manipulation; padding: 0; }
+.wd-key.wide { max-width: 76px; flex: 1.6 1 0; font-size: .95rem; }
+.wd-ans { font-size: 1.4rem; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.wd-ans b { letter-spacing: .15em; font-size: 1.8rem; color: #e0533a; }
+.wd-ph { color: #8a7a6a; font-size: 1rem; }
+@media (max-width: 560px) { .wd-grid { grid-template-columns: repeat(var(--n), 44px); } .wd-cell { width: 44px; height: 44px; font-size: 1.3rem; } }
+
+/* ── v3.49.0：🃏 找一組 ── */
+.sg-example { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 4px 0 12px; }
+.sg-ex-note { font-weight: 700; font-size: .9rem; }
+.sg-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 520px; margin: 10px auto; }
+.sg-board.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; }
+.sg-card { aspect-ratio: 100 / 64; border-radius: 14px; border: 3px solid #e7d5c7; background: #fff; padding: 4px; cursor: pointer; box-shadow: 0 3px 0 #e7d5c7; touch-action: manipulation; transition: transform .1s; }
+.sg-card svg { width: 100%; height: 100%; display: block; }
+.sg-card.mini { width: 90px; display: inline-block; cursor: default; }
+.sg-card.sel { border-color: #e0533a; transform: translateY(-4px); box-shadow: 0 6px 0 #f3b3a5; }
+.sg-card.hint { animation: jamHint .7s ease-in-out infinite alternate; }
+.sg-card.new { animation: sgNew .4s ease-out; }
+@keyframes sgNew { from { transform: scale(.7); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+@media (max-width: 560px) { .sg-board.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ── v3.49.0：🔗 一筆連線 ── */
+.fl-wrap { display: flex; justify-content: center; margin: 10px 0; }
+.fl-board { width: min(100%, 440px); aspect-ratio: 1; background: #1f2430; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fl-grid { stroke: rgba(255, 255, 255, .12); stroke-width: .3; }
+.fl-num { fill: #fff; font-size: 3.6px; font-weight: 900; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, .35); stroke-width: .5px; }
+
+/* ── v3.49.0：🤖 小狗程式迷宮 ── */
+.db-main { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; align-items: flex-start; margin-top: 8px; }
+.db-board { position: relative; display: grid; grid-template-columns: repeat(var(--w), 1fr); width: min(100%, calc(var(--w) * 64px)); aspect-ratio: var(--w) / var(--h); background: #dff3e4; border-radius: 14px; padding: 0; overflow: hidden; }
+.db-cell { position: relative; border: 2px solid #dff3e4; background: #f6e7c8; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.db-cell.void { background: transparent; }
+.db-cell.start { background: #f2d9a6; }
+.db-bone { font-size: clamp(1.1rem, 4.5vw, 1.8rem); }
+.db-dog { position: absolute; display: flex; align-items: center; justify-content: center; transition: left .3s, top .3s; pointer-events: none; }
+.db-face { font-size: clamp(1.4rem, 6vw, 2.3rem); }
+.db-arrow { position: absolute; top: 2px; right: 4px; color: #e0533a; font-size: .9rem; transition: transform .25s; }
+.db-dog.fall .db-face { animation: dbFall .5s forwards; }
+@keyframes dbFall { to { transform: scale(.2) rotate(180deg); opacity: .2; } }
+.db-dog.bad .db-face { animation: dbShake .3s 2; }
+@keyframes dbShake { 50% { transform: translateX(6px); } }
+.db-code { flex: 1 1 300px; max-width: 460px; }
+.db-prog { border: 3px solid #e7d5c7; border-radius: 14px; padding: 8px; margin-bottom: 8px; background: #fffaf8; cursor: pointer; }
+.db-prog.sel { border-color: #e0533a; }
+.db-slots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.db-slot { width: 42px; height: 42px; border-radius: 10px; border: 2px dashed #d9c8bb; background: #fff; font-size: 1.3rem; padding: 0; cursor: pointer; }
+.db-slot.on { border-style: solid; border-color: #3b82f6; background: #eef4ff; }
+.db-slot.now { border-color: #e0533a; background: #fff1ec; box-shadow: 0 0 0 3px rgba(224, 83, 58, .3); }
+.db-slot:disabled { cursor: default; color: inherit; opacity: 1; }
+.db-palette { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0; }
+.db-cmd { min-width: 70px; min-height: 58px; border-radius: 14px; border: 2px solid #3b82f6; background: #eef4ff; font-family: inherit; font-weight: 800; font-size: .85rem; color: #1e40af; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: manipulation; }
+.db-cmd span { font-size: 1.4rem; line-height: 1.1; }
+.db-cmd:disabled { opacity: .45; cursor: default; }
