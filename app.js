@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.47.0';
-  const APP_BUILD = '20261204-1';
+  const APP_VERSION = 'v3.47.1';
+  const APP_BUILD = '20261204-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -17,7 +17,7 @@
 
   const SUBJECTS = {
     english: ['🦉', '英語'],
-    math: ['🔢', '算術'],
+    math: ['🔢', '數學'],   // v3.47.1：網頁版分頁叫「數學教室」
     focus: ['⏱', '專注讀書'],
     homework: ['✅', '自我打卡'],
     cards: ['🃏', '閃卡'],
@@ -47,7 +47,7 @@
 
   const PETS = [
     ['dog:威爾斯柯基', '🐕', '威爾斯柯基', 'english', 'free', '一開始就是你的好夥伴', 0],
-    ['c3d:QQ龍.json', '🐲', 'QQ龍', 'math', 'qqlv', '先把狗狗養大：任一隻夥伴的親密度升到 Lv2', 2],   // v3.47.0：林老師原創 3D 角色
+    ['c3d:QQ龍.json', '🐲', 'QQ龍', ['english', 'math'], 'qqlv', '先把狗狗養大：任一隻夥伴的親密度升到 Lv2', 2],   // v3.47.0：林老師原創 3D 角色
     ['dog:奶油柯基', '🐕', '奶油柯基', 'homework', 'focus1', '完成 1 次專注讀書或打卡', 1],
     ['dog:黑頭三色柯基', '🐕', '三色柯基', 'homework', 'days10', '累積學習 10 天（不用連續）', 10],   // v3.7.2：原本「挑戰包過 3 關」
     ['dog:柴犬', '🐕', '柴犬', 'english', 'eng5', '英語闖關完成 5 關', 5],
@@ -79,6 +79,17 @@
     aviator_helmet: 6, boba_coffee_cup: 6, mini_violin: 6,
     bear_hood: 7, yellow_dot_dress: 7, polka_dot_dress: 7, red_apple_pie: 7
   };
+
+  // v3.47.1：拿手科目可以是一科（字串）或好幾科（陣列，例如 QQ龍的英語＋數學）
+  function favSubjects(row) {
+    const k = row && row[3];
+    return Array.isArray(k) ? k : [k];
+  }
+  function subjLabel(row, fallback) {   // 回傳 [圖示, 名稱]，好幾科時用「、」連起來
+    const list = favSubjects(row).map(k => SUBJECTS[k]).filter(Boolean);
+    if (!list.length) return fallback;
+    return [list.map(x => x[0]).join(''), list.map(x => x[1]).join('、')];
+  }
 
   const SHOP = [
     ['can', '🥫', '特級罐頭', 6, '肚子最飽、最開心（飽足 +45，親密度 +2）'],
@@ -733,11 +744,11 @@
   function award(xp, stars, subjectKey, reasonText) {
     const pid = state.pets.current || 'dog:威爾斯柯基';
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
-    const favSubj = petRow[3];
+    const favSubj = favSubjects(petRow);   // v3.47.1：可能有兩科
     let bonusXp = 0;
     let bonusNote = '';
 
-    if (xp > 0 && subjectKey && subjectKey === favSubj) {
+    if (xp > 0 && subjectKey && favSubj.includes(subjectKey)) {
       bonusXp = Math.max(1, Math.round(xp * SPECIALTY_BONUS));
       bonusNote = `（${petRow[2]}拿手科目 +${bonusXp} XP、親密度 ×2！）`;
     }
@@ -1344,7 +1355,7 @@
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
     const pts = (state.pets.bond && state.pets.bond[pid]) || 0;
     const bp = bondProgress(pts);
-    const subj = SUBJECTS[petRow[3]] || ['⏱', '專注讀書'];
+    const subj = subjLabel(petRow, ['⏱', '專注讀書']);
 
     document.getElementById('petNameLabel').textContent = `${petRow[1]} ${petRow[2]}`;
     document.getElementById('petSubLabel').textContent = `💕 親密度 Lv${bp.lv} ｜ 拿手：${subj[0]} ${subj[1]}（+25% XP）`;
@@ -2517,7 +2528,7 @@
     const total = outs.length + QQ_COLORS.length;
     return `
       <div class="section-title"><span>🐲 QQ龍造型室（QQ龍 親密度 Lv${lv}｜已解鎖 ${owned} / ${total} 樣）</span></div>
-      <p class="section-sub">顏色和造型跟著 <b>QQ龍自己的親密度</b>解鎖，不用花星星。帶著 QQ龍 學習就會升級；牠的拿手科目是 🔢 數學教室，親密度 2 倍！
+      <p class="section-sub">顏色和造型跟著 <b>QQ龍自己的親密度</b>解鎖，不用花星星。帶著 QQ龍 學習就會升級；牠的拿手科目是 🦉 英語和 🔢 數學，親密度 2 倍！
         ${isFinite(nextNeed) ? `下一批在 <b>Lv${nextNeed}</b> 解鎖。` : '全部都解鎖了，太厲害了！'}</p>
       <div class="wr-wrap">
         <canvas id="qqRoomPic" class="wr-pic" width="200" height="210" aria-label="QQ龍試穿預覽"></canvas>
@@ -2609,7 +2620,7 @@
             const [got, need] = condProgress(condKey);
             const pts = (state.pets.bond && state.pets.bond[pid]) || 0;
             const lv = bondLevel(pts);
-            const subj = SUBJECTS[subjKey] || ['⏱', '專注'];
+            const subj = subjLabel(p, ['⏱', '專注']);
             const isCurrent = pid === curPet;
             return `
               <div class="dex-card ${unlocked ? '' : 'locked'}">
@@ -2953,7 +2964,7 @@
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
     const pts = (state.pets.bond && state.pets.bond[pid]) || 0;
     const bp = bondProgress(pts);
-    const subj = SUBJECTS[petRow[3]] || ['⏱', '專注讀書'];
+    const subj = subjLabel(petRow, ['⏱', '專注讀書']);
     const unlockedCount = PETS.filter(p => isPetUnlocked(p[0])).length;
 
     ctx.fillStyle = '#fffdf8';
@@ -3689,6 +3700,14 @@
         checkNewUnlocks();
         ok(isPetUnlocked(QQ_PID) && !!state.pets.unlocked[QQ_PID], `QQ龍：任一隻夥伴親密度到 Lv${QQ_NEED_LV} 就解鎖`);
         state.pets.current = QQ_PID; normalizeQQ(state.pets);
+        {
+          const b0 = parseInt(state.pets.bond[QQ_PID], 10) || 0;
+          award(8, 0, 'english', '測試'); const b1 = state.pets.bond[QQ_PID];
+          award(8, 0, 'math', '測試'); const b2 = state.pets.bond[QQ_PID];
+          award(8, 0, 'typing', '測試'); const b3 = state.pets.bond[QQ_PID];
+          ok(b1 - b0 === 20 && b2 - b1 === 20 && b3 - b2 === 8 && subjLabel(PETS.find(r => r[0] === QQ_PID))[1] === '英語、數學', 'QQ龍：拿手英語和數學都有加成（經驗值 +25%、親密度 2 倍），打字沒有');
+          state.pets.bond[QQ_PID] = 0;
+        }
         ok(!qqAction('color:熱血紅藍') && state.pets.qq.color === '森林墨綠' && qqAction('wear:face:round_glasses') && !qqAction('wear:head_top:pirate_hat'), 'QQ龍：顏色、造型照 QQ龍自己的等級解鎖（Lv1 只有原色和 3 樣）');
         state.pets.bond[QQ_PID] = BOND_LV[6];
         ok(qqAction('color:夢幻紫羅蘭') && qqAction('wear:head_top:pirate_hat') && qqLook().outfits.face === 'round_glasses', 'QQ龍：升級以後可以換新顏色、戴新造型');
@@ -4183,7 +4202,7 @@
       state.chinese = { days: { [todayStr()]: { lessons: 12, ms: 0 } } };
       ok(condProgress('math150')[0] === 12 && condProgress('math150')[1] === 30, '圖鑑顯示打字進度 12／30');
       // v3.9.0：每一隻狗的拿手科目，網頁版都有對應的練習（英語、自我打卡、打字）
-      ok(PETS.every(r => ['english', 'homework', 'typing', 'math'].includes(r[3])), '每一隻寵物的拿手科目網頁版都練得到（v3.47.0 起 QQ龍拿手數學教室）');
+      ok(PETS.every(r => favSubjects(r).every(k => ['english', 'homework', 'typing', 'math'].includes(k))), '每一隻寵物的拿手科目網頁版都練得到（v3.47.1 起 QQ龍拿手英語＋數學）');
       // v3.9.0 雲端同步：預設不開；上傳的那一份不含測驗鎖定和年班座號，而且簽章正確
       ok(!(window.PuppyCloud && window.PuppyCloud.on), '自動測試時雲端同步不開（不會連到真的 Google 和老師的試算表）');
       state = loadState();
