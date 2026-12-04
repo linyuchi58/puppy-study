@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.46.0';
-  const APP_BUILD = '20261201-6';
+  const APP_VERSION = 'v3.47.1';
+  const APP_BUILD = '20261204-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -17,7 +17,7 @@
 
   const SUBJECTS = {
     english: ['🦉', '英語'],
-    math: ['🔢', '算術'],
+    math: ['🔢', '數學'],   // v3.47.1：網頁版分頁叫「數學教室」
     focus: ['⏱', '專注讀書'],
     homework: ['✅', '自我打卡'],
     cards: ['🃏', '閃卡'],
@@ -47,6 +47,7 @@
 
   const PETS = [
     ['dog:威爾斯柯基', '🐕', '威爾斯柯基', 'english', 'free', '一開始就是你的好夥伴', 0],
+    ['c3d:QQ龍.json', '🐲', 'QQ龍', ['english', 'math'], 'qqlv', '先把狗狗養大：任一隻夥伴的親密度升到 Lv2', 2],   // v3.47.0：林老師原創 3D 角色
     ['dog:奶油柯基', '🐕', '奶油柯基', 'homework', 'focus1', '完成 1 次專注讀書或打卡', 1],
     ['dog:黑頭三色柯基', '🐕', '三色柯基', 'homework', 'days10', '累積學習 10 天（不用連續）', 10],   // v3.7.2：原本「挑戰包過 3 關」
     ['dog:柴犬', '🐕', '柴犬', 'english', 'eng5', '英語闖關完成 5 關', 5],
@@ -58,6 +59,37 @@
     ['c3d:小藍龍.json', '🐲', '小藍龍', 'english', 'eng30', '英語闖關完成 30 關', 30],
     ['standee', '🖼', '我的立牌', 'english', 'stars150', '累積賺到 150 顆星星', 150]
   ];
+
+  // ── v3.47.0：🐲 QQ龍（林老師原創 3D 角色，畫法在 pet3d.js、角色資料在 qq_dragon.js）──
+  // 解鎖：任一隻夥伴的親密度到 QQ_NEED_LV（Lv1 是一開始的等級，所以 2＝「先陪狗狗學習、升過第一級」）
+  //   老師想讓學生一開始就能選，把 QQ_NEED_LV 改成 1 就好。
+  // 顏色、造型：看 QQ龍「自己」的親密度等級解鎖，照原本的成長方式慢慢收集（換夥伴不會歸零）
+  const QQ_PID = 'c3d:QQ龍.json';
+  const QQ_MODEL = 'QQ龍';
+  const QQ_NEED_LV = 2;
+  const QQ_COLORS = [   // [顏色名稱（角色檔 variants 的名字）, 需要的 QQ龍 親密度等級]
+    ['森林墨綠', 1], ['經典翠綠', 2], ['薄荷蘇打', 3], ['粉藍甜心', 4], ['奶油蛋黃', 5], ['夢幻紫羅蘭', 6], ['熱血紅藍', 7]
+  ];
+  const QQ_OUTFIT_LV = {   // 角色檔 outfits 的代號：需要的 QQ龍 親密度等級（不要改代號，存檔用）
+    round_glasses: 1, strawberry_ice_cream: 1, straw_drink_cup: 1,
+    santa_hat: 2, santa_coat: 2, christmas_gift: 2, summer_straw_hat: 2,
+    blue_hoodie: 3, explorer_backpack: 3, smartphone: 3, colorful_candy_bag: 3,
+    city_headphones: 4, soccer_jersey: 4, soccer_ball: 4, bamboo_chopsticks: 4,
+    pirate_hat: 5, pirate_outfit: 5, pirate_sword: 5,
+    aviator_helmet: 6, boba_coffee_cup: 6, mini_violin: 6,
+    bear_hood: 7, yellow_dot_dress: 7, polka_dot_dress: 7, red_apple_pie: 7
+  };
+
+  // v3.47.1：拿手科目可以是一科（字串）或好幾科（陣列，例如 QQ龍的英語＋數學）
+  function favSubjects(row) {
+    const k = row && row[3];
+    return Array.isArray(k) ? k : [k];
+  }
+  function subjLabel(row, fallback) {   // 回傳 [圖示, 名稱]，好幾科時用「、」連起來
+    const list = favSubjects(row).map(k => SUBJECTS[k]).filter(Boolean);
+    if (!list.length) return fallback;
+    return [list.map(x => x[0]).join(''), list.map(x => x[1]).join('、')];
+  }
 
   const SHOP = [
     ['can', '🥫', '特級罐頭', 6, '肚子最飽、最開心（飽足 +45，親密度 +2）'],
@@ -283,6 +315,7 @@
     if (!base.pets.unlocked || typeof base.pets.unlocked !== 'object') base.pets.unlocked = {};
     if (!base.pets.unlocked['dog:威爾斯柯基']) base.pets.unlocked['dog:威爾斯柯基'] = todayStr();
     if (!base.pets.bond || typeof base.pets.bond !== 'object') base.pets.bond = {};
+    normalizeQQ(base.pets);   // v3.47.0：QQ龍的顏色和造型
     if (!base.eng || typeof base.eng !== 'object') base.eng = defaultData().eng;
     if (!base.eng.words || typeof base.eng.words !== 'object') base.eng.words = {};
     if (!Array.isArray(base.eng.mistakes)) base.eng.mistakes = [];
@@ -654,6 +687,7 @@
       case 'streak7': return [Math.min(7, (state.streak && state.streak.best) || 0), 7];
       case 'eng30': return [Math.min(30, t.eng_lessons || 0), 30];
       case 'stars150': return [Math.min(150, t.stars_earned || 0), 150];
+      case 'qqlv': return [Math.min(QQ_NEED_LV, maxBondLevel()), QQ_NEED_LV];   // v3.47.0：QQ龍
       default: return [0, 1];
     }
   }
@@ -710,11 +744,11 @@
   function award(xp, stars, subjectKey, reasonText) {
     const pid = state.pets.current || 'dog:威爾斯柯基';
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
-    const favSubj = petRow[3];
+    const favSubj = favSubjects(petRow);   // v3.47.1：可能有兩科
     let bonusXp = 0;
     let bonusNote = '';
 
-    if (xp > 0 && subjectKey && subjectKey === favSubj) {
+    if (xp > 0 && subjectKey && favSubj.includes(subjectKey)) {
       bonusXp = Math.max(1, Math.round(xp * SPECIALTY_BONUS));
       bonusNote = `（${petRow[2]}拿手科目 +${bonusXp} XP、親密度 ×2！）`;
     }
@@ -1149,6 +1183,15 @@
       if (window.PuppyWear) {
         window.PuppyWear.draw(ctx, wearOf(acc), { hx: cx, top: cy - r * 0.6, u: r * 0.62, ex: cx, ey: cy - r * 0.04, gap: r * 0.6, nx: cx, ny: cy + r * 0.74, dir: 0 });
       }
+    } else if (pid === QQ_PID && window.Puppy3D && window.Puppy3D.has(QQ_MODEL)) {
+      // v3.47.0：QQ龍畫真的 3D（和走來走去的那一隻一樣），身高約 2.25 倍頭像半徑，腳踩在頭像圓圈底下
+      const look = qqLook();
+      const info = window.Puppy3D.drawStatic(ctx, QQ_MODEL, {
+        cx, bottom: cy + r * 1.12, height: r * 2.25, expr: mood === 'happy' ? 'happy' : 'normal',
+        pose: mood === 'happy' ? 'happy' : '', variant: look.variant, outfits: look.outfits,
+        t: performance.now() / 1000, lineScale: Math.max(0.6, r / 60)
+      });
+      if (info && window.PuppyWear) window.PuppyWear.draw(ctx, qqWear2D(wearOf(acc), look.outfits), info.anchor);
     } else {
       const petRow = PETS.find(p => p[0] === pid) || PETS[0];
       ctx.beginPath();
@@ -1179,6 +1222,42 @@
   function curWear() {
     return window.PuppyWear ? window.PuppyWear.worn(state.pets) : wearOf(state.pets.acc);
   }
+
+  // ── v3.47.0：🐲 QQ龍的顏色與造型 ──
+  // 存檔：pets.qq = { color: 顏色名稱, wear: { 位置: 造型代號 } }（位置：head_top、face、body、back、hand_l、hand_r）
+  function normalizeQQ(pets) {
+    const q = pets.qq && typeof pets.qq === 'object' && !Array.isArray(pets.qq) ? pets.qq : {};
+    if (!QQ_COLORS.some(c => c[0] === q.color)) q.color = QQ_COLORS[0][0];
+    if (!q.wear || typeof q.wear !== 'object' || Array.isArray(q.wear)) q.wear = {};
+    Object.keys(q.wear).forEach(k => { if (typeof q.wear[k] !== 'string' || !(q.wear[k] in QQ_OUTFIT_LV)) delete q.wear[k]; });
+    pets.qq = q;
+  }
+  function qqLevel() {
+    return bondLevel(parseInt((state.pets.bond || {})[QQ_PID], 10) || 0);
+  }
+  function qqColorOk(name) {
+    const c = QQ_COLORS.find(x => x[0] === name);
+    return !!c && (qqLevel() >= c[1] || !!state.vip);
+  }
+  function qqOutfitOk(id) {
+    return id in QQ_OUTFIT_LV && (qqLevel() >= QQ_OUTFIT_LV[id] || !!state.vip);
+  }
+  // 畫的時候用：只穿已經解鎖的（萬一等級資料被同步改掉，也不會穿著沒解鎖的）
+  function qqLook() {
+    if (!state.pets.qq) normalizeQQ(state.pets);
+    const q = state.pets.qq;
+    const outfits = {};
+    Object.entries(q.wear || {}).forEach(([slot, id]) => { if (qqOutfitOk(id)) outfits[slot] = id; });
+    return { variant: qqColorOk(q.color) ? q.color : QQ_COLORS[0][0], outfits };
+  }
+  // 3D 造型已經戴了頭頂／臉上的東西，狗狗衣櫃的 2D 帽子、眼鏡就先不畫（才不會疊在一起）
+  function qqWear2D(w, outfits) {
+    const o = Object.assign({ head: 'none', face: 'none', neck: 'none' }, w || {});
+    if (outfits && outfits.head_top) o.head = 'none';
+    if (outfits && outfits.face) o.face = 'none';
+    return o;
+  }
+  window.PUPPY_QQ = { pid: QQ_PID, model: QQ_MODEL, look: () => qqLook(), wear2D: qqWear2D };
 
   function drawPetStage() {
     const cv = document.getElementById('petCanvas');
@@ -1276,7 +1355,7 @@
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
     const pts = (state.pets.bond && state.pets.bond[pid]) || 0;
     const bp = bondProgress(pts);
-    const subj = SUBJECTS[petRow[3]] || ['⏱', '專注讀書'];
+    const subj = subjLabel(petRow, ['⏱', '專注讀書']);
 
     document.getElementById('petNameLabel').textContent = `${petRow[1]} ${petRow[2]}`;
     document.getElementById('petSubLabel').textContent = `💕 親密度 Lv${bp.lv} ｜ 拿手：${subj[0]} ${subj[1]}（+25% XP）`;
@@ -2422,6 +2501,93 @@
     drawDogOnCanvas(c, 100, 110, 60, state.pets.current || 'dog:威爾斯柯基', curWear(), 'happy', 0);
   }
 
+  // ── v3.47.0：🐲 QQ龍造型室（圖鑑分頁）──
+  function qqRoomHtml() {
+    if (!window.Puppy3D || !window.Puppy3D.has(QQ_MODEL) || !isPetUnlocked(QQ_PID)) return '';
+    const lv = qqLevel();
+    const q = state.pets.qq;
+    const look = qqLook();
+    const outs = window.Puppy3D.outfitsOf(QQ_MODEL).filter(o => o.id in QQ_OUTFIT_LV);
+    const owned = outs.filter(o => qqOutfitOk(o.id)).length + QQ_COLORS.filter(c => qqColorOk(c[0])).length;
+    const colorBtns = QQ_COLORS.map(([name, need]) => {
+      const ok = qqColorOk(name), on = look.variant === name;
+      const pal = window.Puppy3D.paletteOf(QQ_MODEL, name) || {};
+      return `<button class="chip-btn wr-btn ${on ? 'pp-on' : ''}${ok ? '' : ' wr-locked'}" data-qq="color:${name}" ${on ? 'aria-pressed="true"' : ''}><span class="pp-dot" style="background:${pal.main}"></span> ${name}${ok ? '' : `<small>🔒 Lv${need}</small>`}</button>`;
+    }).join('');
+    const slotRows = window.Puppy3D.SLOTS.map(slot => {
+      const items = outs.filter(o => o.slot === slot).sort((a, b) => QQ_OUTFIT_LV[a.id] - QQ_OUTFIT_LV[b.id]);
+      if (!items.length) return '';
+      const cur = look.outfits[slot] || '';
+      const none = `<button class="chip-btn wr-btn ${cur ? '' : 'pp-on'}" data-qq="wear:${slot}:none">✨ 不戴</button>`;
+      return `<div class="wr-slot"><div class="wr-slot-name">${window.Puppy3D.SLOT_NAMES[slot]}</div><div class="wr-items">${none}${items.map(o => {
+        const ok = qqOutfitOk(o.id), on = cur === o.id;
+        return `<button class="chip-btn wr-btn ${on ? 'pp-on' : ''}${ok ? '' : ' wr-locked'}" data-qq="wear:${slot}:${o.id}" ${on ? 'aria-pressed="true"' : ''}>${o.icon} ${o.name}${ok ? '' : `<small>🔒 Lv${QQ_OUTFIT_LV[o.id]}</small>`}</button>`;
+      }).join('')}</div></div>`;
+    }).join('');
+    const nextNeed = Math.min(...QQ_COLORS.map(c => c[1]).concat(Object.values(QQ_OUTFIT_LV)).filter(n => n > lv));
+    const total = outs.length + QQ_COLORS.length;
+    return `
+      <div class="section-title"><span>🐲 QQ龍造型室（QQ龍 親密度 Lv${lv}｜已解鎖 ${owned} / ${total} 樣）</span></div>
+      <p class="section-sub">顏色和造型跟著 <b>QQ龍自己的親密度</b>解鎖，不用花星星。帶著 QQ龍 學習就會升級；牠的拿手科目是 🦉 英語和 🔢 數學，親密度 2 倍！
+        ${isFinite(nextNeed) ? `下一批在 <b>Lv${nextNeed}</b> 解鎖。` : '全部都解鎖了，太厲害了！'}</p>
+      <div class="wr-wrap">
+        <canvas id="qqRoomPic" class="wr-pic" width="200" height="210" aria-label="QQ龍試穿預覽"></canvas>
+        <div class="wr-slots">
+          <div class="wr-slot"><div class="wr-slot-name">顏色</div><div class="wr-items">${colorBtns}</div></div>
+          ${slotRows}
+        </div>
+      </div>`;
+  }
+
+  function drawQQRoomPic() {
+    const cv = document.getElementById('qqRoomPic');
+    if (!cv || !window.Puppy3D) return;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.beginPath();
+    c.arc(100, 112, 84, 0, Math.PI * 2);
+    c.fillStyle = '#eefaf4';
+    c.fill();
+    const look = qqLook();
+    window.Puppy3D.drawStatic(c, QQ_MODEL, { cx: 100, bottom: 198, height: 168, expr: 'happy', pose: 'happy', yaw: 24, variant: look.variant, outfits: look.outfits, lineScale: 1 });
+  }
+
+  // cmd：color:名稱、wear:位置:代號、wear:位置:none；有改變回傳 true
+  function qqAction(cmd) {
+    if (!state.pets.qq) normalizeQQ(state.pets);
+    const q = state.pets.qq;
+    const parts = String(cmd || '').split(':');
+    if (parts[0] === 'color') {
+      const c = QQ_COLORS.find(x => x[0] === parts[1]);
+      if (!c) return false;
+      if (!qqColorOk(c[0])) { petSay(`🔒 QQ龍的「${c[0]}」要 QQ龍 親密度 Lv${c[1]} 才會解鎖，帶著 QQ龍 一起學習吧！`, 'normal'); return false; }
+      if (q.color === c[0]) return false;
+      q.color = c[0];
+      saveState();
+      petSay(`🎨 QQ龍換成「${c[0]}」了！好看嗎？`, 'happy');
+      return true;
+    }
+    if (parts[0] === 'wear') {
+      const slot = parts[1], id = parts[2];
+      if (!window.Puppy3D || !window.Puppy3D.SLOTS.includes(slot)) return false;
+      if (id === 'none') {
+        if (!q.wear[slot]) return false;
+        delete q.wear[slot];
+        saveState();
+        return true;
+      }
+      const o = window.Puppy3D.outfitsOf(QQ_MODEL).find(x => x.id === id);
+      if (!o || o.slot !== slot || !(id in QQ_OUTFIT_LV)) return false;
+      if (!qqOutfitOk(id)) { petSay(`🔒 ${o.icon} ${o.name}要 QQ龍 親密度 Lv${QQ_OUTFIT_LV[id]} 才會解鎖，帶著 QQ龍 一起學習吧！`, 'normal'); return false; }
+      if (q.wear[slot] === id) return false;
+      q.wear[slot] = id;
+      saveState();
+      if (state.pets.current === QQ_PID) petSay(`${o.icon} QQ龍戴上「${o.name}」了！`, 'happy');
+      return true;
+    }
+    return false;
+  }
+
   function bindWardrobe(box, rerender) {
     if (!box) return;
     drawWardrobePic();
@@ -2454,7 +2620,7 @@
             const [got, need] = condProgress(condKey);
             const pts = (state.pets.bond && state.pets.bond[pid]) || 0;
             const lv = bondLevel(pts);
-            const subj = SUBJECTS[subjKey] || ['⏱', '專注'];
+            const subj = subjLabel(p, ['⏱', '專注']);
             const isCurrent = pid === curPet;
             return `
               <div class="dex-card ${unlocked ? '' : 'locked'}">
@@ -2479,6 +2645,7 @@
       </div>
 
       <div class="card-box" id="wardrobeBox">${wardrobeHtml()}</div>
+      ${isPetUnlocked(QQ_PID) && window.Puppy3D ? `<div class="card-box" id="qqRoomBox">${qqRoomHtml()}</div>` : ''}
     `;
 
     // v3.15.1：每一張卡片畫出那一隻的樣子（沒解鎖的是剪影）
@@ -2504,6 +2671,20 @@
     });
 
     bindWardrobe(document.getElementById('wardrobeBox'), () => renderDexTab());
+    // v3.47.0：QQ龍造型室
+    const qqBox = document.getElementById('qqRoomBox');
+    if (qqBox) {
+      drawQQRoomPic();
+      qqBox.querySelectorAll('[data-qq]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (qqAction(btn.dataset.qq)) {
+            const y = document.body.scrollTop;
+            renderDexTab();
+            document.body.scrollTop = y;
+          }
+        });
+      });
+    }
 
     const cardBtn = document.getElementById('btnDexCard');
     if (cardBtn) cardBtn.addEventListener('click', () => openPetCardModal());
@@ -2783,7 +2964,7 @@
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
     const pts = (state.pets.bond && state.pets.bond[pid]) || 0;
     const bp = bondProgress(pts);
-    const subj = SUBJECTS[petRow[3]] || ['⏱', '專注讀書'];
+    const subj = subjLabel(petRow, ['⏱', '專注讀書']);
     const unlockedCount = PETS.filter(p => isPetUnlocked(p[0])).length;
 
     ctx.fillStyle = '#fffdf8';
@@ -3018,7 +3199,8 @@
       isPetUnlocked: pid => isPetUnlocked(pid),
       wearAction: id => wearAction(id),          // v3.22.0：衣櫃
       wearButtons: (slot, attr, cls, pre) => wearButtons(slot, attr, cls, pre),
-      ITEMS, DOG_ACC, DOG_COAT, PETS
+      ITEMS, DOG_ACC, DOG_COAT, PETS, QQ_PID,
+      qqColor: () => window.Puppy3D && (window.Puppy3D.paletteOf(QQ_MODEL, qqLook().variant) || {}).main   // v3.47.0
     });
   }
   if (window.PuppyVIP) {
@@ -3508,6 +3690,44 @@
           PP.reset(); PP.apply();
         }
       }
+      // v3.47.0 🐲 QQ龍（3D 角色）
+      {
+        const keepQ = JSON.stringify(state);
+        ok(!!(window.Puppy3D && window.Puppy3D.has(QQ_MODEL)) && PETS.some(p => p[0] === QQ_PID), 'QQ龍：3D 角色資料載入成功，圖鑑裡有 QQ龍');
+        state.pets.bond = {}; state.pets.unlocked = { 'dog:威爾斯柯基': todayStr() }; delete state.vip;
+        ok(!isPetUnlocked(QQ_PID), 'QQ龍：狗狗還在 Lv1 時不能換（要先把狗狗養大）');
+        state.pets.bond['dog:威爾斯柯基'] = BOND_LV[QQ_NEED_LV - 1];
+        checkNewUnlocks();
+        ok(isPetUnlocked(QQ_PID) && !!state.pets.unlocked[QQ_PID], `QQ龍：任一隻夥伴親密度到 Lv${QQ_NEED_LV} 就解鎖`);
+        state.pets.current = QQ_PID; normalizeQQ(state.pets);
+        {
+          const b0 = parseInt(state.pets.bond[QQ_PID], 10) || 0;
+          award(8, 0, 'english', '測試'); const b1 = state.pets.bond[QQ_PID];
+          award(8, 0, 'math', '測試'); const b2 = state.pets.bond[QQ_PID];
+          award(8, 0, 'typing', '測試'); const b3 = state.pets.bond[QQ_PID];
+          ok(b1 - b0 === 20 && b2 - b1 === 20 && b3 - b2 === 8 && subjLabel(PETS.find(r => r[0] === QQ_PID))[1] === '英語、數學', 'QQ龍：拿手英語和數學都有加成（經驗值 +25%、親密度 2 倍），打字沒有');
+          state.pets.bond[QQ_PID] = 0;
+        }
+        ok(!qqAction('color:熱血紅藍') && state.pets.qq.color === '森林墨綠' && qqAction('wear:face:round_glasses') && !qqAction('wear:head_top:pirate_hat'), 'QQ龍：顏色、造型照 QQ龍自己的等級解鎖（Lv1 只有原色和 3 樣）');
+        state.pets.bond[QQ_PID] = BOND_LV[6];
+        ok(qqAction('color:夢幻紫羅蘭') && qqAction('wear:head_top:pirate_hat') && qqLook().outfits.face === 'round_glasses', 'QQ龍：升級以後可以換新顏色、戴新造型');
+        let drew = false;
+        try {
+          const cv = document.createElement('canvas'); cv.width = 160; cv.height = 128;
+          drawDogOnCanvas(cv.getContext('2d'), 80, 78, 44, QQ_PID, curWear(), 'happy', 0);
+          const px = cv.getContext('2d').getImageData(80, 70, 1, 1).data;
+          drew = px[3] > 0;
+        } catch (e) { drew = false; }
+        ok(drew, 'QQ龍：頭像畫得出來');
+        const A = new window.Puppy3D.Actor(QQ_MODEL);
+        const cv2 = document.createElement('canvas'); cv2.width = 400; cv2.height = 300;
+        const clips = ['walk', 'sit', 'sleep', 'held', 'roll', 'dance'].map(stt => {
+          const inf = A.draw(cv2.getContext('2d'), { x: 200, y: 260, dir: 1, state: stt, state_t: 0.4, dur: 1.5, hx: 200, hy: 80, fx: 200, fy: 80 }, 0.05, { S: 1 });
+          return inf && inf.box[3] > inf.box[1] ? inf.clip : 'x';
+        });
+        ok(clips.join() === 'walk,sit,sleep,held,happy_bounce,happy_bounce' && A.hit(200, 200, 0), 'QQ龍：走路、坐下、睡覺、被拎起、才藝都畫得出來，點得到（' + clips.join() + '）');
+        Object.keys(state).forEach(k => delete state[k]); Object.assign(state, JSON.parse(keepQ));
+      }
       // v3.12.0 SEL 心情小站
       if (window.PuppySEL) {
         const SL = window.PuppySEL, ST = SL._t;
@@ -3982,7 +4202,7 @@
       state.chinese = { days: { [todayStr()]: { lessons: 12, ms: 0 } } };
       ok(condProgress('math150')[0] === 12 && condProgress('math150')[1] === 30, '圖鑑顯示打字進度 12／30');
       // v3.9.0：每一隻狗的拿手科目，網頁版都有對應的練習（英語、自我打卡、打字）
-      ok(PETS.every(r => ['english', 'homework', 'typing'].includes(r[3])), '每一隻寵物的拿手科目網頁版都練得到');
+      ok(PETS.every(r => favSubjects(r).every(k => ['english', 'homework', 'typing', 'math'].includes(k))), '每一隻寵物的拿手科目網頁版都練得到（v3.47.1 起 QQ龍拿手英語＋數學）');
       // v3.9.0 雲端同步：預設不開；上傳的那一份不含測驗鎖定和年班座號，而且簽章正確
       ok(!(window.PuppyCloud && window.PuppyCloud.on), '自動測試時雲端同步不開（不會連到真的 Google 和老師的試算表）');
       state = loadState();

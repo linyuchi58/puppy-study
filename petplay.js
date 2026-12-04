@@ -56,9 +56,10 @@
     }
     if (sub === 'coat') {
       const cur = s.pets.current;
-      return back() + api.PETS.filter(p => p[0].startsWith('dog:')).map(p => {
+      // v3.47.0：QQ龍也在這裡換（毛色＝換夥伴）
+      return back() + api.PETS.filter(p => p[0].startsWith('dog:') || p[0] === api.QQ_PID).map(p => {
         const name = p[0].slice(4);
-        const col = (api.DOG_COAT[name] || ['#ccc'])[0];
+        const col = p[0] === api.QQ_PID ? ((api.qqColor && api.qqColor()) || '#0F766E') : (api.DOG_COAT[name] || ['#ccc'])[0];
         const dot = `<span class="pp-dot" style="background:${col}"></span>`;
         return api.isPetUnlocked(p[0])
           ? `<button class="chip-btn pp-tile ${cur === p[0] ? 'pp-on' : ''}" data-pp="coat:${esc(p[0])}">${dot} ${esc(p[2])}${cur === p[0] ? '<small>✓ 目前</small>' : ''}</button>`
@@ -86,7 +87,7 @@
   function tip() {
     if (sub === 'props') return '用學習賺到的星星換道具。吃飽了才有力氣玩和表演。';
     if (sub === 'acc') return '頭上、臉上、脖子可以各戴一樣。原本 4 樣看親密度，其他用星星買一次永久擁有；聖誕、新年禮物節日期間學習就能免費領。';
-    if (sub === 'coat') return '毛色就是換狗狗夥伴，親密度都會保留。還沒解鎖的可以到「寵物圖鑑」看條件。';
+    if (sub === 'coat') return '毛色就是換夥伴（狗狗或 🐲 QQ龍），親密度都會保留。還沒解鎖的可以到「寵物圖鑑」看條件；QQ龍的顏色和造型在「寵物圖鑑」的 QQ龍造型室換。';
     if (sub === 'size') return '只改變在畫面上走動的狗狗大小，每台裝置各自記住。';
     return '跟電腦版一樣的寵物互動。餵飯、丟皮球、洗澡要用星星；收玩具、毛色、大小、靜音都免費。';
   }
