@@ -997,6 +997,16 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .mc-q { font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 900; margin: 22px 0 10px; color: #3b2d22; }
 .mc-in { display: inline-block; min-width: 6em; min-height: 1.4em; font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 900; padding: 6px 18px; border-radius: 16px; border: 3px solid #8a5cd6; background: #fff; letter-spacing: .05em; }
 .mc-msg { min-height: 1.6em; margin: 8px 0; font-weight: 900; font-size: 1.15rem; }
+/* v3.52.1：按數字鍵時，上面的框框和訊息不可以變高（以前第一個數字會讓框框變高、打錯時提示框出現，把數字鍵往下推，學生會點錯）
+   ・答案框固定高度、不換行；訊息固定留兩行的位置；💡 提示改放在數字鍵下面 */
+.mc-in { height: 1.3em; min-height: 0; line-height: 1.3em; white-space: nowrap; overflow: hidden; vertical-align: top; box-sizing: content-box; }
+.mc-msg { height: 2.8em; min-height: 0; line-height: 1.4em; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.mc-pad + .mc-hint { margin-top: 12px; }
+/* 題目固定留兩行的高度：換下一題時，題目一行或兩行，數字鍵都在同一個位置 */
+.mc-q { --mcq: clamp(1.6rem, 5vw, 2.6rem); font-size: var(--mcq); min-height: calc(var(--mcq) * 2.6); line-height: 1.3; display: flex; align-items: center; justify-content: center; }
+.mc-q.frq { min-height: calc(var(--mcq) * 4.2); }
+.mc-q.long { font-size: calc(var(--mcq) * 0.7); }   /* 文字很長的題目（例如面積、體積）字小一點，才放得進兩行 */
+.mc-qt { display: block; max-width: 100%; }
 .mc-msg.ok { color: #1f7a4c; }
 .mc-msg.warn { color: #b35900; }
 .mc-msg.bad { color: #c0392b; }
@@ -1205,6 +1215,8 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .pz-stat { font-weight: 800; background: #f6efe6; border-radius: 999px; padding: 3px 12px; }
 .pz-msg { min-height: 1.6em; margin: 8px 0 0; font-weight: 800; color: #4a3b2c; }
 .pz-msg.warn { color: #c0570f; }
+/* v3.52.1：24 點、密碼破解王、數獨的訊息固定留兩行，訊息變長時下面的卡片和按鍵不會被往下推 */
+.m24-play .pz-msg, .cb-play .pz-msg, .sd-play .pz-msg { min-height: 2.8em; line-height: 1.4em; display: flex; align-items: center; justify-content: center; text-align: center; }
 .pz-stage { position: relative; width: 100%; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; overflow: hidden; border-radius: 18px; background: radial-gradient(circle at 50% 45%, #fff8ef 0%, #f3e8da 75%); }
 .pz-stage:active { cursor: grabbing; }
 .pz-cube { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
@@ -1573,6 +1585,7 @@ body.du-on #worldCanvas { display: none; }
 
 /* ── v3.48.0：🔐 密碼破解王 ── */
 .cb-board { display: flex; flex-direction: column; gap: 6px; max-width: 420px; margin: 8px auto 0; }
+.pz-tools + .cb-board { margin-top: 14px; }
 .cb-empty { text-align: center; color: #8a7a6a; padding: 10px; border: 2px dashed #f0cfc4; border-radius: 14px; }
 .cb-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: #fffaf8; border: 2px solid #f0cfc4; }
 .cb-no { width: 1.6em; text-align: center; font-weight: 900; color: #a08f80; }

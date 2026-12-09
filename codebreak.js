@@ -113,7 +113,6 @@
           <button class="btn btn-soft pz-quit" id="cbQuit">🏠 回益智選單</button>
         </div>
         <div class="pz-msg" id="cbMsg"></div>
-        <div class="cb-board" id="cbBoard"></div>
         <div class="cb-input" id="cbInput"></div>
         <div class="cb-keys" id="cbKeys"></div>
         <div class="pz-tools">
@@ -121,6 +120,8 @@
           <button class="btn btn-orange" id="cbGo">🔓 猜猜看</button>
           <button class="btn btn-soft" id="cbHint">💡 還有幾種可能？</button>
         </div>
+        <!-- v3.52.1：猜過的紀錄改放在按鍵下面（以前放上面，每猜一次多一行，數字鍵就被往下推，容易點錯） -->
+        <div class="cb-board" id="cbBoard"></div>
         ${lv.mode === 'num' ? `<div class="cb-notes"><b>📝 刪去法小筆記</b>（點數字切換：○ 一定有、✗ 一定沒有）<div id="cbNotes"></div></div>` : `<p class="section-sub cb-legend">✅ 顏色對、位置也對　🔄 有這個顏色，但位置不對　❌ 密碼裡沒有這個顏色</p>`}
         <div class="pz-result" id="cbResult" hidden></div>
       </div>`;

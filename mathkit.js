@@ -539,7 +539,7 @@
 .mk-big{font-size:1.45rem;color:#d84315}
 .mk-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}.mk-row .btn{min-height:46px}
 .mk-check{min-width:160px;font-size:1.1rem}
-.mk-msg{min-height:1.6em;font-weight:900;margin:8px 0 4px;font-size:1.08rem;text-align:center;color:#3b3229}
+.mk-msg{min-height:2.8em;line-height:1.4em;display:flex;align-items:center;justify-content:center;font-weight:900;margin:8px 0 4px;font-size:1.08rem;text-align:center;color:#3b3229}
 .mk-msg.good{color:#2e7d32}.mk-msg.bad{color:#c62828}.mk-msg.warn{color:#e65100}
 .mk-hint{background:#e3f2fd;border:2px solid #90caf9;border-radius:12px;padding:6px 12px;max-width:680px;margin:4px auto;font-weight:700;line-height:1.6}
 .mk-tip{text-align:left;margin:8px 0 0}

@@ -500,7 +500,7 @@
     if (run.tries === 1 && !run.rv) { try { rvAdd(q, run.c.id); } catch (e) { /* 忽略 */ } }
     if (run.tries === 1) {
       run.hint = q.hint || '再看一次題目，一步一步算';
-      run.msg = '再想一想，看下面的 💡 提示';
+      run.msg = '再想一想，看數字鍵下面的 💡 提示';
       run.input = ''; run.fin = { w: '', n: '', d: '' }; run.box = 'd';
       paintAll();
       return 'miss';
@@ -734,13 +734,13 @@
       <div class="card-box mc-play">
         <div class="mc-top"><b>${esc(run.c.name)}</b><span class="mc-dots">${dots}</span><span class="mc-time" id="mcTime">0 秒</span><button class="btn btn-soft mc-quit" id="mcQuit">結束</button></div>
 <div class="mc-split"><div class="mc-main">
-        <div class="mc-q${q.fr ? ' frq' : ''}" id="mcQ">${fracHtml(q.q)}</div>
+        <div class="mc-q${q.fr ? ' frq' : ''}${q.q.length > 16 ? ' long' : ''}" id="mcQ"><span class="mc-qt">${fracHtml(q.q)}</span></div>
         ${q.fr ? `<div class="mc-fin" id="mcFin"><button class="mc-box w" data-k="box:w" data-ph="整數"></button>
           <span class="mc-fstack"><button class="mc-box n" data-k="box:n" data-ph="分子"></button><span class="mc-fbar"></span><button class="mc-box d" data-k="box:d" data-ph="分母"></button></span></div>` : '<div class="mc-in" id="mcIn"></div>'}
         <div class="mc-msg" id="mcMsg"></div>
-        <div class="mc-hint" id="mcHint" hidden></div>
         <div class="mc-pad">${(q.fr ? ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'] : ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '/']).map(k => `<button class="mc-key" data-k="${k}">${k}</button>`).join('')}
           ${q.fr ? '<button class="mc-key nextk" data-k="next">➜ 下一格</button>' : ''}<button class="mc-key back" data-k="back">⌫</button><button class="mc-key ok${q.fr ? ' wide' : ''}" data-k="enter">✔ 確定</button></div>
+        <div class="mc-hint" id="mcHint" hidden></div>
         <p class="section-sub mc-tip">${q.fr ? '點一下格子就能換格（或按「➜ 下一格」）。<b>帶分數</b>：三格都填；<b>假分數、真分數</b>：整數格空白；答案是整數就只填整數格。<br>電腦：Tab 或空白鍵換格、/ 跳到分母、Enter 確定。' : '可以用鍵盤打數字，按 Enter 確定。分數打成 3/7，小數打成 2.5。'}</p>
         </div>${padHtml()}</div>
       </div>`;
