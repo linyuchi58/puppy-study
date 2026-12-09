@@ -1,5 +1,6 @@
 // -*- coding: utf-8 -*-
 // 《汪汪小精靈 學習小伙伴》網頁版 v3.47.0：3D 角色畫法（Puppy3D）
+// v3.50.0：加上桌面版 v2.34.0 的「🫧 融合造型」（虎斑喵、麻糬龍：頭和身體融成一整塊）＋平滑漸層光影
 // 從桌面版 character3d.py 移植：puppy3d/1 角色檔（橢球、膠囊、圓柱、圓錐、圓角方塊）
 //   → 正交投影 → 深度排序 → 外框＋四層光影。旋轉順序、光源、外框、衣服疊放規則都和桌面版一樣。
 // 角色資料由 qq_dragon.js 等檔案放進 window.PUPPY_3D_DATA。
@@ -134,8 +135,14 @@
     const p = {
       id: String(d.id || ''), group: group || d.group || 'body', shape: SHAPES.has(d.shape) ? d.shape : 'ellipsoid',
       pos: num3(d.pos, [0, 0, 0]), size: num3(d.size, [1, 1, 1]).map(v => Math.max(0.05, Math.abs(v))), rot: num3(d.rot, [0, 0, 0]),
-      color: String(d.color || 'main'), zbias: typeof d.zbias === 'number' ? d.zbias : 0, wrap: null
+      color: String(d.color || 'main'), zbias: typeof d.zbias === 'number' ? d.zbias : 0, wrap: null,
+      blend: null, blend_k: 0
     };
+    // v3.50.0 融合造型：只支援 ellipsoid、capsule（和桌面版一樣）
+    if (typeof d.blend === 'string' && d.blend && (p.shape === 'ellipsoid' || p.shape === 'capsule')) {
+      p.blend = d.blend;
+      p.blend_k = typeof d.blend_k === 'number' && d.blend_k > 0 ? d.blend_k : 0;
+    }
     prepare(p);
     return p;
   }
@@ -183,6 +190,7 @@
     m.attach = {};
     Object.entries(data.attach || {}).forEach(([s, v]) => { m.attach[s] = num3(v, [0, 0, 0]); });
     m.parts = (data.parts || []).map(d => makePart(d));
+    setupBlend(m);   // v3.50.0 融合造型
     const hp = m.parts.filter(p => p.group === 'head');
     m.faceRef = hp.length ? hp.reduce((a, b) => (b.vol > a.vol ? b : a)).pos : m.pivots.head;
     m.headR = hp.length ? hp.reduce((a, b) => (b.vol > a.vol ? b : a)).size[0] : 20;
@@ -204,6 +212,313 @@
       m.outfits[id] = { id, name: o.name || id, icon: o.icon || '🎁', slot, parts: qs };
     });
     return m;
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════
+  //  v3.50.0 🫧 融合造型（從桌面版 character3d.py v2.34.0 的 BlendSet 移植，算法一樣）
+  //  角色檔裡同一個 "blend" 名稱的零件（ellipsoid／capsule，同 group、同顏色）用 3D 距離場的
+  //  smooth-min 融成一個有機外形。逐點找表面很花時間，所以每一組在
+  //  「上下角度 × 左右角度」（每 8 度一張）算一張亮度圖存起來（用到才算、算過就記住），
+  //  畫的時候挑最接近的角度，再做平面旋轉、縮放貼上。
+  //  有融合組的角色，其他零件也改用平滑漸層光影（接近桌面版的高畫質）。
+  // ════════════════════════════════════════════════════════════════════
+  const BLEND_STEP = 8, BLEND_PITCH = 24, BLEND_RES = 2.8;
+  const BLEND_NB = Math.round(360 / BLEND_STEP);
+
+  function setupBlend(m) {
+    const groups = {};
+    m.parts.forEach(p => {
+      if (!p.blend) return;
+      const key = p.group + '|' + p.blend + '|' + p.color;
+      const g = groups[key] || (groups[key] = { key, parts: [], group: p.group, color: p.color, k: 0, name: p.blend });
+      g.parts.push(p);
+      g.k = Math.max(g.k, p.blend_k || 4);
+    });
+    Object.keys(groups).forEach(k => { if (groups[k].parts.length < 2) delete groups[k]; });
+    if (!Object.keys(groups).length) return;
+    m.blend = groups;
+    m.blendOf = new Map();
+    Object.values(groups).forEach(g => { g.cache = new Map(); g.parts.forEach(p => m.blendOf.set(p, g)); });
+  }
+
+  // 一張圖：用距離場（smooth-min）算表面，得到亮度、遮罩、原點位置。
+  // 做成「可以分段算」的工作：每次算幾列就先讓出來，畫面才不會卡（job.run(截止時間) 算完回傳 true）
+  function blendJob(g, ai, bi) {
+    const V = mm(rotX(ai * BLEND_STEP), rotY(bi * BLEND_STEP));
+    const k = g.k;
+    const items = [];
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    g.parts.forEach(p => {
+      const R = mm(V, p.R);
+      const c = mv(V, p.pos);
+      const [a, b, cc] = p.size;
+      const grow = k * 0.3 + 0.05;
+      let ext, r, it;
+      if (p.shape === 'capsule') {
+        const ax = mv(R, [0, b, 0]);
+        it = { cap: true, c, ax, rr: a };
+        ext = [Math.abs(ax[0]) + a, Math.abs(ax[1]) + a, Math.abs(ax[2]) + a];
+        r = [a, b + a, a];
+      } else {
+        r = [a, b, cc];
+        it = { cap: false, c, R, r };
+        ext = [0, 1, 2].map(i => Math.hypot(R[i * 3] * r[0], R[i * 3 + 1] * r[1], R[i * 3 + 2] * r[2]));
+      }
+      // 起點用的「放大一點的橢球」：A = Rᵀ / (r + grow)
+      it.A = [0, 1, 2].map(i => [R[i] / (r[i] + grow), R[3 + i] / (r[i] + grow), R[6 + i] / (r[i] + grow)]);
+      items.push(it);
+      for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], c[i] - ext[i]); hi[i] = Math.max(hi[i], c[i] + ext[i]); }
+    });
+    const pad = k * 0.5 + 1;
+    const x0 = lo[0] - pad, y0 = lo[1] - pad, x1 = hi[0] + pad, y1 = hi[1] + pad;
+    const W = Math.max(4, Math.floor((x1 - x0) * BLEND_RES)), H = Math.max(4, Math.floor((y1 - y0) * BLEND_RES));
+    const n = items.length;
+    const sdf = (x, y, z) => {
+      let d = 0;
+      for (let i = 0; i < n; i++) {
+        const it = items[i];
+        let e;
+        if (!it.cap) {
+          const R = it.R, r = it.r, c = it.c;
+          const px = x - c[0], py = y - c[1], pz = z - c[2];
+          const qx = (R[0] * px + R[3] * py + R[6] * pz) / r[0];
+          const qy = (R[1] * px + R[4] * py + R[7] * pz) / r[1];
+          const qz = (R[2] * px + R[5] * py + R[8] * pz) / r[2];
+          const k0 = Math.sqrt(qx * qx + qy * qy + qz * qz);
+          const k1 = Math.sqrt((qx / r[0]) ** 2 + (qy / r[1]) ** 2 + (qz / r[2]) ** 2);
+          e = k0 * (k0 - 1) / Math.max(k1, 1e-6);
+        } else {
+          const c = it.c, ax = it.ax;
+          const px = x - c[0] + ax[0], py = y - c[1] + ax[1], pz = z - c[2] + ax[2];
+          const bx = 2 * ax[0], by = 2 * ax[1], bz = 2 * ax[2];
+          const bb = bx * bx + by * by + bz * bz || 1e-9;
+          const h = clamp((px * bx + py * by + pz * bz) / bb, 0, 1);
+          const dx = px - bx * h, dy = py - by * h, dz = pz - bz * h;
+          e = Math.sqrt(dx * dx + dy * dy + dz * dz) - it.rr;
+        }
+        if (i === 0) d = e;
+        else {
+          const hh = clamp(0.5 + 0.5 * (e - d) / k, 0, 1);
+          d = e * (1 - hh) + d * hh - k * hh * (1 - hh);
+        }
+      }
+      return d;
+    };
+    const lum = new Uint8Array(W * H), mask = new Uint8Array(W * H);
+    const zmin = lo[2] - pad;
+    const E = 0.06, TET = [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]];
+    let any = false;
+    const job = { g, key: ai + ',' + bi, row: 0, done: false };
+    job.run = deadline => {
+    if (job.done) return true;
+    for (let j = job.row; j < H; j++) {
+      if (j > job.row && (j & 3) === 0 && performance.now() > deadline) { job.row = j; return false; }
+      const Y = y1 - (j + 0.5) / BLEND_RES;
+      for (let i = 0; i < W; i++) {
+        const X = x0 + (i + 0.5) / BLEND_RES;
+        // 起點：每顆放大一點的橢球，取最前面的交點
+        let zs = -1e9;
+        for (let q = 0; q < n; q++) {
+          const A = items[q].A, c = items[q].c;
+          const dx = X - c[0], dy = Y - c[1];
+          const u0 = A[0][0] * dx + A[0][1] * dy, u1 = A[1][0] * dx + A[1][1] * dy, u2 = A[2][0] * dx + A[2][1] * dy;
+          const a0 = A[0][2], a1 = A[1][2], a2 = A[2][2];
+          const AA = a0 * a0 + a1 * a1 + a2 * a2 || 1e-9;
+          const BB = 2 * (a0 * u0 + a1 * u1 + a2 * u2);
+          const CC = u0 * u0 + u1 * u1 + u2 * u2 - 1;
+          const disc = BB * BB - 4 * AA * CC;
+          if (disc >= 0) { const zf = (-BB + Math.sqrt(disc)) / (2 * AA) + c[2]; if (zf > zs) zs = zf; }
+        }
+        if (zs <= -1e8) continue;
+        // 球面追蹤（往後走 28 步）
+        let Z = zs, hit = false;
+        for (let s = 0; s < 28; s++) {
+          const d = sdf(X, Y, Z);
+          if (d < 0.03) { hit = true; break; }
+          Z -= Math.max(d, 0.03);
+          if (Z <= zmin) break;
+        }
+        if (!hit) continue;
+        // 法線（四面體取樣）
+        let nx = 0, ny = 0, nz = 0;
+        for (let t4 = 0; t4 < 4; t4++) {
+          const [sx, sy, sz] = TET[t4];
+          const v = sdf(X + sx * E, Y + sy * E, Z + sz * E);
+          nx += sx * v; ny += sy * v; nz += sz * v;
+        }
+        const nl = Math.hypot(nx, ny, nz) || 1e-9;
+        nx /= nl; ny /= nl; nz /= nl;
+        let t = clamp(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2], 0, 1);
+        t = clamp(t - 0.10 * clamp(-ny - 0.3, 0, 1), 0, 1);
+        lum[j * W + i] = Math.floor(t * 255);
+        mask[j * W + i] = 1;
+        any = true;
+      }
+    }
+    job.done = true;
+    g.cache.set(job.key, any ? { W, H, lum, mask, pu: -x0 * BLEND_RES, pv: y1 * BLEND_RES, col: new Map(), out: new Map() } : null);
+    return true;
+    };
+    return job;
+  }
+
+  // 背景慢慢算：畫面要用到的角度優先，每 16 毫秒最多花 6 毫秒（和桌面版的背景執行緒一樣的想法）
+  const QUEUE = [];
+  let pumping = false;
+  function pump() {
+    const end = performance.now() + 6;
+    while (QUEUE.length && performance.now() < end) {
+      const job = QUEUE[0];
+      let fin = true;
+      try { fin = job.g.cache.has(job.key) || job.run(end); } catch (e) { job.g.cache.set(job.key, null); }
+      if (fin) QUEUE.shift();
+    }
+    if (QUEUE.length) setTimeout(pump, 16); else pumping = false;
+  }
+  function enqueue(g, ai, bi, urgent) {
+    const key = ai + ',' + bi;
+    if (g.cache.has(key)) return;
+    const i = QUEUE.findIndex(j => j.g === g && j.key === key);
+    if (urgent) {
+      const job = i >= 0 ? QUEUE.splice(i, 1)[0] : blendJob(g, ai, bi);
+      QUEUE.splice(QUEUE.length && QUEUE[0].row > 0 ? 1 : 0, 0, job);   // 正在算一半的那張先算完
+    } else if (i < 0) QUEUE.push(blendJob(g, ai, bi));
+    if (!pumping) { pumping = true; setTimeout(pump, 0); }
+  }
+  // 走來走去最常用的角度先算起來（左右轉身、走路、跑步、坐下…）
+  function prefetch(m) {
+    if (!m || !m.blend || m.prefetched) return;
+    m.prefetched = true;
+    const yaws = [18, -18, 62, -62, 68, -68, 14, -14, 10, -10, 0, 40, -40, 30, -30, 24, -24, 90, -90];
+    const bins = [...new Set(yaws.map(y => ((Math.round(y / BLEND_STEP) % BLEND_NB) + BLEND_NB) % BLEND_NB))];
+    [0, -1, 1].forEach(ai => bins.forEach(bi => Object.values(m.blend).forEach(g => enqueue(g, ai, bi, false))));
+  }
+  function blendBuild(g, ai, bi) {   // 馬上算完（圖鑑、頭像這種只畫一次的）
+    const key = ai + ',' + bi;
+    const i = QUEUE.findIndex(j => j.g === g && j.key === key);
+    const job = i >= 0 ? QUEUE.splice(i, 1)[0] : blendJob(g, ai, bi);
+    job.run(Infinity);
+    return g.cache.get(key);
+  }
+
+  // 3×3 拆成：螢幕 x、y 縮放＋ Rz(γ)·Rx(α)·Ry(β)
+  function decompose(M) {
+    const sx = Math.hypot(M[0], M[1], M[2]) || 1, sy = Math.hypot(M[3], M[4], M[5]) || 1, sz = Math.hypot(M[6], M[7], M[8]) || 1;
+    const r20 = M[6] / sz, r21 = M[7] / sz, r22 = M[8] / sz;
+    const a = Math.asin(clamp(r21, -1, 1)), b = Math.atan2(-r20, r22);
+    const Q = mm(rotX(a * 180 / Math.PI), rotY(b * 180 / Math.PI));
+    const x0 = M[0] / sx, x1 = M[1] / sx, x2 = M[2] / sx;
+    const c = x0 * Q[0] + x1 * Q[1] + x2 * Q[2];
+    const sn = -(x0 * Q[3] + x1 * Q[4] + x2 * Q[5]);
+    return [a * 180 / Math.PI, b * 180 / Math.PI, Math.atan2(sn, c) * 180 / Math.PI, sx, sy];
+  }
+
+  // 拿一張圖：有算好就用；sync（圖鑑、頭像）就馬上算；走來走去的寵物先用最接近的角度，正確的那張排到背景去算
+  function blendGet(g, al, be, sync) {
+    const ai = Math.round(clamp(al, -BLEND_PITCH, BLEND_PITCH) / BLEND_STEP);
+    const bi = ((Math.round(be / BLEND_STEP) % BLEND_NB) + BLEND_NB) % BLEND_NB;
+    const key = ai + ',' + bi;
+    if (g.cache.has(key)) return g.cache.get(key);
+    if (sync) {
+      try { return blendBuild(g, ai, bi); } catch (e) { g.cache.set(key, null); return null; }
+    }
+    enqueue(g, ai, bi, true);
+    let best = null, bd = 1e9;
+    g.cache.forEach((v, kk) => {
+      if (!v) return;
+      const [a2, b2] = kk.split(',').map(Number);
+      const db = Math.min((b2 - bi + BLEND_NB) % BLEND_NB, (bi - b2 + BLEND_NB) % BLEND_NB);
+      const dist = db + Math.abs(a2 - ai) * 1.5;
+      if (dist < bd) { bd = dist; best = v; }
+    });
+    return bd <= 2.6 ? best : null;   // 差太多（超過約 20 度）就不要用，先照一般方式畫
+  }
+
+  // 亮度（0～255）→ 顏色：0.78 倍（暗面）～ 1.28 倍（亮面），最亮處加白色光澤（和桌面版 _hq_lut 一樣）
+  const LUTS = {};
+  function hqLut(col, face) {
+    const k = col + (face ? '|f' : '');
+    if (LUTS[k]) return LUTS[k];
+    const base = rgb(col), out = new Uint8ClampedArray(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const t = i / 255, f = 0.78 + 0.50 * Math.pow(t, 1.15), sp = Math.pow(t, 26) * (face ? 0.35 : 0.55);
+      for (let c = 0; c < 3; c++) {
+        let v = f <= 1 ? base[c] * f : base[c] + (255 - base[c]) * (f - 1);
+        v = v + (255 - v) * sp;
+        out[i * 3 + c] = v;
+      }
+    }
+    return (LUTS[k] = out);
+  }
+  function makeCanvas(w, h) {
+    if (typeof OffscreenCanvas !== 'undefined') { try { return new OffscreenCanvas(w, h); } catch (e) { /* 舊瀏覽器 */ } }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return c;
+  }
+  function blendColored(img, col) {
+    let cv = img.col.get(col);
+    if (cv) return cv;
+    cv = makeCanvas(img.W, img.H);
+    const c = cv.getContext('2d');
+    const id = c.createImageData(img.W, img.H), D = id.data, lut = hqLut(col, false);
+    for (let i = 0; i < img.W * img.H; i++) {
+      if (!img.mask[i]) continue;
+      const l = img.lum[i] * 3;
+      D[i * 4] = lut[l]; D[i * 4 + 1] = lut[l + 1]; D[i * 4 + 2] = lut[l + 2]; D[i * 4 + 3] = 255;
+    }
+    c.putImageData(id, 0, 0);
+    img.col.set(col, cv);
+    return cv;
+  }
+  // 外框：遮罩往外長 r 像素（圓形），塗輪廓色
+  function blendOutline(img, col, r) {
+    const k = col + '|' + r;
+    let cv = img.out.get(k);
+    if (cv) return cv;
+    const W = img.W + 2 * r, H = img.H + 2 * r;
+    const offs = [];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + 0.5) offs.push([dx, dy]);
+    const grown = new Uint8Array(W * H);
+    for (let j = 0; j < img.H; j++) for (let i = 0; i < img.W; i++) {
+      const p = j * img.W + i;
+      if (!img.mask[p]) continue;
+      // 只有邊上的點需要往外長
+      if (i > 0 && j > 0 && i < img.W - 1 && j < img.H - 1 && img.mask[p - 1] && img.mask[p + 1] && img.mask[p - img.W] && img.mask[p + img.W]) { grown[(j + r) * W + i + r] = 1; continue; }
+      for (const [dx, dy] of offs) grown[(j + r + dy) * W + i + r + dx] = 1;
+    }
+    cv = makeCanvas(W, H);
+    const c = cv.getContext('2d');
+    const id = c.createImageData(W, H), D = id.data, [cr, cg, cb] = rgb(col);
+    for (let i = 0; i < W * H; i++) if (grown[i]) { D[i * 4] = cr; D[i * 4 + 1] = cg; D[i * 4 + 2] = cb; D[i * 4 + 3] = 255; }
+    c.putImageData(id, 0, 0);
+    if (img.out.size > 6) img.out.delete(img.out.keys().next().value);
+    img.out.set(k, cv);
+    return cv;
+  }
+  // 平滑漸層光影（高畫質）：在「零件的單位圓」座標裡，從最亮點往外做放射漸層
+  function hqGradient(ctx, d, face) {
+    let h0 = d.hx / d.l11, h1 = (d.hy - d.l21 * h0) / d.l22;
+    let hm = Math.hypot(h0, h1);
+    if (hm > 0.92) { h0 *= 0.92 / hm; h1 *= 0.92 / hm; hm = 0.92; }
+    const h2 = Math.sqrt(Math.max(0, 1 - hm * hm));
+    const ux = hm > 1e-4 ? -h0 / hm : 0, uy = hm > 1e-4 ? -h1 / hm : 1;
+    const R = 1 + hm + 0.02;
+    const lut = hqLut(d.col, face);
+    const gr = ctx.createRadialGradient(h0, h1, 0, h0, h1, R);
+    for (let s = 0; s <= 10; s++) {
+      const dd = R * s / 10;
+      let w0 = h0 + ux * dd, w1 = h1 + uy * dd;
+      const wm = Math.hypot(w0, w1);
+      if (wm > 0.9925) { w0 *= 0.9925 / wm; w1 *= 0.9925 / wm; }
+      const w2 = Math.sqrt(Math.max(0, 1 - w0 * w0 - w1 * w1));
+      let t = w0 * h0 + w1 * h1 + w2 * h2;
+      if (!face && d.rs >= 6) t -= 0.12 * clamp(w1 - 0.35, 0, 1) * (1 - w2);
+      const i = Math.round(clamp(t, 0, 1) * 255) * 3;
+      gr.addColorStop(s / 10, `rgb(${lut[i]},${lut[i + 1]},${lut[i + 2]})`);
+    }
+    return gr;
   }
 
   const MODELS = {};
@@ -373,6 +688,33 @@
       rel.forEach(([x, y]) => { x0 = Math.min(x0, cx + x); x1 = Math.max(x1, cx + x); y0 = Math.min(y0, cy + y); y1 = Math.max(y1, cy + y); });
     });
     if (draw.some(d => d.p.wrap)) layerWraps(draw);
+    // v3.50.0 融合造型：同一組的零件換成一張預先算好的圖（最大那顆的位置、深度）
+    const hq = !!m.blend && opts.hq !== false;
+    if (m.blend && !opts.silhouette && opts.fuse !== false) {
+      const by = new Map();
+      draw.forEach(d => { const g = m.blendOf.get(d.p); if (g) { if (!by.has(g)) by.set(g, []); by.get(g).push(d); } });
+      by.forEach((ds, g) => {
+        if (ds.length < 2 || !G[g.group]) return;
+        const prim = ds.reduce((a, b) => (b.p.vol > a.p.vol ? b : a));
+        const [M, b] = G[g.group];
+        const [al, be, ga, sxx, syy] = decompose(M);
+        const img = blendGet(g, al, be, !!opts.sync);
+        if (!img) {   // 這個角度還沒算好：最大那顆照常畫，其他顆畫成平的本色、排在它後面（和桌面版一樣）
+          let k = 0;
+          ds.forEach(d => { if (d !== prim) { d.flat = true; d.depth = prim.depth - 0.01 - (++k) * 1e-4; } });
+          return;
+        }
+        const cg = Math.cos(rad(ga)), sg = Math.sin(rad(ga));
+        const r00 = sxx * cg, r01 = -sxx * sg, r10 = syy * sg, r11 = syy * cg;
+        const a00 = (q00 * r00 + q01 * r10) / BLEND_RES, a01 = -(q00 * r01 + q01 * r11) / BLEND_RES;
+        const a10 = (q10 * r00 + q11 * r10) / BLEND_RES, a11 = -(q10 * r01 + q11 * r11) / BLEND_RES;
+        const bx = q00 * b[0] + q01 * b[1] + qx - a00 * img.pu - a01 * img.pv;
+        const by2 = q10 * b[0] + q11 * b[1] + qy - a10 * img.pu - a11 * img.pv;
+        prim.F = { img, aff: [a00, a10, a01, a11, bx, by2], ps: Math.sqrt(Math.abs(a00 * a11 - a01 * a10)) || 1 };
+        ds.forEach(d => { if (d !== prim) d.skip = true; });
+      });
+      for (let i = draw.length - 1; i >= 0; i--) if (draw[i].skip) draw.splice(i, 1);
+    }
     draw.sort((a, b) => a.depth - b.depth);
     const S = opts.lineScale || 1;
     const lw = Math.max(1, 0.9 * S);
@@ -391,14 +733,30 @@
       ctx.strokeStyle = olc;
       ctx.lineWidth = ow;
       draw.forEach(d => {
+        if (d.F) {   // v3.50.0 融合組：遮罩往外長一圈
+          const r = clamp(Math.round(ow * 0.5 / d.F.ps), 1, 8);
+          ctx.save(); ctx.transform(...d.F.aff); ctx.drawImage(blendOutline(d.F.img, olc, r), -r, -r); ctx.restore();
+          return;
+        }
         if (d.g === 'face' || d.rs < 4.5) return;
         ctx.beginPath(); smoothPath(ctx, d.cx, d.cy, d.rel, 1, 0, 0); ctx.fill(); ctx.stroke();
       });
     }
     draw.forEach(d => {
+      if (d.F) {   // v3.50.0 融合組：上好顏色的圖
+        ctx.save(); ctx.transform(...d.F.aff); ctx.drawImage(blendColored(d.F.img, d.col), 0, 0); ctx.restore();
+        return;
+      }
       const cs = colors(d.col);
       ctx.beginPath();
       smoothPath(ctx, d.cx, d.cy, d.rel, 1, 0, 0);
+      if (d.flat) { ctx.fillStyle = shade(d.col, 0.93); ctx.fill(); return; }
+      if (hq && d.rs >= 3) {   // v3.50.0 平滑漸層光影＋淡淡的接縫（和桌面版高畫質一樣）
+        ctx.save(); ctx.transform(d.l11, d.l21, 0, d.l22, d.cx, d.cy); ctx.fillStyle = hqGradient(ctx, d, d.g === 'face'); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = d.g === 'face' ? cs[4] : shade(d.col, d.col === pal.main ? 0.70 : 0.62);
+        ctx.lineWidth = lw * 0.85; ctx.stroke();
+        return;
+      }
       if (d.rs < 3) {
         ctx.fillStyle = d.col; ctx.fill();
         ctx.strokeStyle = cs[4]; ctx.lineWidth = 1; ctx.stroke();
@@ -570,7 +928,7 @@
     addPose(pose, 'tail', [0, 12 * Math.sin(t * TAU / 1.4), 0]);
     const view = { scale: sc, ox: o.cx, oy: o.bottom, yaw: o.yaw == null ? 22 : o.yaw, pitch: o.pitch || 0, squash: 1, root: [0, 0, 0] };
     const pal = paletteFor(m, o.variant);
-    const info = render(ctx, m, itemsFor(m, o.expr || 'normal', o.outfits), pose, view, pal, { lineScale: o.lineScale || Math.max(0.6, sc), silhouette: o.silhouette });
+    const info = render(ctx, m, itemsFor(m, o.expr || 'normal', o.outfits), pose, view, pal, { lineScale: o.lineScale || Math.max(0.6, sc), silhouette: o.silhouette, sync: true });
     info.anchor = wearAnchor(m, info, view);
     return info;
   }
@@ -579,6 +937,7 @@
   class Actor {
     constructor(id) {
       this.id = id;
+      prefetch(model(id));   // v3.50.0 融合造型：常用角度先在背景算
       this.anim = { name: null, t: 0, prev: null, bt: 1 };
       this.yaw = 18;
       this.blink = 0;
@@ -702,9 +1061,14 @@
   window.Puppy3D = {
     model, drawStatic, Actor, SLOTS, SLOT_NAMES,
     has: id => !!model(id),
+    isFused: id => { const m = model(id); return !!(m && m.blend); },   // v3.50.0
     outfitsOf: id => { const m = model(id); return m ? Object.values(m.outfits) : []; },
     variantsOf: id => { const m = model(id); return m ? Object.keys(m.variants) : []; },
     paletteOf: (id, v) => { const m = model(id); return m ? paletteFor(m, v) : null; },
-    _t: { rotXYZ, transforms, clipFor, CLIPS }
+    _t: {
+      rotXYZ, transforms, clipFor, CLIPS,
+      // v3.50.0：已經算好的融合圖張數（自我測試用）
+      fusedImages: id => { const m = model(id); return m && m.blend ? Object.values(m.blend).reduce((n, g) => n + [...g.cache.values()].filter(Boolean).length, 0) : 0; }
+    }
   };
 })();

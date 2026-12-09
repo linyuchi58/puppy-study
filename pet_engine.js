@@ -1333,20 +1333,23 @@
     ctx.fill();
 
     // v3.47.0：🐲 QQ龍畫真的 3D 角色（pet3d.js），動作跟著狗狗的大腦（走路、坐下、睡覺、被拎起、才藝…）
-    const QQ = window.PUPPY_QQ;
-    if (QQ && pid === QQ.pid && window.Puppy3D && window.Puppy3D.has(QQ.model)) {
-      if (!world.qqActor) world.qqActor = new window.Puppy3D.Actor(QQ.model);
+    // v3.50.0：🐱 虎斑喵、🍡 麻糬龍（融合造型）也一樣，每一隻各有自己的 Actor
+    const C3 = window.PUPPY_3D;
+    const cm = C3 && C3.modelOf(pid);
+    if (cm) {
+      world.c3dActors = world.c3dActors || {};
+      const actor = world.c3dActors[cm] || (world.c3dActors[cm] = new window.Puppy3D.Actor(cm));
       const now = performance.now();
       const dt = world.qqLast ? (now - world.qqLast) / 1000 : 0.016;
       world.qqLast = now;
-      const look = QQ.look();
+      const look = C3.look(pid);
       const mood = dog.state === 'angry' ? 'sad' : '';
-      const info = world.qqActor.draw(ctx, dog, dt, { S, heightPx: 108 * S, variant: look.variant, outfits: look.outfits, mood });
-      dog.qq = world.qqActor;
+      const info = actor.draw(ctx, dog, dt, { S, heightPx: 108 * S, variant: look.variant, outfits: look.outfits, mood });
+      dog.qq = actor;
       if (info && info.anchor) {
         dog.qqHead = info.anchor.head;
         dog.qqTop = info.anchor.headTop;
-        if (acc && window.PuppyWear) window.PuppyWear.draw(ctx, QQ.wear2D(acc, look.outfits), info.anchor);
+        if (acc && window.PuppyWear) window.PuppyWear.draw(ctx, C3.wear2D(acc, look.outfits), info.anchor);
       }
       return;
     }
