@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.50.0';
-  const APP_BUILD = '20261209-1';
+  const APP_VERSION = 'v3.51.0';
+  const APP_BUILD = '20261209-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -97,6 +97,17 @@
       save: 'mochi', model: '麻糬龍', name: '麻糬龍', icon: '🍡', bg: '#eefaf4',
       colors: [['薄荷蘇打', 1], ['經典翠綠', 2], ['奶油蛋黃', 3], ['粉藍甜心', 4], ['草莓奶昔', 5], ['夢幻紫羅蘭', 6]],
       outfitLv: { pink_pacifier: 1, double_ice_cream: 3, eggshell_cradle: 5 }
+    },
+    // v3.51.0：小熊可可、小藍龍原本是 emoji 圖示，改成桌面版 v2.36.0 的融合 3D（解鎖條件、拿手科目照舊）
+    'c3d:小熊可可.json': {
+      save: 'coco', model: '小熊可可', name: '小熊可可', icon: '🧸', bg: '#fff3e0',
+      colors: [['可可棕', 1], ['牛奶', 2], ['草莓', 3], ['薄荷', 4], ['可可亞', 5]],   // 可可棕＝角色檔的原色
+      outfitLv: { bear_bowtie: 1, coco_bag: 2, honey_pot: 3, bear_beret: 4 }
+    },
+    'c3d:小藍龍.json': {
+      save: 'blue', model: '小藍龍', name: '小藍龍', icon: '🐲', bg: '#eaf6fb',
+      colors: [['天空藍', 1], ['薄荷綠龍', 2], ['蜜桃粉龍', 3], ['奶油黃龍', 4]],   // 天空藍＝角色檔的原色
+      outfitLv: { scarf_and_star: 1, polka_beanie: 2, wing_backpack: 3 }
     }
   };
 
@@ -3826,6 +3837,24 @@
           return clips.join() === 'walk,sit,sleep,held,happy_bounce,happy_bounce' && A.hit(200, 200, 0);
         });
         ok(okClips, '虎斑喵、麻糬龍：走路、坐下、睡覺、被拎起、才藝都畫得出來，點得到');
+        // v3.51.0 🧸 小熊可可、🐲 小藍龍也換成融合 3D
+        {
+          const BP = 'c3d:小熊可可.json', LP = 'c3d:小藍龍.json';
+          let d2 = 0;
+          [BP, LP].forEach(pid => {
+            try {
+              const cv = document.createElement('canvas'); cv.width = 160; cv.height = 128;
+              drawDogOnCanvas(cv.getContext('2d'), 80, 78, 44, pid, curWear(), 'happy', 0);
+              if (cv.getContext('2d').getImageData(80, 70, 1, 1).data[3] > 0) d2++;
+            } catch (e) { /* 算失敗 */ }
+          });
+          state.pets.bond[BP] = 0;
+          normalizeC3D(state.pets);
+          ok(c3dReady(BP) && c3dReady(LP) && P3.isFused('小熊可可') && P3.isFused('小藍龍') && d2 === 2 && P3._t.fusedImages('小熊可可') >= 2 && P3._t.fusedImages('小藍龍') >= 2 &&
+            state.pets.coco.color === '可可棕' && state.pets.blue.color === '天空藍' && c3dAction(BP, 'wear:body:bear_bowtie') && !c3dAction(BP, 'wear:head_top:bear_beret') &&
+            PETS.find(r => r[0] === BP)[4] === 'streak7' && PETS.find(r => r[0] === LP)[4] === 'eng30',
+            '小熊可可、小藍龍：換成融合 3D（頭像畫得出來）、顏色造型照自己的等級，解鎖條件照舊');
+        }
         Object.keys(state).forEach(k => delete state[k]); Object.assign(state, JSON.parse(keepF));
       }
       // v3.12.0 SEL 心情小站
