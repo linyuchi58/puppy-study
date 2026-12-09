@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.53.0';
-  const APP_BUILD = '20261209-5';
+  const APP_VERSION = 'v3.53.1';
+  const APP_BUILD = '20261209-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -797,11 +797,26 @@
     if (list.length > 400) list.splice(0, list.length - 400);
     Object.keys(L).sort().slice(0, -3).forEach(k => { delete L[k]; });
   }
+  // v3.53.1：🎾 遊樂場（陪夥伴玩耍、才藝、商店、衣櫃）也記下來，和學習分開標示（老師 12-09）
+  //  k:'play'、s：花掉的星星（0＝免費）、n：連續做同一件事幾次（5 分鐘內同一件合成一筆）
+  function dayLogPlay(path, cost) {
+    const td = todayStr();
+    if (!state.daylog || typeof state.daylog !== 'object' || Array.isArray(state.daylog)) state.daylog = {};
+    const L = state.daylog;
+    const list = Array.isArray(L[td]) ? L[td] : (L[td] = []);
+    const now = Date.now(), last = list[list.length - 1];
+    cost = Math.max(0, Math.round(+cost || 0));
+    if (last && last.k === 'play' && last.p === path && now - (last.t2 || last.t) < 5 * 60000) {
+      last.n = (last.n || 1) + 1; last.s = (last.s || 0) + cost; last.t2 = now;
+    } else list.push({ t: now, k: 'play', p: String(path || '').slice(0, 120), s: cost, n: 1 });
+    if (list.length > 400) list.splice(0, list.length - 400);
+    Object.keys(L).sort().slice(0, -3).forEach(k => { delete L[k]; });
+  }
   function dayLogToday() {
     const L = state.daylog && state.daylog[todayStr()];
     return Array.isArray(L) ? L.slice().sort((x, y) => (x.t || 0) - (y.t || 0)) : [];
   }
-  window.PuppyDayLog = { add: (path, s, add) => dayLogAdd(path, s, add), today: () => dayLogToday() };
+  window.PuppyDayLog = { add: (path, s, add) => dayLogAdd(path, s, add), play: (path, cost) => dayLogPlay(path, cost), today: () => dayLogToday() };
 
   // path：今天紀錄要顯示的完整路徑（v3.52.0）；false＝呼叫的模組自己記過了
   function award(xp, stars, subjectKey, reasonText, path) {
@@ -914,6 +929,7 @@
     else state.stars -= cost;
     state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), free ? 'gift:' + kind : kind]]);
     state.totals.shop = (state.totals.shop || 0) + 1;
+    dayLogPlay(`陪夥伴玩耍／${icon} ${name}${free ? '（免費道具）' : ''}`, free ? 0 : cost);
     addFullness(fullDelta);
     const pid = state.pets.current || 'dog:威爾斯柯基';
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
@@ -961,6 +977,7 @@
       return false;
     }
     lastTrickAt = now;
+    dayLogPlay(`陪夥伴玩耍／才藝表演：${row[2]}`, 0);
     if (need >= 2) addFullness(-TRICK_COST);
     petSay(row[4], 'normal');
     if (window.PuppyInteractive) window.PuppyInteractive.command(cmd);
@@ -2486,6 +2503,7 @@
       }
       if (!confirm(`要用 ⭐ ${val} 顆星星買「${icon} ${name}」嗎？\n\n買了就永遠是你的，換夥伴也能戴。`)) return false;
       state.stars -= val;
+      dayLogPlay(`狗狗衣櫃／買裝飾：${icon} ${name}`, val);
       state.pets.closet[id] = todayStr();
       state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), 'wear:' + id]]);
       w[slot] = id;
@@ -2705,6 +2723,8 @@
   // ════════════════════════════════════════════════════════════════════
   // v3.53.0：🖼 我的立牌相框裡的兩個按鈕（有圖片時多一個「拿掉」）
   function standeeBtnsHtml() {
+    // v3.53.1：要有輸入同步碼（雲端登入）才能放照片，照片也只在登入時出現（老師 12-09）
+    if (!window.PuppyStandee.canUse()) return `<div class="stn-btns"><button type="button" class="stn-btn" data-standee="login" title="到「搬家碼／備份」輸入同步碼">🔑 輸入同步碼<br>才能放照片</button></div>`;
     const has = window.PuppyStandee.has();
     return `<div class="stn-btns${has ? ' has' : ''}">
         <button type="button" class="stn-btn" data-standee="camera">📷 拍照</button>
@@ -2777,6 +2797,7 @@
     wrap.querySelectorAll('[data-standee]').forEach(btn => btn.addEventListener('click', ev => {
       ev.stopPropagation();
       const mode = btn.dataset.standee;
+      if (mode === 'login') { switchTab('transfer'); petSay('🔑 在這裡輸入同步碼登入以後，就可以幫立牌拍照、上傳圖片囉！', 'happy'); return; }
       if (mode === 'clear') {
         if (!confirm('要拿掉立牌裡的圖片，換回空的相框嗎？')) return;
         window.PuppyStandee.clear();
@@ -3040,6 +3061,7 @@
         }
 
         state.stars -= cost;
+        dayLogPlay(`商店／${icon} ${name}`, cost);
         if (id === 'cake') {
           const cakeRes = addBond(15, pid);
           addFullness(10);
@@ -4522,7 +4544,12 @@
         TT.setLogOpen(true);
         const h1 = TT.logHtml();
         TT.setLogOpen(false);
-        ok(/tdLogBtn/.test(h0) && /3 項・共 ⭐6/.test(h0) && !/td-log-row/.test(h0) && (h1.match(/td-log-row/g) || []).length === 3 && /100 減多少（湊百）/.test(h1) && /總星星沒有再加/.test(h1), '「今天」頁的大按鈕：平常收起來，按了才列出 3 項');
+        ok(/tdLogBtn/.test(h0) && /學習 3 項・得 ⭐6/.test(h0) && !/td-log-row/.test(h0) && (h1.match(/td-log-row/g) || []).length === 3 && /100 減多少（湊百）/.test(h1) && /總星星沒有再加/.test(h1), '「今天」頁的大按鈕：平常收起來，按了才列出 3 項');
+        // v3.53.1：遊樂場也記，同一件事 5 分鐘內合成一筆
+        window.PuppyDayLog.play('陪夥伴玩耍／⚽ 皮球', 2); window.PuppyDayLog.play('陪夥伴玩耍／⚽ 皮球', 2); window.PuppyDayLog.play('陪夥伴玩耍／才藝表演：握手', 0);
+        const L2 = window.PuppyDayLog.today(), P2 = L2.filter(x => x.k === 'play');
+        TT.setLogOpen(true); const h2 = TT.logHtml(); TT.setLogOpen(false);
+        ok(P2.length === 2 && P2[0].n === 2 && P2[0].s === 4 && /玩耍 3 次・花 ⭐4/.test(h2) && (h2.match(/td-log-row play/g) || []).length === 2 && /學習 3 項/.test(h2), '遊樂場也記在今天的清單（另外標「🎾 玩耍」），連續做同一件事合成一筆 ×2');
         if (window.PuppyMath) ok(window.PuppyMath._t.coursePath(window.PuppyMath._t.BY_ID.s10) === '數學教室／減法／100 減多少（湊百）', '數學教室的紀錄路徑：數學教室／減法／100 減多少（湊百）');
         if (window.PuppyPuzzle && window.PuppyCode) { const PT = window.PuppyPuzzle._t; PT.setSub(window.PuppyCode); ok(PT.hubName() === '密碼破解王', '益智挑戰的紀錄路徑認得出正在玩哪一款'); PT.setSub(null); }
         if (window.PuppyMerge) {
@@ -4535,9 +4562,14 @@
       if (window.PuppyStandee) {
         state = loadState();
         const ST = window.PuppyStandee, K = ST._t.KEY;
-        let keep = null; try { keep = localStorage.getItem(K); } catch (e) { /* 忽略 */ }
-        ST._t.save('');
+        ST._t.setAccount(() => '');
         state.pets.unlocked.standee = todayStr();
+        renderDexTab();
+        const b0 = document.querySelector('#tab-dex canvas[data-pic="standee"]').parentNode.querySelectorAll('[data-standee]');
+        ok(b0.length === 1 && b0[0].dataset.standee === 'login' && !ST.canUse() && ST._t.save('x') === false, '沒有輸入同步碼：立牌只有「🔑 輸入同步碼才能放照片」，不能存照片');
+        ST._t.setAccount(() => 'selftest-a');
+        let keep = null; try { keep = localStorage.getItem(ST._t.keyNow()); } catch (e) { /* 忽略 */ }
+        ST._t.save('');
         renderDexTab();
         const card = document.querySelector('#tab-dex canvas[data-pic="standee"]');
         const btns = card && card.parentNode.querySelectorAll('[data-standee]');
@@ -4550,10 +4582,17 @@
         renderDexTab();
         const b2 = document.querySelector('#tab-dex canvas[data-pic="standee"]').parentNode.querySelectorAll('[data-standee]');
         ok(b2.length === 3 && b2[2].dataset.standee === 'clear', '放了圖片以後，相框下面還有拍照、上傳、✕ 拿掉');
+        ST._t.setAccount(() => 'selftest-b');
+        const otherHas = ST.has();
+        ST._t.setAccount(() => '');
+        const outHas = ST.has();
+        ST._t.setAccount(() => 'selftest-a');
+        ok(!otherHas && !outHas && ST.has(), '每組同步碼各存各的照片；登出就看不到');
         delete state.pets.unlocked.standee;
         renderDexTab();
         ok(!document.querySelector('#tab-dex [data-standee]'), '還沒解鎖的立牌沒有按鈕');
         ST._t.save(keep || '');
+        ST._t.setAccount(() => { try { const C = window.PuppyCloud; const m = C && C.signedIn() && C.meta(); return m && m.sub ? String(m.sub) : ''; } catch (e) { return ''; } });
         state = loadState();
       }
       // v3.25.0：每週學習小報告

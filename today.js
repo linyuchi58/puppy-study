@@ -293,19 +293,29 @@
   function hhmm(t) { const d = new Date(t || 0); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function logHtml() {
     const items = logItems();
-    const total = items.reduce((n, x) => n + (+x.s || 0), 0);
+    const learn = items.filter(x => x.k !== 'play'), play = items.filter(x => x.k === 'play');
+    const total = learn.reduce((n, x) => n + (+x.s || 0), 0);
+    const playN = play.reduce((n, x) => n + (+x.n || 1), 0), spent = play.reduce((n, x) => n + (+x.s || 0), 0);
+    const sub = items.length ? `📚 學習 ${learn.length} 項・得 ⭐${total}　🎾 玩耍 ${playN} 次${spent ? `・花 ⭐${spent}` : ''}` : '今天還沒有';
     const btn = `<button class="btn td-log-btn${logOpen ? ' open' : ''}" id="tdLogBtn" type="button" aria-expanded="${logOpen}">
-        <span class="td-log-btn-main">📋 今天拿到星星的紀錄</span>
-        <span class="td-log-btn-sub">${items.length ? `${items.length} 項・共 ⭐${total}` : '今天還沒有'}　${logOpen ? '收起 ▲' : '打開看 ▼'}</span></button>`;
+        <span class="td-log-btn-main">📋 今天的學習和玩耍紀錄</span>
+        <span class="td-log-btn-sub">${sub}　${logOpen ? '收起 ▲' : '打開看 ▼'}</span></button>`;
     if (!logOpen) return btn;
-    const rows = items.length ? items.map((x, i) => `<li class="td-log-row">
-        <span class="td-log-n">${i + 1}</span>
+    let i = 0;
+    const rows = items.length ? items.map(x => x.k === 'play'
+      ? `<li class="td-log-row play">
+        <span class="td-log-n"></span>
         <span class="td-log-t">${hhmm(x.t)}</span>
-        <span class="td-log-p">${esc(x.p)}${(+x.a || 0) < (+x.s || 0) ? '<small>（以前就拿過這些星星，這次是複習，總星星沒有再加）</small>' : ''}</span>
+        <span class="td-log-p"><span class="td-log-tag play">🎾 玩耍</span>${esc(x.p)}${(+x.n || 1) > 1 ? ` <b class="td-log-x">×${x.n}</b>` : ''}</span>
+        <span class="td-log-s">${+x.s ? `−⭐${x.s}` : '免費'}</span></li>`
+      : `<li class="td-log-row">
+        <span class="td-log-n">${++i}</span>
+        <span class="td-log-t">${hhmm(x.t)}</span>
+        <span class="td-log-p"><span class="td-log-tag">📚 學習</span>${esc(x.p)}${(+x.a || 0) < (+x.s || 0) ? '<small>（以前就拿過這些星星，這次是複習，總星星沒有再加）</small>' : ''}</span>
         <span class="td-log-s">⭐${+x.s || 0}</span></li>`).join('')
-      : '<li class="td-log-empty">今天還沒有拿到星星的學習紀錄。完成數學教室、英語、英打、益智挑戰、實驗室、好習慣打卡……拿到星星就會依時間記在這裡。</li>';
+      : '<li class="td-log-empty">今天還沒有紀錄。完成數學教室、英語、英打、益智挑戰、實驗室、好習慣打卡……拿到星星，或是陪夥伴玩耍，都會依時間記在這裡。</li>';
     return `${btn}<div class="td-log" id="tdLog"><ol class="td-log-list">${rows}</ol>
-        <p class="td-log-tip">只記拿到星星的項目（從 v3.52.0 開始記錄）。遊樂場、寵物互動、商店不會出現在這裡。</p></div>`;
+        <p class="td-log-tip">📚 學習＝拿到星星的項目（有編號）；🎾 玩耍＝陪夥伴玩耍、才藝、商店、衣櫃（灰藍色）。學習從 v3.52.0、玩耍從 v3.53.1 開始記錄。</p></div>`;
   }
 
   function render() {
