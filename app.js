@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.51.0';
-  const APP_BUILD = '20261209-2';
+  const APP_VERSION = 'v3.52.0';
+  const APP_BUILD = '20261209-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -776,7 +776,35 @@
     st.best = Math.max(st.best || 0, st.n);
   }
 
-  function award(xp, stars, subjectKey, reasonText) {
+  // ════════════════════════════════════════════════════════════════════
+  //  v3.52.0 📋 今天拿到星星的紀錄（老師 12-09 要求：看學生今天做了哪些項目）
+  //  state.daylog = { 'YYYY-MM-DD': [{ t: 時間, p: '數學教室／減法／100 減多少（湊百）', s: 這次的星星, a: 實際加進總數的星星 }] }
+  //  只留最近 3 天；兩台裝置合併時同一天的紀錄兩邊都留（cloud_merge 陣列聯集）
+  // ════════════════════════════════════════════════════════════════════
+  const DAYLOG_SUBJ = { english: '英語學習', homework: '好習慣打卡', math: '數學教室', typing: '英打練習', puzzle: '益智挑戰', calm: '心情小站', duel: '雙人對戰' };
+  function dayLogPath(subj, text) {
+    const t = String(text || '').replace(/[（(]\+\d+⭐[)）]/g, '').replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, '').trim();
+    return (DAYLOG_SUBJ[subj] || '其他') + (t ? '／' + t : '');
+  }
+  function dayLogAdd(path, s, add) {
+    s = Math.max(0, Math.round(+s || 0));
+    if (!s) return;
+    const td = todayStr();
+    if (!state.daylog || typeof state.daylog !== 'object' || Array.isArray(state.daylog)) state.daylog = {};
+    const L = state.daylog;
+    const list = Array.isArray(L[td]) ? L[td] : (L[td] = []);
+    list.push({ t: Date.now(), p: String(path || '').slice(0, 120), s, a: add == null ? s : Math.max(0, Math.round(+add || 0)) });
+    if (list.length > 400) list.splice(0, list.length - 400);
+    Object.keys(L).sort().slice(0, -3).forEach(k => { delete L[k]; });
+  }
+  function dayLogToday() {
+    const L = state.daylog && state.daylog[todayStr()];
+    return Array.isArray(L) ? L.slice().sort((x, y) => (x.t || 0) - (y.t || 0)) : [];
+  }
+  window.PuppyDayLog = { add: (path, s, add) => dayLogAdd(path, s, add), today: () => dayLogToday() };
+
+  // path：今天紀錄要顯示的完整路徑（v3.52.0）；false＝呼叫的模組自己記過了
+  function award(xp, stars, subjectKey, reasonText, path) {
     const pid = state.pets.current || 'dog:威爾斯柯基';
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
     const favSubj = favSubjects(petRow);   // v3.47.1：可能有兩科
@@ -795,6 +823,7 @@
     state.stars = (state.stars || 0) + stars;
     state.totals.stars_earned = (state.totals.stars_earned || 0) + Math.max(0, stars);
     ledgerAdd(stars, totalXp);
+    if (stars > 0 && path !== false) dayLogAdd(path || dayLogPath(subjectKey, reasonText), stars, stars);
 
     const bondRes = addBond(bondAdd, pid);
 
@@ -850,7 +879,7 @@
       window.PuppyWheel.show(n, () => {
         state.wheel.last = td;
         state.wheel.spins = (state.wheel.spins || 0) + 1;
-        award(0, window.PuppyWheel.starsFor(n), null, `🔥 連續學習 ${n} 天`);
+        award(0, window.PuppyWheel.starsFor(n), null, `🔥 連續學習 ${n} 天`, `連續學習轉盤（連續 ${n} 天）`);
       });
     }, delay == null ? 1800 : delay);
   }
@@ -1539,6 +1568,12 @@
     }
   }
 
+  // v3.52.0：今天紀錄用的英語關卡路徑，例如「英語學習／國小入門／第 3 單元／第 2 課」
+  function engLessonPath(qz) {
+    const tr = TRACKS.find(r => r[0] === qz.track);
+    return `英語學習／${tr ? tr[2] : qz.track}／第 ${qz.unitIdx + 1} 單元／${qz.lessonIdx < 2 ? `第 ${qz.lessonIdx + 1} 課` : '總複習'}`;
+  }
+
   function startLesson(track, unitIdx, lessonIdx) {
     regenHearts();
     if (state.eng.hearts <= 0) {
@@ -1893,7 +1928,7 @@
       state.totals.eng_reviews = (state.totals.eng_reviews || 0) + 1;
       const stars = times < REVIEW_STAR_TIMES ? 1 + (perfect ? 1 : 0) : 0;
       award(8 + (perfect ? 3 : 0), stars, 'english',
-        stars ? '完成單字複習（愛心 +1❤️）' : '完成單字複習（愛心 +1❤️；今天複習的星星已經拿滿，經驗值照樣算）');
+        stars ? '完成單字複習（愛心 +1❤️）' : '完成單字複習（愛心 +1❤️；今天複習的星星已經拿滿，經驗值照樣算）', '英語學習／單字複習');
       ptEarn('en:review', '英語單字複習');   // v3.39.0：⏰ 單字複習每天算一次
     } else {
       const gIdx = qz.unitIdx * 3 + qz.lessonIdx;
@@ -1906,11 +1941,11 @@
         const isUnit = qz.lessonIdx === 2;
         const stars = 2 + (perfect ? 1 : 0) + (isUnit ? 2 : 0);
         award(10 + (perfect ? 5 : 0), stars, 'english',
-          `${isUnit ? '單元總複習過關 👑' : '英語闖關過關'}${perfect ? '（全對加分！）' : ''}`);
+          `${isUnit ? '單元總複習過關 👑' : '英語闖關過關'}${perfect ? '（全對加分！）' : ''}`, engLessonPath(qz));
       } else {
         // 已經過關的關卡再練一次：獎勵比較少，也不算進解鎖進度（不能靠一直重玩第 1 關刷星星）
         if (perfect) state.eng.hearts = Math.min(HEART_MAX, state.eng.hearts + 1);
-        award(5 + (perfect ? 2 : 0), 1, 'english', '舊關卡練習完成');
+        award(5 + (perfect ? 2 : 0), 1, 'english', '舊關卡練習完成', engLessonPath(qz) + '（再練一次）');
       }
     }
     renderEnglishTab();
@@ -2018,7 +2053,7 @@
     Object.keys(p.stamps).sort().slice(0, -60).forEach(k => { delete p.stamps[k]; });
     delete p.pending;
     state.totals.parent_stamps = (state.totals.parent_stamps || 0) + 1;
-    award(STAMP_XP, STAMP_STARS, 'homework', '家長蓋章成功！加碼');
+    award(STAMP_XP, STAMP_STARS, 'homework', '家長蓋章成功！加碼', '好習慣打卡／家長蓋章');
     return [true, `家長蓋章成功！加碼 +${STAMP_STARS}⭐、+${STAMP_XP} 經驗值`];
   }
 
@@ -2204,7 +2239,7 @@
     Object.keys(t.stamps).sort().slice(0, -60).forEach(k => { delete t.stamps[k]; });
     t.pending = null;
     state.totals.teacher_stamps = (state.totals.teacher_stamps || 0) + 1;
-    award(TSTAMP_XP, n, 'homework', `${t.name || '老師'}蓋章！`);
+    award(TSTAMP_XP, n, 'homework', `${t.name || '老師'}蓋章！`, `老師蓋章（${t.name || '老師'}）`);
     // v3.39.0：⏰ 老師給的星星也加益智遊戲時間（1⭐＝1 分鐘，可以超過每日上限）
     let ptAdd = 0;
     try { if (window.PuppyPlaytime) ptAdd = window.PuppyPlaytime.addBonus(n); } catch (e) { /* 忽略 */ }
@@ -2382,7 +2417,7 @@
       Object.keys(state.checkins).sort().slice(0, -60).forEach(k => { delete state.checkins[k]; });
 
       const starAward = beforeCount < CHECKIN_STAR_CAP ? 1 : 0;
-      award(CHECKIN_XP, starAward, 'homework', `完成好習慣「${habit.title}」`);
+      award(CHECKIN_XP, starAward, 'homework', `完成好習慣「${habit.title}」`, `好習慣打卡／${habit.title}`);
       renderCheckinTab();
     });
   }
@@ -3163,7 +3198,7 @@
       const pr = PETS.find(p => p[0] === state.pets.current) || PETS[0];
       window.PuppySEL.mount({
         getState: () => state,
-        award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+        award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
         say: (text, mood) => { petSay(text, mood === 'happy' ? 'happy' : 'normal'); try { if (window.PuppyInteractive) window.PuppyInteractive.say(text, mood === 'happy' ? 'happy' : 'normal', mood === 'sad' ? '#7a6bd1' : '#2fa86b'); } catch (e) { /* 忽略 */ } },
         petName: () => (PETS.find(p => p[0] === state.pets.current) || pr)[2],
         petIcon: () => (PETS.find(p => p[0] === state.pets.current) || pr)[1],
@@ -3287,7 +3322,7 @@
     window.PuppyTyping.mount(document.getElementById('tab-typing'), {
       getState: () => state,
       save: () => saveState(),
-      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: msg => petSay(msg, 'normal'),
       // v3.9.4：認真練習 5 分鐘的骨頭餅乾：飽足 +15、親密度 +2
       treat: (n, todayN) => {
@@ -3306,7 +3341,7 @@
     window.PuppyMath.mount(document.getElementById('tab-math'), {
       getState: () => state,
       save: () => saveState(),
-      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       focus: () => syncFocusMode(),
       mathCorrect: n => { state.totals.math_correct = (state.totals.math_correct || 0) + Math.max(0, n || 0); }
     });
@@ -3316,7 +3351,7 @@
     window.PuppyMathKit.mount({
       getState: () => state,
       save: () => saveState(),
-      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: msg => petSay(msg, 'happy')
     });
   }
@@ -3330,6 +3365,7 @@
         state.stars = (state.stars || 0) + n;
         state.totals.stars_earned = (state.totals.stars_earned || 0) + n;
         ledgerAdd(n, 0);
+        dayLogAdd('連續登入禮物盒', n, n);
         saveState();
         updatePetSidebar();
         petSay(`✨ ${text}`, 'happy');
@@ -3374,7 +3410,7 @@
     window.PuppyToday.mount(document.getElementById('tab-today'), {
       getState: () => state,
       save: () => saveState(),
-      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: (msg, mood) => petSay(msg, mood || 'happy'),
       engReview: () => engReviewInfo(),
       learnDays: () => learnDays(),
@@ -3405,7 +3441,7 @@
     window.PuppyDuel.mount({
       getState: () => state,
       save: () => saveState(),
-      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: (msg, mood) => petSay(msg, mood || 'normal'),
       refresh: () => { if (activeTab === 'today') switchTab('today'); },
       // 英語對戰用的字：先用學過的字，不夠再補目前路線前面的字
@@ -3440,7 +3476,7 @@
     window.PuppyPuzzle.mount(document.getElementById('tab-puzzle'), {
       getState: () => state,
       save: () => saveState(),
-      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: msg => petSay(msg, 'happy'),
       focus: () => syncFocusMode()
     });
@@ -3450,7 +3486,7 @@
     window.PuppyLab.mount(document.getElementById('tab-lab'), {
       getState: () => state,
       save: () => saveState(),
-      award: (xp, stars, subj, text) => award(xp, stars, subj, text),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: msg => petSay(msg, 'happy'),
       focus: () => syncFocusMode()
     });
@@ -4435,6 +4471,34 @@
         ok(TT.claimStop(3) && state.pets.closet.map_clover && window.PuppyWear.worn(state.pets).head === 'map_clover', '領第 3 天：幸運草髮夾放進衣櫃並戴上');
         ok(!TT.claimStop(5) && !TT.gmap().got[5], '還沒走到第 5 天不能領');
         ok(TT.mapReady().length === 0, '領完就沒有發亮的禮物');
+        state = loadState();
+      }
+      // v3.52.0：📋 今天拿到星星的紀錄
+      if (window.PuppyToday && window.PuppyDayLog) {
+        state = loadState();
+        const TT = window.PuppyToday._t;
+        state.daylog = { '2020-01-01': [{ t: 1, p: '舊的', s: 1, a: 1 }], '2020-01-02': [], '2020-01-03': [] };
+        award(5, 2, 'math', '測試', '數學教室／減法／100 減多少（湊百）');
+        award(5, 0, 'math', '測試沒星星', '數學教室／減法／不該出現');
+        award(3, 1, 'calm', '💛 你剛剛照顧了自己的心情（+1⭐）');
+        window.PuppyDayLog.add('數學教室／加法／10 以內的加法', 3, 0);
+        award(1, 1, 'puzzle', '測試', false);
+        const L = window.PuppyDayLog.today();
+        ok(L.length === 3 && L[0].p === '數學教室／減法／100 減多少（湊百）' && L[0].s === 2 && L[1].p === '心情小站／你剛剛照顧了自己的心情' && L[2].s === 3 && L[2].a === 0,
+          '今天的紀錄：有星星才記、依時間排、路徑寫到最細（沒給路徑的用分類＋說明），實際 ' + JSON.stringify(L.map(x => x.p + ':' + x.s)));
+        ok(Object.keys(state.daylog).length === 3 && !state.daylog['2020-01-01'], '今天的紀錄只留最近 3 天');
+        TT.setLogOpen(false);
+        const h0 = TT.logHtml();
+        TT.setLogOpen(true);
+        const h1 = TT.logHtml();
+        TT.setLogOpen(false);
+        ok(/tdLogBtn/.test(h0) && /3 項・共 ⭐6/.test(h0) && !/td-log-row/.test(h0) && (h1.match(/td-log-row/g) || []).length === 3 && /100 減多少（湊百）/.test(h1) && /總星星沒有再加/.test(h1), '「今天」頁的大按鈕：平常收起來，按了才列出 3 項');
+        if (window.PuppyMath) ok(window.PuppyMath._t.coursePath(window.PuppyMath._t.BY_ID.s10) === '數學教室／減法／100 減多少（湊百）', '數學教室的紀錄路徑：數學教室／減法／100 減多少（湊百）');
+        if (window.PuppyPuzzle && window.PuppyCode) { const PT = window.PuppyPuzzle._t; PT.setSub(window.PuppyCode); ok(PT.hubName() === '密碼破解王', '益智挑戰的紀錄路徑認得出正在玩哪一款'); PT.setSub(null); }
+        if (window.PuppyMerge) {
+          const CM = window.PuppyMerge;
+          try { const m = CM.merge({ daylog: { d1: [{ t: 1, p: 'a', s: 1, a: 1 }] } }, { daylog: { d1: [{ t: 2, p: 'b', s: 1, a: 1 }] } }); ok(m.daylog.d1.length === 2, '兩台裝置合併時，同一天的紀錄兩邊都留'); } catch (e) { ok(false, '合併今天紀錄出錯：' + e); }
+        }
         state = loadState();
       }
       // v3.25.0：每週學習小報告

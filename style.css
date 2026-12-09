@@ -1353,6 +1353,23 @@ body.pet-hidden .layout { grid-template-columns: minmax(0, 1fr); }
   .nav-lbl { font-size: 0.95rem; letter-spacing: 0; }
 }
 .td-pill { font-size: 0.85rem; font-weight: 800; background: #fff6d6; color: #8a6500; border-radius: 999px; padding: 3px 12px; }
+/* v3.52.0 📋 今天拿到星星的紀錄 */
+.td-log-btn { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 2px; margin-top: 10px; padding: 14px 16px; min-height: 64px;
+  background: linear-gradient(135deg, #ffb340, #ff8a3d); color: #fff; border-radius: 16px; box-shadow: 0 3px 0 #d96a1f; }
+.td-log-btn.open { background: linear-gradient(135deg, #ff9d2e, #f07a2a); }
+.td-log-btn-main { font-size: 1.25rem; font-weight: 900; }
+.td-log-btn-sub { font-size: 0.9rem; font-weight: 700; opacity: 0.95; }
+.td-log { margin-top: 10px; background: #fffaf0; border: 2px solid #ffe2b0; border-radius: 14px; padding: 8px 10px; }
+.td-log-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.td-log-row { display: grid; grid-template-columns: 2em 3.4em 1fr auto; gap: 8px; align-items: baseline; padding: 7px 4px; border-bottom: 1px dashed #f1d9a8; font-size: 1rem; }
+.td-log-row:last-child { border-bottom: 0; }
+.td-log-n { color: #b08a3a; font-weight: 800; text-align: right; }
+.td-log-t { color: #8a6500; font-variant-numeric: tabular-nums; font-weight: 700; }
+.td-log-p { font-weight: 700; color: #4a3a1a; word-break: break-word; }
+.td-log-p small { display: block; font-weight: 500; color: #9a8a6a; font-size: 0.8rem; }
+.td-log-s { font-weight: 900; color: #c77700; white-space: nowrap; }
+.td-log-empty { padding: 10px 4px; color: #8a7a5a; }
+.td-log-tip { margin: 6px 2px 0; font-size: 0.8rem; color: #9a8a6a; }
 .td-card { margin-top: 12px; }
 .td-rv-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 8px; border-radius: 16px; background: #f7f3ee; border: 2px solid transparent; }
 .td-rv-row.due { background: #fff4e6; border-color: #ffc98a; }

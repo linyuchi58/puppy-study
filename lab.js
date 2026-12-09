@@ -100,7 +100,10 @@
     if (!P) return { stars: 0, xp: 0, note: '', newBest: false };
     const r = P.reward(lv, sec, moves);
     api.save();
-    if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `互動實驗室：${lv.name}`);
+    if (r.stars > 0 || r.xp > 0) {
+      const L = LABS.find(x => x.id === sel);   // v3.52.0：今天紀錄用的完整路徑
+      api.award(r.xp, r.stars, 'puzzle', `互動實驗室：${lv.name}`, `${host ? '數學教室' : '互動實驗室'}／${L ? L.name : '實驗室'}／${lv.name}`);
+    }
     else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
     if (r.note) r.note = r.note.replace('益智挑戰的經驗值', '益智挑戰＋實驗室的經驗值');
     try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('lab:' + lv.id, `實驗室：${lv.name}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間

@@ -232,6 +232,12 @@
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
   const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi' };
+  // v3.52.0：正在玩的遊戲叫什麼（今天紀錄用）
+  function hubName() {
+    const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);
+    const h = HUBS.find(x => x.id === id);
+    return h ? h.name : '小遊戲';
+  }
   function subMod(id) { return SUBS[id] ? window[SUBS[id]] || null : null; }
   function hubHtml() {
     const list = HUBS.filter(h => h.id === 'cube' || h.url || subMod(h.id));
@@ -459,7 +465,7 @@
       const r = reward(g.lv, sec, g.moves);
       g.result = Object.assign({ sec, moves: g.moves }, r);
       api.save();
-      if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `益智挑戰：${g.lv.name}過關`);
+      if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `益智挑戰：${g.lv.name}過關`, `益智挑戰／魔術方塊／${g.lv.name}`);
       else if (api.petSay) api.petSay(`🎉 ${g.lv.name}過關！用了 ${fmtTime(sec)}、${g.moves} 步。`);
     } else {
       g.result = { sec, moves: g.moves, practice: true };
@@ -626,7 +632,7 @@
     grant(lv, sec, moves) {
       const r = reward(lv, sec, moves);
       api.save();
-      if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `益智挑戰：${lv.name}`);
+      if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `益智挑戰：${lv.name}`, `益智挑戰／${hubName()}／${lv.name}`);
       else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
       return r;
     },
@@ -662,6 +668,6 @@
     hide() { stopDrag(); if (sub && sub.hide) sub.hide(); document.body.classList.remove('pz-playing'); },
     LEVELS,
     ctx,
-    _t: { setHub: h => { hub = h; }, sub: () => sub, makeCube, turn, isSolved, scrambleMoves, reward, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
+    _t: { setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
   };
 })();

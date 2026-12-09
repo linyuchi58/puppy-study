@@ -62,7 +62,7 @@
     else if (n <= AGAIN_TIMES) { xp = AGAIN_XP; note = `再練一次：+${xp} 經驗值（這一關今天還有 ${AGAIN_TIMES - n} 次有經驗值）`; }
     else note = '這一關今天的經驗值拿完了，換一關試試看，或明天再來！';
     api.save();
-    if (xp || stars) api.award(xp, stars, 'math', `數學教具箱：${lv.tool.name}「${lv.name}」`);
+    if (xp || stars) api.award(xp, stars, 'math', `數學教具箱：${lv.tool.name}「${lv.name}」`, `數學教室／數學教具箱／${lv.tool.name}／${lv.name}`);
     else if (api.petSay) api.petSay(`🎉 ${lv.tool.name}「${lv.name}」5 題都完成了！`);
     try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('kit:' + k, `數學教具箱：${lv.name}`); } catch (e) { /* 忽略 */ }
     return { xp, stars, note };

@@ -39,7 +39,7 @@
     got[day] = todayStr();
     const g = stopGift(stop);
     if (stop[1] === 'star') {
-      H.award(0, stop[2], null, `🗺️ 成長地圖第 ${day} 天的禮物`);
+      H.award(0, stop[2], null, `🗺️ 成長地圖第 ${day} 天的禮物`, `今天／成長地圖第 ${day} 天的禮物`);
     } else {
       H.giveWear(stop[2]);
       H.petSay(`🗺️ 走到成長地圖第 ${day} 天！得到「${g.icon} ${g.name}」，已經幫狗狗戴上了（衣櫃裡可以換）！`, 'happy');
@@ -236,7 +236,7 @@
     const qd = questData();
     qd.days[s.day] = 1;
     qd.total = (qd.total || 0) + 1;
-    H.award(QUEST_XP, QUEST_STARS, null, '✅ 今天的三個任務全部完成');
+    H.award(QUEST_XP, QUEST_STARS, null, '✅ 今天的三個任務全部完成', '今天／三個任務全部完成');
     return true;
   }
   function questHtml() {
@@ -284,12 +284,37 @@
       </div>`;
   }
 
+  // ════════════════════════════════════════════════════════════════════
+  //  v3.52.0 📋 今天拿到星星的紀錄（老師 12-09 要求：老師巡堂時看學生今天做了哪些項目、有沒有只在遊樂場）
+  //  資料在 app.js 的 state.daylog（window.PuppyDayLog.today() 依時間排好）
+  // ════════════════════════════════════════════════════════════════════
+  let logOpen = false;
+  function logItems() { try { return window.PuppyDayLog ? window.PuppyDayLog.today() : []; } catch (e) { return []; } }
+  function hhmm(t) { const d = new Date(t || 0); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function logHtml() {
+    const items = logItems();
+    const total = items.reduce((n, x) => n + (+x.s || 0), 0);
+    const btn = `<button class="btn td-log-btn${logOpen ? ' open' : ''}" id="tdLogBtn" type="button" aria-expanded="${logOpen}">
+        <span class="td-log-btn-main">📋 今天拿到星星的紀錄</span>
+        <span class="td-log-btn-sub">${items.length ? `${items.length} 項・共 ⭐${total}` : '今天還沒有'}　${logOpen ? '收起 ▲' : '打開看 ▼'}</span></button>`;
+    if (!logOpen) return btn;
+    const rows = items.length ? items.map((x, i) => `<li class="td-log-row">
+        <span class="td-log-n">${i + 1}</span>
+        <span class="td-log-t">${hhmm(x.t)}</span>
+        <span class="td-log-p">${esc(x.p)}${(+x.a || 0) < (+x.s || 0) ? '<small>（以前就拿過這些星星，這次是複習，總星星沒有再加）</small>' : ''}</span>
+        <span class="td-log-s">⭐${+x.s || 0}</span></li>`).join('')
+      : '<li class="td-log-empty">今天還沒有拿到星星的學習紀錄。完成數學教室、英語、英打、益智挑戰、實驗室、好習慣打卡……拿到星星就會依時間記在這裡。</li>';
+    return `${btn}<div class="td-log" id="tdLog"><ol class="td-log-list">${rows}</ol>
+        <p class="td-log-tip">只記拿到星星的項目（從 v3.52.0 開始記錄）。遊樂場、寵物互動、商店不會出現在這裡。</p></div>`;
+  }
+
   function render() {
     if (!pane || !H) return;
     pane.innerHTML = `
       <div class="td-head card-box">
         <div class="section-title"><span>🌟 今天</span><span class="td-pill">🔥 連續 ${(H.getState().streak || {}).n || 0} 天</span></div>
         <p class="section-sub">每天回來先看這一頁：今天的任務、該複習什麼、成長地圖走到哪裡，一眼就知道。</p>
+        ${logHtml()}
       </div>
       ${window.PuppyStory ? window.PuppyStory.cardHtml() : ''}
       ${questHtml()}
@@ -298,6 +323,7 @@
       ${window.PuppyDuel ? window.PuppyDuel.cardHtml() : ''}
       ${reportHtml()}`;
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
+    on('#tdLogBtn', () => { logOpen = !logOpen; render(); });
     on('#tdRvMath', () => H.goMathReview());
     on('#tdRvEng', () => H.goEnglishReview());
     if (window.PuppyDuel) window.PuppyDuel.bindCard(pane, render);
@@ -334,6 +360,6 @@
     mount(el, hooks) { pane = el; H = hooks; },
     show() { render(); },
     badgeCount,
-    _t: { render, QUESTS, questsOf, questProgress, questStatus, claimQuest, questData, weekDays, weekStats, setWeek: n => { weekOff = n; }, MAP_STOPS, mapReady, claimStop, gmap }
+    _t: { render, logHtml, setLogOpen: v => { logOpen = !!v; }, QUESTS, questsOf, questProgress, questStatus, claimQuest, questData, weekDays, weekStats, setWeek: n => { weekOff = n; }, MAP_STOPS, mapReady, claimStop, gmap }
   };
 })();
