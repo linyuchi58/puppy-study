@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.52.1';
-  const APP_BUILD = '20261209-4';
+  const APP_VERSION = 'v3.53.0';
+  const APP_BUILD = '20261209-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1257,6 +1257,9 @@
         t: performance.now() / 1000, lineScale: Math.max(0.6, r / 60)
       });
       if (info && window.PuppyWear) window.PuppyWear.draw(ctx, qqWear2D(wearOf(acc), look.outfits), info.anchor);
+    } else if (pid === 'standee' && window.PuppyStandee && window.PuppyStandee.ready()) {
+      // v3.53.0：🖼 我的立牌放了自己拍的照片或上傳的圖片
+      window.PuppyStandee.draw(ctx, cx, cy + r * 1.12, r * 2.25, 0);
     } else {
       const petRow = PETS.find(p => p[0] === pid) || PETS[0];
       ctx.beginPath();
@@ -2700,6 +2703,18 @@
   // ════════════════════════════════════════════════════════════════════
   //  分頁 3：📖 寵物圖鑑與配件
   // ════════════════════════════════════════════════════════════════════
+  // v3.53.0：🖼 我的立牌相框裡的兩個按鈕（有圖片時多一個「拿掉」）
+  function standeeBtnsHtml() {
+    const has = window.PuppyStandee.has();
+    return `<div class="stn-btns${has ? ' has' : ''}">
+        <button type="button" class="stn-btn" data-standee="camera">📷 拍照</button>
+        <button type="button" class="stn-btn" data-standee="file">🖼️ 上傳圖片</button>
+        ${has ? '<button type="button" class="stn-btn stn-clear" data-standee="clear" title="拿掉圖片，換回空的相框">✕</button>' : ''}</div>`;
+  }
+  if (window.PuppyStandee) window.PuppyStandee.onChange(() => {
+    try { if (activeTab === 'dex') renderDexTab(); updatePetSidebar(); } catch (e) { /* 忽略 */ }
+  });
+
   function renderDexTab() {
     const wrap = document.getElementById('tab-dex');
     const curPet = state.pets.current || 'dog:威爾斯柯基';
@@ -2723,7 +2738,7 @@
             const isCurrent = pid === curPet;
             return `
               <div class="dex-card ${unlocked ? '' : 'locked'}">
-                <div class="dex-pic-wrap"><canvas class="dex-pic ${unlocked ? '' : 'dex-pic-locked'}" data-pic="${pid}" width="160" height="128" aria-label="${unlocked ? name : '還沒解鎖'}"></canvas>${unlocked ? '' : '<span class="dex-pic-lock">🔒</span>'}</div>
+                <div class="dex-pic-wrap"><canvas class="dex-pic ${unlocked ? '' : 'dex-pic-locked'}" data-pic="${pid}" width="160" height="128" aria-label="${unlocked ? name : '還沒解鎖'}"></canvas>${unlocked ? '' : '<span class="dex-pic-lock">🔒</span>'}${unlocked && pid === 'standee' && window.PuppyStandee ? standeeBtnsHtml() : ''}</div>
                 <div style="font-weight:800;font-size:1.08rem;margin-top:4px;">${unlocked ? name : `？？？ (${name})`}</div>
                 <div style="font-size:0.86rem;color:var(--muted);margin:4px 0;">
                   拿手：${subj[0]} ${subj[1]}
@@ -2758,6 +2773,21 @@
         drawDogOnCanvas(c, cv.width / 2, cv.height / 2 + 14, 44, cv.dataset.pic, wearHere, 'normal', 0);
       } catch (e) { /* 忽略 */ }
     });
+    // v3.53.0：🖼 我的立牌：📷 拍照、🖼️ 上傳圖片
+    wrap.querySelectorAll('[data-standee]').forEach(btn => btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const mode = btn.dataset.standee;
+      if (mode === 'clear') {
+        if (!confirm('要拿掉立牌裡的圖片，換回空的相框嗎？')) return;
+        window.PuppyStandee.clear();
+        petSay('🖼 立牌換回空的相框了。', 'normal');
+        return;
+      }
+      window.PuppyStandee.pick(mode, (ok, err) => {
+        if (ok) petSay('🖼 立牌換好了！到「寵物圖鑑」按「換上牠」，牠就會陪你走來走去喔！', 'happy');
+        else if (err) petSay('😢 ' + err, 'normal');
+      });
+    }));
     wrap.querySelectorAll('[data-use-pet]').forEach(btn => {
       btn.addEventListener('click', () => {
         const pid = btn.dataset.usePet;
@@ -4499,6 +4529,31 @@
           const CM = window.PuppyMerge;
           try { const m = CM.merge({ daylog: { d1: [{ t: 1, p: 'a', s: 1, a: 1 }] } }, { daylog: { d1: [{ t: 2, p: 'b', s: 1, a: 1 }] } }); ok(m.daylog.d1.length === 2, '兩台裝置合併時，同一天的紀錄兩邊都留'); } catch (e) { ok(false, '合併今天紀錄出錯：' + e); }
         }
+        state = loadState();
+      }
+      // v3.53.0：🖼 我的立牌：拍照、上傳圖片
+      if (window.PuppyStandee) {
+        state = loadState();
+        const ST = window.PuppyStandee, K = ST._t.KEY;
+        let keep = null; try { keep = localStorage.getItem(K); } catch (e) { /* 忽略 */ }
+        ST._t.save('');
+        state.pets.unlocked.standee = todayStr();
+        renderDexTab();
+        const card = document.querySelector('#tab-dex canvas[data-pic="standee"]');
+        const btns = card && card.parentNode.querySelectorAll('[data-standee]');
+        ok(btns && btns.length === 2 && btns[0].dataset.standee === 'camera' && btns[1].dataset.standee === 'file', '寵物圖鑑「我的立牌」相框裡有「📷 拍照」「🖼️ 上傳圖片」兩個按鈕');
+        const cv = document.createElement('canvas'); cv.width = 800; cv.height = 600;
+        const cx = cv.getContext('2d'); cx.fillStyle = '#3a8'; cx.fillRect(0, 0, 800, 600);
+        const u = ST._t.toDataUrl(cv, 800, 600);
+        ok(/^data:image\/jpeg/.test(u) && u.length < 60000 && ST._t.save(u) && ST.has(), '圖片裁成 4:5、存成小小的 JPEG（' + Math.round(u.length / 1024) + ' KB），存在這台裝置');
+        ok(!JSON.stringify(state).includes('data:image'), '立牌的圖片不放進存檔（不會跟著搬家碼、雲端上傳）');
+        renderDexTab();
+        const b2 = document.querySelector('#tab-dex canvas[data-pic="standee"]').parentNode.querySelectorAll('[data-standee]');
+        ok(b2.length === 3 && b2[2].dataset.standee === 'clear', '放了圖片以後，相框下面還有拍照、上傳、✕ 拿掉');
+        delete state.pets.unlocked.standee;
+        renderDexTab();
+        ok(!document.querySelector('#tab-dex [data-standee]'), '還沒解鎖的立牌沒有按鈕');
+        ST._t.save(keep || '');
         state = loadState();
       }
       // v3.25.0：每週學習小報告

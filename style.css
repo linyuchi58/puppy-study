@@ -1245,6 +1245,22 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .dex-pic { width: 120px; height: 96px; }
 .dex-pic-locked { filter: brightness(0); opacity: .18; }
 .dex-pic-lock { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; }
+/* v3.53.0 🖼 我的立牌：相框裡的「📷 拍照」「🖼️ 上傳圖片」 */
+.stn-btns { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 5px; z-index: 1; }
+.stn-btns.has { top: auto; bottom: 0; transform: translateX(-50%); flex-direction: row; gap: 3px; }
+.stn-btn { font-family: inherit; font-size: .8rem; font-weight: 800; padding: 5px 10px; min-height: 30px; border-radius: 999px; border: 2px solid #d9a066; background: rgba(255,255,255,.95); color: #6b4423; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 0 #e9cfa9; touch-action: manipulation; }
+.stn-btn:active { transform: translateY(1px); }
+.stn-btns.has .stn-btn { font-size: .72rem; padding: 3px 7px; min-height: 26px; background: rgba(255,255,255,.88); }
+.stn-btn.stn-clear { color: #c0392b; border-color: #f0b8b0; }
+.stn-cam { position: fixed; inset: 0; z-index: 9999; background: rgba(30,20,10,.6); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.stn-cam-card { background: #fffaf2; border-radius: 20px; padding: 14px; width: min(440px, 100%); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.stn-cam-title { font-weight: 900; font-size: 1.15rem; margin-bottom: 8px; }
+.stn-cam-view { position: relative; width: min(300px, 70vw); aspect-ratio: 4 / 5; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #222; }
+.stn-cam-view video { width: 100%; height: 100%; object-fit: cover; }
+.stn-cam-view video.mirror { transform: scaleX(-1); }
+.stn-cam-frame { position: absolute; inset: 6px; border: 3px dashed rgba(255,255,255,.8); border-radius: 10px; pointer-events: none; }
+.stn-cam-msg { margin: 8px 0; font-weight: 700; color: #6b5a44; font-size: .92rem; min-height: 2.6em; }
+.stn-cam-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
 /* ── v3.16.0 益智挑戰：遊戲選單、七巧板、五子棋 ── */
 .pz-hub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 4px; }
