@@ -201,6 +201,11 @@
     ['mix', '🧩 填空與四則運算'], ['num', '🔢 大數與概數'], ['frac', '🍰 分數、小數、百分率'], ['frac2', '✖️ 分數乘除、四則運算'],
     ['unit', '📏 量與實測（單位換算）'], ['adv', '🎓 高年級挑戰']
   ];
+  // v3.52.0：今天紀錄用的完整路徑，例如「數學教室／減法／100 減多少（湊百）」
+  function coursePath(c) {
+    const g = GROUPS.find(r => r[0] === c.g);
+    return `數學教室／${g ? g[1].replace(/^[^\u4e00-\u9fff]+/, '') : c.g}／${c.name}`;
+  }
   const COURSES = [
     // 加法
     { id: 'a1', g: 'add', name: '10 以內的加法', gr: 1, t: 3, gen: () => { const a = R(1, 8); return addQ(a, R(1, 9 - a)); } },
@@ -495,7 +500,7 @@
     if (run.tries === 1 && !run.rv) { try { rvAdd(q, run.c.id); } catch (e) { /* 忽略 */ } }
     if (run.tries === 1) {
       run.hint = q.hint || '再看一次題目，一步一步算';
-      run.msg = '再想一想，看下面的 💡 提示';
+      run.msg = '再想一想，看數字鍵下面的 💡 提示';
       run.input = ''; run.fin = { w: '', n: '', d: '' }; run.box = 'd';
       paintAll();
       return 'miss';
@@ -532,7 +537,7 @@
     run = null;
     view = 'result';
     api.save();
-    if (xp > 0 || stars > 0) api.award(xp, stars, 'math', '錯題複習');
+    if (xp > 0 || stars > 0) api.award(xp, stars, 'math', '錯題複習', '數學教室／錯題複習');
     try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('math:review', '心算錯題複習'); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間
     render();
   }
@@ -574,8 +579,10 @@
     run = null;
     view = 'result';
     if (api.mathCorrect) api.mathCorrect(last.firstOk);
+    // v3.52.0 📋 今天的紀錄：這一回拿到幾顆星就記幾顆（已經拿過的課，總星星不會再加，紀錄上會註明）
+    if (s > 0 && window.PuppyDayLog) window.PuppyDayLog.add(coursePath(c), s, gotStars);
     api.save();
-    if (xp > 0 || gotStars > 0) api.award(xp, gotStars, 'math', `心算：${c.name}`);
+    if (xp > 0 || gotStars > 0) api.award(xp, gotStars, 'math', `心算：${c.name}`, false);
     try { if (s > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('math:' + c.id, `心算：${c.name}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 過關（有星星）才算
     render();
   }
@@ -727,13 +734,13 @@
       <div class="card-box mc-play">
         <div class="mc-top"><b>${esc(run.c.name)}</b><span class="mc-dots">${dots}</span><span class="mc-time" id="mcTime">0 秒</span><button class="btn btn-soft mc-quit" id="mcQuit">結束</button></div>
 <div class="mc-split"><div class="mc-main">
-        <div class="mc-q${q.fr ? ' frq' : ''}" id="mcQ">${fracHtml(q.q)}</div>
+        <div class="mc-q${q.fr ? ' frq' : ''}${q.q.length > 16 ? ' long' : ''}" id="mcQ"><span class="mc-qt">${fracHtml(q.q)}</span></div>
         ${q.fr ? `<div class="mc-fin" id="mcFin"><button class="mc-box w" data-k="box:w" data-ph="整數"></button>
           <span class="mc-fstack"><button class="mc-box n" data-k="box:n" data-ph="分子"></button><span class="mc-fbar"></span><button class="mc-box d" data-k="box:d" data-ph="分母"></button></span></div>` : '<div class="mc-in" id="mcIn"></div>'}
         <div class="mc-msg" id="mcMsg"></div>
-        <div class="mc-hint" id="mcHint" hidden></div>
         <div class="mc-pad">${(q.fr ? ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'] : ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '/']).map(k => `<button class="mc-key" data-k="${k}">${k}</button>`).join('')}
           ${q.fr ? '<button class="mc-key nextk" data-k="next">➜ 下一格</button>' : ''}<button class="mc-key back" data-k="back">⌫</button><button class="mc-key ok${q.fr ? ' wide' : ''}" data-k="enter">✔ 確定</button></div>
+        <div class="mc-hint" id="mcHint" hidden></div>
         <p class="section-sub mc-tip">${q.fr ? '點一下格子就能換格（或按「➜ 下一格」）。<b>帶分數</b>：三格都填；<b>假分數、真分數</b>：整數格空白；答案是整數就只填整數格。<br>電腦：Tab 或空白鍵換格、/ 跳到分母、Enter 確定。' : '可以用鍵盤打數字，按 Enter 確定。分數打成 3/7，小數打成 2.5。'}</p>
         </div>${padHtml()}</div>
       </div>`;
@@ -821,6 +828,6 @@
     reviewStats() { try { return api ? rvStats() : { due: 0, total: 0, grad: 0, next: '' }; } catch (e) { return { due: 0, total: 0, grad: 0, next: '' }; } },
     hide() { },
     COURSES, GROUPS,
-    _t: { pad: () => pad, startCourse, typeKey, normAns, sameAns, judgeFrac, fracHtml, mixStr, fr, data, today, stars, tooEasy, maxMasteredGrade, BY_ID, run: () => run, last: () => last, view: () => view, DAY_XP_CAP, REPLAY_PER_DAY, finishNow: () => finish(), rvAdd, rvResult, rvDue, rvStats, addDays, RV_STEPS, setView: v => { view = v; } }
+    _t: { pad: () => pad, coursePath, startCourse, typeKey, normAns, sameAns, judgeFrac, fracHtml, mixStr, fr, data, today, stars, tooEasy, maxMasteredGrade, BY_ID, run: () => run, last: () => last, view: () => view, DAY_XP_CAP, REPLAY_PER_DAY, finishNow: () => finish(), rvAdd, rvResult, rvDue, rvStats, addDays, RV_STEPS, setView: v => { view = v; } }
   };
 })();

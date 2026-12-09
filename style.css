@@ -997,6 +997,16 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .mc-q { font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 900; margin: 22px 0 10px; color: #3b2d22; }
 .mc-in { display: inline-block; min-width: 6em; min-height: 1.4em; font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 900; padding: 6px 18px; border-radius: 16px; border: 3px solid #8a5cd6; background: #fff; letter-spacing: .05em; }
 .mc-msg { min-height: 1.6em; margin: 8px 0; font-weight: 900; font-size: 1.15rem; }
+/* v3.52.1：按數字鍵時，上面的框框和訊息不可以變高（以前第一個數字會讓框框變高、打錯時提示框出現，把數字鍵往下推，學生會點錯）
+   ・答案框固定高度、不換行；訊息固定留兩行的位置；💡 提示改放在數字鍵下面 */
+.mc-in { height: 1.3em; min-height: 0; line-height: 1.3em; white-space: nowrap; overflow: hidden; vertical-align: top; box-sizing: content-box; }
+.mc-msg { height: 2.8em; min-height: 0; line-height: 1.4em; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.mc-pad + .mc-hint { margin-top: 12px; }
+/* 題目固定留兩行的高度：換下一題時，題目一行或兩行，數字鍵都在同一個位置 */
+.mc-q { --mcq: clamp(1.6rem, 5vw, 2.6rem); font-size: var(--mcq); min-height: calc(var(--mcq) * 2.6); line-height: 1.3; display: flex; align-items: center; justify-content: center; }
+.mc-q.frq { min-height: calc(var(--mcq) * 4.2); }
+.mc-q.long { font-size: calc(var(--mcq) * 0.7); }   /* 文字很長的題目（例如面積、體積）字小一點，才放得進兩行 */
+.mc-qt { display: block; max-width: 100%; }
 .mc-msg.ok { color: #1f7a4c; }
 .mc-msg.warn { color: #b35900; }
 .mc-msg.bad { color: #c0392b; }
@@ -1205,6 +1215,8 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .pz-stat { font-weight: 800; background: #f6efe6; border-radius: 999px; padding: 3px 12px; }
 .pz-msg { min-height: 1.6em; margin: 8px 0 0; font-weight: 800; color: #4a3b2c; }
 .pz-msg.warn { color: #c0570f; }
+/* v3.52.1：24 點、密碼破解王、數獨的訊息固定留兩行，訊息變長時下面的卡片和按鍵不會被往下推 */
+.m24-play .pz-msg, .cb-play .pz-msg, .sd-play .pz-msg { min-height: 2.8em; line-height: 1.4em; display: flex; align-items: center; justify-content: center; text-align: center; }
 .pz-stage { position: relative; width: 100%; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; overflow: hidden; border-radius: 18px; background: radial-gradient(circle at 50% 45%, #fff8ef 0%, #f3e8da 75%); }
 .pz-stage:active { cursor: grabbing; }
 .pz-cube { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
@@ -1233,6 +1245,22 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .dex-pic { width: 120px; height: 96px; }
 .dex-pic-locked { filter: brightness(0); opacity: .18; }
 .dex-pic-lock { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; }
+/* v3.53.0 🖼 我的立牌：相框裡的「📷 拍照」「🖼️ 上傳圖片」 */
+.stn-btns { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 5px; z-index: 1; }
+.stn-btns.has { top: auto; bottom: 0; transform: translateX(-50%); flex-direction: row; gap: 3px; }
+.stn-btn { font-family: inherit; font-size: .8rem; font-weight: 800; padding: 5px 10px; min-height: 30px; border-radius: 999px; border: 2px solid #d9a066; background: rgba(255,255,255,.95); color: #6b4423; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 0 #e9cfa9; touch-action: manipulation; }
+.stn-btn:active { transform: translateY(1px); }
+.stn-btns.has .stn-btn { font-size: .72rem; padding: 3px 7px; min-height: 26px; background: rgba(255,255,255,.88); }
+.stn-btn.stn-clear { color: #c0392b; border-color: #f0b8b0; }
+.stn-cam { position: fixed; inset: 0; z-index: 9999; background: rgba(30,20,10,.6); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.stn-cam-card { background: #fffaf2; border-radius: 20px; padding: 14px; width: min(440px, 100%); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.stn-cam-title { font-weight: 900; font-size: 1.15rem; margin-bottom: 8px; }
+.stn-cam-view { position: relative; width: min(300px, 70vw); aspect-ratio: 4 / 5; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #222; }
+.stn-cam-view video { width: 100%; height: 100%; object-fit: cover; }
+.stn-cam-view video.mirror { transform: scaleX(-1); }
+.stn-cam-frame { position: absolute; inset: 6px; border: 3px dashed rgba(255,255,255,.8); border-radius: 10px; pointer-events: none; }
+.stn-cam-msg { margin: 8px 0; font-weight: 700; color: #6b5a44; font-size: .92rem; min-height: 2.6em; }
+.stn-cam-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
 /* ── v3.16.0 益智挑戰：遊戲選單、七巧板、五子棋 ── */
 .pz-hub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 4px; }
@@ -1353,6 +1381,29 @@ body.pet-hidden .layout { grid-template-columns: minmax(0, 1fr); }
   .nav-lbl { font-size: 0.95rem; letter-spacing: 0; }
 }
 .td-pill { font-size: 0.85rem; font-weight: 800; background: #fff6d6; color: #8a6500; border-radius: 999px; padding: 3px 12px; }
+/* v3.52.0 📋 今天拿到星星的紀錄 */
+.td-log-btn { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 2px; margin-top: 10px; padding: 14px 16px; min-height: 64px;
+  background: linear-gradient(135deg, #ffb340, #ff8a3d); color: #fff; border-radius: 16px; box-shadow: 0 3px 0 #d96a1f; }
+.td-log-btn.open { background: linear-gradient(135deg, #ff9d2e, #f07a2a); }
+.td-log-btn-main { font-size: 1.25rem; font-weight: 900; }
+.td-log-btn-sub { font-size: 0.9rem; font-weight: 700; opacity: 0.95; }
+.td-log { margin-top: 10px; background: #fffaf0; border: 2px solid #ffe2b0; border-radius: 14px; padding: 8px 10px; }
+.td-log-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.td-log-row { display: grid; grid-template-columns: 2em 3.4em 1fr auto; gap: 8px; align-items: baseline; padding: 7px 4px; border-bottom: 1px dashed #f1d9a8; font-size: 1rem; }
+.td-log-row:last-child { border-bottom: 0; }
+.td-log-n { color: #b08a3a; font-weight: 800; text-align: right; }
+.td-log-t { color: #8a6500; font-variant-numeric: tabular-nums; font-weight: 700; }
+.td-log-p { font-weight: 700; color: #4a3a1a; word-break: break-word; }
+.td-log-p small { display: block; font-weight: 500; color: #9a8a6a; font-size: 0.8rem; }
+.td-log-s { font-weight: 900; color: #c77700; white-space: nowrap; }
+.td-log-empty { padding: 10px 4px; color: #8a7a5a; }
+.td-log-tag { display: inline-block; font-size: .72rem; font-weight: 900; padding: 1px 7px; margin-right: 6px; border-radius: 999px; background: #ffe7b8; color: #8a5a00; vertical-align: 2px; }
+.td-log-tag.play { background: #dbe7f3; color: #3d5d80; }
+.td-log-row.play { background: #eef3f8; }
+.td-log-row.play .td-log-p { color: #4d6378; font-weight: 600; }
+.td-log-row.play .td-log-s { color: #6b8099; font-weight: 700; }
+.td-log-x { color: #3d5d80; }
+.td-log-tip { margin: 6px 2px 0; font-size: 0.8rem; color: #9a8a6a; }
 .td-card { margin-top: 12px; }
 .td-rv-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 8px; border-radius: 16px; background: #f7f3ee; border: 2px solid transparent; }
 .td-rv-row.due { background: #fff4e6; border-color: #ffc98a; }
@@ -1556,6 +1607,7 @@ body.du-on #worldCanvas { display: none; }
 
 /* ── v3.48.0：🔐 密碼破解王 ── */
 .cb-board { display: flex; flex-direction: column; gap: 6px; max-width: 420px; margin: 8px auto 0; }
+.pz-tools + .cb-board { margin-top: 14px; }
 .cb-empty { text-align: center; color: #8a7a6a; padding: 10px; border: 2px dashed #f0cfc4; border-radius: 14px; }
 .cb-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: #fffaf8; border: 2px solid #f0cfc4; }
 .cb-no { width: 1.6em; text-align: center; font-weight: 900; color: #a08f80; }

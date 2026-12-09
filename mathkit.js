@@ -62,7 +62,7 @@
     else if (n <= AGAIN_TIMES) { xp = AGAIN_XP; note = `再練一次：+${xp} 經驗值（這一關今天還有 ${AGAIN_TIMES - n} 次有經驗值）`; }
     else note = '這一關今天的經驗值拿完了，換一關試試看，或明天再來！';
     api.save();
-    if (xp || stars) api.award(xp, stars, 'math', `數學教具箱：${lv.tool.name}「${lv.name}」`);
+    if (xp || stars) api.award(xp, stars, 'math', `數學教具箱：${lv.tool.name}「${lv.name}」`, `數學教室／數學教具箱／${lv.tool.name}／${lv.name}`);
     else if (api.petSay) api.petSay(`🎉 ${lv.tool.name}「${lv.name}」5 題都完成了！`);
     try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('kit:' + k, `數學教具箱：${lv.name}`); } catch (e) { /* 忽略 */ }
     return { xp, stars, note };
@@ -539,7 +539,7 @@
 .mk-big{font-size:1.45rem;color:#d84315}
 .mk-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}.mk-row .btn{min-height:46px}
 .mk-check{min-width:160px;font-size:1.1rem}
-.mk-msg{min-height:1.6em;font-weight:900;margin:8px 0 4px;font-size:1.08rem;text-align:center;color:#3b3229}
+.mk-msg{min-height:2.8em;line-height:1.4em;display:flex;align-items:center;justify-content:center;font-weight:900;margin:8px 0 4px;font-size:1.08rem;text-align:center;color:#3b3229}
 .mk-msg.good{color:#2e7d32}.mk-msg.bad{color:#c62828}.mk-msg.warn{color:#e65100}
 .mk-hint{background:#e3f2fd;border:2px solid #90caf9;border-radius:12px;padding:6px 12px;max-width:680px;margin:4px auto;font-weight:700;line-height:1.6}
 .mk-tip{text-align:left;margin:8px 0 0}

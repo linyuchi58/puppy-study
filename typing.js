@@ -898,8 +898,10 @@
     run = null;
     view = 'result';
     if (api.focus) api.focus(false);
+    // v3.52.0 📋 今天的紀錄：這一回拿到幾顆星就記幾顆（已經拿過的課，總星星不會再加，紀錄上會註明）
+    if (stars > 0 && window.PuppyDayLog) window.PuppyDayLog.add(`英打練習／${SUBJ[mode]}／${lastResult.title}`, stars, gotStars);
     api.save();
-    if (xp > 0) api.award(xp, gotStars, 'typing', `${SUBJ[mode]}練習：${lastResult.title}`);
+    if (xp > 0) api.award(xp, gotStars, 'typing', `${SUBJ[mode]}練習：${lastResult.title}`, false);
     try { if (stars > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('ty:' + mode + ':' + lastResult.id, `${SUBJ[mode]}：${lastResult.title}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 有星星（沒亂按）才算
     render();
   }
