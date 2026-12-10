@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.53.1';
-  const APP_BUILD = '20261209-6';
+  const APP_VERSION = 'v3.54.0';
+  const APP_BUILD = '20261210-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4305,6 +4305,41 @@
           if (k !== H.best(n)) ok6 = false;
         });
         ok(ok6 && !H.canMove([[1], [2], []], 1, 0), '河內塔：照提示一路搬，3～6 個盤子都剛好用最少步數（7、15、31、63）；大的不能壓在小的上面');
+      }
+      // v3.54.0：第三批 🎹 小狗木琴、🎨 數字畫圖、🏀 拋物線投籃
+      if (window.PuppyMelody) {
+        const Ml = window.PuppyMelody._t, L = window.PuppyMelody.LEVELS;
+        let fine = true;
+        L.forEach(lv => {
+          for (let t = 0; t < 20; t++) {
+            const s = Ml.makeSeq(lv, lv.goal);
+            if (s.length !== lv.goal || s.some(k => !lv.keys.includes(k))) fine = false;
+            if (!lv.song && s.some((k, i) => i >= 2 && s[i - 1] === k && s[i - 2] === k)) fine = false;
+          }
+        });
+        const tw = Ml.BY_ID.ml4;
+        ok(fine && tw.song.length === 14 && tw.song.every(k => tw.keys.includes(k)) && Ml.starsFor(Ml.BY_ID.ml3, 0) === 3 && Ml.starsFor(Ml.BY_ID.ml3, 1) === 2 && Ml.starsFor(Ml.BY_ID.ml1, 5) === 1,
+          '小狗木琴：每一關的旋律只用到那一關的琴鍵、不會同一個音連三次；小星星 14 個音；敲錯扣星星最少留 1 顆');
+      }
+      if (window.PuppyNono) {
+        const Nn = window.PuppyNono._t, P = window.PuppyNono.PICS;
+        let fine = true, cnt = 0;
+        Object.keys(P).forEach(n => P[n].forEach(([, , str]) => {
+          cnt++;
+          const m = Nn.parse(str);
+          if (m.length !== +n || m.some(r => r.length !== +n)) { fine = false; return; }
+          const g2 = Nn.solve(Nn.cluesOf(m));
+          if (!g2 || g2.some((r, y) => r.some((v, x) => v !== m[y][x]))) fine = false;
+        }));
+        ok(fine && Nn.clues([1, 1, 0, 1, 0]).join() === '2,1' && Nn.clues([0, 0, 0]).join() === '0' && window.PuppyNono.LEVELS.every(lv => (P[lv.n] || []).length >= 2),
+          `數字畫圖：${cnt} 張圖大小都對，而且只靠一排一排推理就能解出唯一答案（不用猜）；數字提示算得對`);
+      }
+      if (window.PuppyToss) {
+        const Tb = window.PuppyToss._t, L = window.PuppyToss.LEVELS;
+        const all = L.every(lv => Tb.simulate(lv, lv.sol[0], lv.sol[1], 0) === 'in');
+        const flat = { basket: [11, 1.4], walls: [], wind: 0 };
+        ok(all && Tb.simulate(L[0], 10, 15, 0) === 'out' && Tb.starsFor(Tb.BY_ID.tb6, 1) === 4 && Tb.starsFor(Tb.BY_ID.tb6, 9) === 2 && Tb.basketX(flat, 3) === 11,
+          '拋物線投籃：6 關都有投得進的角度和力量（用物理模擬檢查）；亂投會沒進；投越多次星星越少');
       }
       if (window.PuppyWord) {
         const Wd = window.PuppyWord._t, B = Wd.bank();
