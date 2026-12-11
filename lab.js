@@ -9,12 +9,12 @@
 
   // 大廳的實驗室（mod＝子模組在 window 上的名字；還沒做好的會顯示「即將開放」）
   const LABS = [
-    { id: 'lever', mod: 'PuppyLabLever', ico: '⚖️', name: '槓桿平衡工坊', grade: '六年級・簡單機械', sub: '支點、施力臂、抗力臂，砝碼數 × 格數', color: '#e07a2e' },
-    { id: 'circuit', mod: 'PuppyLabCircuit', ico: '💡', name: '小小電路實驗室', grade: '四年級・奇妙的電路', sub: '通路、斷路、串聯、並聯、短路', color: '#f2b705' },
-    { id: 'optics', mod: 'PuppyLabOptics', ico: '🔦', name: '光線魔法師', grade: '中高年級・光的反射與折射', sub: '平面鏡反射、光進入水和玻璃會偏折', color: '#e0533a' },
-    { id: 'lens', mod: 'PuppyLabLens', ico: '🔍', name: '透鏡放大鏡工坊', grade: '國小～國中・凸透鏡與凹透鏡', sub: '聚光點火、放大鏡、倒立的像', color: '#3d8fd6' },
+    { id: 'lever', mod: 'PuppyLabLever', ico: '⚖️', name: '槓桿平衡工坊', grade: '六年級・簡單機械', gr: 6, sub: '支點、施力臂、抗力臂，砝碼數 × 格數', color: '#e07a2e' },
+    { id: 'circuit', mod: 'PuppyLabCircuit', ico: '💡', name: '小小電路實驗室', grade: '四年級・奇妙的電路', gr: 4, sub: '通路、斷路、串聯、並聯、短路', color: '#f2b705' },
+    { id: 'optics', mod: 'PuppyLabOptics', ico: '🔦', name: '光線魔法師', grade: '中高年級・光的反射與折射', gr: 5, sub: '平面鏡反射、光進入水和玻璃會偏折', color: '#e0533a' },
+    { id: 'lens', mod: 'PuppyLabLens', ico: '🔍', name: '透鏡放大鏡工坊', grade: '國小～國中・凸透鏡與凹透鏡', gr: 6, sub: '聚光點火、放大鏡、倒立的像', color: '#3d8fd6' },
     // v3.45.0：對稱魔法工坊搬到「🧮 數學教室」（home: 'math'），大廳不再顯示；畫面借用實驗室的框架，畫在數學教室分頁裡
-    { id: 'sym', mod: 'PuppySym', ico: '🪞', name: '對稱魔法工坊', grade: '五年級・線對稱與點對稱', sub: '剪紙、對摺、轉 180°', color: '#7e57c2', short: '對稱', home: 'math' }
+    { id: 'sym', mod: 'PuppySym', ico: '🪞', name: '對稱魔法工坊', grade: '五年級・線對稱與點對稱', gr: 5, sub: '剪紙、對摺、轉 180°', color: '#7e57c2', short: '對稱', home: 'math' }
   ];
   const BY = {};
   LABS.forEach(l => { BY[l.id] = l; });
@@ -106,7 +106,7 @@
     }
     else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
     if (r.note) r.note = r.note.replace('益智挑戰的經驗值', '益智挑戰＋實驗室的經驗值');
-    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('lab:' + lv.id, `實驗室：${lv.name}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間
+    try { if (window.PuppyPlaytime) { const L2 = LABS.find(x => x.id === sel); window.PuppyPlaytime.earn('lab:' + lv.id, `實驗室：${lv.name}`, { gr: L2 && L2.gr }); } } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間；v3.55.0：gr＝這個實驗室約幾年級
     return r;
   }
   function dayLeft(lv) {

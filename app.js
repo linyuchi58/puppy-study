@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.54.0';
-  const APP_BUILD = '20261210-1';
+  const APP_VERSION = 'v3.55.0';
+  const APP_BUILD = '20261211-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1932,7 +1932,8 @@
   }
 
   // v3.39.0：⏰ 完成學習關卡 → 益智遊戲時間 +2 分鐘（playtime.js；同一關每天一次）
-  function ptEarn(key, name) { try { if (window.PuppyPlaytime) return window.PuppyPlaytime.earn(key, name); } catch (e) { /* 忽略 */ } return 0; }
+  // v3.55.0：gr＝約幾年級（沒輸入同步碼的學生，5 年級以上才加時間）：國小入門＝3、國中以上＝7、單字複習＝3
+  function ptEarn(key, name, gr) { try { if (window.PuppyPlaytime) return window.PuppyPlaytime.earn(key, name, { gr }); } catch (e) { /* 忽略 */ } return 0; }
   function finishQuiz() {
     const qz = currentQuiz;
     currentQuiz = null;
@@ -1949,11 +1950,11 @@
       const stars = times < REVIEW_STAR_TIMES ? 1 + (perfect ? 1 : 0) : 0;
       award(8 + (perfect ? 3 : 0), stars, 'english',
         stars ? '完成單字複習（愛心 +1❤️）' : '完成單字複習（愛心 +1❤️；今天複習的星星已經拿滿，經驗值照樣算）', '英語學習／單字複習');
-      ptEarn('en:review', '英語單字複習');   // v3.39.0：⏰ 單字複習每天算一次
+      ptEarn('en:review', '英語單字複習', 3);   // v3.39.0：⏰ 單字複習每天算一次
     } else {
       const gIdx = qz.unitIdx * 3 + qz.lessonIdx;
       const curDone = state.eng.prog[qz.track] || 0;
-      ptEarn('en:' + qz.track + ':' + gIdx, '英語闖關');   // v3.39.0：⏰ 新關卡、舊關卡重玩都算（同一關每天一次）
+      ptEarn('en:' + qz.track + ':' + gIdx, '英語闖關', qz.track === 'kid' ? 3 : 7);   // v3.39.0：⏰ 新關卡、舊關卡重玩都算（同一關每天一次）
       if (gIdx >= curDone) {
         // 第一次過這一關：算進「英語闖關完成幾關」（解鎖柴犬、小藍龍看這個數字）
         state.eng.prog[qz.track] = gIdx + 1;
@@ -4452,6 +4453,42 @@
         if (paneDisp !== null) document.getElementById('tab-puzzle').style.display = paneDisp;
         switchTab(was);
         ok(!msgs.length, '益智遊戲每日時間：基本 8 分、親密度每級 +3 分（最多 60）、每關 +2 分（同關一天一次、最多 20 分）、老師星星可超過上限、昨天的不留、用完這局玩完才鎖' + (msgs.length ? '：' + msgs.join('、') : ''));
+      }
+      // v3.55.0：🔑 沒輸入同步碼（訪客）：基本 5 分、親密度不加、5 年級以上才加時間；有同步碼：太簡單的數學課星星打對折、不加時間
+      if (window.PuppyPlaytime && window.PuppyMath && window.PuppyMath._t) {
+        const T = window.PuppyPlaytime, MT = window.PuppyMath._t, keepPt = state.playtime, keepStars = state.stars, mc = MT.data(), keepProg = mc.prog, keepDays = mc.days;
+        const msgs = [];
+        try {
+          state.playtime = {};
+          T._t.setLevel(() => 5);
+          T._t.setGuest(true);
+          if (!T.guest() || T.info().total !== 5 * 60 || T.info().lvMin !== 0) msgs.push('訪客應該是基本 5 分、親密度不加');
+          if (T.earn('g:a', '', { gr: 3 }) !== 0) msgs.push('訪客做 3 年級的關卡不應該加時間');
+          if (T.earn('g:n', '') !== 0) msgs.push('訪客做沒標年級的關卡不應該加時間');
+          if (T.earn('g:b', '', { gr: 5 }) !== 2 || T.info().total !== 7 * 60) msgs.push('訪客做 5 年級的關卡應該 +2 分');
+          T.refresh();
+          if (!/5 年級以上/.test(T.lockHtml()) || !/同步碼/.test(T.lockHtml())) msgs.push('訪客的休息卡沒有說明 5 年級以上才加時間');
+          T._t.setGuest(false);
+          if (T.guest() || T.info().total !== (8 + 12 + 2) * 60) msgs.push('有同步碼應該照原本規則（基本 8、Lv5 多 12）');
+          if (T.earn('r:a', '', { gr: 1, easy: true }) !== 0) msgs.push('太簡單的課不應該加時間');
+          if (T.earn('r:b', '', { gr: 1 }) !== 2) msgs.push('有同步碼做 1 年級的課（不算太簡單）應該照樣 +2 分');
+          // 數學教室：精熟 5 年級後做 1 年級的課
+          mc.prog = { u13: 3 }; mc.days = {};
+          const s0 = state.stars;
+          MT.startCourse('a1'); MT.run().firstOk = 10; MT.finishNow();
+          if (MT.last().gotStars !== 1 || state.stars !== s0 + 1 || !/打對折/.test(MT.last().note)) msgs.push('有同步碼做太簡單的課，3 顆星應該只拿 1 顆（' + MT.last().gotStars + '）');
+          T._t.setGuest(true);
+          mc.prog = { u13: 3 }; mc.days = {};
+          const s1 = state.stars;
+          MT.startCourse('a1'); MT.run().firstOk = 10; MT.finishNow();
+          if (MT.last().gotStars !== 3 || state.stars !== s1 + 3) msgs.push('訪客的星星不打折（只是不加時間）');
+          if (Object.keys(T._t.today().lv).some(k => k === 'math:a1')) msgs.push('訪客做 1 年級的課不應該加時間');
+          MT.setView('home');
+        } catch (e) { msgs.push('出錯：' + e.message); }
+        T._t.setGuest(null); T._t.reset();
+        T._t.setLevel(() => maxBondLevel());
+        state.playtime = keepPt; state.stars = keepStars; mc.prog = keepProg; mc.days = keepDays;
+        ok(!msgs.length, '🔑 沒輸入同步碼：基本 5 分、親密度不加、5 年級以上的關卡才加時間；有同步碼：太簡單的數學課星星打對折、不加時間' + (msgs.length ? '：' + msgs.join('、') : ''));
       }
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {

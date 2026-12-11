@@ -538,7 +538,7 @@
     view = 'result';
     api.save();
     if (xp > 0 || stars > 0) api.award(xp, stars, 'math', '錯題複習', '數學教室／錯題複習');
-    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('math:review', '心算錯題複習'); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間
+    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('math:review', '心算錯題複習', { gr: 0 }); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間
     render();
   }
   function finish() {
@@ -553,6 +553,10 @@
     else if (done === ROUND_N) s = 2;
     else if (done >= 8) s = 1;
     const best = stars(c.id);
+    // v3.55.0：有輸入同步碼的學生，做比自己程度簡單太多的課（tooEasy），星星打對折、不加益智遊戲時間
+    const PT = window.PuppyPlaytime;
+    const guest = !!(PT && PT.guest && PT.guest());
+    const easy = tooEasy(c);
     const plays = (d.plays[c.id] || 0) + 1;
     d.plays[c.id] = plays;
     d.ok += run.firstOk; d.wrong += run.wrong; d.ms += run.activeMs;
@@ -563,6 +567,11 @@
       m.prog[c.id] = s;
       xp = 8 + c.gr * 2;
       note = best ? `進步了！從 ${best} 顆星變成 ${s} 顆星` : '過關了！';
+      if (easy && !guest) {
+        const full = gotStars;
+        gotStars = Math.floor(full / 2);
+        note += `（這門課比你的程度簡單很多，星星打對折：${full}⭐ → ${gotStars}⭐，也不加益智遊戲時間。挑戰 ${maxMasteredGrade() - 1} 年級以上的課程吧！）`;
+      }
     } else if (s > 0) {
       if (tooEasy(c)) note = '這門課對你來說太簡單了，挑戰難一點的課程才會有經驗值喔！';
       else if (plays > REPLAY_PER_DAY) note = `這門課今天已經練 ${REPLAY_PER_DAY} 次了，再練不會加經驗值（還是可以練習）`;
@@ -583,7 +592,7 @@
     if (s > 0 && window.PuppyDayLog) window.PuppyDayLog.add(coursePath(c), s, gotStars);
     api.save();
     if (xp > 0 || gotStars > 0) api.award(xp, gotStars, 'math', `心算：${c.name}`, false);
-    try { if (s > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('math:' + c.id, `心算：${c.name}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 過關（有星星）才算
+    try { if (s > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('math:' + c.id, `心算：${c.name}`, { gr: c.gr, easy }); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 過關（有星星）才算
     render();
   }
 
@@ -713,7 +722,7 @@
           const open = openGroup === g || (openGroup === null && g === 'add');
           return `<details class="mc-group" data-g="${g}" ${open ? 'open' : ''}><summary><span>${label}</span><span class="mc-gstar">⭐ ${got}／${list.length * 3}</span></summary>
             <div class="mc-list">${list.map(c => {
-              const s = stars(c.id), easy = s > 0 && tooEasy(c);
+              const s = stars(c.id), easy = tooEasy(c);   // v3.55.0：還沒做過的也標「太簡單了」，開始前就知道
               return `<button class="mc-course${s >= 3 ? ' done' : s ? ' some' : ''}" data-course="${c.id}">
                 <span class="mc-gr">約 ${c.gr} 年級</span><span class="mc-name">${esc(c.name)}</span>
                 <span class="mc-stars">${starStr(s)}</span>${easy ? '<span class="mc-easy">太簡單了</span>' : ''}</button>`;
@@ -823,6 +832,7 @@
       if (!ticker) ticker = setInterval(() => { if (view === 'play' && run && pane) { const t = pane.querySelector('#mcTime'); if (t) t.textContent = Math.round((Date.now() - run.started) / 1000) + ' 秒'; } }, 500);
     },
     show() { render(); },
+    myGrade() { try { return api ? maxMasteredGrade() : 0; } catch (e) { return 0; } },   // v3.55.0：拿滿 3 顆星的最高年級（判斷「太簡單」用）
     openKit(t) { if (!pane || !window.PuppyMathKit) return false; run = null; view = 'kit'; window.PuppyMathKit.open(pane, () => { view = 'home'; render(); }, t); return true; },   // v3.43.0：故事裡的「去玩教具」
     startReview() { if (!api) return false; const ok = startReview(); return ok; },
     reviewStats() { try { return api ? rvStats() : { due: 0, total: 0, grad: 0, next: '' }; } catch (e) { return { due: 0, total: 0, grad: 0, next: '' }; } },

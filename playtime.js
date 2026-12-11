@@ -9,6 +9,10 @@
 //   ・v3.46.0（老師 12-01）：學生超過 IDLE_SEC 秒沒有任何操作（點、觸控、拖曳、滑鼠移動、按鍵、滾輪），
 //     就暫停扣時間（可能被叫去做別的事），時間列顯示「⏸ 暫停中」；一有操作馬上恢復。遊戲自己的動畫不算操作。
 //   ・時間用完時：正在玩的那一局可以玩完，玩完就鎖，狗狗提示「去學習區賺時間吧」。
+//   ・v3.55.0（老師 12-11）：沒有輸入同步碼（沒註冊、在共用電腦上玩）的學生：
+//     每天基本 GUEST_BASE_MIN 分鐘、親密度不加時間；只有 GUEST_MIN_GR 年級以上（高年級等級）的學習關卡才加時間。
+//     有輸入同步碼的學生：照原本規則，但做「比自己程度簡單太多」的數學課（easy）不加時間。
+//     earn(key, name, opt)：opt.gr＝這一關約幾年級（沒給＝不分年級，照舊算）、opt.easy＝對這位學生太簡單。
 // 紀錄在 state.playtime.days['YYYY-MM-DD'] = { used: 已玩秒數, lv: { 關卡代號: 1 }, bonus: 老師星星換來的分鐘 }，只留 7 天。
 // 雲端合併用 cloud_merge.js 原本的規則：數字取大的、關卡兩邊都留（同一天兩台裝置玩的秒數取大的，不會相加）。
 (function () {
@@ -23,6 +27,18 @@
   const KEEP_DAYS = 7;
   const SAVE_EVERY = 15;      // 玩的時候每 15 秒存一次
   const IDLE_SEC = 30;        // v3.46.0：超過 30 秒沒有操作就暫停扣時間
+  const GUEST_BASE_MIN = 5;   // v3.55.0：沒輸入同步碼的學生，每天基本 5 分鐘
+  const GUEST_MIN_GR = 5;     // v3.55.0：沒輸入同步碼的學生，5 年級以上的關卡才加時間
+  let guestOverride = null;   // 自動測試用：true／false 強制當成訪客／已登入
+  // 沒有輸入同步碼（沒註冊）＝訪客。這台沒有開雲端同步（例如自動測試、沒設定雲端）就照原本規則。
+  function guest() {
+    if (guestOverride !== null) return guestOverride;
+    try {
+      const C = window.PuppyCloud;
+      if (!C || !C.on) return false;
+      return !(C.signedIn && C.signedIn());
+    } catch (e) { return false; }
+  }
 
   let api = null;
   let grace = false;          // 時間用完那一刻正在玩的那一局：可以玩完
@@ -75,11 +91,13 @@
     const levelMin = Math.min(LEVEL_CAP_MIN, levels * PER_LEVEL_MIN);
     const bonusMin = d.bonus * STAR_MIN;
     const lv = petLevel();
-    const lvMin = Math.max(0, lv - 1) * PER_LV_MIN;
-    const capped = Math.min(DAY_MAX_MIN, BASE_MIN + lvMin + levelMin);
+    const g = guest();
+    const base = g ? GUEST_BASE_MIN : BASE_MIN;
+    const lvMin = g ? 0 : Math.max(0, lv - 1) * PER_LV_MIN;   // v3.55.0：訪客在共用電腦上，親密度不加時間
+    const capped = Math.min(DAY_MAX_MIN, base + lvMin + levelMin);
     const total = (capped + bonusMin) * 60;
     const left = Math.max(0, total - d.used);
-    return { total, used: d.used, left, levels, levelMin, levelFull: levelMin >= LEVEL_CAP_MIN, bonusMin, lv, lvMin, dayMax: capped >= DAY_MAX_MIN };
+    return { total, used: d.used, left, levels, levelMin, levelFull: levelMin >= LEVEL_CAP_MIN, bonusMin, lv, lvMin, dayMax: capped >= DAY_MAX_MIN, guest: g, base };
   }
   function fmt(sec) {
     sec = Math.max(0, Math.round(sec));
@@ -96,9 +114,29 @@
   function save() { unsaved = 0; try { if (api && api.save) api.save(); } catch (e) { /* 忽略 */ } }
 
   // 完成一個學習關卡（英語、心算、打字、實驗室）：同一關每天只算一次
-  // 回傳加了幾分鐘（0＝今天這一關算過了，或今天關卡加時已經滿了）
-  function earn(key, name) {
+  // 回傳加了幾分鐘（0＝今天這一關算過了，或今天關卡加時已經滿了，或這一關不算時間）
+  // v3.55.0：opt.gr＝這一關約幾年級；opt.easy＝對這位學生太簡單（數學）
+  let lastNo = 0;
+  function noTime(msg) {
+    // 同一則提醒 20 秒內不重複講
+    if (Date.now() - lastNo < 20000) return 0;
+    lastNo = Date.now();
+    setTimeout(() => say(msg), 2600);
+    return 0;
+  }
+  function counts(opt) {
+    opt = opt || {};
+    const gr = +opt.gr;
+    if (guest()) {
+      if (!(gr >= GUEST_MIN_GR)) return 'guest';
+    } else if (opt.easy) return 'easy';
+    return '';
+  }
+  function earn(key, name, opt) {
     if (!api || !key) return 0;
+    const why = counts(opt);
+    if (why === 'guest') return noTime(`⏰ 還沒輸入同步碼，要完成 ${GUEST_MIN_GR} 年級以上的關卡，益智遊戲時間才會增加喔！`);
+    if (why === 'easy') return noTime('⏰ 這門課對你來說太簡單了，不會增加益智遊戲時間。挑戰難一點的課程吧！');
     const d = today();
     key = String(key);
     if (d.lv[key]) return 0;
@@ -196,11 +234,14 @@
     const t = info();
     const pct = t.total ? Math.max(0, Math.min(100, Math.round(t.left / t.total * 100))) : 0;
     const lvTxt = t.levelFull ? `學習加時已滿 ${LEVEL_CAP_MIN} 分` : `學習加時 ${t.levelMin}／${LEVEL_CAP_MIN} 分`;
+    const lvLine = t.guest
+      ? `<span class="pt-lv pt-guest">🔑 還沒輸入同步碼：每天基本 <b>${GUEST_BASE_MIN} 分鐘</b>，要完成 <b>${GUEST_MIN_GR} 年級以上</b>的關卡才會加時間（輸入同步碼就照一般規則）</span>`
+      : `<span class="pt-lv">🐶 親密度 <b>Lv${t.lv}</b>：每天多 <b>${t.lvMin} 分鐘</b>${t.lv < 10 ? `　升到 Lv${t.lv + 1} 再多 ${PER_LV_MIN} 分鐘！` : '　已經最高級了！'}</span>`;
     return `<span class="pt-ico">⏰</span>
       <span class="pt-main">今天還可以玩 <b class="pt-left${t.left <= 60 ? ' low' : ''}">${t.left > 0 ? fmt(t.left) : '0:00'}</b></span>${paused ? `<span class="pt-pause">⏸ 暫停中（${IDLE_SEC} 秒沒有操作，不扣時間；點一下就繼續）</span>` : ''}
       <span class="pt-meter"><i style="width:${pct}%"></i></span>
-      <span class="pt-sub">基本 ${BASE_MIN} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}${t.dayMax ? `｜已達每天最多 ${DAY_MAX_MIN} 分` : ''}</span>
-      <span class="pt-lv">🐶 親密度 <b>Lv${t.lv}</b>：每天多 <b>${t.lvMin} 分鐘</b>${t.lv < 10 ? `　升到 Lv${t.lv + 1} 再多 ${PER_LV_MIN} 分鐘！` : '　已經最高級了！'}</span>`;
+      <span class="pt-sub">基本 ${t.base} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}${t.dayMax ? `｜已達每天最多 ${DAY_MAX_MIN} 分` : ''}</span>
+      ${lvLine}`;
   }
   let lastHtml = '';
   function refresh() {
@@ -223,7 +264,9 @@
       <div class="card-box pt-lock">
         <div class="pt-lock-dog">🐶💤</div>
         <h3>今天的益智遊戲時間用完了！</h3>
-        <p>${canEarn
+        <p>${canEarn && t.guest
+          ? `還沒輸入同步碼，要完成 <b>${GUEST_MIN_GR} 年級以上</b>的關卡才會加時間：例如數學教室 5、6 年級的課程、實驗室的槓桿／光線／透鏡／對稱、英語的國中程度、中文打字和打字總複習。每一關 <b>+${PER_LEVEL_MIN} 分鐘</b>（同一關每天算一次）。`
+          : canEarn
           ? `去學習區賺時間吧！完成<b>英語、心算、打字、實驗室</b>的關卡，每一關 <b>+${PER_LEVEL_MIN} 分鐘</b>（同一關每天算一次，今天還可以再賺 <b>${LEVEL_CAP_MIN - t.levelMin} 分鐘</b>）。`
           : `今天學習加時已經賺滿 ${LEVEL_CAP_MIN} 分鐘了，好厲害！明天再來玩吧。老師蓋章的星星還可以再加時間喔！`}</p>
         <div class="pt-lock-go">
@@ -232,7 +275,9 @@
           <button class="btn btn-orange" data-pt-go="typing">⌨️ 打字</button>
           <button class="btn btn-orange" data-pt-go="lab">🔬 實驗室</button>
         </div>
-        <p class="section-sub">每天基本 ${BASE_MIN} 分鐘；狗狗親密度每升一級每天多 ${PER_LV_MIN} 分鐘（現在 Lv${t.lv}，多 ${t.lvMin} 分）；沒用完的時間不會留到明天。</p>
+        <p class="section-sub">${t.guest
+          ? `還沒輸入同步碼：每天基本 ${GUEST_BASE_MIN} 分鐘，親密度不加時間。到「搬家碼」輸入同步碼，就是每天基本 ${BASE_MIN} 分鐘，親密度每升一級多 ${PER_LV_MIN} 分鐘`
+          : `每天基本 ${BASE_MIN} 分鐘；狗狗親密度每升一級每天多 ${PER_LV_MIN} 分鐘（現在 Lv${t.lv}，多 ${t.lvMin} 分）`}；沒用完的時間不會留到明天。</p>
       </div>`;
   }
   function bindLock(el) {
@@ -256,6 +301,8 @@
 .pt-bar .pt-sub{font-size:.85rem;color:#8a6d1f;width:100%}
 .pt-bar .pt-lv{width:100%;font-size:.95rem;color:#b03a7a;background:#fff0f7;border-radius:10px;padding:3px 10px}
 .pt-bar .pt-lv b{color:#d6336c}
+.pt-bar .pt-lv.pt-guest{color:#5b4300;background:#fff3cd}
+.pt-bar .pt-lv.pt-guest b{color:#d35400}
 .pt-bar .pt-pause{font-size:.95rem;font-weight:bold;color:#1565c0;background:#e3f2fd;border-radius:10px;padding:2px 10px}
 .pt-bar.pt-paused{background:#eef6ff;border-color:#90caf9}
 .pt-bar.pt-out{background:#fdecea;border-color:#f5a8a0}
@@ -270,7 +317,8 @@
   }
 
   window.PuppyPlaytime = {
-    BASE_MIN, PER_LEVEL_MIN, LEVEL_CAP_MIN, STAR_MIN, PER_LV_MIN, DAY_MAX_MIN,
+    BASE_MIN, PER_LEVEL_MIN, LEVEL_CAP_MIN, STAR_MIN, PER_LV_MIN, DAY_MAX_MIN, GUEST_BASE_MIN, GUEST_MIN_GR,
+    guest, counts,
     mount(hooks) {
       api = hooks;
       injectCss();
@@ -286,6 +334,6 @@
     isGrace: () => grace,
     isPaused: () => paused,
     lockHtml, bindLock,
-    _t: { setLevel: f => { if (api) api.level = f; }, tick, today, data, fmt, setGrace: g => { grace = !!g; }, reset: () => { grace = false; wasPlaying = false; warned = {}; lastInput = Date.now(); paused = false; }, idleFor: sec => { lastInput = Date.now() - sec * 1000; }, poke }
+    _t: { setGuest: g => { guestOverride = (g === null || g === undefined) ? null : !!g; lastNo = 0; }, setLevel: f => { if (api) api.level = f; }, tick, today, data, fmt, setGrace: g => { grace = !!g; }, reset: () => { lastNo = 0; grace = false; wasPlaying = false; warned = {}; lastInput = Date.now(); paused = false; }, idleFor: sec => { lastInput = Date.now() - sec * 1000; }, poke }
   };
 })();
