@@ -1267,6 +1267,8 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .pz-hub-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 18px; border: 2px solid #f0cfc4; background: #fffaf8; cursor: pointer; font-family: inherit; color: #4a3b2c; }
 .pz-hub-btn b { font-size: 1.05rem; }
 .pz-hub-btn small { font-size: .78rem; color: #8a7a6a; }
+.pz-hub-btn.pz-hub-lock { opacity: .55; filter: grayscale(.6); border-style: dashed; }   /* v3.55.0：訪客沒開放的遊戲 */
+.pz-guest-note { margin: 6px 0 8px; padding: 6px 12px; border-radius: 12px; background: #fff3cd; color: #5b4300; font-size: .95rem; }
 .pz-hub-ico { font-size: 1.6rem; line-height: 1.2; }
 .pz-hub-btn.on { background: #e0533a; border-color: #e0533a; color: #fff; box-shadow: 0 6px 14px rgba(0, 0, 0, .14); }
 .pz-hub-btn.on small { color: #ffe9e3; }

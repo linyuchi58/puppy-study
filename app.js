@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.55.0';
-  const APP_BUILD = '20261211-1';
+  const APP_VERSION = 'v3.55.1';
+  const APP_BUILD = '20261211-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4484,11 +4484,23 @@
           if (MT.last().gotStars !== 3 || state.stars !== s1 + 3) msgs.push('訪客的星星不打折（只是不加時間）');
           if (Object.keys(T._t.today().lv).some(k => k === 'math:a1')) msgs.push('訪客做 1 年級的課不應該加時間');
           MT.setView('home');
+          // 益智挑戰：訪客只開放 24 點、數獨、小狗程式迷宮、密碼破解王
+          const PZ = window.PuppyPuzzle;
+          if (PZ && PZ.hubOpen) {
+            if (!PZ.hubOpen('m24') || !PZ.hubOpen('code') || PZ.hubOpen('cube') || PZ.hubOpen('gomoku') || PZ.hubOpen('quickdraw')) msgs.push('訪客開放的遊戲不對');
+            const pane = document.getElementById('tab-puzzle'), disp = pane.style.display;
+            pane.style.display = 'block'; PZ.stop(); PZ._t.setHub('cube'); PZ.show();
+            const locks = pane.querySelectorAll('[data-hub-lock]').length, open = pane.querySelectorAll('[data-hub]').length;
+            if (locks < 10 || open !== 4 || !pane.querySelector('[data-hub="m24"].on') || !pane.querySelector('.pz-guest-note')) msgs.push(`訪客益智選單：鎖 ${locks} 款、開 ${open} 款`);
+            T._t.setGuest(false); PZ.show();
+            if (pane.querySelectorAll('[data-hub-lock]').length) msgs.push('有同步碼不應該鎖遊戲');
+            PZ.stop(); pane.style.display = disp;
+          }
         } catch (e) { msgs.push('出錯：' + e.message); }
         T._t.setGuest(null); T._t.reset();
         T._t.setLevel(() => maxBondLevel());
         state.playtime = keepPt; state.stars = keepStars; mc.prog = keepProg; mc.days = keepDays;
-        ok(!msgs.length, '🔑 沒輸入同步碼：基本 5 分、親密度不加、5 年級以上的關卡才加時間；有同步碼：太簡單的數學課星星打對折、不加時間' + (msgs.length ? '：' + msgs.join('、') : ''));
+        ok(!msgs.length, '🔑 沒輸入同步碼：基本 5 分、親密度不加、5 年級以上的關卡才加時間；有同步碼：太簡單的數學課星星打對折、不加時間；訪客益智挑戰只開放 4 款' + (msgs.length ? '：' + msgs.join('、') : ''));
       }
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
