@@ -2,7 +2,7 @@
 // v3.8.1：改成「先上網拿最新版，連不上才用快取」。
 //   以前是「先用快取」，學生打開時會拿到之前存的舊版（全班測驗時有人是舊版，沒有測驗模式）。
 //   新版啟用時，會把已經打開的頁面自動重新整理一次，確保全班都是同一版。
-const CACHE_NAME = 'puppy-study-web-v3.57.0-20261212-3';
+const CACHE_NAME = 'puppy-study-web-v3.59.0-20261212-5';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const ASSETS = [
   './stamp.js',
   './zh_texts.js',
   './typing.js',
-  './parent.html', './teacher.html', './jsqr.js', './zxing_reader.js', './zxing_reader.wasm', './counter.js', './cloud.js', './math.js', './mathkit.js', './today.js', './story.js', './duel.js', './playtime.js', './puzzle.js', './tangram.js', './gomoku.js', './sudoku.js', './slide.js', './codebreak.js', './make24.js', './jam.js', './flow.js', './dogbot.js', './wordle.js', './setgame.js', './hanoi.js', './melody.js', './nonogram.js', './toss.js', './soma.js', './marble.js', './magnet.js', './geo.js', './pento.js', './fx.js', './laser.js', './sym.js', './lab.js', './lab_lever.js', './lab_circuit.js', './lab_optics.js', './lab_lens.js', './sel.js', './wheel.js', './giftbox.js', './petplay.js', './pet_wear.js', './pet3d.js', './qq_dragon.js', './pet_fusion.js', './standee.js', './vip.js', './teacher_stamp.js', './cloud_merge.js', './cloud_config.js',
+  './parent.html', './teacher.html', './jsqr.js', './zxing_reader.js', './zxing_reader.wasm', './counter.js', './cloud.js', './math.js', './mathkit.js', './today.js', './story.js', './duel.js', './playtime.js', './puzzle.js', './tangram.js', './gomoku.js', './sudoku.js', './slide.js', './codebreak.js', './make24.js', './jam.js', './flow.js', './dogbot.js', './wordle.js', './setgame.js', './hanoi.js', './melody.js', './nonogram.js', './toss.js', './soma.js', './marble.js', './magnet.js', './geo.js', './pento.js', './fx.js', './laser.js', './sym.js', './lab.js', './lab_lever.js', './lab_pulley.js', './lab_circuit.js', './lab_emag.js', './lab_optics.js', './lab_lens.js', './sel.js', './wheel.js', './giftbox.js', './petplay.js', './pet_wear.js', './pet3d.js', './qq_dragon.js', './pet_fusion.js', './standee.js', './vip.js', './teacher_stamp.js', './cloud_merge.js', './cloud_config.js',
   './manifest.json', './manifest_teacher.json', './a2hs.js',
   './icons/student-192.png', './icons/student-512.png', './icons/student-maskable-192.png', './icons/student-maskable-512.png', './icons/student-apple-180.png',
   './icons/teacher-192.png', './icons/teacher-512.png', './icons/teacher-maskable-192.png', './icons/teacher-maskable-512.png', './icons/teacher-apple-180.png'
