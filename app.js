@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.58.0';
-  const APP_BUILD = '20261212-4';
+  const APP_VERSION = 'v3.59.0';
+  const APP_BUILD = '20261212-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4530,7 +4530,7 @@
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
         const hubSym = (window.PuppyPuzzle && window.PuppyPuzzle._t) ? !document.querySelector('#tab-puzzle [data-hub="sym"]') : true;
-        ok(window.PuppyLab.LABS.length === 6 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：6 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
+        ok(window.PuppyLab.LABS.length === 7 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：7 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
         // v3.45.0：對稱魔法工坊搬到數學教室
         switchTab('lab'); window.PuppyLab._t.hall();
         const hallSym = !!document.querySelector('#tab-lab [data-lab="sym"]'), hallN = document.querySelectorAll('#tab-lab [data-lab]').length;
@@ -4543,7 +4543,7 @@
         const backOk = !window.PuppyLab.hostedIn(mp) && !!mp.querySelector('#mcSym');
         switchTab('lab'); const labOk = !!document.querySelector('#tab-lab [data-lab="lever"]');
         switchTab('today');
-        ok(!hallSym && hallN === 5 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳有 5 個');
+        ok(!hallSym && hallN === 6 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳有 6 個');
       }
       if (window.PuppyLabLever) {
         const LT = window.PuppyLabLever._t;
@@ -4556,6 +4556,10 @@
       if (window.PuppyLabCircuit) {
         const CT = window.PuppyLabCircuit._t;
         ok(CT.checkAll() && window.PuppyLabCircuit.LEVELS.length === 5, '小小電路實驗室：電池串聯更亮、反接抵消、並聯亮度不變；燈泡串聯變暗且拔一顆全滅；短路會偵測；導體／絕緣體正確；5 個任務照答案接都過關' + (CT.errs && CT.errs.length ? '：' + CT.errs.join('、') : ''));
+      }
+      if (window.PuppyLabEmag) {   // v3.59.0
+        const ET = window.PuppyLabEmag._t;
+        ok(ET.checkAll() && window.PuppyLabEmag.LEVELS.length === 5, '電磁鐵實驗室：通電才有磁性、圈數和電池越多吸越多、木棒空心吸不起來、電池反過來 N S 對調；電線在上面電流往北指北針往西偏、反過來往東；5 個任務照答案做都過、改兩個條件不算公平' + (ET.errs && ET.errs.length ? '：' + ET.errs.join('、') : ''));
       }
       if (window.PuppyLabOptics) {
         const OT = window.PuppyLabOptics._t;
