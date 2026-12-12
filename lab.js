@@ -1,5 +1,5 @@
 // 《汪汪小精靈 學習小伙伴》🔬 互動實驗室（v3.34.0）
-// 科學實驗室大廳：槓桿平衡工坊、小小電路實驗室、光線魔法師、透鏡放大鏡工坊，加上從益智挑戰搬過來的對稱魔法工坊。
+// 科學實驗室大廳：槓桿平衡工坊、滑輪齒輪工坊（v3.58.0）、小小電路實驗室、光線魔法師、透鏡放大鏡工坊，加上從益智挑戰搬過來的對稱魔法工坊。
 // 每個實驗室是一個子模組（寫法跟益智挑戰的子遊戲一樣）：attach(ctx)、home(el)、render()、isPlaying()、hide()。
 //   ・home(el)：在「實驗室選單」裡畫自己的選單（自由實驗室＋任務挑戰）
 //   ・進入實驗／任務時呼叫 ctx.enter(模組)，之後畫面由模組自己畫在 ctx.pane；離開時呼叫 ctx.back() 回到這個實驗室的選單
@@ -10,6 +10,7 @@
   // 大廳的實驗室（mod＝子模組在 window 上的名字；還沒做好的會顯示「即將開放」）
   const LABS = [
     { id: 'lever', mod: 'PuppyLabLever', ico: '⚖️', name: '槓桿平衡工坊', grade: '六年級・簡單機械', gr: 6, sub: '支點、施力臂、抗力臂，砝碼數 × 格數', color: '#e07a2e' },
+    { id: 'pulley', mod: 'PuppyLabPulley', ico: '⚙️', name: '滑輪齒輪工坊', grade: '六年級・簡單機械', gr: 6, sub: '定滑輪、動滑輪、滑輪組；齒輪的快慢和方向、腳踏車鏈條', color: '#6d4c41' },   // v3.58.0
     { id: 'circuit', mod: 'PuppyLabCircuit', ico: '💡', name: '小小電路實驗室', grade: '四年級・奇妙的電路', gr: 4, sub: '通路、斷路、串聯、並聯、短路', color: '#f2b705' },
     { id: 'optics', mod: 'PuppyLabOptics', ico: '🔦', name: '光線魔法師', grade: '中高年級・光的反射與折射', gr: 5, sub: '平面鏡反射、光進入水和玻璃會偏折', color: '#e0533a' },
     { id: 'lens', mod: 'PuppyLabLens', ico: '🔍', name: '透鏡放大鏡工坊', grade: '國小～國中・凸透鏡與凹透鏡', gr: 6, sub: '聚光點火、放大鏡、倒立的像', color: '#3d8fd6' },

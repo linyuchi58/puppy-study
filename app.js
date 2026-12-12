@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.57.0';
-  const APP_BUILD = '20261212-3';
+  const APP_VERSION = 'v3.58.0';
+  const APP_BUILD = '20261212-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4530,7 +4530,7 @@
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
         const hubSym = (window.PuppyPuzzle && window.PuppyPuzzle._t) ? !document.querySelector('#tab-puzzle [data-hub="sym"]') : true;
-        ok(window.PuppyLab.LABS.length === 5 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：5 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
+        ok(window.PuppyLab.LABS.length === 6 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：6 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
         // v3.45.0：對稱魔法工坊搬到數學教室
         switchTab('lab'); window.PuppyLab._t.hall();
         const hallSym = !!document.querySelector('#tab-lab [data-lab="sym"]'), hallN = document.querySelectorAll('#tab-lab [data-lab]').length;
@@ -4543,11 +4543,15 @@
         const backOk = !window.PuppyLab.hostedIn(mp) && !!mp.querySelector('#mcSym');
         switchTab('lab'); const labOk = !!document.querySelector('#tab-lab [data-lab="lever"]');
         switchTab('today');
-        ok(!hallSym && hallN === 4 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳剩 4 個');
+        ok(!hallSym && hallN === 5 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳有 5 個');
       }
       if (window.PuppyLabLever) {
         const LT = window.PuppyLabLever._t;
         ok(LT.checkAll() && window.PuppyLabLever.LEVELS.length === 5, '槓桿平衡工坊：5 個任務照答案掛都平衡、一開始不平衡、禮物盒量得出來；左 4×10g＝右 2×20g' + (LT.errs && LT.errs.length ? '：' + LT.errs.join('、') : ''));
+      }
+      if (window.PuppyLabPulley) {   // v3.58.0
+        const PT = window.PuppyLabPulley._t;
+        ok(PT.checkAll() && window.PuppyLabPulley.LEVELS.length === 6, '滑輪齒輪工坊：定滑輪不省力、動滑輪省一半要拉兩倍長、滑輪組力＝重物÷段數；咬合齒輪反方向、中間齒輪不改快慢、鏈條同方向；6 個任務照答案做都過、錯的不過' + (PT.errs && PT.errs.length ? '：' + PT.errs.join('、') : ''));
       }
       if (window.PuppyLabCircuit) {
         const CT = window.PuppyLabCircuit._t;
