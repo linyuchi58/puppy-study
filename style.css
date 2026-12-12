@@ -1580,6 +1580,11 @@ body.du-on #worldCanvas { display: none; }
 .gb-col.on { outline: 3px solid var(--c); }
 /* v3.31.0 滾珠軌道 */
 .mb-board { max-width: min(640px, 100%, 80vh); aspect-ratio: 4 / 3; border-radius: 16px; box-shadow: 0 6px 16px rgba(0,0,0,.18); background: #e3f2fd; }
+/* v3.56.0：滾珠軌道／磁力彈珠：零件按鈕可以直接拖到棋盤上（手指拖曳不要捲動畫面） */
+.mb-part { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mb-part.mb-empty { opacity: .45; }
+.mb-tools .mb-go { min-width: 120px; font-weight: 700; }
+.mg-board { background: #e8f5e9; }
 /* v3.32.0 索瑪立方塊 */
 .sm-wrap { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .sm-stage { width: min(420px, 92vw); height: 320px; perspective: 900px; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle at 50% 40%, #fffdf5, #f1e6ff); border-radius: 18px; cursor: grab; }

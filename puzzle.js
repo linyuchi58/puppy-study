@@ -215,7 +215,7 @@
     { id: 'laser', ico: '🔦', name: '雷射迷宮', sub: '光的反射打中靶心' },
     { id: 'pento', ico: '🟩', name: '五格骨牌', sub: '5 格骨牌拼滿框框' },
     { id: 'geo', ico: '📌', name: '數學釘板', sub: '橡皮筋圍圖形' },
-    { id: 'marble', ico: '🎱', name: '滾珠軌道', sub: '物理：彈珠滾進杯子' },
+    { id: 'marble', ico: '🎱', name: '滾珠軌道', sub: '物理：彈珠滾進杯子（20 關）' },
     { id: 'soma', ico: '🧊', name: '索瑪立方塊', sub: '3D 七巧板＋三視圖' },
     // v3.48.0：推理、心算、規劃三款
     { id: 'code', ico: '🔐', name: '密碼破解王', sub: '猜數字 1A2B、顏色密碼' },
@@ -231,11 +231,13 @@
     { id: 'melody', ico: '🎹', name: '小狗木琴', sub: '音樂：聽旋律再敲出來' },
     { id: 'nono', ico: '🎨', name: '數字畫圖', sub: '照數字塗格子變出圖' },
     { id: 'toss', ico: '🏀', name: '拋物線投籃', sub: '物理：角度＋力量' },
+    // v3.56.0：物理設計第二款（老師 12-12：類似滾珠軌道、不同類型）
+    { id: 'magnet', ico: '🧲', name: '磁力彈珠', sub: '物理：同極相斥、異極相吸' },
     // 外部網站：開新分頁，沒有星星、經驗值（老師 12-05 要求）
     { id: 'quickdraw', ico: '✏️', name: '猜畫小遊戲', sub: 'Quick, Draw!（新分頁、不計獎勵）', url: 'https://quickdraw.withgoogle.com/?locale=zh_TW' }
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
-  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss' };
+  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet' };
   // v3.52.0：正在玩的遊戲叫什麼（今天紀錄用）
   function hubName() {
     const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);

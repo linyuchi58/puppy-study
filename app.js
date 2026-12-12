@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.55.1';
-  const APP_BUILD = '20261211-2';
+  const APP_VERSION = 'v3.56.0';
+  const APP_BUILD = '20261212-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4387,7 +4387,12 @@
         ok(window.PuppyGeo._t.checkAll() && window.PuppyGeo.LEVELS.length === 10, '數學釘板 10 關：每一關的答案都符合題目；正方形有 4 條對稱軸、面積用格子算');
       }
       if (window.PuppyMarble) {
-        ok(window.PuppyMarble._t.checkAll() && window.PuppyMarble.LEVELS.length === 6, '滾珠軌道 6 關：照答案擺零件，物理模擬彈珠會進杯子；什麼都不擺進不去');
+        ok(window.PuppyMarble._t.checkAll() && window.PuppyMarble.LEVELS.length === 20, '滾珠軌道 20 關：照答案擺零件，物理模擬彈珠會進杯子；什麼都不擺進不去');
+      }
+      if (window.PuppyMagnet) {
+        const Mg = window.PuppyMagnet._t, L = window.PuppyMagnet.LEVELS;
+        ok(Mg.checkAll() && L.length === 12 && Mg.simulate(L[0].pz, {}) !== 'goal',
+          '磁力彈珠 12 關：照答案擺磁鐵，物理模擬彈珠會進洞；不擺磁鐵進不去；答案的位置都合規定');
       }
       if (window.PuppySoma) {
         ok(window.PuppySoma._t.checkAll() && window.PuppySoma.LEVELS.length === 5, '索瑪立方塊 5 關：每一關的答案都剛好填滿造型（7 塊拼成 3×3×3），積木形狀正確');
