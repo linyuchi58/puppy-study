@@ -3,7 +3,8 @@
 //   ・🔴 N 極磁鐵：和彈珠同極 → 互相排斥（推開）；🔵 S 極磁鐵：和彈珠異極 → 互相吸引（拉過來）
 //   ・離磁鐵越近，力量越大；太近會被吸住停下來（自然課：同極相斥、異極相吸）
 //   ・把磁鐵從下面拖到桌上（每半格對齊）；放好的磁鐵可以拖到別的地方、拖出桌面就收回；點一下換 N／S（有剩才換得了）
-//   ・虛線是「彈珠一開始會怎麼走」的預告，後面的關卡預告比較短
+//   ・v3.56.1（老師 12-12：拖磁鐵時虛線會跟著彎，學生不用動腦多拖幾次就進洞）：虛線只畫「不放磁鐵時」彈珠會往哪裡走（不會跟著磁鐵變），
+//     只有第 1～3 關有、第 4～6 關比較短、第 7 關以後沒有；要自己想磁鐵會把彈珠推去哪裡
 //   ・黑洞會吃掉彈珠；木塊會反彈
 //   ・每一關都用 simulate() 驗證過有解（電腦把每個位置都試過）
 (function () {
@@ -11,20 +12,20 @@
   const W = 8, H = 6, R = 0.2, MR = 0.3, DT = 1 / 120, K = 20, RANGE = 3, FR = 1.0, GOAL = 0.42;
   const KINDS = { s: { ico: '🔵', name: 'S 極磁鐵', short: 'S', col: '#1e88e5', dark: '#0d47a1' }, n: { ico: '🔴', name: 'N 極磁鐵', short: 'N', col: '#e53935', dark: '#b71c1c' } };
   // 每一關：start 彈珠起點；v 彈出去的速度；goal 洞的格子；blocks 木塊；holes 黑洞；fixed 題目放好的磁鐵 [半格x, 半格y, 種類]；
-  //   inv 可以用的磁鐵；prev 虛線預告幾秒；sol 一種答案（[半格x, 半格y, 種類]，自動測試用）
+  //   inv 可以用的磁鐵；prev 虛線（不放磁鐵時的路線）畫幾秒，0＝沒有；sol 一種答案（[半格x, 半格y, 種類]，自動測試用）
   const RAW = [
-    {start: [0.5, 1.5], v: [5, 0], goal: [5, 3], blocks: [], holes: [], inv: {s: 1}, prev: 2.5, sol: [[3, 6, 's']]},
-    {start: [0.5, 4.5], v: [5, 0], goal: [6, 2], blocks: [[7, 4]], holes: [], inv: {s: 1}, prev: 2.5, sol: [[1, 6, 's']]},
-    {start: [0.5, 0.5], v: [5, 0], goal: [6, 4], blocks: [[1, 5], [1, 4], [0, 2]], holes: [[3, 3]], inv: {s: 1}, prev: 2, sol: [[1, 3, 's']]},
-    {start: [5.5, 3.5], v: [-5, 0], goal: [2, 5], blocks: [[2, 1]], holes: [[5, 1], [6, 2]], inv: {n: 1}, prev: 2, sol: [[1, 4, 'n']]},
-    {start: [1.5, 3.5], v: [2.83, 2.83], goal: [4, 4], blocks: [[2, 2]], holes: [[3, 4], [6, 3]], inv: {n: 1}, prev: 1.5, sol: [[3, 5, 'n']]},
-    {start: [3.5, 4.5], v: [3.54, -3.54], goal: [7, 2], blocks: [[5, 5], [2, 1], [2, 5], [1, 3]], holes: [[3, 1], [4, 1]], inv: {s: 1}, prev: 1.5, sol: [[6, 5, 's']]},
-    {start: [4.5, 0.5], v: [-3.54, 3.54], goal: [7, 2], blocks: [[3, 0]], holes: [[1, 1], [7, 5], [2, 2]], inv: {n: 1}, prev: 1.5, sol: [[7, 3, 'n']]},
-    {start: [4.5, 4.5], v: [-3.54, 3.54], goal: [1, 1], blocks: [[7, 1], [1, 4]], holes: [[4, 2]], inv: {s: 2}, prev: 1, sol: [[1, 3, 's'], [12, 10, 's']]},
-    {start: [2.5, 0.5], v: [0, -4], goal: [1, 3], blocks: [[2, 1], [4, 3], [7, 5], [1, 4]], holes: [], inv: {n: 2}, prev: 1, sol: [[3, 1, 'n'], [12, 2, 'n']]},
-    {start: [3.5, 3.5], v: [3.54, -3.54], goal: [5, 5], blocks: [[4, 3], [7, 2], [4, 1], [6, 4], [1, 2]], holes: [[4, 2], [7, 5], [0, 1]], fixed: [[1, 6, 'n']], inv: {s: 1, n: 1}, prev: 1, sol: [[5, 1, 'n'], [9, 10, 's']]},
-    {start: [7.5, 0.5], v: [-2.83, -2.83], goal: [2, 0], blocks: [[0, 0], [3, 0], [7, 1], [1, 1]], holes: [], inv: {n: 2}, prev: 0.7, sol: [[5, 7, 'n'], [15, 5, 'n']]},
-    {start: [7.5, 3.5], v: [0, 4], goal: [4, 2], blocks: [[5, 4], [6, 1], [7, 2], [0, 2]], holes: [[1, 2], [2, 3], [3, 3]], fixed: [[5, 9, 'n']], inv: {s: 1, n: 1}, prev: 0.7, sol: [[11, 5, 's'], [15, 11, 'n']]}
+    {start: [0.5, 1.5], v: [5, 0], goal: [5, 3], blocks: [], holes: [], inv: {s: 1}, prev: 1.5, sol: [[3, 6, 's']]},
+    {start: [0.5, 4.5], v: [5, 0], goal: [6, 2], blocks: [[7, 4]], holes: [], inv: {s: 1}, prev: 1.5, sol: [[1, 6, 's']]},
+    {start: [0.5, 0.5], v: [5, 0], goal: [6, 4], blocks: [[1, 5], [1, 4], [0, 2]], holes: [[3, 3]], inv: {s: 1}, prev: 1.5, sol: [[1, 3, 's']]},
+    {start: [5.5, 3.5], v: [-5, 0], goal: [2, 5], blocks: [[2, 1]], holes: [[5, 1], [6, 2]], inv: {n: 1}, prev: 0.8, sol: [[1, 4, 'n']]},
+    {start: [1.5, 3.5], v: [2.83, 2.83], goal: [4, 4], blocks: [[2, 2]], holes: [[3, 4], [6, 3]], inv: {n: 1}, prev: 0.8, sol: [[3, 5, 'n']]},
+    {start: [3.5, 4.5], v: [3.54, -3.54], goal: [7, 2], blocks: [[5, 5], [2, 1], [2, 5], [1, 3]], holes: [[3, 1], [4, 1]], inv: {s: 1}, prev: 0.8, sol: [[6, 5, 's']]},
+    {start: [4.5, 0.5], v: [-3.54, 3.54], goal: [7, 2], blocks: [[3, 0]], holes: [[1, 1], [7, 5], [2, 2]], inv: {n: 1}, prev: 0, sol: [[7, 3, 'n']]},
+    {start: [4.5, 4.5], v: [-3.54, 3.54], goal: [1, 1], blocks: [[7, 1], [1, 4]], holes: [[4, 2]], inv: {s: 2}, prev: 0, sol: [[1, 3, 's'], [12, 10, 's']]},
+    {start: [2.5, 0.5], v: [0, -4], goal: [1, 3], blocks: [[2, 1], [4, 3], [7, 5], [1, 4]], holes: [], inv: {n: 2}, prev: 0, sol: [[3, 1, 'n'], [12, 2, 'n']]},
+    {start: [3.5, 3.5], v: [3.54, -3.54], goal: [5, 5], blocks: [[4, 3], [7, 2], [4, 1], [6, 4], [1, 2]], holes: [[4, 2], [7, 5], [0, 1]], fixed: [[1, 6, 'n']], inv: {s: 1, n: 1}, prev: 0, sol: [[5, 1, 'n'], [9, 10, 's']]},
+    {start: [7.5, 0.5], v: [-2.83, -2.83], goal: [2, 0], blocks: [[0, 0], [3, 0], [7, 1], [1, 1]], holes: [], inv: {n: 2}, prev: 0, sol: [[5, 7, 'n'], [15, 5, 'n']]},
+    {start: [7.5, 3.5], v: [0, 4], goal: [4, 2], blocks: [[5, 4], [6, 1], [7, 2], [0, 2]], holes: [[1, 2], [2, 3], [3, 3]], fixed: [[5, 9, 'n']], inv: {s: 1, n: 1}, prev: 0, sol: [[11, 5, 's'], [15, 11, 'n']]}
   ];
   const DESC = ['吸引：S 極', '吸引：S 極', '吸引＋黑洞', '排斥：N 極', '排斥：N 極', '吸引＋黑洞', '排斥＋黑洞', '兩個 S 極', '兩個 N 極', 'N＋S 一起用', '兩個 N 極', '大師'];
   const LEVELS = RAW.map((pz, k) => {
@@ -131,7 +132,7 @@
     if (pz.holes.length) tips.push('⚫ 黑洞會吃掉彈珠');
     return `<div class="card-box pz-play">
       <div class="pz-top"><b class="pz-title">🧲 ${ctx.esc(g.lv.name)}</b><button class="btn btn-soft pz-quit" id="mgQuit">🏠 回益智選單</button></div>
-      <div class="pz-msg" id="mgMsg">把磁鐵拖到桌上，看虛線怎麼彎，再按「🚀 發射」。</div>
+      <div class="pz-msg" id="mgMsg">想一想磁鐵會把彈珠推去哪裡、拉去哪裡，擺好再按「🚀 發射」。</div>
       <canvas class="ng-board mb-board mg-board" id="mgCanvas" width="800" height="600"></canvas>
       <div class="ng-tools mb-tools">
         <button class="btn btn-orange mb-go" id="mgGo">🚀 發射</button>
@@ -145,7 +146,7 @@
   const used = k => Object.values(g.parts).filter(p => p === k).length;
   const left = k => inv(g.lv.pz, k) - used(k);
   function calcPreview() {
-    const pz = g.lv.pz, S = walls(pz), M = mags(pz, g.parts), b = newBall(pz), pts = [];
+    const pz = g.lv.pz, S = walls(pz), M = mags(pz, {}), b = newBall(pz), pts = [];   // 不算玩家放的磁鐵（只看題目鎖住的），虛線不會跟著拖曳改變
     const n = Math.round((pz.prev || 0) / DT);
     for (let i = 0; i < n; i++) { const r = step(b, S, M, pz); if (i % 3 === 0) pts.push([b.x, b.y]); if (r === 'goal' || r === 'hole' || r === 'stop') break; }
     g.preview = pts;
