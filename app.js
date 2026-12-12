@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.56.0';
-  const APP_BUILD = '20261212-1';
+  const APP_VERSION = 'v3.57.0';
+  const APP_BUILD = '20261212-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -177,6 +177,7 @@
   const CHECKIN_XP = 3;            // 自我打卡每項的經驗值（重點放在連續天數，不讓「只打卡不學習」也能衝親密度）
   const CHECKIN_STAR_CAP = 4;
   const REVIEW_STAR_TIMES = 3;     // 每天前 3 次複習有星星，之後只有經驗值
+  const ENG_REPLAY_STARS = 3;      // v3.57.0：已經過關的舊關卡重玩，每天前 3 次有 1⭐，之後只有經驗值
   // v3.4.0 家長蓋章（規則和桌面版 study_checkin.py 一樣，驗證碼算法在 stamp.js）
   const STAMP_STARS = 3;
   const STAMP_XP = 5;
@@ -1966,7 +1967,11 @@
       } else {
         // 已經過關的關卡再練一次：獎勵比較少，也不算進解鎖進度（不能靠一直重玩第 1 關刷星星）
         if (perfect) state.eng.hearts = Math.min(HEART_MAX, state.eng.hearts + 1);
-        award(5 + (perfect ? 2 : 0), 1, 'english', '舊關卡練習完成', engLessonPath(qz) + '（再練一次）');
+        // v3.57.0（老師 12-12）：舊關卡重玩每天最多 ENG_REPLAY_STARS 次有星星（以前每次都給 1⭐）
+        const rp = state.history[td].eng_replay || 0;
+        state.history[td].eng_replay = rp + 1;
+        const rs = rp < ENG_REPLAY_STARS ? 1 : 0;
+        award(5 + (perfect ? 2 : 0), rs, 'english', rs ? '舊關卡練習完成' : `舊關卡練習完成（今天重玩舊關卡的星星已經拿滿 ${ENG_REPLAY_STARS} 次，經驗值照樣算；挑戰新關卡才有星星）`, engLessonPath(qz) + '（再練一次）');
       }
     }
     renderEnglishTab();
@@ -4231,7 +4236,22 @@
         ok(r1.stars === 1 && r1.xp === 4 && r2.stars === 0 && r2.xp === 0 && pd.best.c3a === 15 && pd.bestm.c3a === 2, '魔術方塊暖身關：一天領一次獎勵，再過關只刷新紀錄');
         PZ.reward(L.c4, 300, 200); const r3 = PZ.reward(L.c3, 200, 150), r4 = PZ.reward(L.c3, 200, 150);
         ok(r3.stars === 6 && r3.xp === 26 && r4.stars === 6 && r4.xp === 0 && PZ.today().xp === PZ.DAY_XP_CAP, '益智挑戰經驗值一天最多 ' + PZ.DAY_XP_CAP + '（星星照給）');
+        // v3.57.0：題目固定的關卡（fixed）只有第一次過關給星星；隔天重玩也沒有星星、還有經驗值
         pd.days = {}; pd.wins = {}; pd.best = {}; pd.bestm = {};
+        const fx = { id: 't_fix', name: '測試固定關', stars: 2, xp: 5, per: 3 };
+        const f1 = PZ.reward(fx, 10, 1, true); pd.days = {};
+        const f2 = PZ.reward(fx, 10, 1, true), f3 = PZ.reward(fx, 10, 1, false);
+        ok(f1.stars === 2 && f2.stars === 0 && f2.xp === 5 && /重玩只有經驗值/.test(f2.note) && f3.stars === 2 && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('m24') >= 0 && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('marble') < 0, '題目固定的關卡只有第一次過關給星星（隔天重玩只有經驗值）；每次題目不同的遊戲照舊');
+        pd.days = {}; pd.wins = {}; pd.best = {}; pd.bestm = {};
+        // 數學教具箱：只有第一次過關給星星
+        if (window.PuppyMathKit && window.PuppyMathKit._t) {
+          const K = window.PuppyMathKit._t, km = K.data(), keepK = JSON.stringify(km), sK = state.stars;
+          km.days = {}; km.done = {};
+          const k1 = K.reward('pv1'); km.days = {};
+          const k2 = K.reward('pv1');
+          ok(k1.stars === 1 && k2.stars === 0 && k2.xp > 0, '數學教具箱：只有第一次過關給星星，隔天重玩只有經驗值');
+          Object.assign(km, JSON.parse(keepK)); state.stars = sK;
+        }
       }
       // v3.16.0：七巧板每一題都拼得出來；五子棋會贏、會擋
       if (window.PuppyTangram && window.PuppyPuzzle) {
