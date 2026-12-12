@@ -58,13 +58,23 @@
     d[k] = n + 1;
     m.done[k] = (+m.done[k] || 0) + 1;
     let xp = 0, stars = 0, note;
-    if (n === 0) { xp = FIRST_XP; stars = FIRST_STAR; note = `今天第一次完成這一關：+${xp} 經驗值、+${stars}⭐`; }
+    // v3.55.0：這一關約幾年級（取最高的數字）；有輸入同步碼的學生做比自己程度低 2 個年級以上的關卡＝太簡單：沒有星星、不加遊戲時間
+    const gr = Math.max(0, ...(String(lv.gr).match(/\d+/g) || ['0']).map(Number));
+    const PT = window.PuppyPlaytime;
+    const guest = !!(PT && PT.guest && PT.guest());
+    let mine = 0;
+    try { mine = window.PuppyMath && window.PuppyMath.myGrade ? window.PuppyMath.myGrade() : 0; } catch (e) { /* 忽略 */ }
+    const easy = !!(gr && mine && gr <= mine - 2);
+    if (n === 0) {
+      xp = FIRST_XP; stars = (easy && !guest) ? 0 : FIRST_STAR;
+      note = stars ? `今天第一次完成這一關：+${xp} 經驗值、+${stars}⭐` : `今天第一次完成這一關：+${xp} 經驗值（這一關比你的程度簡單很多，沒有星星，也不加益智遊戲時間）`;
+    }
     else if (n <= AGAIN_TIMES) { xp = AGAIN_XP; note = `再練一次：+${xp} 經驗值（這一關今天還有 ${AGAIN_TIMES - n} 次有經驗值）`; }
     else note = '這一關今天的經驗值拿完了，換一關試試看，或明天再來！';
     api.save();
     if (xp || stars) api.award(xp, stars, 'math', `數學教具箱：${lv.tool.name}「${lv.name}」`, `數學教室／數學教具箱／${lv.tool.name}／${lv.name}`);
     else if (api.petSay) api.petSay(`🎉 ${lv.tool.name}「${lv.name}」5 題都完成了！`);
-    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('kit:' + k, `數學教具箱：${lv.name}`); } catch (e) { /* 忽略 */ }
+    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('kit:' + k, `數學教具箱：${lv.name}`, { gr, easy }); } catch (e) { /* 忽略 */ }
     return { xp, stars, note };
   }
 

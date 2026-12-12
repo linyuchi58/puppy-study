@@ -114,6 +114,12 @@
   // v3.7.6：三種科目的測驗時間都一樣（秒）。測驗碼第 2 碼＝第幾個時間（1～8）
   const TIMES = [20, 60, 120, 180, 240, 300, 480, 600];
   const SUBJ_DIGIT = { en: 1, zh: 2, cn: 3 };
+  // v3.55.0：打字不分年級；沒輸入同步碼的學生，只有「中文打字」「總複習」「打字測驗」算高年級等級（gr 5），單一按鍵的課算 3
+  function tyGrade(mode, id) {
+    if (mode === 'cn') return 5;
+    const L = LETTER_LESSONS.concat(ZH_LESSONS).find(x => x.id === id);
+    return L && L.review ? 5 : 3;
+  }
   const DEFAULT_SECS = { en: 60, zh: 60, cn: 180 };
   function timeLabel(secs) { return secs < 60 ? secs + ' 秒' : (secs / 60) + ' 分鐘'; }
   const HALF_PUNCT = /[,.;:?!()"'<>\[\]]/;
@@ -902,7 +908,7 @@
     if (stars > 0 && window.PuppyDayLog) window.PuppyDayLog.add(`英打練習／${SUBJ[mode]}／${lastResult.title}`, stars, gotStars);
     api.save();
     if (xp > 0) api.award(xp, gotStars, 'typing', `${SUBJ[mode]}練習：${lastResult.title}`, false);
-    try { if (stars > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('ty:' + mode + ':' + lastResult.id, `${SUBJ[mode]}：${lastResult.title}`); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 有星星（沒亂按）才算
+    try { if (stars > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('ty:' + mode + ':' + lastResult.id, `${SUBJ[mode]}：${lastResult.title}`, { gr: tyGrade(mode, lastResult.id) }); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 有星星（沒亂按）才算
     render();
   }
 
@@ -958,7 +964,7 @@
     if (api.focus) api.focus(false);
     api.save();
     if (xp > 0) api.award(xp, 0, 'typing', `${test.self ? '自己挑戰' : '全班測驗'}完成（${score} 分）`);
-    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('ty:test:' + mode, '打字測驗'); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰
+    try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('ty:test:' + mode, '打字測驗', { gr: 5 }); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰
     render();
   }
 

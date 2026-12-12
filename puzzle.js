@@ -215,7 +215,7 @@
     { id: 'laser', ico: '🔦', name: '雷射迷宮', sub: '光的反射打中靶心' },
     { id: 'pento', ico: '🟩', name: '五格骨牌', sub: '5 格骨牌拼滿框框' },
     { id: 'geo', ico: '📌', name: '數學釘板', sub: '橡皮筋圍圖形' },
-    { id: 'marble', ico: '🎱', name: '滾珠軌道', sub: '物理：彈珠滾進杯子' },
+    { id: 'marble', ico: '🎱', name: '滾珠軌道', sub: '物理：彈珠滾進杯子（20 關）' },
     { id: 'soma', ico: '🧊', name: '索瑪立方塊', sub: '3D 七巧板＋三視圖' },
     // v3.48.0：推理、心算、規劃三款
     { id: 'code', ico: '🔐', name: '密碼破解王', sub: '猜數字 1A2B、顏色密碼' },
@@ -231,23 +231,34 @@
     { id: 'melody', ico: '🎹', name: '小狗木琴', sub: '音樂：聽旋律再敲出來' },
     { id: 'nono', ico: '🎨', name: '數字畫圖', sub: '照數字塗格子變出圖' },
     { id: 'toss', ico: '🏀', name: '拋物線投籃', sub: '物理：角度＋力量' },
+    // v3.56.0：物理設計第二款（老師 12-12：類似滾珠軌道、不同類型）
+    { id: 'magnet', ico: '🧲', name: '磁力彈珠', sub: '物理：同極相斥、異極相吸' },
     // 外部網站：開新分頁，沒有星星、經驗值（老師 12-05 要求）
     { id: 'quickdraw', ico: '✏️', name: '猜畫小遊戲', sub: 'Quick, Draw!（新分頁、不計獎勵）', url: 'https://quickdraw.withgoogle.com/?locale=zh_TW' }
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
-  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss' };
+  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet' };
   // v3.52.0：正在玩的遊戲叫什麼（今天紀錄用）
   function hubName() {
     const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);
     const h = HUBS.find(x => x.id === id);
     return h ? h.name : '小遊戲';
   }
+  // v3.55.0（老師 12-11）：沒輸入同步碼（訪客）只開放這幾款動腦遊戲，其他的要輸入同步碼才能玩
+  const GUEST_HUBS = ['m24', 'sudoku', 'bot', 'code'];
+  function isGuest() { try { const T = window.PuppyPlaytime; return !!(T && T.guest && T.guest()); } catch (e) { return false; } }
+  function hubOpen(id) { return !isGuest() || GUEST_HUBS.indexOf(id) >= 0; }
   function subMod(id) { return SUBS[id] ? window[SUBS[id]] || null : null; }
   function hubHtml() {
     const list = HUBS.filter(h => h.id === 'cube' || h.url || subMod(h.id));
     if (list.length < 2) return '';
     // h.url：外部網站，用連結開新分頁（不進遊戲、不給獎勵）
-    return `<div class="pz-hub">${list.map(h => h.url
+    const g = isGuest();
+    if (g) list.sort((a, b) => (hubOpen(b.id) ? 1 : 0) - (hubOpen(a.id) ? 1 : 0));   // 訪客：開放的排前面
+    const note = g ? `<p class="pz-guest-note">🔑 還沒輸入同步碼，只能玩 ${GUEST_HUBS.map(id => { const h = HUBS.find(x => x.id === id); return h ? h.ico + ' ' + h.name : ''; }).filter(Boolean).join('、')}。到「搬家碼」輸入同步碼，全部遊戲都可以玩！</p>` : '';
+    return note + `<div class="pz-hub">${list.map(h => !hubOpen(h.id)
+      ? `<button class="pz-hub-btn pz-hub-lock" data-hub-lock="${h.id}" title="輸入同步碼才能玩"><span class="pz-hub-ico">🔒</span><b>${h.name}</b><small>輸入同步碼才能玩</small></button>`
+      : h.url
       ? `<a class="pz-hub-btn pz-hub-ext" href="${h.url}" target="_blank" rel="noopener noreferrer"><span class="pz-hub-ico">${h.ico}</span><b>${h.name} ↗</b><small>${h.sub}</small></a>`
       : `<button class="pz-hub-btn${hub === h.id ? ' on' : ''}" data-hub="${h.id}"><span class="pz-hub-ico">${h.ico}</span><b>${h.name}</b><small>${h.sub}</small></button>`).join('')}</div>`;
   }
@@ -304,6 +315,7 @@
         try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ }
         return;
       }
+      if (!hubOpen(hub)) hub = GUEST_HUBS.find(id => subMod(id)) || hub;   // v3.55.0：訪客停在沒開放的遊戲 → 換到開放的
       pane.innerHTML = homeHtml();
       pane.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => startLevel(b.dataset.lv)));
       pane.querySelectorAll('[data-practice]').forEach(b => b.addEventListener('click', () => startPractice(+b.dataset.practice)));
@@ -311,6 +323,9 @@
         hub = b.dataset.hub;
         try { localStorage.setItem('puppy_puzzle_hub', hub); } catch (e) { /* 忽略 */ }
         render();
+      }));
+      pane.querySelectorAll('[data-hub-lock]').forEach(b => b.addEventListener('click', () => {
+        try { if (api && api.petSay) api.petSay('🔑 這個遊戲要到「搬家碼」輸入同步碼才能玩喔！'); } catch (e) { /* 忽略 */ }
       }));
       const sh = pane.querySelector('#pzSubHome'), m = subMod(hub);
       if (sh && m) m.home(sh);
@@ -672,6 +687,7 @@
     hide() { stopDrag(); if (sub && sub.hide) sub.hide(); document.body.classList.remove('pz-playing'); },
     LEVELS,
     ctx,
+    GUEST_HUBS, hubOpen,
     _t: { setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
   };
 })();
