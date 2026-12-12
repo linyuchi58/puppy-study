@@ -98,7 +98,7 @@
   function grant(lv, sec, moves) {
     const P = PZ();
     if (!P) return { stars: 0, xp: 0, note: '', newBest: false };
-    const r = P.reward(lv, sec, moves);
+    const r = P.reward(lv, sec, moves, true);   // v3.57.0：實驗室題目固定，只有第一次過關給星星
     api.save();
     if (r.stars > 0 || r.xp > 0) {
       const L = LABS.find(x => x.id === sel);   // v3.52.0：今天紀錄用的完整路徑

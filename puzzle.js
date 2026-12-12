@@ -123,17 +123,20 @@
     return p.days[d];
   }
   // 過關：回傳這次的結果（獎勵已經算好）
-  function reward(lv, sec, moves) {
+  // v3.57.0（老師 12-12）：fixed＝題目固定的關卡（記住答案就能一直過）：只有第一次過關給星星，之後重玩只給經驗值
+  function reward(lv, sec, moves, fixed) {
     const p = data(), d = today();
     const before = d.wins[lv.id] || 0;
+    const everWon = (p.wins[lv.id] || 0) > 0;
     d.wins[lv.id] = before + 1;
     p.wins[lv.id] = (p.wins[lv.id] || 0) + 1;
     let stars = 0, xp = 0, note = '';
     if (before < lv.per) {
-      stars = lv.stars;
+      stars = (fixed && everWon) ? 0 : lv.stars;
       const left = Math.max(0, DAY_XP_CAP - (d.xp || 0));
       xp = Math.min(lv.xp, left);
-      if (!left) note = `今天益智挑戰的經驗值已經滿了（${DAY_XP_CAP}），星星照樣給你！`;
+      if (!stars) note = `「${lv.name}」以前已經過關了，重玩只有經驗值、沒有星星。挑戰還沒過的關卡才有星星喔！`;
+      else if (!left) note = `今天益智挑戰的經驗值已經滿了（${DAY_XP_CAP}），星星照樣給你！`;
     } else {
       note = `「${lv.name}」今天的獎勵已經拿過 ${lv.per} 次了，明天再來拿！（還是可以繼續挑戰、刷新紀錄）`;
     }
@@ -244,6 +247,8 @@
     const h = HUBS.find(x => x.id === id);
     return h ? h.name : '小遊戲';
   }
+  // v3.57.0（老師 12-12）：每次題目都不一樣的遊戲（重玩一樣要動腦）：照舊每天可以領星星；其他（題目固定）只有第一次過關給星星
+  const RANDOM_HUBS = ['sudoku', 'slide', 'm24', 'code', 'set', 'word', 'gomoku', 'melody'];
   // v3.55.0（老師 12-11）：沒輸入同步碼（訪客）只開放這幾款動腦遊戲，其他的要輸入同步碼才能玩
   const GUEST_HUBS = ['m24', 'sudoku', 'bot', 'code'];
   function isGuest() { try { const T = window.PuppyPlaytime; return !!(T && T.guest && T.guest()); } catch (e) { return false; } }
@@ -649,7 +654,8 @@
     esc, fmtTime,
     // 過關：照關卡（id、name、stars、xp、per）算獎勵、存檔、給星星，回傳結果
     grant(lv, sec, moves) {
-      const r = reward(lv, sec, moves);
+      const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);
+      const r = reward(lv, sec, moves, !!id && RANDOM_HUBS.indexOf(id) < 0);
       api.save();
       if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `益智挑戰：${lv.name}`, `益智挑戰／${hubName()}／${lv.name}`);
       else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
@@ -687,7 +693,7 @@
     hide() { stopDrag(); if (sub && sub.hide) sub.hide(); document.body.classList.remove('pz-playing'); },
     LEVELS,
     ctx,
-    GUEST_HUBS, hubOpen,
+    GUEST_HUBS, hubOpen, RANDOM_HUBS,
     _t: { setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
   };
 })();

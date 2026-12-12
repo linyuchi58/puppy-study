@@ -56,7 +56,8 @@
     const d = today(), m = data();
     const n = (+d[k] || 0);
     d[k] = n + 1;
-    m.done[k] = (+m.done[k] || 0) + 1;
+    const doneBefore = (+m.done[k] || 0);   // v3.57.0：以前完成過幾次（只有第一次過關給星星）
+    m.done[k] = doneBefore + 1;
     let xp = 0, stars = 0, note;
     // v3.55.0：這一關約幾年級（取最高的數字）；有輸入同步碼的學生做比自己程度低 2 個年級以上的關卡＝太簡單：沒有星星、不加遊戲時間
     const gr = Math.max(0, ...(String(lv.gr).match(/\d+/g) || ['0']).map(Number));
@@ -66,8 +67,10 @@
     try { mine = window.PuppyMath && window.PuppyMath.myGrade ? window.PuppyMath.myGrade() : 0; } catch (e) { /* 忽略 */ }
     const easy = !!(gr && mine && gr <= mine - 2);
     if (n === 0) {
-      xp = FIRST_XP; stars = (easy && !guest) ? 0 : FIRST_STAR;
-      note = stars ? `今天第一次完成這一關：+${xp} 經驗值、+${stars}⭐` : `今天第一次完成這一關：+${xp} 經驗值（這一關比你的程度簡單很多，沒有星星，也不加益智遊戲時間）`;
+      xp = FIRST_XP; stars = ((easy && !guest) || doneBefore > 0) ? 0 : FIRST_STAR;
+      note = stars ? `第一次完成這一關：+${xp} 經驗值、+${stars}⭐`
+        : doneBefore > 0 ? `今天第一次完成這一關：+${xp} 經驗值（以前已經過關了，重玩沒有星星；挑戰還沒過的關卡才有星星喔）`
+        : `今天第一次完成這一關：+${xp} 經驗值（這一關比你的程度簡單很多，沒有星星，也不加益智遊戲時間）`;
     }
     else if (n <= AGAIN_TIMES) { xp = AGAIN_XP; note = `再練一次：+${xp} 經驗值（這一關今天還有 ${AGAIN_TIMES - n} 次有經驗值）`; }
     else note = '這一關今天的經驗值拿完了，換一關試試看，或明天再來！';
