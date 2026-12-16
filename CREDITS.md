@@ -51,3 +51,12 @@ SOFTWARE.
 中文打字的題目（`zh_texts.js`：詞語、短句、短文）全部是 Claude 為本專案新寫的原創文字，沒有取自任何書籍或網站。
 
 網頁最下方的「瀏覽人次」使用 [Abacus](https://github.com/JasonLovesDoggo/abacus) 免費計數服務（`counter.js`）：只送出計數請求，不送 cookie 和來源網址；同一台裝置一天算一次。
+
+---
+
+# 夾娃娃機（v3.61.0）用的程式庫
+
+| 檔案 | 來源 | 授權 |
+|---|---|---|
+| three.min.js（r128，畫 3D） | [three.js](https://github.com/mrdoob/three.js) | MIT，Copyright © 2010-2021 three.js authors |
+| cannon.min.js（0.6.2，盒子碰撞） | [cannon.js](https://github.com/schteppe/cannon.js) | MIT，Copyright (c) 2015 cannon.js Authors |

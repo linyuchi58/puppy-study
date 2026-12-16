@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest_teacher.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/teacher-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/teacher-apple-180.png">
-  <script src="./a2hs.js?v=20261212-5"></script>
+  <script src="./a2hs.js?v=20261216-3"></script>
   <meta name="robots" content="noindex">
   <title>教師頁｜汪汪小精靈 學習小伙伴</title>
   <style>
@@ -76,6 +76,10 @@
     /* v3.11.0：老師蓋章 */
     .ts-stars { display: flex; flex-wrap: wrap; gap: 4px; }
     .ts-stars button { min-width: 52px; padding: 8px 6px; font-weight: 900; }
+    .ts-gift { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; padding: 8px 12px; border: 2px solid #e3d6c3; border-radius: 12px; }
+    .ts-claw { font-weight: 900; padding: 10px 14px; }
+    .ts-claw.on { background: #e8412f; color: #fff; border-color: #e8412f; }
+    .ts-gift.on { background: #ffe3ec; border-color: #ec5f8a; }
     .ts-stars button.on { background: #f0a800; color: #fff; border-color: #f0a800; }
     .ts-list { display: grid; gap: 6px; margin: 6px 0; }
     .ts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; border-radius: 12px; background: #fff7d6; border: 2px solid #f0d27a; }
@@ -202,12 +206,12 @@
     <div id="a2hsBox" class="noprint" hidden></div>
   </main>
 
-  <script src="./stamp.js?v=20261212-5"></script>
-  <script src="./cloud_config.js?v=20261212-5"></script>
-  <script src="./teacher_stamp.js?v=20261212-5"></script>
-  <script src="./typing.js?v=20261212-5"></script>
-  <script src="./jsqr.js?v=20261212-5"></script>
-  <script src="./zxing_reader.js?v=20261212-5"></script>
+  <script src="./stamp.js?v=20261216-3"></script>
+  <script src="./cloud_config.js?v=20261216-3"></script>
+  <script src="./teacher_stamp.js?v=20261216-3"></script>
+  <script src="./typing.js?v=20261216-3"></script>
+  <script src="./jsqr.js?v=20261216-3"></script>
+  <script src="./zxing_reader.js?v=20261216-3"></script>
   <script>
   (function () {
     'use strict';
@@ -482,7 +486,7 @@
     try {
       if (window.ZXingWASM && window.WebAssembly) {
         window.ZXingWASM.prepareZXingModule({
-          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261212-5' : prefix + path) },
+          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261216-3' : prefix + path) },
           fireImmediately: true
         }).then(() => { zx = window.ZXingWASM; }).catch(() => { zx = null; });
       }
@@ -875,17 +879,29 @@
         const TS = window.PuppyTeacherStamp, TT = TS && TS._t;
         if (TT) {
           const K = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-          ok(TT.fpOf(K) === '401874' && TT.codesOf(K, 'abcdef', '261124', '1a2b').join(',') === '288,187,009,395,359,302,276,258,882,659', '老師蓋章 3 位數算法正確（和學生端相同，+1～+10 各一組不重複）');
-          ok(TT.codesOf(K, 'abcdef', '261124', '1a2b', 2).join(',') === '41,91,78,85,71,72,21,33,59,80', '舊版學生（PTS1）還是 2 位數算法');
+          ok(TT.fpOf(K) === '401874' && TT.codesOf(K, 'abcdef', '261124', '1a2b', 3).join(',') === '246,839,094,022,566,877,693,425,070,774,807,535,831,329,883,178,036,659,974,643,008,260,160,235,450,956,163,923,941,474,679', '老師蓋章 3 位數算法正確（和學生端相同，31 組不重複）');
+          ok(TT.codesOf(K, 'abcdef', '261124', '1a2b', 2).join(',') === '288,187,009,395,359,302,276,258,882,659', 'v3.59 以前的學生（PTS2）還是舊的 3 位數算法');
+          ok(TT.codesOf(K, 'abcdef', '261124', '1a2b', 1).join(',') === '41,91,78,85,71,72,21,33,59,80', '舊版學生（PTS1）還是 2 位數算法');
           TT.reset(); TT.adopt({ email: 't@x.tw', name: '林老師', tcode: 'ABCDEF', key: K });
           TT.st.stars = 4;
           const today = TT.dayStr(), nRows = rows.length;
-          seen.clear(); handleFound(['PTS2.401874.abcdef.' + today + '.1a2b.4-3-12']);
+          seen.clear(); handleFound(['PTS3.401874.abcdef.' + today + '.1a2b.4-3-12']);
           const lg = TT.st.log[TT.st.log.length - 1];
-          ok(lg && lg.n === 4 && lg.code === TT.codeOf(K, 'abcdef', today, '1a2b', 4) && /^\d{3}$/.test(lg.code) && lg.who === '4 年 3 班 12 號' && rows.length === nRows, '掃到學生蓋章 QR：算出 3 位數（+4⭐），顯示座號，不會收進成績表');
-          ok(TS.scan('PTS2.401874.abcdef.' + today + '.1a2b.')[3] === 'dup', '同一個 QR 再掃：說掃過了，數字一樣');
+          ok(lg && lg.n === 4 && !lg.gift && lg.code === TT.codeOf(K, 'abcdef', today, '1a2b', 4, 3) && /^\d{3}$/.test(lg.code) && lg.who === '4 年 3 班 12 號' && rows.length === nRows, '掃到學生蓋章 QR：算出 3 位數（+4⭐），顯示座號，不會收進成績表');
+          ok(TS.scan('PTS3.401874.abcdef.' + today + '.1a2b.')[3] === 'dup', '同一個 QR 再掃：說掃過了，數字一樣');
           const old1 = TS.scan('PTS1.401874.abcdef.' + today + '.5e5e.');
-          ok(old1[0] === true && old1[2].code === TT.codeOf(K, 'abcdef', today, '5e5e', 4, 2) && /^\d\d$/.test(old1[2].code), '舊版學生（PTS1）掃到：一樣給 2 位數（過渡期）');
+          ok(old1[0] === true && old1[2].code === TT.codeOf(K, 'abcdef', today, '5e5e', 4, 1) && /^\d\d$/.test(old1[2].code), '舊版學生（PTS1）掃到：一樣給 2 位數（過渡期）');
+          TT.st.stars = 15; TT.setGift(true);
+          const g1 = TS.scan('PTS3.401874.abcdef.' + today + '.6f6f.')[2];
+          ok(g1.n === 15 && g1.gift === true && g1.code === TT.codeOf(K, 'abcdef', today, '6f6f', 15, 3, true) && g1.code !== TT.codeOf(K, 'abcdef', today, '6f6f', 15, 3), '+15 加送禮物盒：數字和沒有加送的不一樣');
+          ok(document.querySelectorAll('#tsStars button').length === 15 && $('tsGift').checked && /🎁/.test($('tsList').textContent), '老師頁：+1～+15 按鈕、加送勾選、清單有 🎁');
+          const g2 = TS.scan('PTS2.401874.abcdef.' + today + '.8b8b.')[2];
+          ok(g2.n === 10 && !g2.gift && g2.old && g2.code === TT.codeOf(K, 'abcdef', today, '8b8b', 10, 2), '學生網頁是舊版（PTS2）：給 +10、不送禮物盒，並提醒重新整理');
+          TT.st.giftDay = '200101'; ok(!TT.giftOn(), '加送勾選隔天自動取消'); TT.setClaw(true);
+          const g3 = TS.scan('PTS3.401874.abcdef.' + today + '.3d3d.')[2];
+          ok(g3.claw && !g3.gift && !TT.giftOn() && g3.code === TT.codesOf(K, 'abcdef', today, '3d3d', 3)[30] && /夾娃娃機/.test($('tsList').textContent), '改送夾娃娃機：第 31 組數字、沒有星星、取消禮物盒勾選');
+          TT.setClaw(false);
+          TT.setGift(false);
           ok(TS.scan('PTS2.123456.abcdef.' + today + '.9c9c.')[0] === false && /不是你現在的老師代碼/.test(TT.st.log[TT.st.log.length - 1].bad), '學生加入的是別的（或舊的）老師代碼：紅色提醒，不給數字');
           ok(TS.scan('PTS2.401874.abcdef.200101.7d7d.')[0] === false, '學生裝置日期不是今天：不給數字');
           ok(TS.scan('PZT1|abc') === null, '成績 QR 不會被當成蓋章 QR');

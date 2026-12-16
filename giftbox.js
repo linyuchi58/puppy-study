@@ -9,6 +9,8 @@
 //   ‧ 限定裝飾：只有禮物盒抽得到的 6 樣狗狗配件，抽到就永久擁有並幫狗狗戴上；6 樣都有了，改送 3⭐。
 //   ‧ 免費道具：放進「禮物盒道具袋」，在餵食／玩具按鈕上顯示「🎁 免費 ×N」，用的時候先用免費的，不扣星星。
 //   ‧ 這和「🎡 連續學習轉盤」（昨天有學習、今天學習後才出現、固定給星星）是兩件事，可能同一天都出現。
+//   ‧ v3.60.0：老師蓋章可以加送一次（老師 2026-12-16）。和每天那一次分開算；tgot＝老師送過幾次、tused＝抽掉幾次
+//     （兩個都只會變多，雲端合併取大的也不會重複送）、tday＝最近一次是哪天送的。沒抽就關掉網頁，下次打開會再出現。
 // 紀錄：state.login = { last, n, best, box, opens, inv: { 道具代號: 數量 }, log: [[日期, 獎品代號], …] }
 (function () {
   'use strict';
@@ -38,7 +40,7 @@
   const GIFT_WEAR = ['gift_bone', 'gift_sunflower', 'gift_berry', 'gift_bell', 'gift_paw', 'gift_bandana'];
   const WEAR_ALL_STARS = 3;   // 限定裝飾都有了，改送幾顆星
 
-  let H = null, ov = null, spinning = false, timer = 0;
+  let H = null, ov = null, spinning = false, timer = 0, teacherBox = false;
 
   function data() {
     const st = H.getState();
@@ -46,7 +48,7 @@
     const L = st.login;
     if (typeof L.last !== 'string') L.last = '';
     if (typeof L.box !== 'string') L.box = '';
-    ['n', 'best', 'opens'].forEach(k => { L[k] = Math.max(0, parseInt(L[k], 10) || 0); });
+    ['n', 'best', 'opens', 'tgot', 'tused'].forEach(k => { L[k] = Math.max(0, parseInt(L[k], 10) || 0); });
     if (!L.inv || typeof L.inv !== 'object' || Array.isArray(L.inv)) L.inv = {};
     if (!Array.isArray(L.log)) L.log = [];
     return L;
@@ -68,6 +70,18 @@
     const L = data(), td = todayStr();
     return L.last === td && (L.n >= 2 || (WELCOME && L.first === td)) && L.box !== td;
   }
+  // 老師加送、還沒抽的次數
+  function extra() { if (!H) return 0; const L = data(); return Math.max(0, L.tgot - L.tused); }
+  function extraToday() { return !!H && data().tday === todayStr(); }
+  function addExtra() {
+    if (!H) return false;
+    const L = data();
+    L.tgot = Math.max(L.tgot, L.tused) + 1; L.tday = todayStr();
+    H.save();
+    soon(1500);
+    return true;
+  }
+  const waiting = () => due() || extra() > 0;
   // v3.45.1 老師 2026-12-01：「我第三天進來也沒出現抽獎」——v3.44.0 以前網站沒有記「哪天有進來」，
   //   所以第一次升級時，用以前留下的學習紀錄（有學習、打卡、英打、遊戲時間的日子）往回推連續天數；
   //   而且以前就用過的學生，第一次看到這個功能直接送一次「見面禮」。只做一次（L.v = 2）。
@@ -116,6 +130,15 @@
     checking = false;
   }
   function inv(kind) { try { return H ? Math.max(0, +data().inv[kind] || 0) : 0; } catch (e) { return 0; } }
+  // v3.61.0 夾娃娃機也會送道具、限定裝飾
+  function addItem(code, n) { const L = data(); L.inv[code] = (+L.inv[code] || 0) + n; }
+  function addWear(addStars) {
+    const miss = missingWear();
+    if (!miss.length) { addStars(WEAR_ALL_STARS); return { text: `限定裝飾你全部都有了！改送 ${WEAR_ALL_STARS} 顆星星` }; }
+    const id = miss[Math.floor(Math.random() * miss.length)], r = H.wearOf(id);
+    H.giveWear(id);
+    return { text: `${r[1]} 限定裝飾「${r[2]}」！已經幫狗狗戴上了`, id };
+  }
   // 用掉一個免費道具。回傳 true＝有用到
   function useFree(kind) {
     const L = data();
@@ -135,13 +158,13 @@
     return Math.min(SLICES.length - 1, Math.floor(r * SLICES.length));
   }
   // 發獎：回傳 { icon, text }
-  function grant(idx, pickWear) {
+  function grant(idx, pickWear, fromTeacher) {
     const L = data(), s = SLICES[idx], td = todayStr();
     const [code, icon, , , kind, val] = s;
     let out;
     if (kind === 'star') {
       const n = Math.min(STAR_MAX, val);
-      H.addStars(n, L.n >= 2 ? `🎁 連續來 ${L.n} 天的禮物盒：+${n}⭐` : `🎁 見面禮物盒：+${n}⭐`);
+      H.addStars(n, fromTeacher ? `🎁 老師加送的禮物盒：+${n}⭐` : L.n >= 2 ? `🎁 連續來 ${L.n} 天的禮物盒：+${n}⭐` : `🎁 見面禮物盒：+${n}⭐`);
       out = { icon, text: `${n} 顆星星！`, code };
     } else if (kind === 'item') {
       L.inv[code] = (+L.inv[code] || 0) + val;
@@ -159,7 +182,7 @@
         out = { icon: r[1], text: `限定裝飾「${r[2]}」！已經幫狗狗戴上了（衣櫃裡可以換），永遠是你的。`, code: 'wear:' + id };
       }
     }
-    L.box = td;
+    if (fromTeacher) L.tused += 1; else L.box = td;
     L.opens += 1;
     L.log = L.log.concat([[td, out.code]]).slice(-30);
     H.save();
@@ -182,14 +205,16 @@
     return s;
   }
   function show() {
-    if (!H || ov || !due()) return false;
+    if (!H || ov || !waiting()) return false;
     const L = data();
+    teacherBox = !due();   // 兩種都有：先開每天那一次，再開老師送的
     ov = document.createElement('div');
     ov.className = 'gb-ov';
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = `<div class="gb-panel">
-      ${L.n >= 2 ? `<div class="gb-title">🎁 連續來 <b>${L.n}</b> 天的禮物盒！</div>
+      ${teacherBox ? `<div class="gb-title">🎁 老師加送的禮物盒！</div>
+      <div class="gb-sub">你表現得很棒，老師多送你一次！打開禮物盒，轉轉看會抽到什麼～</div>` : L.n >= 2 ? `<div class="gb-title">🎁 連續來 <b>${L.n}</b> 天的禮物盒！</div>
       <div class="gb-sub">謝謝你每天都來找${esc(H.petName())}！打開禮物盒，轉轉看會抽到什麼～</div>` : `<div class="gb-title">🎁 新功能見面禮！</div>
       <div class="gb-sub">${esc(H.petName())}準備了禮物盒送你！以後只要連續每天都來，從第 2 天起每天都有一次～</div>`}
       <button class="gb-box" id="gbBox" aria-label="打開禮物盒"><span class="gb-lid">🎀</span><span class="gb-body">🎁</span><span class="gb-tap">點我打開！</span></button>
@@ -198,7 +223,7 @@
         <button class="btn btn-orange gb-go" id="gbGo">🎯 轉一下！</button>
       </div>
       <div class="gb-res" id="gbRes" hidden></div>
-      <p class="gb-foot">明天再來，連續天數會變成 ${L.n + 1} 天，禮物盒還會再出現喔！</p>
+      ${teacherBox ? '' : `<p class="gb-foot">明天再來，連續天數會變成 ${L.n + 1} 天，禮物盒還會再出現喔！</p>`}
     </div>`;
     document.body.appendChild(ov);
     requestAnimationFrame(() => { if (ov) ov.classList.add('on'); });
@@ -212,7 +237,7 @@
     return true;
   }
   function spin() {
-    if (!ov || spinning || !due()) return;
+    if (!ov || spinning || !(teacherBox ? extra() > 0 : due())) return;
     spinning = true;
     const go = ov.querySelector('#gbGo');
     go.disabled = true; go.textContent = '轉呀轉…';
@@ -230,7 +255,7 @@
       clearInterval(tk);
       spinning = false;
       if (!ov) return;
-      const res = grant(idx);
+      const res = grant(idx, undefined, teacherBox);
       if (window.PuppyFx) { window.PuppyFx.tone('win'); try { window.PuppyFx.confetti(); } catch (e) { /* 忽略 */ } }
       try { H.dog('pat'); } catch (e) { /* 忽略 */ }
       const box = ov.querySelector('#gbRes');
@@ -247,13 +272,14 @@
     el.classList.remove('on');
     setTimeout(() => el.remove(), 250);
     if (H && H.refresh) H.refresh();
+    soon(1200);   // 還有老師送的：接著出現
   }
   // 等空下來（沒有在作答、沒有其他視窗）再跳出來
   function soon(delay) {
-    if (!H || timer || !due() || H.noPopup) return;
+    if (!H || timer || !waiting() || H.noPopup) return;
     timer = setTimeout(function tryShow() {
       timer = 0;
-      if (!due() || ov) return;
+      if (!waiting() || ov) return;
       if (H.busy && H.busy()) { timer = setTimeout(tryShow, 3000); return; }
       show();
     }, delay == null ? 2500 : delay);
@@ -300,7 +326,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden && H) { if (data().last !== todayStr()) { touch(); if (H.refresh) H.refresh(); } soon(1500); } });
     },
     isOpen: () => !!ov,
-    inv, useFree, due, show, soon, check,
+    inv, useFree, addItem, addWear, extra, extraToday, addExtra, due, show, soon, check,
     SLICES, GIFT_WEAR, STAR_MAX,
     _t: { data, touch, migrate, activeDays, BACKFILL, WELCOME, draw, grant, missingWear, daysBetween, todayStr, close }
   };
