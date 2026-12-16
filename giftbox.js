@@ -130,6 +130,15 @@
     checking = false;
   }
   function inv(kind) { try { return H ? Math.max(0, +data().inv[kind] || 0) : 0; } catch (e) { return 0; } }
+  // v3.61.0 夾娃娃機也會送道具、限定裝飾
+  function addItem(code, n) { const L = data(); L.inv[code] = (+L.inv[code] || 0) + n; }
+  function addWear(addStars) {
+    const miss = missingWear();
+    if (!miss.length) { addStars(WEAR_ALL_STARS); return { text: `限定裝飾你全部都有了！改送 ${WEAR_ALL_STARS} 顆星星` }; }
+    const id = miss[Math.floor(Math.random() * miss.length)], r = H.wearOf(id);
+    H.giveWear(id);
+    return { text: `${r[1]} 限定裝飾「${r[2]}」！已經幫狗狗戴上了`, id };
+  }
   // 用掉一個免費道具。回傳 true＝有用到
   function useFree(kind) {
     const L = data();
@@ -317,7 +326,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden && H) { if (data().last !== todayStr()) { touch(); if (H.refresh) H.refresh(); } soon(1500); } });
     },
     isOpen: () => !!ov,
-    inv, useFree, extra, extraToday, addExtra, due, show, soon, check,
+    inv, useFree, addItem, addWear, extra, extraToday, addExtra, due, show, soon, check,
     SLICES, GIFT_WEAR, STAR_MAX,
     _t: { data, touch, migrate, activeDays, BACKFILL, WELCOME, draw, grant, missingWear, daysBetween, todayStr, close }
   };

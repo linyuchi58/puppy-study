@@ -58,7 +58,10 @@
     ['gift_berry', '🍓', '草莓髮夾', 'head', 'gift', 0],
     ['gift_bell', '🔔', '小鈴鐺項圈', 'neck', 'gift', 0],
     ['gift_paw', '🐾', '腳印項鍊', 'neck', 'gift', 0],
-    ['gift_bandana', '🧣', '藍色小領巾', 'neck', 'gift', 0]
+    ['gift_bandana', '🧣', '藍色小領巾', 'neck', 'gift', 0],
+
+    // v3.61.0 🕹️ 夾娃娃機最大獎（金盒）限定
+    ['claw_master', '🕹️', '娃娃機高手帽', 'head', 'claw', 0]
   ];
   const BY_ID = {};
   CATALOG.forEach(r => { BY_ID[r[0]] = r; });
@@ -115,6 +118,7 @@
     if (how === 'star') return ['star', val];
     if (how === 'map') return ['map', val];
     if (how === 'gift') return ['gift'];
+    if (how === 'claw') return ['claw'];
     if (!inSeason(how, info.today)) return ['season', how];
     return info.learnedToday ? ['claim', how] : ['claim_wait', how];
   }
@@ -411,6 +415,41 @@
     ctx.restore();
   }
 
+  // 娃娃機高手帽：紫色棒球帽＋金邊星星，帽頂一支小爪子夾著發光的星星
+  function starPath(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } ctx.closePath(); }
+  function clawHat(ctx, x, y, u, d) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    const lw = Math.max(1, 0.07 * u);
+    // 帽頂的小爪子和星星
+    const cy = -1.03 * u;   // 整頂不超過 1.3u，走動的狗狗畫布才不會切到
+    const glow = ctx.createRadialGradient(0, cy, 0, 0, cy, 0.42 * u);
+    glow.addColorStop(0, 'rgba(255,235,90,.95)'); glow.addColorStop(1, 'rgba(255,235,90,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, cy, 0.42 * u, 0, Math.PI * 2); ctx.fill();
+    starPath(ctx, 0, cy, 0.25 * u); ctx.fillStyle = '#ffd600'; ctx.fill(); outline(ctx, lw * 0.8);
+    [-1, 1].forEach(s => {
+      ctx.beginPath(); ctx.moveTo(0, -0.64 * u); ctx.lineTo(s * 0.36 * u, -0.82 * u); ctx.lineTo(s * 0.22 * u, -1.06 * u);
+      ctx.strokeStyle = '#4a3b32'; ctx.lineWidth = 0.15 * u; ctx.stroke();
+      ctx.strokeStyle = '#cfd8dc'; ctx.lineWidth = 0.08 * u; ctx.stroke();
+    });
+    ctx.beginPath(); ctx.rect(-0.12 * u, -0.68 * u, 0.24 * u, 0.14 * u); ctx.fillStyle = '#e8412f'; ctx.fill(); outline(ctx, lw * 0.8);
+    // 帽身
+    const g = ctx.createLinearGradient(-0.7 * u, -0.8 * u, 0.7 * u, 0);
+    g.addColorStop(0, '#9c4dff'); g.addColorStop(1, '#3d1a9e');
+    ctx.beginPath(); ctx.moveTo(-0.74 * u, 0.06 * u); ctx.bezierCurveTo(-0.78 * u, -0.8 * u, 0.78 * u, -0.8 * u, 0.74 * u, 0.06 * u); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill(); outline(ctx, lw);
+    ctx.beginPath(); ctx.moveTo(-0.74 * u, 0.06 * u); ctx.lineTo(-0.74 * u, -0.12 * u); ctx.quadraticCurveTo(0, 0.04 * u, 0.74 * u, -0.12 * u); ctx.lineTo(0.74 * u, 0.06 * u); ctx.closePath();
+    ctx.fillStyle = '#ffd600'; ctx.fill(); outline(ctx, lw * 0.8);
+    // 帽簷：正面在下方，側面往前伸
+    ctx.beginPath();
+    if (d) { ctx.moveTo(d * 0.3 * u, 0.06 * u); ctx.quadraticCurveTo(d * 1.0 * u, -0.12 * u, d * 1.32 * u, 0.14 * u); ctx.quadraticCurveTo(d * 0.8 * u, 0.24 * u, d * 0.3 * u, 0.06 * u); }
+    else ctx.ellipse(0, 0.08 * u, 0.84 * u, 0.17 * u, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8412f'; ctx.fill(); outline(ctx, lw);
+    starPath(ctx, d * 0.25 * u, -0.31 * u, 0.2 * u); ctx.fillStyle = '#ffd600'; ctx.fill(); outline(ctx, lw * 0.7);
+    ctx.restore();
+  }
+
   function pendant(ctx, A, ch, cord) {
     const u = A.u;
     const px = A.nx + (A.dir ? A.dir * 0.12 * u : 0), py = A.ny + 0.45 * u;
@@ -445,6 +484,7 @@
       case 'fu': fuCharm(ctx, x, y, u); break;
       case 'map_clover': emoji(ctx, '🍀', x + (d ? -d * 0.35 : 0.45) * u, y - 0.02 * u, 0.85 * u); break;
       case 'map_star': emoji(ctx, '🌟', x + (d ? -d * 0.3 : -0.45) * u, y - 0.05 * u, 0.85 * u); break;
+      case 'claw_master': clawHat(ctx, x, y + 0.1 * u, u, d); break;
       case 'gift_bone': emoji(ctx, '🦴', x + (d ? -d * 0.3 : 0.42) * u, y - 0.05 * u, 0.85 * u); break;
       case 'gift_sunflower': emoji(ctx, '🌻', x + (d ? -d * 0.3 : -0.42) * u, y - 0.05 * u, 0.9 * u); break;
       case 'gift_berry': emoji(ctx, '🍓', x + (d ? -d * 0.3 : 0.42) * u, y - 0.02 * u, 0.8 * u); break;
