@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.59.1';
-  const APP_BUILD = '20261213-1';
+  const APP_VERSION = 'v3.60.0';
+  const APP_BUILD = '20261216-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -2166,22 +2166,24 @@
 
   // ════════════════════════════════════════════════════════════════════
   //  v3.11.0 老師蓋章：老師用手機掃學生的 QR，手機唸出 3 位數（v3.22.1 起；v3.11.1～v3.22.0 是 2 位數；+1～+10⭐ 各一組不重複），學生打進來
+//  v3.60.0：+1～+15，老師可以勾「加送抽一次禮物盒」（30 組不重複的 3 位數），QR 改 PTS3
 //  v3.22.1：錯 5 次鎖 5 小時（t.fails、t.lock），QR 改 PTS2（老師頁看到 PTS1 會給舊的 2 位數）
   //  加入老師要連網（雲端確認老師在「老師名單」上）；之後每天蓋章不用網路。算法和 teacher_stamp.js 一樣。
   // ════════════════════════════════════════════════════════════════════
   const TSTAMP_XP = 5;
   const tsEsc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TSTAMP_TRIES = 5;          // v3.22.1：3 位數，錯 5 次鎖 5 小時（亂猜 5 次約 5% 機會）
+  const TSTAMP_TRIES = 5;          // 3 位數、30 組，錯 5 次鎖 5 小時（亂猜 5 次約 14% 機會；想更安全可以改 4 位數，teacher_stamp.js 要一起改）
   const TSTAMP_LOCK_MS = 5 * 3600 * 1000;
   const TSTAMP_LEN = 3;
+  const TSTAMP_MAX = 15;
   const tsFp = key => window.PuppyStamp.code(key, 'tfp');
-  // +1～+10 各一組 3 位數，彼此不重複（和 teacher_stamp.js 的 codesOf 一樣，兩邊要一起改）
+  // 第 1～15 組＝+1～+15，第 16～30 組＝+1～+15 再加送禮物盒，彼此不重複（和 teacher_stamp.js 的 codesOf 一樣，兩邊要一起改）
   function tsCodes(key, dev, day, nonce) {
     const out = [];
-    for (let n = 1; n <= 10; n++) for (let j = 0; ; j++) { const c = window.PuppyStamp.code(key, ['tstamp3', dev, day, nonce, n, j].join('|')).slice(-TSTAMP_LEN); if (!out.includes(c)) { out.push(c); break; } }
+    for (let n = 1; n <= TSTAMP_MAX * 2; n++) for (let j = 0; ; j++) { const c = window.PuppyStamp.code(key, ['tstamp4', dev, day, nonce, n, j].join('|')).slice(-TSTAMP_LEN); if (!out.includes(c)) { out.push(c); break; } }
     return out;
   }
-  const tsCode = (key, dev, day, nonce, n) => tsCodes(key, dev, day, nonce)[n - 1];
+  const tsCode = (key, dev, day, nonce, n, gift) => tsCodes(key, dev, day, nonce)[n - 1 + (gift ? TSTAMP_MAX : 0)];
   const tsTag = nonce => '🐶 ' + 'ABCDEFGHJKMNPQRSTUVWXYZ'[parseInt(nonce.slice(0, 2), 16) % 23] + (parseInt(nonce.slice(2, 4), 16) % 9 + 1);
   const tsDay = () => todayStr().replace(/-/g, '').slice(2);           // yyMMdd
   const tsCfg = () => (window.PUPPY_CLOUD && window.PUPPY_CLOUD.scriptUrl) || '';
@@ -2231,7 +2233,7 @@
     if (!t.pending || t.pending.day !== day) { t.pending = { day, nonce: window.PuppyStamp.randomHex(2) }; saveState(); }
     const w = (state.typing && state.typing.who) || {};
     const who = w.g && w.c && w.s ? `${w.g}-${w.c}-${w.s}` : '';
-    return { text: ['PTS2', t.fp, t.dev, day, t.pending.nonce, who].join('.'), tag: tsTag(t.pending.nonce) };
+    return { text: ['PTS3', t.fp, t.dev, day, t.pending.nonce, who].join('.'), tag: tsTag(t.pending.nonce) };
   }
   // 錯太多次鎖住：回傳還要等幾毫秒（0＝沒鎖）；時間到了自動解鎖、錯誤次數歸零
   function tsLockLeft() {
@@ -2244,7 +2246,7 @@
     const d = new Date(state.tstamp.lock), z = n => String(n).padStart(2, '0');
     return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`;
   }
-  // 學生打 3 位數：看是 +1～+10 哪一組
+  // 學生打 3 位數：看是哪一組（幾顆星、有沒有加送禮物盒）
   function tryTeacherStamp(input) {
     const t = state.tstamp, td = todayStr(), day = tsDay();
     if (!tsJoined()) return [false, '還沒有加入老師。'];
@@ -2252,8 +2254,9 @@
     if (tsLockLeft()) return [false, `🔒 打錯太多次，先鎖住了，${tsLockText()} 以後才能再請老師蓋章。`];
     const code = String(input || '').replace(/\D/g, '');
     if (!t.pending || t.pending.day !== day || code.length !== TSTAMP_LEN) return [false, `請把老師手機唸的 ${TSTAMP_LEN} 個數字打進來。`];
-    const n = tsCodes(t.key, t.dev, day, t.pending.nonce).indexOf(code) + 1;
-    if (!n) {
+    const hit = tsCodes(t.key, t.dev, day, t.pending.nonce).indexOf(code);
+    const n = hit % TSTAMP_MAX + 1, gift = hit >= TSTAMP_MAX;
+    if (hit < 0) {
       t.fails = (t.fails || 0) + 1;
       if (t.fails >= TSTAMP_TRIES) t.lock = Date.now() + TSTAMP_LOCK_MS;
       saveState();
@@ -2269,7 +2272,9 @@
     // v3.39.0：⏰ 老師給的星星也加益智遊戲時間（1⭐＝1 分鐘，可以超過每日上限）
     let ptAdd = 0;
     try { if (window.PuppyPlaytime) ptAdd = window.PuppyPlaytime.addBonus(n); } catch (e) { /* 忽略 */ }
-    return [true, `👍 ${t.name || '老師'}蓋章了！+${n}⭐、+${TSTAMP_XP} 經驗值${ptAdd ? `、益智遊戲時間 +${ptAdd} 分鐘` : ''}`];
+    let giftAdd = false;
+    try { if (gift && window.PuppyGift) giftAdd = window.PuppyGift.addExtra(); } catch (e) { /* 忽略 */ }
+    return [true, `👍 ${t.name || '老師'}蓋章了！${giftAdd ? '🎁 加送一次禮物盒、' : ''}+${n}⭐、+${TSTAMP_XP} 經驗值${ptAdd ? `、益智遊戲時間 +${ptAdd} 分鐘` : ''}`];
   }
   function teacherCardHtml() {
     if (!tsCfg()) return '';
@@ -2284,7 +2289,7 @@
           <button class="btn btn-orange" id="btnTsJoin">加入老師</button>
         </div>`;
     } else if (t.stamps[td]) {
-      body = `<p class="stamp-status good">✅ 今天${tsEsc(t.name)}已經蓋章了！+${t.stamps[td]}⭐</p>`;
+      body = `<p class="stamp-status good">✅ 今天${tsEsc(t.name)}已經蓋章了！+${t.stamps[td]}⭐${window.PuppyGift && window.PuppyGift.extraToday() ? '＋🎁 禮物盒' : ''}</p>`;
     } else if (tsLockLeft()) {
       body = `<p class="stamp-status" style="color:#c0392b;">🔒 數字打錯 ${TSTAMP_TRIES} 次，先鎖住了。${tsLockText()} 以後才能再請老師蓋章。</p>`;
     } else {
@@ -2293,7 +2298,7 @@
     }
     return `
       <div class="card-box stamp-card" id="teacherCard">
-        <div class="section-title"><span>👍 老師蓋章（老師給 +1～+10⭐、+${TSTAMP_XP} 經驗值）</span></div>
+        <div class="section-title"><span>👍 老師蓋章（老師給 +1～+15⭐、+${TSTAMP_XP} 經驗值）</span></div>
         ${body}
         <div id="tsMsg" class="stamp-msg" role="alert">${tsEsc(tsMsg)}</div>
         ${tsJoined() ? `<p class="section-sub" style="margin:6px 0 0;font-size:.85rem;">已經蓋了 ${state.totals.teacher_stamps || 0} 次。<a href="#" id="tsRejoin">換老師代碼</a></p>` : ''}
@@ -3734,7 +3739,7 @@
       // v3.11.0 老師蓋章（固定數字和 teacher.html 的自動測試一樣）
       {
         const K = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-        ok(tsFp(K) === '401874' && tsCodes(K, 'abcdef', '261124', '1a2b').join(',') === '288,187,009,395,359,302,276,258,882,659', '老師蓋章 3 位數算法和老師端相同（+1～+10 各一組不重複）');
+        ok(tsFp(K) === '401874' && tsCodes(K, 'abcdef', '261124', '1a2b').join(',') === '246,839,094,022,566,877,693,425,070,774,807,535,831,329,883,178,036,659,974,643,008,260,160,235,450,956,163,923,941,474', '老師蓋章 3 位數算法和老師端相同（30 組不重複）');
         const t = state.tstamp;
         ok(tryTeacherStamp('123456')[0] === false, '還沒加入老師：不能蓋章');
         adoptTeacher({ name: '林老師', tcode: 'ABCDEF', key: K });
@@ -3742,17 +3747,28 @@
         const hadTyping = !!state.typing; if (!hadTyping) state.typing = {};
         state.typing.who = { g: 4, c: 3, s: 12 };
         const rq = tsRequest();
-        ok(rq.text === ['PTS2', '401874', t.dev, tsDay(), t.pending.nonce, '4-3-12'].join('.') && /^🐶 [A-Z][1-9]$/.test(rq.tag), '請老師蓋章的 QR 內容正確（有座號、號碼牌）');
+        ok(rq.text === ['PTS3', '401874', t.dev, tsDay(), t.pending.nonce, '4-3-12'].join('.') && /^🐶 [A-Z][1-9]$/.test(rq.tag), '請老師蓋章的 QR 內容正確（有座號、號碼牌）');
         const s0 = state.stars;
         const good = tsCode(K, t.dev, tsDay(), t.pending.nonce, 7);
-        const all10 = tsCodes(K, t.dev, tsDay(), t.pending.nonce);
-        const pick = all => Array.from({ length: 20 }, (_, i) => String(i).padStart(3, '0')).find(c => !all.includes(c));
-        const bad = pick(all10);
-        ok(new Set(all10).size === 10 && all10.every(c => /^\d{3}$/.test(c)), '+1～+10 的 3 位數都不一樣');
+        const all30 = tsCodes(K, t.dev, tsDay(), t.pending.nonce);
+        const pick = all => Array.from({ length: 40 }, (_, i) => String(i).padStart(3, '0')).find(c => !all.includes(c));
+        const bad = pick(all30);
+        ok(new Set(all30).size === 30 && all30.every(c => /^\d{3}$/.test(c)), '+1～+15、有沒有禮物盒，30 組 3 位數都不一樣');
         ok(tryTeacherStamp(good.slice(0, 2))[0] === false && t.fails === 0, '只打 2 個數字：提醒要打 3 個，不算錯');
         ok(tryTeacherStamp(bad)[0] === false && t.fails === 1, '3 位數打錯：不給，記一次');
         ok(tryTeacherStamp(good)[0] === true && state.stars === s0 + 7 && t.stamps[todayStr()] === 7 && state.totals.teacher_stamps === 1 && t.fails === 0, '老師給 +7：打對 3 位數就 +7⭐（錯誤次數歸零）');
         ok(tryTeacherStamp(good)[0] === false, '老師蓋章一天一次');
+        {
+          const G = window.PuppyGift, L0 = JSON.stringify(state.login || null);
+          ok(G.extra() === 0, '沒有加送：禮物盒沒有變多');
+          t.stamps = {}; tsRequest();
+          const s1 = state.stars;
+          ok(tryTeacherStamp(tsCode(K, t.dev, tsDay(), t.pending.nonce, 15, true))[0] === true && state.stars === s1 + 15 && G.extra() === 1 && G.extraToday(), '老師給 +15 加送禮物盒：+15⭐、多一次禮物盒');
+          const box0 = G._t.data().box, s2 = state.stars;
+          G._t.grant(2, 0, true);
+          ok(G.extra() === 0 && G._t.data().box === box0 && state.stars === s2 + 1, '抽掉老師送的禮物盒：次數歸零，不會用掉今天連續登入的那一次');
+          if (L0 === 'null') delete state.login; else state.login = JSON.parse(L0);
+        }
         t.stamps = {}; t.tries = {}; t.fails = 0; t.lock = 0;
         tsRequest();
         const all2 = tsCodes(K, t.dev, tsDay(), t.pending.nonce);
