@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.61.0';
-  const APP_BUILD = '20261216-2';
+  const APP_VERSION = 'v3.62.0';
+  const APP_BUILD = '20261216-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -540,6 +540,7 @@
     if (window.PuppyCloud) { try { window.PuppyCloud.changed(); } catch (e) { /* 雲端出錯不影響存檔 */ } }
     // v3.45.1 轉移碼、雲端同步、匯入、還原都會整份換掉 state 再存檔 → 每次存檔後讓禮物盒重新檢查今天
     if (window.PuppyGift && window.PuppyGift.check) window.PuppyGift.check();
+    if (window.PuppyClaw) window.PuppyClaw.check();   // 高手帽過期
     updateTopBar();
     updatePetSidebar();
     renderPlayground();
@@ -1965,7 +1966,7 @@
         const stars = 2 + (perfect ? 1 : 0) + (isUnit ? 2 : 0);
         award(10 + (perfect ? 5 : 0), stars, 'english',
           `${isUnit ? '單元總複習過關 👑' : '英語闖關過關'}${perfect ? '（全對加分！）' : ''}`, engLessonPath(qz));
-        if (window.PuppyClaw) window.PuppyClaw.earn();   // v3.61.0：完成一關英語，夾娃娃機 +3 次
+        if (window.PuppyClaw) window.PuppyClaw.earn(true);   // 完成一關英語新關卡：夾娃娃機一輪 3 次（夾到就結束）
       } else {
         // 已經過關的關卡再練一次：獎勵比較少，也不算進解鎖進度（不能靠一直重玩第 1 關刷星星）
         if (perfect) state.eng.hearts = Math.min(HEART_MAX, state.eng.hearts + 1);
@@ -1974,7 +1975,7 @@
         state.history[td].eng_replay = rp + 1;
         const rs = rp < ENG_REPLAY_STARS ? 1 : 0;
         award(5 + (perfect ? 2 : 0), rs, 'english', rs ? '舊關卡練習完成' : `舊關卡練習完成（今天重玩舊關卡的星星已經拿滿 ${ENG_REPLAY_STARS} 次，經驗值照樣算；挑戰新關卡才有星星）`, engLessonPath(qz) + '（再練一次）');
-        if (rs && window.PuppyClaw) window.PuppyClaw.earn();   // 舊關卡：每天有星星的那 3 次才送
+        if (window.PuppyClaw) window.PuppyClaw.earn(false);   // v3.62.0 舊關卡：一輪 1 次（每天最多夾到 3 個盒子，不怕重刷）
       }
     }
     renderEnglishTab();
@@ -2509,7 +2510,7 @@
       return false;
     }
     if (st[0] === 'claw') {
-      petSay(`🕹️ 「${name}」是夾娃娃機的最大獎：完成一關英語就能去夾，夾到金色盒子就解鎖！`, 'normal');
+      petSay(`🕹️ 「${name}」要在同一天用夾娃娃機夾到 3 個盒子才會得到，可以戴 2 天！`, 'normal');
       return false;
     }
     if (st[0] === 'season') {
@@ -2570,7 +2571,7 @@
     if (st[0] === 'star') return [false, `⭐ ${st[1]}`];
     if (st[0] === 'map') return [false, `🗺️ 第 ${st[1]} 天`];
     if (st[0] === 'gift') return [false, '🎁 禮物盒限定'];
-    if (st[0] === 'claw') return [false, '🕹️ 娃娃機大獎'];
+    if (st[0] === 'claw') return [false, '🕹️ 一天夾 3 個'];
     if (st[0] === 'claim') return [false, '🎁 免費領'];
     if (st[0] === 'claim_wait') return [false, '🎁 學習後領'];
     if (st[0] === 'season') return [false, `${sea.icon} 節日限定`];
@@ -3467,7 +3468,7 @@
       refresh: () => { try { renderPlayground(); updatePetSidebar(); if (activeTab === 'dex') renderDexTab(); } catch (e) { /* 忽略 */ } }
     });
   }
-  // v3.61.0：🕹️ 夾娃娃機（完成一關英語 +3 次；老師蓋章可以送最多 10 次、夾到就結束）
+  // v3.61.0：🕹️ 夾娃娃機（英語新關卡 3 次、舊關卡 1 次、老師蓋章最多 10 次，都是夾到就結束）
   if (window.PuppyClaw) {
     window.PuppyClaw.mount({
       getState: () => state,
@@ -3492,6 +3493,15 @@
         return true;
       },
       ITEMS,
+      setHead: id => {
+        const W = window.PuppyWear;
+        if (!W) return;
+        const ok = W.BY_ID[id] && W.BY_ID[id][3] === 'head' && W.status(id, wearInfo())[0] === 'ok';
+        W.worn(state.pets).head = ok ? id : 'none';
+        W.syncAcc(state.pets);
+        updatePetSidebar();
+      },
+      say: msg => petSay(msg, 'normal'),
       goEnglish: () => switchTab('english'),
       refresh: () => { try { renderPlayground(); updatePetSidebar(); if (['today', 'english', 'checkin', 'dex'].includes(activeTab)) switchTab(activeTab); } catch (e) { /* 忽略 */ } }
     });
@@ -3813,32 +3823,39 @@
           if (L0 === 'null') delete state.login; else state.login = JSON.parse(L0);
         }
         if (window.PuppyClaw) {   // v3.61.0 夾娃娃機：次數、獎品、老師蓋章
-          const CW = window.PuppyClaw, CT = CW._t, keep = JSON.stringify([state.claw || null, state.login || null, state.pets]), s3 = state.stars;
-          delete state.claw;
-          ok(CW.left() === 0 && CW.earn() === 3 && CW.left() === 3, '夾娃娃機：完成一關英語 +3 次');
-          CW.earn(); CW.earn();
-          ok(CW.earn() === 0 && CW.left() === 9, '夾娃娃機：最多存 9 次');
+          const CW = window.PuppyClaw, CT = CW._t, keep = JSON.stringify([state.claw || null, state.login || null, state.pets]), s3 = state.stars, td = todayStr();
+          delete state.claw; delete state.pets.closet.claw_master;
+          ok(CW.left() === 0 && CW.earn(true) === 3 && CW.left() === 3 && CW.roundsLeft() === 1, '夾娃娃機：英語新關卡多一輪 3 次');
+          CW.earn(false);
+          ok(CW.left() === 3 && CW.roundsLeft() === 2, '舊關卡多一輪 1 次，先用完前一輪');
           t.stamps = {}; tsRequest();
           const cr = tryTeacherStamp(tsCodes(K, t.dev, tsDay(), t.pending.nonce)[30]);
-          ok(cr[0] === true && state.stars === s3 && t.stamps[todayStr()] === 'claw' && CW.teacherLeft() === 10 && CW.left() === 10, '老師蓋章送夾娃娃機：不加星星、最多 10 次，先用老師送的');
+          ok(cr[0] === true && state.stars === s3 && t.stamps[td] === 'claw' && CW.teacherLeft() === 10 && CW.left() === 10 && CW.roundsLeft() === 3, '老師蓋章送夾娃娃機：不加星星、最多 10 次，先用老師送的');
           const from = CT.use(); CT.use();
-          ok(CW.teacherLeft() === 8 && CT.engLeft() === 9, '沒夾到：老師送的次數一次一次扣，英語的不動');
-          CT.win(['item', 'ball', 2], from);
-          ok(CW.teacherLeft() === 0 && CW.left() === 9, '夾到就結束：老師送的歸零，剩英語賺的');
-          const a1 = JSON.parse(JSON.stringify(state.claw)), b1 = JSON.parse(JSON.stringify(a1)); b1.ts[todayStr()] = 2; b1.eu = 0;
-          ok(window.PuppyMerge.merge({ claw: a1 }, { claw: b1 }).claw.ts[todayStr()] === 99, '雲端合併：用過的老師章不會又變回來');
-          delete state.pets.closet.claw_master;
-          ok(window.PuppyWear.status('claw_master', { lv: 10, closet: {}, today: todayStr() })[0] === 'claw' && CT.goldOk(), '娃娃機高手帽：要夾到金盒才有');
-          CT.win(CT.PRIZES.g[0], 'eng');
-          ok(state.stars === s3 + 30 && state.pets.closet.claw_master && window.PuppyWear.worn(state.pets).head === 'claw_master' && !CT.goldOk(), '最大獎：+30⭐、解鎖娃娃機高手帽並戴上，今天不再出現金盒');
-          ok(CT.PRIZES.s.concat(CT.PRIZES.m).filter(x => x[0] === 'item').every(x => ITEMS[x[1]]), '夾娃娃機的道具都在道具清單裡');
+          ok(CW.teacherLeft() === 8 && CW.roundsLeft() === 3, '沒夾到：一次一次扣');
+          CT.win(['item', 'ball', 1], from);
+          ok(CW.teacherLeft() === 0 && CW.left() === 3 && CW.caught() === 1, '夾到就結束：老師那一輪歸零，換下一輪');
+          const a1 = JSON.parse(JSON.stringify(state.claw)), b1 = JSON.parse(JSON.stringify(a1)); b1.ts[td] = 2; b1.days[td] = 0;
+          const mg = window.PuppyMerge.merge({ claw: a1 }, { claw: b1 }).claw;
+          ok(mg.ts[td] === 99 && mg.days[td] === 1, '雲端合併：結束的那一輪、今天夾到幾個都不會退回去');
+          CT.win(CT.PRIZES.g[0], CT.use());
+          ok(state.stars === s3 + 20 && !CT.goldOk() && CW.left() === 1 && CW.roundsLeft() === 1 && !state.pets.closet.claw_master, '最大獎 +20⭐，今天不再出現金盒；新關卡那輪夾到就結束，不是固定 3 次；還沒有帽子');
+          window.PuppyWear.worn(state.pets).head = 'gift_bone'; state.pets.closet.gift_bone = td;
+          CT.win(['item', 'ball', 1], CT.use());
+          ok(CW.caught() === 3 && state.pets.closet.claw_master === td && window.PuppyWear.worn(state.pets).head === 'claw_master' && CW.hatLeft() === 2, '同一天夾到第 3 個：得到娃娃機高手帽並戴上');
+          CW.earn(true);
+          ok(CW.left() === 0 && CW.roundsLeft() === 1 && CT.use() === '', '今天夾滿 3 個就不能再夾，次數留到明天');
+          state.pets.closet.claw_master = CT.todayStr(-1);
+          ok(!CW.check() && CW.hatLeft() === 1 && window.PuppyWear.worn(state.pets).head === 'claw_master', '高手帽第 2 天還在');
+          state.pets.closet.claw_master = CT.todayStr(-2);
+          { const vip = state.vip; state.vip = { on: false }; ok(CW.check() && !state.pets.closet.claw_master && window.PuppyWear.worn(state.pets).head === 'gift_bone', '高手帽第 3 天消失，換回原本的帽子'); if (vip) state.vip = vip; else delete state.vip; }
+          ok(window.PuppyWear.status('claw_master', { lv: 10, closet: {}, today: td })[0] === 'claw', '沒有高手帽時，衣櫃不能戴');
+          ok(Object.values(CT.PRIZES).every(g => g.every(x => (x[0] === 'item' ? !!ITEMS[x[1]] : true) && (x[0] === 'star' ? x[2] <= 20 : true))), '獎品道具都在清單裡，星星最多 20 顆');
           {
             const bk = JSON.stringify(state), qz = () => { currentQuiz = { mode: 'lesson', track: 'kid', unitIdx: 0, lessonIdx: 0, wrong: 1 }; finishQuiz(); };
-            state.claw = {}; state.eng.prog.kid = 0; delete state.history[todayStr()];
-            qz(); const n1 = CW.left(); qz(); const n2 = CW.left();
-            for (let i = 0; i < 9; i++) CT.use();
-            qz(); qz(); const n3 = CW.left(); qz();
-            ok(n1 === 3 && n2 === 6 && n3 === 6 && CW.left() === 6, '英語過關真的 +3 次；重玩舊關卡一天只有前 3 次會送');
+            state.claw = {}; state.eng.prog.kid = 0; delete state.history[td];
+            qz(); const n1 = CW.left(), r1 = CW.roundsLeft(); for (let i = 0; i < 3; i++) CT.use();
+            qz(); ok(n1 === 3 && r1 === 1 && CW.left() === 1 && CW.roundsLeft() === 1, '英語真的過關：新關卡送 3 次、重玩舊關卡送 1 次');
             const b = JSON.parse(bk); b.tstamp = t; Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, b);
           }
           const [k0, k1, k2] = JSON.parse(keep);

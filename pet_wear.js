@@ -60,7 +60,7 @@
     ['gift_paw', '🐾', '腳印項鍊', 'neck', 'gift', 0],
     ['gift_bandana', '🧣', '藍色小領巾', 'neck', 'gift', 0],
 
-    // v3.61.0 🕹️ 夾娃娃機最大獎（金盒）限定
+    // v3.61.0 🕹️ 同一天夾到 3 個盒子才有，只能戴 2 天（claw.js 的 giveHat、check）
     ['claw_master', '🕹️', '娃娃機高手帽', 'head', 'claw', 0]
   ];
   const BY_ID = {};

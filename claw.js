@@ -2,23 +2,28 @@
 // 《汪汪小精靈 學習小伙伴》網頁版 —— 🕹️ 汪汪夾夾樂（3D 夾娃娃機，v3.61.0）
 // 老師 2026-12-16：「想增加一個類似夾娃娃機的…限制只能先完成一個英語學習關卡」「夾子幾乎只要夾住就一定會成功，不會中途掉落」
 //   「完成一關英語改成夾3次」「老師的蓋章，多一種不加星星，但可以連夾娃娃機最多十次，夾到就停止再夾」
+// v3.62.0 老師 2026-12-16 22:14：夾到後自己搖到出口、晃太大或太重會掉（大約 1/3～1/2）、秒數到自動歸位、角落視角、搖桿外觀、
+//   新關卡 3 次（夾到就停）、舊關卡 1 次、每天最多 3 個盒子、最大獎 20⭐、高手帽要同一天夾到 3 個才有而且只能戴 2 天。
 // 規則：
-//   ‧ 完成一關英語（新關卡；舊關卡重玩只算每天有星星的那 3 次）→ +3 次，最多存 9 次。
-//   ‧ 老師蓋章選「夾娃娃機」→ 當天那個章可以夾最多 10 次，夾到一個就結束；有老師送的就先用老師的。14 天沒用完就過期。
-//   ‧ 按「下爪」就算用掉一次。爪子碰到盒子就夾得住，不會半路掉。
-//   ‧ 金盒（最大獎，老師 12-16 21:44）：30⭐＋第一次解鎖「娃娃機高手帽」並自動戴上。每人一天最多夾到一次（AI 訂的，GOLD_DAYS），夾到後當天機器裡沒有金盒。
-// 紀錄：state.claw = { eg: 英語給過幾次, eu: 用掉幾次, ts: { 蓋章日期: 用掉幾次（99＝結束）}, gold: 最近夾到金盒的日期, n: 夾到幾個 }
-//   數字都只會變多，雲端合併取大的，不會重複送。
+//   ‧ 次數是「一輪一輪」的：英語新關卡一輪 3 次、舊關卡一輪 1 次、老師蓋章一輪 10 次；每一輪夾到一個盒子就結束。先用老師送的，再用最早賺到的。14 天沒用完就過期。
+//   ‧ 每天（不管哪種來源）最多夾到 DAY_MAX 個盒子，沒用完的次數留到明天。
+//   ‧ 按「下爪」就算用掉一次。夾到以後自己用搖桿移到出口、按「放開」；時間到會自動移到出口放開。
+//   ‧ 會不會掉：夾住時抽一個「這次能撐多少」（指數分布），再一直累加負擔：起吊（越重、夾越偏越多）＋甩動角度的平方（越重越多）＋時間一點點，超過就掉。
+//     抓力條就是剩下多少，慢慢移動真的比較不會掉。係數在 DROP，用自動試夾調到整體 1/3～1/2。
+//   ‧ 金盒（最大獎）20⭐，每人一天最多一次（AI 訂的，GOLD_DAYS）。
+// 紀錄：state.claw = { rs: { 'YYYY-MM-DD#亂數+n/o': 用掉幾次 }, ts: { 蓋章日期: 用掉幾次 }（99＝結束）, days: { 日期: 夾到幾個 }, gold: 日期, n: 總共幾個, prev: 戴高手帽之前的帽子 }
+//   數字都只會變多，雲端合併取大的，不會重複送。高手帽有沒有過期看 state.pets.closet.claw_master 的日期。
 // 3D 用 three.js（three.min.js）、盒子碰撞用 cannon.js（cannon.min.js），都是 MIT 授權，打開夾娃娃機才載入。
 (function () {
   'use strict';
-  const ENG_PLAYS = 3, BANK_MAX = 9, TEACHER_TRIES = 10, TEACHER_DAYS = 14, GOLD_DAYS = 1;
-  // 盒子裡的獎品：[種類, 代號, 數量]。star＝星星、item＝狗狗道具（禮物盒的免費道具袋）、wear＝禮物盒限定裝飾、gold＝星星＋娃娃機高手帽
+  const ENG_PLAYS = 3, OLD_PLAYS = 1, TEACHER_TRIES = 10, KEEP_DAYS = 14, GOLD_DAYS = 1, DAY_MAX = 3, HAT = 'claw_master', HAT_DAYS = 2;
+  const DROP = { lift: .33, swing: 7, cap: .42, time: .004 };
+  // 盒子裡的獎品：[種類, 代號, 數量]。star＝星星、item＝狗狗道具（禮物盒的免費道具袋）、wear＝禮物盒限定裝飾
   const PRIZES = {
-    s: [['item', 'can', 1], ['item', 'bone', 2], ['item', 'ball', 2], ['item', 'frisbee', 2], ['star', '', 1], ['star', '', 2], ['star', '', 3]],
-    m: [['item', 'can', 2], ['item', 'bath', 1], ['item', 'yarn', 2], ['star', '', 4], ['star', '', 5]],
-    l: [['wear', '', 1], ['star', '', 10]],
-    g: [['gold', 'claw_master', 30]]
+    s: [['item', 'can', 1], ['item', 'bone', 1], ['item', 'ball', 1], ['item', 'frisbee', 1], ['star', '', 1], ['star', '', 2]],
+    m: [['item', 'bath', 1], ['item', 'yarn', 1], ['item', 'can', 1], ['star', '', 2], ['star', '', 3]],
+    l: [['wear', '', 1], ['item', 'bone', 2], ['star', '', 4], ['star', '', 5]],
+    g: [['star', 'gold', 20]]
   };
   let H = null, ov = null, M = null;
   const z2 = n => String(n).padStart(2, '0');
@@ -28,55 +33,76 @@
     const st = H.getState();
     if (!st.claw || typeof st.claw !== 'object' || Array.isArray(st.claw)) st.claw = {};
     const D = st.claw;
-    ['eg', 'eu', 'n'].forEach(k => { D[k] = int(D[k]); });
-    if (!D.ts || typeof D.ts !== 'object' || Array.isArray(D.ts)) D.ts = {};
+    D.n = int(D.n);
+    ['rs', 'ts', 'days'].forEach(k => { if (!D[k] || typeof D[k] !== 'object' || Array.isArray(D[k])) D[k] = {}; });
+    if (typeof D.prev !== 'string') D.prev = '';
     if (typeof D.gold !== 'string') D.gold = '';
     return D;
   }
-  const engLeft = () => { const D = data(); return Math.min(BANK_MAX, Math.max(0, D.eg - D.eu)); };
-  function teacherDay() { const D = data(), min = todayStr(-TEACHER_DAYS); return Object.keys(D.ts).sort().find(k => k >= min && int(D.ts[k]) < TEACHER_TRIES) || ''; }
+  const alive = k => k.slice(0, 10) >= todayStr(-KEEP_DAYS);
+  const cap = k => (k.slice(-1) === 'n' ? ENG_PLAYS : OLD_PLAYS);
+  const rounds = () => { const D = data(); return Object.keys(D.rs).sort().filter(k => alive(k) && int(D.rs[k]) < cap(k)); };
+  function teacherDay() { const D = data(); return Object.keys(D.ts).sort().find(k => alive(k) && int(D.ts[k]) < TEACHER_TRIES) || ''; }
   const teacherLeft = () => { const k = teacherDay(); return k ? TEACHER_TRIES - int(data().ts[k]) : 0; };
-  const left = () => (H ? teacherLeft() || engLeft() : 0);
+  const caught = () => int(data().days[todayStr()]);
+  const full = () => caught() >= DAY_MAX;
+  // 這一輪還可以夾幾次（今天已經夾滿就是 0）
+  const left = () => { if (!H || full()) return 0; const k = rounds()[0]; return teacherLeft() || (k ? cap(k) - int(data().rs[k]) : 0); };
+  const roundsLeft = () => rounds().length + (teacherDay() ? 1 : 0);
   const goldOk = () => { const g = data().gold; return !g || g <= todayStr(-GOLD_DAYS); };
-  // 完成一關英語：回傳多了幾次
-  function earn() {
+  function prune() { const D = data(), old = todayStr(-KEEP_DAYS * 4); ['rs', 'ts', 'days'].forEach(g => Object.keys(D[g]).forEach(k => { if (k.slice(0, 10) < old) delete D[g][k]; })); }
+  // 完成一關英語：多一輪（新關卡 3 次、舊關卡 1 次）。回傳這一輪有幾次
+  function earn(isNew) {
     if (!H) return 0;
-    const D = data(), had = engLeft();
-    if (D.eu > D.eg) D.eu = D.eg;
-    const add = Math.min(ENG_PLAYS, BANK_MAX - had);
-    D.eg += add; H.save();
-    return add;
+    const D = data(), z = String(Object.keys(D.rs).filter(k => k.startsWith(todayStr())).length).padStart(3, '0');
+    prune();
+    D.rs[`${todayStr()}#${z}${Math.floor(Math.random() * 46656).toString(36).padStart(3, '0')}${isNew ? 'n' : 'o'}`] = 0;
+    H.save();
+    return isNew ? ENG_PLAYS : OLD_PLAYS;
   }
   // 老師蓋章選「夾娃娃機」
-  function teacherGive() { if (!H) return false; const D = data(), td = todayStr(); if (D.ts[td] === undefined) D.ts[td] = 0; Object.keys(D.ts).filter(k => k < todayStr(-60)).forEach(k => { delete D.ts[k]; }); H.save(); return true; }
-  // 用掉一次，回傳從哪裡扣的（老師的章＝日期，英語＝'eng'）
-  function use() { const D = data(), k = teacherDay(); if (k) D.ts[k] = int(D.ts[k]) + 1; else if (engLeft() > 0) D.eu += 1; else return ''; H.save(); return k || 'eng'; }
-  // 夾到了：發獎，老師送的就結束。回傳獎品文字
+  function teacherGive() { if (!H) return false; const D = data(), td = todayStr(); if (D.ts[td] === undefined) D.ts[td] = 0; prune(); H.save(); return true; }
+  // 用掉一次，回傳是哪一輪（'ts|日期' 或 'rs|代號'）
+  function use() { if (!left()) return ''; const D = data(), t = teacherDay(), g = t ? 'ts' : 'rs', k = t || rounds()[0]; D[g][k] = int(D[g][k]) + 1; H.save(); return g + '|' + k; }
+  // 夾到了：發獎，這一輪結束；今天第 3 個再給高手帽。回傳獎品文字
   function win(pz, from) {
     const D = data(), [kind, code, n] = pz;
     let text;
-    D.n += 1;
-    if (from && from !== 'eng') D.ts[from] = 99;
-    if (kind === 'gold') {
-      const first = !((H.getState().pets || {}).closet || {})[code];
-      D.gold = todayStr();
-      H.addStars(n, `🕹️ 夾到最大獎：+${n}⭐`);
-      if (first) H.giveWear(code);
-      text = `${n} 顆星星！${first ? '解鎖「娃娃機高手帽」，已經幫你的夥伴戴上了！' : ''}`;
-    } else if (kind === 'star') { H.addStars(n, `🕹️ 夾娃娃機：+${n}⭐`); text = `${n} 顆星星！`; }
+    D.n += 1; D.days[todayStr()] = caught() + 1;
+    if (from) { const i = from.indexOf('|'); D[from.slice(0, i)][from.slice(i + 1)] = 99; }
+    if (kind === 'star') { if (code === 'gold') D.gold = todayStr(); H.addStars(n, `🕹️ ${code === 'gold' ? '夾到最大獎' : '夾娃娃機'}：+${n}⭐`); text = `${n} 顆星星！`; }
     else if (kind === 'item') { const it = H.ITEMS[code] || ['🎁', code]; window.PuppyGift.addItem(code, n); text = `${it[0]} 免費「${it[1]}」×${n}！放進道具袋了`; }
     else text = window.PuppyGift.addWear(m => H.addStars(m, `🕹️ 夾娃娃機：+${m}⭐`)).text;
+    if (caught() === DAY_MAX) { giveHat(); text += ` 今天夾到 ${DAY_MAX} 個，得到「娃娃機高手帽」！已經戴上了，可以戴 ${HAT_DAYS} 天`; }
     H.save();
-    if (from && from !== 'eng') text += '（老師送的這一輪結束囉）';
     return text;
+  }
+
+  // 高手帽：closet 的日期＝得到的那天，只能戴 HAT_DAYS 天（當天算第 1 天）；過期就收走、換回原本的帽子
+  function giveHat() { const D = data(), w = (H.getState().pets || {}).wear || {}; if (w.head !== HAT) D.prev = w.head || 'none'; H.giveWear(HAT); }
+  function hatLeft() { const d = ((H.getState().pets || {}).closet || {})[HAT]; if (!d) return 0; for (let i = 0; i < HAT_DAYS; i++) if (d >= todayStr(-i)) return HAT_DAYS - i; return 0; }
+  let checking = false;
+  function check() {
+    if (!H || checking) return false;
+    const st = H.getState(), P = st.pets || {};
+    if ((st.vip && st.vip.on) || !P.closet || !P.closet[HAT] || hatLeft() > 0) return false;
+    checking = true;
+    try {
+      delete P.closet[HAT];
+      if (P.wear && P.wear.head === HAT) H.setHead(data().prev);
+      H.save();
+      H.say(`🕹️ 娃娃機高手帽的 ${HAT_DAYS} 天到囉！同一天再夾到 ${DAY_MAX} 個盒子，就可以再得到。`);
+    } finally { checking = false; }
+    return true;
   }
 
   // ── 入口：有次數就出現的小條，按了打開 ──
   function bannerHtml(always) {
     if (!H) return '';
-    const t = teacherLeft(), n = left();
+    const t = teacherLeft(), n = left(), m = roundsLeft();
     if (!n && !always) return '';
-    return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${t ? `老師送你夾娃娃機：還可以夾 <b>${t}</b> 次，夾到就結束` : n ? `還可以夾 <b>${n}</b> 次，去夾禮物盒！` : `完成一關英語，就可以夾 ${ENG_PLAYS} 次`}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
+    const cnt = `<br><small>今天夾到 ${caught()}／${DAY_MAX} 個${caught() < DAY_MAX ? `，夾滿 ${DAY_MAX} 個可以得到「娃娃機高手帽」` : ''}</small>`;
+    return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${full() ? `今天已經夾到 ${DAY_MAX} 個，明天再來！${m ? `（還有 ${m} 輪留著）` : ''}` : n ? `${t ? '老師送的' : ''}這一輪可以夾 <b>${n}</b> 次，夾到就結束${m > 1 ? `（後面還有 ${m - 1} 輪）` : ''}` : `完成一關英語新關卡可以夾 ${ENG_PLAYS} 次，舊關卡 ${OLD_PLAYS} 次`}${cnt}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
   }
   function loadJs(f, name) {
     if (window[name]) return Promise.resolve();
@@ -90,10 +116,16 @@
     ov.innerHTML = `<div class="cl-cab">
       <div class="cl-sign"><span class="cl-name">汪汪夾夾樂</span><span class="cl-lcd">剩 <b id="cl-plays">${left()}</b> 次　<b id="cl-time">40</b> 秒</span><button type="button" class="cl-sm" id="cl-x">離開</button></div>
       <div class="cl-glass"><canvas id="cl-cv"></canvas><div class="cl-say" id="cl-say" role="status">機器開機中…</div>
+        <div class="cl-grip" id="cl-grip" hidden>抓力<i><span id="cl-gbar"></span></i></div>
         <button type="button" class="cl-sm cl-eng" id="cl-eng" hidden>去英語闖關</button>
         <div class="cl-win" id="cl-win" hidden><div><span id="cl-wsmall"></span><strong id="cl-wbig"></strong><button type="button" class="cl-sm" id="cl-wok">太棒了！</button></div></div></div>
-      <div class="cl-deck"><div class="cl-stick" id="cl-stick" role="group" aria-label="搖桿，也可以用鍵盤方向鍵"><div class="cl-knob" id="cl-knob"></div></div>
-        <div class="cl-mid"><button type="button" class="cl-sm" id="cl-view">看側面</button><button type="button" class="cl-sm" id="cl-mute">聲音：開</button></div>
+      <div class="cl-deck"><div class="cl-stick" id="cl-stick" role="group" aria-label="搖桿，也可以用鍵盤方向鍵"><svg viewBox="0 0 140 140" aria-hidden="true">
+          <defs><radialGradient id="clB" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#ffc2b5"/><stop offset=".3" stop-color="#f4523d"/><stop offset="1" stop-color="#8f1611"/></radialGradient><linearGradient id="clS"><stop offset="0" stop-color="#6d7a84"/><stop offset=".45" stop-color="#f4f8fa"/><stop offset="1" stop-color="#5b6670"/></linearGradient></defs>
+          <rect x="8" y="44" width="124" height="92" rx="20" fill="#1f0a14"/><rect x="8" y="38" width="124" height="92" rx="20" fill="#4a2234"/><g fill="#b9a3ab"><circle cx="23" cy="53" r="4"/><circle cx="117" cy="53" r="4"/><circle cx="23" cy="115" r="4"/><circle cx="117" cy="115" r="4"/></g>
+          <ellipse cx="70" cy="88" rx="40" ry="27" fill="#1f0a14"/><ellipse cx="70" cy="86" rx="31" ry="20" fill="#3a1a28"/><ellipse id="cl-boot" cx="70" cy="84" rx="20" ry="13" fill="#120509"/>
+          <line id="cl-rod" x1="70" y1="85" x2="70" y2="38" stroke="url(#clS)" stroke-width="13" stroke-linecap="round"/><line id="cl-rod2" x1="70" y1="85" x2="70" y2="38" stroke="#dfe6ea" stroke-width="5" stroke-linecap="round"/>
+          <circle id="cl-knob" cx="70" cy="34" r="27" fill="url(#clB)"/><ellipse id="cl-shine" cx="61" cy="24" rx="8" ry="5" fill="#fff" opacity=".75"/></svg></div>
+        <div class="cl-mid"><button type="button" class="cl-sm" id="cl-view">看角落</button><button type="button" class="cl-sm" id="cl-mute">聲音：開</button></div>
         <button type="button" class="cl-go" id="cl-go" disabled>下爪</button></div></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#cl-x').addEventListener('click', close);
@@ -173,7 +205,7 @@ const T={x:-.2,z:0,vx:0,vz:0},p=new V(-.2,TOP-L0,0),v=new V(),acc=new V(),q=new 
 const tipW=(i,r,y)=>new V(Math.cos(ANG[i])*r,y,Math.sin(ANG[i])*r).applyQuaternion(q).add(p);
 function swing(dt,ax,az,vmax){                          // ax az：想要的速度
  const A=7.5;for(const k of['x','z']){const w=(k=='x'?ax:az)*vmax,d=w-T['v'+k];T['v'+k]+=clamp(d,-A*dt,A*dt);T[k]+=T['v'+k]*dt}
- const bxl=phase=='return'||phase=='open'?2.2:2.0,bz=phase=='return'||phase=='open'?1.75:1.5;
+ const bxl=/carry|return|open/.test(phase)?2.2:2.0,bz=/carry|return|open/.test(phase)?1.75:1.5;
  if(Math.abs(T.x)>bxl){T.x=clamp(T.x,-bxl,bxl);T.vx=0}if(Math.abs(T.z)>bz){T.z=clamp(T.z,-bz,bz);T.vz=0}
  const n=4,h=dt/n,v0=v.clone();
  for(let i=0;i<n;i++){v.y-=9.82*h;v.multiplyScalar(1-.28*h);const o=p.clone();p.addScaledVector(v,h);
@@ -195,7 +227,7 @@ function addBox(k,x,y,z){const s=SZ[k],w=s.w,h=w*(k=='g'?.9:.78+Math.random()*.2
  const rm=mat(k=='g'?'#e8412f':PAL[pi][1],{roughness:.4});[[w*.16,h+.02,d+.02],[w+.02,h+.02,d*.16]].forEach(a=>g.add(new THREE.Mesh(bx(...a),rm)));
  [-1,1].forEach(e=>{const t=new THREE.Mesh(new THREE.TorusGeometry(w*.12,w*.035,8,16),rm);t.position.set(e*w*.12,h/2+w*.07,0);t.rotation.set(.5,0,e*.5);t.castShadow=true;g.add(t)});S.add(g);
  const b=new C.Body({mass:s.m,linearDamping:.05,angularDamping:.25});b.addShape(new C.Box(new C.Vec3(w/2,h/2,d/2)));b.position.set(x,y,z);b.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),Math.random()*6.3);b.sleepSpeedLimit=.12;b.sleepTimeLimit=.5;W.addBody(b);
- B.push({k,w,h,d,g,b,prize:PRIZES[k][Math.floor(Math.random()*PRIZES[k].length)]})}
+ B.push({k,w,h,d,g,b,ms:s.m,prize:PRIZES[k][Math.floor(Math.random()*PRIZES[k].length)]})}
 function drop(o){S.remove(o.g);W.remove(o.b);B=B.filter(x=>x!==o)}
 function fill(){B.slice().forEach(drop);hold=null;const list=['l','l','m',goldOk()?'g':'m','m','l','m','s','m','s','s','m','s','s','s','m','s','s'],pos=[];
  for(let y=0;y<3;y++)for(const[x,z]of[[-2.2,-1.6],[-.8,-1.7],[.6,-1.7],[2.1,-1.6],[-2.2,-.1],[-.5,0],[.9,-.1],[2.2,0],[.1,1.5],[1.4,1.5],[2.4,1.6]])pos.push([x,.7+y*1.15,z]);
@@ -210,44 +242,54 @@ function judge(){const ax=tipW(0,0,-FL),pl=tipW(0,0,-.34);let best=null;
  for(const o of B){const hit=ANG.map((_,i)=>ray(o,tipW(i,fin[i].r,-FL),ax)),n=hit.filter(h=>h>=0).length,off=Math.hypot(o.b.position.x-p.x,o.b.position.z-p.z),under=inBox(o,pl,.16);
   const top=o.b.position.y+o.h/2,near=off<.6&&top-ax.y>.08&&top<p.y;   // near：在三根爪子圍起來的範圍裡也算夾得到
   if(!under&&!near&&(n<2||top-ax.y<.12))continue;
-  const Q=(under?1:0)+n/3-off;if(!best||Q>best.Q)best={o,Q,R:hit.map((h,i)=>h<0?Math.min(fin[i].r,o.w*.5+.05):fin[i].r*(1-h)+.03)}}
+  const Q=(under?1:0)+n/3-off;if(!best||Q>best.Q)best={o,Q,R:hit.map((h,i)=>h<0?Math.min(fin[i].r,o.w*.5+.05):fin[i].r*(1-h)+.03),off}}
  return best}
 /* ── 流程 ── */
 let phase='aim',tm=40,wt=0,hold=null,fall=null,closeR=null,inp={x:0,z:0},won=null,side=0,sideT=0,src='';
 const say=t=>{$('say').textContent=t};
 const BUSY=()=>phase!='aim'&&phase!='show';
-function setPhase(n){phase=n;wt=0;const b=$('go');b.textContent=n=='drop'?'收爪':n=='aim'?'下爪':'…';b.disabled=!(n=='drop'||(n=='aim'&&left()>0));$('x').disabled=BUSY()}
+function setPhase(n){phase=n;wt=0;const b=$('go');b.textContent={drop:'收爪',aim:'下爪',carry:'放開'}[n]||'…';b.disabled=!(n=='drop'||n=='carry'||(n=='aim'&&left()>0));$('x').disabled=BUSY()}
 function ready(){tm=40;fin.forEach(f=>f.want=RO);setPhase('aim');count();const t=teacherLeft();$('eng').hidden=left()>0;
- say(t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?'紅圈就是爪子的正下方，對準盒子按「下爪」':'次數用完了！完成一關英語，可以再夾 '+ENG_PLAYS+' 次')}
+ if(full())$('eng').hidden=true;
+ say(full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡可以再夾 ${ENG_PLAYS} 次`)}
 function count(){$('plays').textContent=left()}
 function press(){if(phase=='aim'&&left()>0){tone(0);src=use();count();fin.forEach(f=>f.want=RO);solid(false);setPhase('drop');say('下降中… 再按一次可以提早收爪')}
- else if(phase=='drop'&&wt>.15)shut()}
+ else if(phase=='drop'&&wt>.15)shut();
+ else if(phase=='carry'&&wt>.25)letGo()}
+const overExit=()=>hold&&hold.o.b.position.x<CH.x1+.3&&hold.o.b.position.z>CH.z0-.3;
+function letGo(){const ok=overExit();if(ok)fall=hold.o;say(ok?'放開！':'放開了，可是不在出口上面…');rel();setPhase('open')}
 function shut(){const g=judge();setPhase('close');tone(1);
- if(g){hold={o:g.o};closeR=g.R;say('夾到了！');grab()}
+ if(g){const m=g.o.ms;hold={o:g.o,can:-Math.log(1-Math.random()*.9999),dmg:0,sh:0,w:.62+.29*m,off:Math.min(1,g.off/.5)};closeR=g.R;say('夾到了！慢慢升上來…');grab()}
  else{closeR=[.14,.14,.14];solid(true);say('沒有夾到，爪子推了一下')}}
-function grab(){const b=hold.o.b;b.wakeUp();b.allowSleep=false;const iq=q.clone().conjugate();hold.off=new V(b.position.x,b.position.y,b.position.z).sub(p).applyQuaternion(iq);
+function grab(){const b=hold.o.b;b.wakeUp();b.allowSleep=false;const iq=q.clone().conjugate();hold.at=new V(b.position.x,b.position.y,b.position.z).sub(p).applyQuaternion(iq);
  hold.q=iq.multiply(new THREE.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w));solid(false)}
 const solid=o=>fin.map(f=>f.body).concat(palm).forEach(b=>b.collisionResponse=o);
 function rel(){if(!hold)return;hold.o.b.allowSleep=true;hold=null;tone(1)}
+/* 負擔：輕輕晃不算；甩動角度（爪子偏離吊車正下方多少）平方（很大時增加得慢一點，亂晃也還有機會）＋固定量，乘上重量；超過這次撐得住的量就掉 */
+const CARRY=25;
+function strain(dt,base){if(!hold)return;const a2=((p.x-T.x)**2+(p.z-T.z)**2)/(L*L),sw=Math.max(0,a2-.012);const add=phase=='lift'?0:Math.min(DROP.cap-hold.sh,DROP.swing*sw/(1+18*sw)*dt);hold.sh+=add;hold.dmg+=(base*dt+add)*hold.w;   // 甩動最多加到 cap，再怎麼晃也還有機會
+ $('gbar').style.width=100*clamp(1-hold.dmg/hold.can,0,1)+'%';
+ if(hold.dmg>=hold.can){const b=hold.o.b;say(Math.sqrt(a2)>.22?'晃太大，掉下去了！':'滑掉了…');rel();b.velocity.set(v.x*.8,Math.min(0,v.y),v.z*.8);setPhase('open')}}
 function step(dt){wt+=dt;let x=0,z=0,s=2.3;
  if(phase=='aim'){x=inp.x;z=inp.z;if(left()>0&&(x||z||tm<40))tm-=dt;if(tm<=0){tm=0;press()}}
  if(phase=='drop'){L+=2.3*dt;let hit=false;flex();const pl=tipW(0,0,-.3);
   if(ANG.some((_,i)=>tipW(i,fin[i].r,-FL).y<.09))hit=true;if(B.some(o=>inBox(o,pl,.04)))hit=true;
   if(p.x<CH.x1+.6&&p.z>CH.z0-.6&&p.y-FL<cw+.1)hit=true;if(hit)shut()}
  if(phase=='close'&&wt>.75)setPhase('lift');
- if(phase=='lift'){L=Math.max(L0,L-1.9*dt);if(L==L0)setPhase('return')}
- if(phase=='return'){const dx=CC.x-T.x,dz=CC.z-T.z,d=Math.hypot(dx,dz);s=2;if(d>.03){const k=Math.min(1,d*1.6);x=dx/d*k;z=dz/d*k;wt=Math.min(wt,.3)}
-  else if(!hold||(wt>.8&&(wt>2.4||Math.hypot(v.x,v.z)<.35))){fall=hold&&hold.o;rel();setPhase('open')}}
+ if(phase=='lift'){L=Math.max(L0,L-1.9*dt);if(hold)strain(dt,DROP.lift*(1+.5*hold.off)/2);if(phase=='lift'&&L==L0){if(hold){tm=CARRY;setPhase('carry');say('自己搖到出口（黃色邊框的洞）上面，再按「放開」。晃太大會掉喔！')}else setPhase('open')}}
+ if(phase=='carry'){x=inp.x;z=inp.z;tm-=dt;strain(dt,DROP.time);if(tm<=0&&hold){tm=0;setPhase('return');say('時間到！自動送到出口…')}}
+ if(phase=='return'){const dx=CC.x-T.x,dz=CC.z-T.z,d=Math.hypot(dx,dz);s=1.6;strain(dt,DROP.time);if(d>.03){const k=Math.min(1,d*1.6);x=dx/d*k;z=dz/d*k;wt=Math.min(wt,.3)}
+  else if(hold&&wt>.8&&(wt>2.4||Math.hypot(v.x,v.z)<.35))letGo()}
  if(phase=='open'){if(fall){const b=fall.b;b.velocity.x=(CC.x-b.position.x)*6;b.velocity.z=(CC.z-b.position.z)*6}
-  if(wt>.8&&!fall)solid(true);
+  if(fall&&wt>5)fall=null;if(wt>.8&&!fall)solid(true);
   if(wt>1.5&&!fall){if(won){const o=won;won=null;setPhase('show');$('wsmall').textContent={s:'小盒子',m:'中盒子',l:'大盒子',g:'金色大獎'}[o.k]+'打開是…';$('wbig').textContent=o.text;$('win').hidden=false;try{$('wok').focus({preventScroll:true})}catch(e){/* 忽略 */}tone(2)}
    else if(Math.hypot(T.x+.2,T.z)>.05){const dx=-.2-T.x,dz=-T.z,d=Math.hypot(dx,dz);x=dx/d*Math.min(1,d*2);z=dz/d*Math.min(1,d*2)}else ready()}}
  const was=fin.map((f,i)=>tipW(i,f.r,-FL)),wp=p.clone();
  swing(dt,x,z,s);
- fin.forEach((f,i)=>{const g=/close|lift|return/.test(phase)?closeR[i]:phase=='drop'?f.want:RO;f.r+=clamp(g-f.r,-2.4*dt,2.6*dt);const n=tipW(i,f.r,-FL);
+ fin.forEach((f,i)=>{const g=/close|lift|carry|return/.test(phase)?closeR[i]:phase=='drop'?f.want:RO;f.r+=clamp(g-f.r,-2.4*dt,2.6*dt);const n=tipW(i,f.r,-FL);
   f.body.position.set(was[i].x,was[i].y,was[i].z);f.body.velocity.set((n.x-was[i].x)/dt,(n.y-was[i].y)/dt,(n.z-was[i].z)/dt)});
  palm.position.set(wp.x,wp.y,wp.z);palm.velocity.set((p.x-wp.x)/dt,(p.y-wp.y)/dt,(p.z-wp.z)/dt);
- if(hold){const b=hold.o.b,t=hold.off.clone().applyQuaternion(q).add(p);   // 夾住就不會掉：盒子跟著爪子走
+ if(hold){const b=hold.o.b,t=hold.at.clone();t.y-=.3*clamp(hold.dmg/hold.can,0,1)**2;t.applyQuaternion(q).add(p);   // 盒子跟著爪子走，快掉時會往下滑
   const k=new V(t.x-b.position.x,t.y-b.position.y,t.z-b.position.z).multiplyScalar(18);if(k.length()>9)k.setLength(9);b.velocity.set(v.x*.7+k.x,k.y+v.y*.7,v.z*.7+k.z);
   const w=q.clone().multiply(hold.q),c=new THREE.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w).conjugate(),r=w.multiply(c);if(r.w<0)r.set(-r.x,-r.y,-r.z,-r.w);b.angularVelocity.set(r.x*16,r.y*16,r.z*16)}
  W.step(dt);
@@ -259,14 +301,15 @@ function draw(){for(const o of B){o.g.position.copy(o.b.position);o.g.quaternion
  beam.position.x=T.x;cart.position.set(T.x,TOP,T.z);hub.position.copy(p);hub.quaternion.copy(q);link(rope,new V(T.x,TOP,T.z),p);
  fin.forEach((f,i)=>{const a=tipW(i,.22,-.18),e=tipW(i,.22+.5*f.r,-.42),t=tipW(i,f.r,-FL);link(f.a,a,e);link(f.b,e,t);f.j.position.copy(e);f.t.position.copy(t)});
  side+=(sideT-side)*.12;const a=side*Math.PI/2*.94,asp=cam.aspect,D=Math.max(10.4,9.6/Math.min(asp,1.25))+(asp<1?.6:0);
- cam.position.set(Math.sin(a)*D,4.6,Math.cos(a)*D);cam.lookAt(0,2.2,0);aimRing();
- wallSide(side>.5);R.render(S,cam);$('time').textContent=Math.ceil(tm)}
+ const D2=D+1.3*Math.sin(2*a);cam.position.set(Math.sin(a)*D2,4.6+.5*Math.sin(2*a),Math.cos(a)*D2);cam.lookAt(0,2.2,0);aimRing();$('grip').hidden=!hold;
+ wallSide(side>.2);R.render(S,cam);$('time').textContent=Math.ceil(tm)}
 const sideWalls=S.children.filter(o=>o.geometry&&o.geometry.type=='PlaneGeometry'&&o!==wall);
 function wallSide(sw){sideWalls[1].visible=!sw}
 /* ── 操作 ── */
 const st=$('stick');let pid=null,keys={},joy={x:0,y:0};
 const mix=()=>{let x=joy.x+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),y=joy.y+(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
- inp=sideT?{x:y,z:-x}:{x,z:y};$('knob').style.transform=`translate(${x*30}px,${y*30}px)`};
+ const a=sideT*Math.PI/2;inp={x:x*Math.cos(a)+y*Math.sin(a),z:-x*Math.sin(a)+y*Math.cos(a)};   // 推哪邊，畫面上就往哪邊
+ const kx=70+x*30,ky=34+y*20,at=(i,o)=>{for(const k in o)$(i).setAttribute(k,o[k])};at('knob',{cx:kx,cy:ky,r:27+y*2});at('shine',{cx:kx-9,cy:ky-10});at('rod',{x2:kx,y2:ky+4});at('rod2',{x2:kx,y2:ky+4});at('boot',{cx:70+x*4,cy:84+y*3})};
 const mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.38),y=(e.clientY-r.top-r.height/2)/(r.height*.38);const l=Math.hypot(x,y);if(l<.14)x=y=0;if(l>1){x/=l;y/=l}joy={x,y};mix()};
 st.addEventListener('pointerdown',e=>{pid=e.pointerId;st.setPointerCapture(pid);mv(e);e.preventDefault();au()});st.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});
 for(const n of['pointerup','pointercancel','lostpointercapture'])st.addEventListener(n,()=>{pid=null;joy={x:0,y:0};mix()});
@@ -274,7 +317,7 @@ const kd=e=>{if(e.target.tagName=='INPUT')return;if(e.key=='Escape'&&!BUSY()){cl
 const ku=e=>{if(keys[e.key]){keys[e.key]=0;mix()}},bl=()=>{keys={};joy={x:0,y:0};mix()};
 addEventListener('keydown',kd);addEventListener('keyup',ku);addEventListener('blur',bl);
 $('go').addEventListener('click',()=>{au();press()});
-$('view').addEventListener('click',()=>{sideT=sideT?0:1;$('view').textContent=sideT?'看正面':'看側面';mix()});
+$('view').addEventListener('click',()=>{sideT=sideT==0?.5:sideT==.5?1:0;$('view').textContent=sideT==0?'看角落':sideT==.5?'看側面':'看正面';mix()});
 $('wok').addEventListener('click',()=>{$('win').hidden=true;if(B.length<9)fill();setPhase('open');wt=1.6});
 $('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent='聲音：'+(muted?'關':'開')});
 /* ── 聲音 ── */
@@ -287,7 +330,7 @@ function loop(t){if(dead)return;if(run){ac+=Math.min(.1,(t-last)/1000||0);last=t
 requestAnimationFrame(loop);
   function stop(){dead=true;ro.disconnect();removeEventListener('keydown',kd);removeEventListener('keyup',ku);removeEventListener('blur',bl);if(A)try{A.close()}catch(e){/* 忽略 */}
     S.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.dispose();try{R.forceContextLoss()}catch(e){/* 忽略 */}}
-  return { stop, busy: BUSY, _t: { step, draw, press, fill, ready, T, p, v, set run(x) { run = x; }, inp: (x, z) => { inp = { x, z }; }, get s() { return { phase, L, hold, B, won }; } } };
+  return { stop, busy: BUSY, _t: { step, draw, press, fill, ready, T, p, v, set run(x) { run = x; }, inp: (x, z) => { inp = { x, z }; }, get s() { return { phase, L, hold, B, won, tm }; } } };
   }
 
   function addStyle() {
@@ -309,15 +352,14 @@ requestAnimationFrame(loop);
 .cl-win{position:absolute;inset:0;display:grid;place-items:center;background:#0a3d42cc}
 .cl-win>div{background:#fff4dc;border-radius:22px;padding:18px 24px;text-align:center;max-width:90%}.cl-win strong{display:block;font-size:1.6rem;line-height:1.35}.cl-win button{margin-top:12px;background:#ffc933}
 .cl-deck{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;background:#fff4dc;border-radius:18px;padding:10px 16px 14px}
-.cl-stick{width:124px;height:124px;border-radius:50%;background:#3b1426;position:relative;touch-action:none;cursor:grab}
-.cl-stick::before{content:"";position:absolute;inset:13px;border-radius:50%;border:3px dashed #a56a78}
-.cl-knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d8a,#e8412f 55%,#a31f18);pointer-events:none}
+.cl-stick{width:140px;height:140px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.cl-stick:active{cursor:grabbing}.cl-stick svg{display:block;width:100%;height:100%;pointer-events:none}
+.cl-grip{position:absolute;left:12px;bottom:10px;width:150px;color:#fff;font-size:.85rem;font-weight:800;text-shadow:0 1px 3px #00343a;pointer-events:none}.cl-grip i{display:block;height:13px;border-radius:7px;background:#00343a;overflow:hidden}.cl-grip span{display:block;height:100%;width:100%;background:#ffd23e}
 .cl-mid{display:grid;gap:8px;justify-items:center}
 .cl-go{width:116px;height:116px;border-radius:50%;border:7px solid #3b1426;background:#ffc933;color:#3b1426;font:inherit;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #3b1426;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .cl-go:active{transform:translateY(4px);box-shadow:0 2px 0 #3b1426}.cl-go:disabled{background:#d8c8b0;cursor:default}
 .cl-ov :focus-visible{outline:4px solid #1b6fd0;outline-offset:2px}
-@media(max-width:520px),(max-height:560px){.cl-deck{gap:6px;padding:8px 10px 12px}.cl-stick{width:104px;height:104px}.cl-go{width:94px;height:94px;font-size:18px}.cl-sm{padding:4px 9px;font-size:.92rem}.cl-lcd{padding:3px 8px;font-size:.85rem}.cl-lcd b{font-size:18px}}
-.cl-ban{display:flex;align-items:center;gap:12px;background:#fff1c9;border-color:#f0b429!important;line-height:1.5}.cl-ban>div{flex:1;min-width:0}.cl-ban-i{font-size:2rem}.cl-ban .btn{flex:none;min-height:48px}
+@media(max-width:520px),(max-height:560px){.cl-deck{gap:6px;padding:8px 10px 12px}.cl-stick{width:118px;height:118px}.cl-go{width:94px;height:94px;font-size:18px}.cl-sm{padding:4px 9px;font-size:.92rem}.cl-lcd{padding:3px 8px;font-size:.85rem}.cl-lcd b{font-size:18px}}
+.cl-ban{display:flex;align-items:center;gap:12px;background:#fff1c9;border-color:#f0b429!important;line-height:1.5}.cl-ban>div{flex:1;min-width:0}.cl-ban small{color:#7a5200}.cl-ban-i{font-size:2rem}.cl-ban .btn{flex:none;min-height:48px}
 `;
     document.head.appendChild(s);
   }
@@ -325,10 +367,11 @@ requestAnimationFrame(loop);
   window.PuppyClaw = {
     mount(hooks) {
       H = hooks; addStyle();
+      check(); setInterval(() => { if (check()) H.refresh(); }, 60000);
       document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-claw-open]')) open(); });
     },
-    isOpen: () => !!ov, open, close, earn, teacherGive, left, teacherLeft, bannerHtml,
-    ENG_PLAYS, TEACHER_TRIES,
-    _t: { data, engLeft, teacherDay, use, win, goldOk, todayStr, PRIZES, get m() { return M && M._t; } }
+    isOpen: () => !!ov, open, close, earn, teacherGive, left, teacherLeft, roundsLeft, caught, check, hatLeft, bannerHtml,
+    ENG_PLAYS, OLD_PLAYS, TEACHER_TRIES, DAY_MAX, DROP,
+    _t: { data, rounds, teacherDay, use, win, goldOk, todayStr, PRIZES, get m() { return M && M._t; } }
   };
 })();
