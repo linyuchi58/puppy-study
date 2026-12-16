@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest_teacher.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/teacher-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/teacher-apple-180.png">
-  <script src="./a2hs.js?v=20261216-3"></script>
+  <script src="./a2hs.js?v=20261217-1"></script>
   <meta name="robots" content="noindex">
   <title>教師頁｜汪汪小精靈 學習小伙伴</title>
   <style>
@@ -23,8 +23,8 @@
     h2 { font-size: 1.1rem; margin: 0 0 8px; }
     .card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
     .note { color: var(--muted); font-size: 0.9rem; margin: 6px 0 0; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-    .tabs button { flex: 1; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tabs button { flex: 1 1 150px; }
     .tabs button.on { background: var(--green); color: #fff; }
     button { min-height: 46px; border: 2px solid var(--green); border-radius: 14px; background: #fff; color: var(--green-d); font-family: inherit; font-size: 1.02rem; font-weight: 800; cursor: pointer; padding: 6px 14px; }
     button.main { background: var(--green); color: #fff; }
@@ -89,18 +89,38 @@
     .ts-code { font-size: 2.6rem; font-weight: 900; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: #1f5f99; }
     .ts-n { font-weight: 900; color: #b37400; }
     .ts-bad { color: var(--red); font-weight: 800; }
+    /* v3.63.0：線上測驗 */
+    textarea { font: inherit; width: 100%; padding: 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; resize: vertical; }
+    .tq-how { margin: 4px 0 8px 1.2em; padding: 0; line-height: 1.8; }
+    .tq-msg { font-weight: 800; color: #7a5200; min-height: 1.6em; margin: 8px 0; }
+    .tq-item { border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 8px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+    .tq-item .row { margin: 0; } .tq-item b { font-size: 1.1rem; overflow-wrap: anywhere; }
+    .tq-item.open { background: var(--green-l); border-color: var(--green); } .tq-item.closed { background: var(--gold-l); border-color: #f0b400; }
+    .tq-link { font-weight: 800; padding: 10px 6px; color: #1f5f99; }
+    .tq-q { border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; margin: 10px 0; background: #fffdf9; }
+    .tq-q textarea { font-weight: 800; font-size: 1.08rem; }
+    .tq-qh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } .tq-qh span { display: flex; gap: 6px; } .tq-qh button { min-width: 44px; min-height: 44px; padding: 2px 8px; }
+    .tq-o { display: flex; gap: 8px; margin: 6px 0; } .tq-o input { flex: 1; min-width: 0; } .tq-o button { width: 48px; min-height: 46px; padding: 0; flex: none; border-radius: 50%; }
+    .tq-o.on input { border-color: var(--green); background: var(--green-l); } .tq-o.on button { background: var(--green); color: #fff; }
+    .tq-join { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; } .tq-join .bigcode { flex: 1 1 320px; margin: 0; } .tq-qr { width: 190px; } .tq-qr svg { width: 100%; height: auto; display: block; background: #fff; }
+    .tq-count { font-size: 1.3rem; font-weight: 900; color: var(--green-d); }
+    .tq-rows { display: grid; gap: 6px; } .tq-r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 12px; border-radius: 12px; background: #f6f1eb; font-weight: 700; } .tq-r.full { background: #fff4c2; } .tq-r .note { margin: 0; }
+    .tq-who { flex: 1 1 130px; font-weight: 900; } .tq-step { display: inline-flex; align-items: center; gap: 8px; } .tq-step button { width: 46px; padding: 0; font-size: 1.3rem; } .tq-step b { min-width: 2.2em; text-align: center; }
+    .tq-big { font-size: 1.2rem; min-height: 58px; width: 100%; }
+    .tq-rate { border-bottom: 1px solid var(--line); } .tq-rate summary { display: flex; align-items: center; gap: 10px; padding: 10px 2px; cursor: pointer; font-weight: 800; } .tq-rate i { flex: 1; height: 16px; border-radius: 8px; background: #eee3d6; overflow: hidden; } .tq-rate u { display: block; height: 100%; background: var(--green); } .tq-rate p { margin: 0 0 10px; overflow-wrap: anywhere; }
     #stampBar { background: #fffbea; border: 2px dashed #f0b400; border-radius: 14px; padding: 8px 12px; margin: 8px 0; }
     @media print { .noprint { display: none !important; } .tablewrap { max-height: none; } }
   </style>
 </head>
 <body>
   <main>
-    <h1>🐶 學習小伙伴｜教師頁（打字測驗、老師蓋章）<small id="tVer" style="font-size:.7rem;color:var(--muted);font-weight:700;"></small></h1>
+    <h1>🐶 學習小伙伴｜教師頁（打字測驗、老師蓋章、線上測驗）<small id="tVer" style="font-size:.7rem;color:var(--muted);font-weight:700;"></small></h1>
     <p class="note noprint" style="margin-top:-6px;">測驗前請學生先按一次 <b>F5</b> 重新整理；學生準備畫面最下面的版本，要和這裡的建置編號一樣。</p>
     <div class="tabs noprint">
       <button id="tabMake" class="on">① 產生測驗碼</button>
       <button id="tabCollect">② 收成績（直接掃描，不用測驗碼）</button>
       <button id="tabStamp">③ 👍 老師蓋章</button>
+      <button id="tabQuiz">④ 📝 線上測驗</button>
     </div>
 
     <section id="paneMake">
@@ -142,6 +162,8 @@
     </section>
 
     <section id="paneStamp" hidden></section>
+
+    <section id="paneQuiz" hidden></section>
 
     <section id="paneCollect" hidden>
       <div class="card noprint">
@@ -206,12 +228,15 @@
     <div id="a2hsBox" class="noprint" hidden></div>
   </main>
 
-  <script src="./stamp.js?v=20261216-3"></script>
-  <script src="./cloud_config.js?v=20261216-3"></script>
-  <script src="./teacher_stamp.js?v=20261216-3"></script>
-  <script src="./typing.js?v=20261216-3"></script>
-  <script src="./jsqr.js?v=20261216-3"></script>
-  <script src="./zxing_reader.js?v=20261216-3"></script>
+  <script src="./stamp.js?v=20261217-1"></script>
+  <script src="./cloud_config.js?v=20261217-1"></script>
+  <script src="./teacher_stamp.js?v=20261217-1"></script>
+  <script src="./qrcode.js?v=20261217-1"></script>
+  <script src="./quiz_parse.js?v=20261217-1"></script>
+  <script src="./teacher_quiz.js?v=20261217-1"></script>
+  <script src="./typing.js?v=20261217-1"></script>
+  <script src="./jsqr.js?v=20261217-1"></script>
+  <script src="./zxing_reader.js?v=20261217-1"></script>
   <script>
   (function () {
     'use strict';
@@ -237,6 +262,9 @@
       $('paneMake').hidden = t !== 'make';
       $('paneCollect').hidden = t !== 'collect';
       $('paneStamp').hidden = t !== 'stamp';
+      $('paneQuiz').hidden = t !== 'quiz';
+      $('tabQuiz').classList.toggle('on', t === 'quiz');
+      if (window.PuppyTeacherQuiz) window.PuppyTeacherQuiz.show(t === 'quiz');
       $('tabMake').classList.toggle('on', t === 'make');
       $('tabCollect').classList.toggle('on', t === 'collect');
       $('tabStamp').classList.toggle('on', t === 'stamp');
@@ -248,6 +276,7 @@
     $('tabMake').onclick = () => showTab('make');
     $('tabCollect').onclick = () => showTab('collect');
     $('tabStamp').onclick = () => showTab('stamp');
+    $('tabQuiz').onclick = () => showTab('quiz');
     // v3.11.0：老師蓋章頁的「開始掃描」用收成績頁同一個相機
     window.PuppyTeacherHooks = { scan() { showTab('collect'); unlockSound(); startCam().then(() => { try { $('scanWrap').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { /* 忽略 */ } }); } };
 
@@ -486,7 +515,7 @@
     try {
       if (window.ZXingWASM && window.WebAssembly) {
         window.ZXingWASM.prepareZXingModule({
-          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261216-3' : prefix + path) },
+          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261217-1' : prefix + path) },
           fireImmediately: true
         }).then(() => { zx = window.ZXingWASM; }).catch(() => { zx = null; });
       }
@@ -776,6 +805,7 @@
       const lastTab = localStorage.getItem(STORE + '.tab');
       if (location.hash === '#collect' || lastTab === 'collect') showTab('collect');
       else if (location.hash === '#stamp' || lastTab === 'stamp') showTab('stamp');
+      else if (location.hash === '#quiz' || lastTab === 'quiz') showTab('quiz');
     } catch (e) { /* 忽略 */ }
     try { if (window.PuppyTeacherStamp) window.PuppyTeacherStamp.mount(); } catch (e) { /* 忽略 */ }
     window.PuppyTeacher = { photoFiles, addPayload, rows: () => rows, csvText, makeNew, renderTable, handleFound, jsqrScan, setZoom, engine: () => (zx ? 'zxing' : detector ? 'native' : 'jsqr') };
@@ -902,6 +932,17 @@
           ok(g3.claw && !g3.gift && !TT.giftOn() && g3.code === TT.codesOf(K, 'abcdef', today, '3d3d', 3)[30] && /夾娃娃機/.test($('tsList').textContent), '改送夾娃娃機：第 31 組數字、沒有星星、取消禮物盒勾選');
           TT.setClaw(false);
           TT.setGift(false);
+          {   // v3.63.0 線上測驗：貼上解析、檢查、送出前整理
+            const Q = window.PuppyTeacherQuiz._t, P = window.PuppyQuizParse.parse; Q.reset();
+            const p1 = P('1. 哪一個是昆蟲？\n(A) 蜘蛛 (B) 螞蟻 (C) 蝦子\n答案：B'), p2 = P('任務：尋找質數！\n正確：2, 3\n錯誤：4, 6, 8, 9');
+            ok(p1.qs.length === 1 && p1.qs[0].a === 1 && p1.qs[0].o.length === 3, '線上測驗：一般考卷貼上解析');
+            ok(p2.qs.length === 2 && p2.qs.every(x => x.o.length === 4 && ['2', '3'].includes(x.o[x.a]) && x.o.filter(y => '23'.includes(y)).length === 1), '線上測驗：「任務／正確／錯誤」變成選擇題，只有一個正解');
+            Q.s.keep.draft = Q.newDraft(); Q.apply('1. 題一\nA. 甲\nB. 乙\n答案：B', true);
+            const d = Q.s.keep.draft; ok(d.qs.length === 1 && !Q.problems(d).length, '線上測驗：貼上後可以直接開始');
+            d.qs.push({ q: '題二', o: ['', 'x', '', 'y'], a: 3, ex: '' }); ok(Q.pack(d).qs[1].a === 1 && Q.pack(d).qs[1].o.join() === 'x,y', '線上測驗：空白選項拿掉後正解位置正確');
+            d.qs[1].a = 0; ok(/第 2 題還沒選正確答案/.test(Q.problems(d).join()), '線上測驗：沒選正解會提醒');
+            Q.reset();
+          }
           ok(TS.scan('PTS2.123456.abcdef.' + today + '.9c9c.')[0] === false && /不是你現在的老師代碼/.test(TT.st.log[TT.st.log.length - 1].bad), '學生加入的是別的（或舊的）老師代碼：紅色提醒，不給數字');
           ok(TS.scan('PTS2.401874.abcdef.200101.7d7d.')[0] === false, '學生裝置日期不是今天：不給數字');
           ok(TS.scan('PZT1|abc') === null, '成績 QR 不會被當成蓋章 QR');

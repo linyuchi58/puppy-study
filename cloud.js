@@ -243,6 +243,7 @@
       app().say('☁️ 登入成功！之後的進度會自動存到雲端。');
     }
     render(box);
+    if (window.PuppyQuiz) window.PuppyQuiz.onLogin();   // v3.63.0：有等著的測驗號碼就打開；看有沒有老師發的星星
   }
 
   function lostLogin() {

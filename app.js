@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.62.0';
-  const APP_BUILD = '20261216-3';
+  const APP_VERSION = 'v3.63.0';
+  const APP_BUILD = '20261217-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -882,6 +882,7 @@
     if (window.PuppyStory && window.PuppyStory.isOpen()) return true;
     if (window.PuppyGift && window.PuppyGift.isOpen()) return true;
     if (window.PuppyClaw && window.PuppyClaw.isOpen()) return true;
+    if (window.PuppyQuiz && window.PuppyQuiz.isOpen()) return true;
     const bd = document.getElementById('modalBackdrop');
     if (bd && bd.classList.contains('open')) return true;
     return false;
@@ -3468,6 +3469,26 @@
       refresh: () => { try { renderPlayground(); updatePetSidebar(); if (activeTab === 'dex') renderDexTab(); } catch (e) { /* 忽略 */ } }
     });
   }
+  // v3.63.0：📝 線上測驗（老師在教師頁出題，學生輸入 4 位數號碼作答，老師一鍵發星星）
+  if (window.PuppyQuiz) {
+    window.PuppyQuiz.mount({
+      test: SELFTEST || /[?&]apptest=1/.test(location.search),
+      getState: () => state,
+      save: () => saveState(),
+      login: () => (window.PuppyCloud && window.PuppyCloud.on && window.PuppyCloud.meta()) || null,
+      goLogin: () => { switchTab('transfer'); petSay('🔑 在這裡輸入同步碼登入，就可以參加線上測驗囉！', 'happy'); },
+      who: () => (state.typing && state.typing.who) || {},
+      setWho: w => { if (!state.typing || typeof state.typing !== 'object') state.typing = {}; state.typing.who = w; saveState(); },
+      // 老師發的星星：+5 經驗值，和老師蓋章一樣，1⭐ 也加益智遊戲時間 1 分鐘
+      award: (n, title) => {
+        award(5, n, 'homework', `老師發星星：${title}`, `線上測驗（${title}）`);
+        try { if (window.PuppyPlaytime) window.PuppyPlaytime.addBonus(n); } catch (e) { /* 忽略 */ }
+      },
+      busy: () => wheelBusy() || !!document.querySelector('.cloud-ask, #cloudOverlay'),
+      say: msg => petSay(msg, 'happy'),
+      refresh: () => { try { updatePetSidebar(); if (['today', 'checkin'].includes(activeTab)) switchTab(activeTab); } catch (e) { /* 忽略 */ } }
+    });
+  }
   // v3.61.0：🕹️ 夾娃娃機（英語新關卡 3 次、舊關卡 1 次、老師蓋章最多 10 次，都是夾到就結束）
   if (window.PuppyClaw) {
     window.PuppyClaw.mount({
@@ -3821,6 +3842,15 @@
           G._t.grant(2, 0, true);
           ok(G.extra() === 0 && G._t.data().box === box0 && state.stars === s2 + 1, '抽掉老師送的禮物盒：次數歸零，不會用掉今天連續登入的那一次');
           if (L0 === 'null') delete state.login; else state.login = JSON.parse(L0);
+        }
+        if (window.PuppyQuiz) {   // v3.63.0 線上測驗
+          const QZ = window.PuppyQuiz._t;
+          const o1 = QZ.order(10, 'u1q1'), o2 = QZ.order(10, 'u2q1');
+          ok(o1.slice().sort((a, b) => a - b).join() === '0,1,2,3,4,5,6,7,8,9' && o1.join() !== o2.join() && o1.join() === QZ.order(10, 'u1q1').join(), '線上測驗：每個人題目順序不同、重新整理不變、不會少題');
+          ok(QZ.fixed(['甲', '乙', '以上皆是']) && QZ.fixed(['○ 對', '✕ 錯']) && !QZ.fixed(['貓', '狗']), '線上測驗：「以上皆是」和是非題的選項不打亂');
+          const kq = JSON.stringify(state.qz || null); state.qz = { got: { 'q|u': 5 } };
+          ok(window.PuppyMerge.merge({ qz: { got: { a: 3 } } }, { qz: { got: { b: 2 } } }).qz.got.a === 3 && QZ.data().got['q|u'] === 5, '線上測驗：領過的紀錄會跟著同步');
+          if (kq === 'null') delete state.qz; else state.qz = JSON.parse(kq);
         }
         if (window.PuppyClaw) {   // v3.61.0 夾娃娃機：次數、獎品、老師蓋章
           const CW = window.PuppyClaw, CT = CW._t, keep = JSON.stringify([state.claw || null, state.login || null, state.pets]), s3 = state.stars, td = todayStr();
