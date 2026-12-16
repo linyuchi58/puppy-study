@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.63.0';
-  const APP_BUILD = '20261217-1';
+  const APP_VERSION = 'v3.64.0';
+  const APP_BUILD = '20261217-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3469,14 +3469,15 @@
       refresh: () => { try { renderPlayground(); updatePetSidebar(); if (activeTab === 'dex') renderDexTab(); } catch (e) { /* 忽略 */ } }
     });
   }
-  // v3.63.0：📝 線上測驗（老師在教師頁出題，學生輸入 4 位數號碼作答，老師一鍵發星星）
+  // v3.63.0：📝 線上測驗（老師在教師頁出題，學生點清單或輸入號碼作答，不登入也可以；老師一鍵發星星）
   if (window.PuppyQuiz) {
     window.PuppyQuiz.mount({
       test: SELFTEST || /[?&]apptest=1/.test(location.search),
       getState: () => state,
       save: () => saveState(),
       login: () => (window.PuppyCloud && window.PuppyCloud.on && window.PuppyCloud.meta()) || null,
-      goLogin: () => { switchTab('transfer'); petSay('🔑 在這裡輸入同步碼登入，就可以參加線上測驗囉！', 'happy'); },
+      goLogin: () => { switchTab('transfer'); petSay('🔑 在這裡登入，登入好會自動回到線上測驗！', 'happy'); },
+      tcode: () => (state.tstamp && !state.tstamp.invalid && state.tstamp.tcode) || '',
       who: () => (state.typing && state.typing.who) || {},
       setWho: w => { if (!state.typing || typeof state.typing !== 'object') state.typing = {}; state.typing.who = w; saveState(); },
       // 老師發的星星：+5 經驗值，和老師蓋章一樣，1⭐ 也加益智遊戲時間 1 分鐘

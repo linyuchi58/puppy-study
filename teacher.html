@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest_teacher.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/teacher-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/teacher-apple-180.png">
-  <script src="./a2hs.js?v=20261217-1"></script>
+  <script src="./a2hs.js?v=20261217-2"></script>
   <meta name="robots" content="noindex">
   <title>教師頁｜汪汪小精靈 學習小伙伴</title>
   <style>
@@ -95,7 +95,8 @@
     .tq-msg { font-weight: 800; color: #7a5200; min-height: 1.6em; margin: 8px 0; }
     .tq-item { border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 8px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
     .tq-item .row { margin: 0; } .tq-item b { font-size: 1.1rem; overflow-wrap: anywhere; }
-    .tq-item.open { background: var(--green-l); border-color: var(--green); } .tq-item.closed { background: var(--gold-l); border-color: #f0b400; }
+    .tq-item.open { background: var(--green-l); border-color: var(--green); }
+    .tq-item.closed { background: #f3efe9; border-color: #d8ccbd; } .tq-todo { color: #b37400; font-weight: 800; } .tq-cls button { min-height: 44px; padding: 4px 12px; }
     .tq-link { font-weight: 800; padding: 10px 6px; color: #1f5f99; }
     .tq-q { border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; margin: 10px 0; background: #fffdf9; }
     .tq-q textarea { font-weight: 800; font-size: 1.08rem; }
@@ -105,7 +106,8 @@
     .tq-join { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; } .tq-join .bigcode { flex: 1 1 320px; margin: 0; } .tq-qr { width: 190px; } .tq-qr svg { width: 100%; height: auto; display: block; background: #fff; }
     .tq-count { font-size: 1.3rem; font-weight: 900; color: var(--green-d); }
     .tq-rows { display: grid; gap: 6px; } .tq-r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 12px; border-radius: 12px; background: #f6f1eb; font-weight: 700; } .tq-r.full { background: #fff4c2; } .tq-r .note { margin: 0; }
-    .tq-who { flex: 1 1 130px; font-weight: 900; } .tq-step { display: inline-flex; align-items: center; gap: 8px; } .tq-step button { width: 46px; padding: 0; font-size: 1.3rem; } .tq-step b { min-width: 2.2em; text-align: center; }
+    .tq-r.skip { background: #f3f0ec; color: #8a7f74; } .tq-r.skip .tq-who { text-decoration: line-through; }
+    .tq-who { flex: 1 1 130px; font-weight: 900; } .tq-who small { font-weight: 700; color: var(--muted); } .tq-no { min-height: 40px; padding: 2px 12px; font-size: .95rem; } .tq-step { display: inline-flex; align-items: center; gap: 8px; } .tq-step button { width: 46px; padding: 0; font-size: 1.3rem; } .tq-step b { min-width: 2.2em; text-align: center; }
     .tq-big { font-size: 1.2rem; min-height: 58px; width: 100%; }
     .tq-rate { border-bottom: 1px solid var(--line); } .tq-rate summary { display: flex; align-items: center; gap: 10px; padding: 10px 2px; cursor: pointer; font-weight: 800; } .tq-rate i { flex: 1; height: 16px; border-radius: 8px; background: #eee3d6; overflow: hidden; } .tq-rate u { display: block; height: 100%; background: var(--green); } .tq-rate p { margin: 0 0 10px; overflow-wrap: anywhere; }
     #stampBar { background: #fffbea; border: 2px dashed #f0b400; border-radius: 14px; padding: 8px 12px; margin: 8px 0; }
@@ -228,15 +230,15 @@
     <div id="a2hsBox" class="noprint" hidden></div>
   </main>
 
-  <script src="./stamp.js?v=20261217-1"></script>
-  <script src="./cloud_config.js?v=20261217-1"></script>
-  <script src="./teacher_stamp.js?v=20261217-1"></script>
-  <script src="./qrcode.js?v=20261217-1"></script>
-  <script src="./quiz_parse.js?v=20261217-1"></script>
-  <script src="./teacher_quiz.js?v=20261217-1"></script>
-  <script src="./typing.js?v=20261217-1"></script>
-  <script src="./jsqr.js?v=20261217-1"></script>
-  <script src="./zxing_reader.js?v=20261217-1"></script>
+  <script src="./stamp.js?v=20261217-2"></script>
+  <script src="./cloud_config.js?v=20261217-2"></script>
+  <script src="./teacher_stamp.js?v=20261217-2"></script>
+  <script src="./qrcode.js?v=20261217-2"></script>
+  <script src="./quiz_parse.js?v=20261217-2"></script>
+  <script src="./teacher_quiz.js?v=20261217-2"></script>
+  <script src="./typing.js?v=20261217-2"></script>
+  <script src="./jsqr.js?v=20261217-2"></script>
+  <script src="./zxing_reader.js?v=20261217-2"></script>
   <script>
   (function () {
     'use strict';
@@ -515,7 +517,7 @@
     try {
       if (window.ZXingWASM && window.WebAssembly) {
         window.ZXingWASM.prepareZXingModule({
-          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261217-1' : prefix + path) },
+          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261217-2' : prefix + path) },
           fireImmediately: true
         }).then(() => { zx = window.ZXingWASM; }).catch(() => { zx = null; });
       }
