@@ -208,7 +208,8 @@ const RS=[1,.92,1.08,.84,.76,.68,.6,.52,.44];
 function flex(){let stuck=0;ANG.forEach((_,i)=>{const f=fin[i],free=x=>{const t=tipW(i,x,-FL);return !B.some(o=>inBox(o,t,.02))};if(free(f.want))return;const c=RS.filter(free).sort((a,b)=>Math.abs(a-f.want)-Math.abs(b-f.want))[0];if(c)f.want=c;else stuck++});return stuck}
 function judge(){const ax=tipW(0,0,-FL),pl=tipW(0,0,-.34);let best=null;
  for(const o of B){const hit=ANG.map((_,i)=>ray(o,tipW(i,fin[i].r,-FL),ax)),n=hit.filter(h=>h>=0).length,off=Math.hypot(o.b.position.x-p.x,o.b.position.z-p.z),under=inBox(o,pl,.16);
-  if(!under&&n<2)continue;const top=o.b.position.y+o.h/2;if(!under&&top-ax.y<.12)continue;
+  const top=o.b.position.y+o.h/2,near=off<.6&&top-ax.y>.08&&top<p.y;   // near：在三根爪子圍起來的範圍裡也算夾得到
+  if(!under&&!near&&(n<2||top-ax.y<.12))continue;
   const Q=(under?1:0)+n/3-off;if(!best||Q>best.Q)best={o,Q,R:hit.map((h,i)=>h<0?Math.min(fin[i].r,o.w*.5+.05):fin[i].r*(1-h)+.03)}}
  return best}
 /* ── 流程 ── */
@@ -230,7 +231,7 @@ const solid=o=>fin.map(f=>f.body).concat(palm).forEach(b=>b.collisionResponse=o)
 function rel(){if(!hold)return;hold.o.b.allowSleep=true;hold=null;tone(1)}
 function step(dt){wt+=dt;let x=0,z=0,s=2.3;
  if(phase=='aim'){x=inp.x;z=inp.z;if(left()>0&&(x||z||tm<40))tm-=dt;if(tm<=0){tm=0;press()}}
- if(phase=='drop'){L+=2.3*dt;let hit=flex()==3;const pl=tipW(0,0,-.3);
+ if(phase=='drop'){L+=2.3*dt;let hit=false;flex();const pl=tipW(0,0,-.3);
   if(ANG.some((_,i)=>tipW(i,fin[i].r,-FL).y<.09))hit=true;if(B.some(o=>inBox(o,pl,.04)))hit=true;
   if(p.x<CH.x1+.6&&p.z>CH.z0-.6&&p.y-FL<cw+.1)hit=true;if(hit)shut()}
  if(phase=='close'&&wt>.75)setPhase('lift');
