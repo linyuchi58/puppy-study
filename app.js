@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.66.0';
-  const APP_BUILD = '20261217-6';
+  const APP_VERSION = 'v3.66.1';
+  const APP_BUILD = '20261217-7';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3260,7 +3260,10 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
+    // v3.66.1（老師 12-17）：年級選單的「體驗版」＝用新分頁打開小狗樂園；年級不變，原本這一頁留著
+    window.PuppyParkOpen = () => { const w = window.open('./park.html', 'puppyPark'); if (!w) location.href = './park.html'; };
     document.getElementById('gradeSelect').addEventListener('change', ev => {
+      if (ev.target.value === 'park') { ev.target.value = state.grade || 'mid'; window.PuppyParkOpen(); return; }
       state.grade = ev.target.value;
       if (state.grade === 'low' || state.grade === 'mid') state.eng.track = 'kid';
       if (state.grade === 'jh') state.eng.track = 'jh1';

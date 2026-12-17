@@ -4,7 +4,7 @@
 // 原則：給智能障礙的孩子自己玩。不寫「特教」兩個字；沒有倒數、沒有叉叉、不扣分；全程語音；按錯時答案自己亮起來帶著做對。
 //       不給真的星星、經驗值（完全不碰學習小伙伴的存檔），只有這裡才有的貼紙。研究依據：AI交接/特教小樂園研究_2026-12-17.md
 // 亂按：全螢幕＋鎖鍵盤（Chrome／Edge），所有按鍵和右鍵都攔下來；不小心離開全螢幕時，出現一個大按鈕，自己點就能回來。
-// 大人要離開：按住右上角「大人」三秒，再答一題加法。
+// 離開：先點左上角 ✕，再點右上角出現的 ✕（v3.66.1）。大人設定在那個提示裡，要答一題加法。
 (function () {
   'use strict';
   const KEY = 'puppy_park_v1', $ = s => document.querySelector(s), app = $('#app');
@@ -77,11 +77,13 @@
   function flash(x, y, t) { const p = document.createElement('div'); p.className = 'pop'; p.textContent = t; p.style.left = x + 'px'; p.style.top = y + 'px'; app.appendChild(p); setTimeout(() => p.remove(), 1100); }
 
   // ── 開始、首頁 ──
+  // 瀏覽器規定要先點一下（或按一個鍵）才能全螢幕，所以開始畫面點任何地方、按任何鍵都算
+  let startGo = null;
   function start(again) {
     cur = 'start'; clear();
     app.innerHTML = `<div class="scr">${dog('', 'happy')}<button class="big go" id="bGo">▶ ${again ? '繼續玩' : '開始玩'}</button></div>`;
     const go = () => { snd.yes(); lock(); home(); };
-    $('#bGo').addEventListener('click', go);
+    startGo = go; app.firstChild.addEventListener('click', go);   // 點哪裡都可以開始
   }
   const GAMES = [['bubble', '🫧', '點泡泡', '#4aa8ff'], ['draw', '🎨', '畫畫', '#ff8a5c'], ['trace', '✏️', '描一描', '#b57bff'], ['find', '🔍', '找一找', '#57c46a']];
   function home() {
@@ -343,12 +345,14 @@
     try { const p = f && f.call(el); if (p && p.then) p.then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock().catch(() => {}); }).catch(() => {}); } catch (e) { /* 不支援全螢幕（iPhone）也能玩 */ }
     try { if (!history.state || !history.state.park) { history.pushState({ park: 1 }, ''); } } catch (e) { /* 忽略 */ }
   }
+  // 第一下沒有成功變全螢幕的話，下一次點畫面再試
+  const canFs = !!document.documentElement.requestFullscreen;
+  document.addEventListener('pointerup', () => { if (locked && canFs && !adultOpen && !document.fullscreenElement && cur !== 'start') lock(); });
   let keyT = 0;
   ['keydown', 'keyup', 'keypress'].forEach(k => window.addEventListener(k, e => {
     if (adultOpen) { if (/^F\d+$/.test(e.key)) e.preventDefault(); return; }
-    const b = e.target && e.target.id === 'bGo' && (e.key === 'Enter' || e.key === ' ');
-    if (b) return;
     e.preventDefault(); e.stopImmediatePropagation();
+    if (cur === 'start') { if (k === 'keydown' && !e.repeat && !/^(Escape|Control|Alt|Shift|Meta|Tab)$/.test(e.key)) startGo(); return; }
     if (k === 'keydown' && !e.repeat && onKey && performance.now() - keyT > 250) { keyT = performance.now(); onKey(); }
   }, true));
   ['contextmenu', 'dragstart', 'selectstart', 'gesturestart', 'auxclick'].forEach(k => document.addEventListener(k, e => e.preventDefault()));
@@ -358,11 +362,19 @@
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && locked && !adultOpen) start(true); });
   let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (adultOpen) return; if (cur === 'trace') trace(tDone); }, 350); });
 
-  // ── 大人：按住三秒＋加法 ──
-  const ad = $('#adult'); let hd = 0, h0 = 0;
-  const stopHold = () => { clearInterval(hd); hd = 0; ad.classList.remove('hold'); };
-  ad.addEventListener('pointerdown', e => { e.preventDefault(); stopHold(); h0 = performance.now(); ad.classList.add('hold'); hd = setInterval(() => { const f = (performance.now() - h0) / 3000; ad.style.setProperty('--p', Math.min(100, f * 100) + '%'); if (f >= 1) { stopHold(); gate(); } }, 60); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => ad.addEventListener(k, stopHold));
+  // ── 離開（老師 12-17 指定）：先點左上角 ✕ → 右上角才出現 ✕ 和提示 → 關掉這個分頁，回到原本的汪汪小精靈 ──
+  let xT = 0; const xShow = v => { $('#xB').hidden = $('#xTip').hidden = !v; clearTimeout(xT); if (v) xT = setTimeout(() => xShow(false), 8000); };
+  $('#xA').addEventListener('click', () => { snd.tap(); xShow(true); });
+  $('#xB').addEventListener('click', leave);
+  $('#xSet').addEventListener('click', () => { xShow(false); gate(); });
+  function leave() {
+    locked = false; adultOpen = true; save();
+    try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
+    try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* 忽略 */ }
+    try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (e) { /* 忽略 */ }
+    window.close();
+    setTimeout(() => location.replace('./index.html'), 400);   // 直接打開網址進來的，瀏覽器不准關分頁，就換回汪汪小精靈
+  }
   function panel(h) { let p = $('.panel'); if (p) p.remove(); p = document.createElement('div'); p.className = 'panel'; p.innerHTML = '<div class="in">' + h + '</div>'; document.body.appendChild(p); adultOpen = true; return p; }
   function closePanel() { const p = $('.panel'); if (p) p.remove(); adultOpen = false; document.body.classList.toggle('calm', !!S.set.calm); if (locked && document.documentElement.requestFullscreen && !document.fullscreenElement) start(true); }
   function gate() {
@@ -383,7 +395,7 @@
       <h3>設定</h3><p>${[['voice', '說話'], ['sfx', '音效'], ['calm', '動畫慢一點、少一點']].map(s => `<button data-s="${s[0]}">${s[1]}：${S.set[s[0]] ? '開' : '關'}</button>`).join('')}</p><p><button id="aLess">找一找降一級</button><button id="aMore">找一找升一級</button><button id="aNew">換一位學生（全部重新開始）</button></p>`);
     p.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { S.set[b.dataset.s] = !S.set[b.dataset.s]; save(); adult(); }));
     $('#aBack').addEventListener('click', () => { const fs = document.fullscreenElement || !document.documentElement.requestFullscreen; closePanel(); if (fs) home(); });
-    $('#aExit').addEventListener('click', () => { locked = false; try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* 忽略 */ } location.replace('./index.html'); });
+    $('#aExit').addEventListener('click', leave);
     const lv = k => () => { F.lv = Math.max(1, Math.min(FL.length - 1, F.lv + k)); F.up = F.down = 0; save(); adult(); };
     $('#aLess').addEventListener('click', lv(-1)); $('#aMore').addEventListener('click', lv(1));
     let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); adult(); });

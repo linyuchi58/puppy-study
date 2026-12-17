@@ -9,7 +9,7 @@
   <title>小狗樂園</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/student-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/student-apple-180.png">
-  <script src="./emoji.js?v=20261217-6"></script>
+  <script src="./emoji.js?v=20261217-7"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
@@ -28,12 +28,15 @@
     .card i { font-style: normal; font-size: 19vmin; line-height: 1.15; }
     .card.look { animation: hop .5s ease-in-out 2; }
     @media (max-aspect-ratio: 1/1) { .cards { grid-template-columns: 1fr 1fr; } .card i { font-size: 20vmin; } .card { font-size: 7vmin; padding: 2vmin 1vmin; } .scr { padding-top: 14vmin; } .scr > div > .dog { width: 26vmin; } }
-    .bar { position: absolute; left: 0; right: 0; top: 0; height: 13vmin; padding: 1.5vmin 2vmin; display: flex; align-items: center; gap: 2vmin; z-index: 30; pointer-events: none; }
+    .bar { position: absolute; left: 0; right: 0; top: 0; height: 13vmin; padding: 1.5vmin 2vmin 1.5vmin 72px; display: flex; align-items: center; gap: 2vmin; z-index: 30; pointer-events: none; }
     .bar > * { pointer-events: auto; }
     .ib { width: 11vmin; height: 11vmin; min-width: 56px; min-height: 56px; border-radius: 3vmin; background: #fff; box-shadow: 0 .8vmin 0 rgba(90,60,30,.2); font-size: 6.5vmin; display: grid; place-items: center; padding: 0; }
     .dots { flex: 1; display: flex; justify-content: center; gap: 1.6vmin; pointer-events: none; }
     .dots b { width: 5vmin; height: 5vmin; border-radius: 50%; background: rgba(255,255,255,.75); border: .6vmin solid #fff; display: grid; place-items: center; font-size: 3.6vmin; } .dots b.on { background: #ffcf3f; }
-    #adult { position: absolute; right: 0; top: 0; width: 64px; height: 64px; z-index: 60; background: none; font-size: 13px; opacity: .45; } #adult.hold { opacity: 1; background: conic-gradient(#2fa86b var(--p,0%), #fff 0); border-radius: 50%; }
+    .x { position: absolute; top: 10px; width: 48px; height: 48px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 rgba(90,60,30,.25); font-size: 24px; line-height: 1; padding: 0; z-index: 70; }
+    #xA { left: 10px; opacity: .75; } #xB { right: 10px; background: #e53935; color: #fff; animation: breathe .8s ease-in-out infinite; }
+    #xTip { position: absolute; right: 12px; top: 70px; z-index: 70; background: #fff; border: 4px solid #e53935; border-radius: 18px; padding: 12px 16px; font-size: 22px; text-align: right; box-shadow: 0 4px 0 rgba(90,60,30,.25); } #xTip button { display: block; margin: 8px 0 0 auto; background: #eadfce; border-radius: 10px; padding: 8px 12px; font-size: 15px; }
+    [hidden] { display: none !important; }
     .play { position: absolute; inset: 0; }
     .bub { position: absolute; width: 22vmin; height: 22vmin; margin: -11vmin; border-radius: 50%; display: grid; place-items: center; font-size: 12vmin; background: radial-gradient(circle at 32% 28%, #fff 0 8%, rgba(255,255,255,.55) 20%, var(--c) 100%); border: .5vmin solid rgba(255,255,255,.9); pointer-events: none; will-change: transform; }
     .pop { position: absolute; font-size: 22vmin; line-height: 1; transform: translate(-50%,-50%); pointer-events: none; animation: popout 1s ease-out forwards; z-index: 12; }
@@ -65,7 +68,9 @@
 </head>
 <body>
   <div id="app"></div>
-  <button id="adult" aria-label="大人：按住三秒">大人</button>
-  <script src="./park.js?v=20261217-6"></script>
+  <button class="x" id="xA" aria-label="離開第一步">✕</button>
+  <button class="x" id="xB" aria-label="離開，回到汪汪小精靈" hidden>✕</button>
+  <div id="xTip" hidden>要離開嗎？請再點右上角的 ✕ ⬆<button id="xSet">大人設定、看紀錄</button></div>
+  <script src="./park.js?v=20261217-7"></script>
 </body>
 </html>

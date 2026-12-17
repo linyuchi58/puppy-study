@@ -342,6 +342,7 @@
       ${reportHtml()}`;
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
     on('#tdLogBtn', () => { logOpen = !logOpen; render(); });
+    on('#tdPark', e => { if (window.PuppyParkOpen) { e.preventDefault(); window.PuppyParkOpen(); } });
     on('#tdRvMath', () => H.goMathReview());
     on('#tdRvEng', () => H.goEnglishReview());
     if (window.PuppyDuel) window.PuppyDuel.bindCard(pane, render);
