@@ -189,7 +189,7 @@
     for (let k = 0, c = cs; k < 12 && wrap && board.scrollWidth > wrap.clientWidth && c > 18; k++) { c--; board.style.setProperty('--cs', c + 'px'); }
     ctx.pane.querySelectorAll('.nn-pen').forEach(b => b.classList.toggle('on', +b.dataset.pen === g.pen));
     const u = ctx.pane.querySelector('#nnUndo'); if (u) u.disabled = g.done || !g.hist.length;
-    const hb = ctx.pane.querySelector('#nnHint'); if (hb) hb.disabled = g.done;
+    const hb = ctx.pane.querySelector('#nnHint'); if (hb) { if (g.done) hb.disabled = true; else window.PuppyHint.label('nnHint', g, hintMax()); }
     const cb = ctx.pane.querySelector('#nnClear'); if (cb) cb.disabled = g.done;
     say(g.msg);
   }
@@ -273,8 +273,11 @@
     g.cells = g.hist.pop(); g.hint = null; g.msg = '';
     fx('undo'); paint();
   }
+  const hintMax = () => ({ 5: 2, 8: 3, 10: 4, 12: 5 }[g.lv.n] || 3);
   function hint() {
     if (!g || g.done) return;
+    const no = window.PuppyHint.why(g, hintMax());
+    if (no) { g.msg = no; paint(); return; }
     const n = g.lv.n, m = g.pic.m;
     let pick = null;
     // 1. 有塗錯（不該塗卻塗了）或叉錯（該塗卻打叉）→ 指出來改掉
@@ -294,7 +297,7 @@
     }
     if (!pick) return;
     if (!g.started) g.started = Date.now();
-    g.hints++;
+    g.hints++; window.PuppyHint.used(g);
     g.hist.push(g.cells.map(r => r.slice()));
     const [x, y, kind] = pick;
     g.cells[y][x] = kind === 'wrong' ? 0 : 1;

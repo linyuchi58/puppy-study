@@ -107,6 +107,25 @@
   //  紀錄與獎勵
   // ════════════════════════════════════════════════════════════════════
   let api = null, pane = null;
+  // v3.64.1（老師 12-17：「學生可以一直反覆按提示鈕來完成」）：益智遊戲共用的提示規則
+  //   每一局提示次數有上限（看難度），用一次要先自己想 HINT_WAIT 秒才能再用；用完就只能自己想、重來或換一題。
+  const HINT_WAIT = 15;
+  window.PuppyHint = {
+    WAIT: HINT_WAIT,
+    // 可以用提示回傳 ''，不行回傳要顯示的話。g＝這一局的資料（g.hints＝用過幾次）、max＝上限、n＝目前用了幾次
+    why(g, max, n) {
+      const used = n === undefined ? (g.hints || 0) : n;
+      if (used >= max) return `💡 這一局的 ${max} 次提示用完了。自己再想想看，你可以的！`;
+      const s = Math.ceil(HINT_WAIT - (Date.now() - (g.hintAt || 0)) / 1000);
+      return s > 0 ? `💡 先自己想一想，${s} 秒後才能再看提示。` : '';
+    },
+    used(g) { g.hintAt = Date.now(); },
+    // 按鈕上的字：還剩幾次
+    label(id, g, max, n) {
+      const b = document.getElementById(id), left = Math.max(0, max - (n === undefined ? (g.hints || 0) : n));
+      if (b) { b.textContent = left ? `💡 提示（剩 ${left} 次）` : '💡 提示用完了'; b.disabled = !left; }
+    }
+  };
   function todayStr() { const d = new Date(); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
   function data() {
     const st = api.getState();

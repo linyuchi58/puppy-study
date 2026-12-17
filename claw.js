@@ -102,7 +102,7 @@
     const t = teacherLeft(), n = left(), m = roundsLeft();
     if (!n && !always) return '';
     const cnt = `<br><small>今天夾到 ${caught()}／${DAY_MAX} 個${caught() < DAY_MAX ? `，夾滿 ${DAY_MAX} 個可以得到「娃娃機高手帽」` : ''}</small>`;
-    return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${full() ? `今天已經夾到 ${DAY_MAX} 個，明天再來！${m ? `（還有 ${m} 輪留著）` : ''}` : n ? `${t ? '老師送的' : ''}這一輪可以夾 <b>${n}</b> 次，夾到就結束${m > 1 ? `（後面還有 ${m - 1} 輪）` : ''}` : `完成一關英語新關卡可以夾 ${ENG_PLAYS} 次，舊關卡 ${OLD_PLAYS} 次`}${cnt}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
+    return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${full() ? `今天已經夾到 ${DAY_MAX} 個，明天再來！${m ? `（還有 ${m} 輪留著）` : ''}` : n ? `${t ? '老師送的' : ''}這一輪可以夾 <b>${n}</b> 次，夾到就結束${m > 1 ? `（後面還有 ${m - 1} 輪）` : ''}` : `英語答對 7 成以上：新關卡可以夾 ${ENG_PLAYS} 次，舊關卡 ${OLD_PLAYS} 次`}${cnt}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
   }
   function loadJs(f, name) {
     if (window[name]) return Promise.resolve();
@@ -227,8 +227,20 @@ function addBox(k,x,y,z){const s=SZ[k],w=s.w,h=w*(k=='g'?.9:.78+Math.random()*.2
  const rm=mat(k=='g'?'#e8412f':PAL[pi][1],{roughness:.4});[[w*.16,h+.02,d+.02],[w+.02,h+.02,d*.16]].forEach(a=>g.add(new THREE.Mesh(bx(...a),rm)));
  [-1,1].forEach(e=>{const t=new THREE.Mesh(new THREE.TorusGeometry(w*.12,w*.035,8,16),rm);t.position.set(e*w*.12,h/2+w*.07,0);t.rotation.set(.5,0,e*.5);t.castShadow=true;g.add(t)});S.add(g);
  const b=new C.Body({mass:s.m,linearDamping:.05,angularDamping:.25});b.addShape(new C.Box(new C.Vec3(w/2,h/2,d/2)));b.position.set(x,y,z);b.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),Math.random()*6.3);b.sleepSpeedLimit=.12;b.sleepTimeLimit=.5;W.addBody(b);
- B.push({k,w,h,d,g,b,ms:s.m,prize:PRIZES[k][Math.floor(Math.random()*PRIZES[k].length)]})}
+ b.collisionFilterGroup=2;b.collisionFilterMask=3;B.push({k,w,h,d,g,b,ms:s.m,prize:PRIZES[k][Math.floor(Math.random()*PRIZES[k].length)]})}
 function drop(o){S.remove(o.g);W.remove(o.b);B=B.filter(x=>x!==o)}
+/* v3.64.1（學生反應「一次夾好幾個、卡在洞口掉不下來」）：
+   夾著的盒子（群組 4）不和別的盒子互推，就不會把旁邊的一起帶走；放進洞口時什麼都不會卡到。
+   掉回盒子堆時，等它和別的盒子分開了才恢復碰撞，不會被彈飛。停在洞口上面的盒子會搬回機器裡。 */
+W.bodies.forEach(b=>{b.collisionFilterMask=-1});   // 地板、牆、爪子：什麼盒子都碰得到
+const ghost=(o,on)=>{o.b.collisionFilterGroup=on?4:2;o.b.collisionFilterMask=on?1:3;o.gh=on};
+const rad=o=>Math.hypot(o.w,o.h,o.d)/2,near=(o,x,y,z,r)=>Math.hypot(o.b.position.x-x,o.b.position.y-y,o.b.position.z-z)<r;
+function unghost(){for(const o of B)if(o.gh&&!(hold&&hold.o===o)&&o!==fall&&!B.some(q=>q!==o&&near(q,o.b.position.x,o.b.position.y,o.b.position.z,(rad(o)+rad(q))*.8)))ghost(o,false)}
+function home(o){const b=o.b;for(let i=0;i<40;i++){const x=-.6+Math.random()*2.8,z=-1.7+Math.random()*2.2,y=2.2+i*.05;   // 找一個沒有盒子、也不在爪子旁邊的空位
+  if(Math.hypot(x-p.x,z-p.z)<1.3&&i<30||B.some(q=>q!==o&&near(q,x,y,z,rad(o)+rad(q))))continue;b.position.set(x,y,z);break}
+ ghost(o,false);b.collisionResponse=true;b.allowSleep=true;b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.wakeUp();o.on=0}
+function clearHole(dt){for(const o of B.slice()){if((hold&&hold.o===o)||o===fall)continue;const b=o.b.position;   // 壓在洞口上超過 0.6 秒就搬走
+  if(b.x<CH.x1+.1&&b.z>CH.z0-.1&&b.y>=.42){o.on=(o.on||0)+dt;if(o.on>.6)home(o)}else o.on=0}}
 function fill(){B.slice().forEach(drop);hold=null;const list=['l','l','m',goldOk()?'g':'m','m','l','m','s','m','s','s','m','s','s','s','m','s','s'],pos=[];
  for(let y=0;y<3;y++)for(const[x,z]of[[-2.2,-1.6],[-.8,-1.7],[.6,-1.7],[2.1,-1.6],[-2.2,-.1],[-.5,0],[.9,-.1],[2.2,0],[.1,1.5],[1.4,1.5],[2.4,1.6]])pos.push([x,.7+y*1.15,z]);
  list.forEach((k,i)=>{const[x,y,z]=pos[i];addBox(k,x+(Math.random()-.5)*.15,y,z+(Math.random()-.5)*.15)});for(let i=0;i<180;i++)W.step(1/60)}
@@ -251,17 +263,17 @@ const BUSY=()=>phase!='aim'&&phase!='show';
 function setPhase(n){phase=n;wt=0;const b=$('go');b.textContent={drop:'收爪',aim:'下爪',carry:'放開'}[n]||'…';b.disabled=!(n=='drop'||n=='carry'||(n=='aim'&&left()>0));$('x').disabled=BUSY()}
 function ready(){tm=40;fin.forEach(f=>f.want=RO);setPhase('aim');count();const t=teacherLeft();$('eng').hidden=left()>0;
  if(full())$('eng').hidden=true;
- say(full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡可以再夾 ${ENG_PLAYS} 次`)}
+ say(full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡答對 7 成以上，可以再夾 ${ENG_PLAYS} 次`)}
 function count(){$('plays').textContent=left()}
 function press(){if(phase=='aim'&&left()>0){tone(0);src=use();count();fin.forEach(f=>f.want=RO);solid(false);setPhase('drop');say('下降中… 再按一次可以提早收爪')}
  else if(phase=='drop'&&wt>.15)shut();
  else if(phase=='carry'&&wt>.25)letGo()}
 const overExit=()=>hold&&hold.o.b.position.x<CH.x1+.3&&hold.o.b.position.z>CH.z0-.3;
-function letGo(){const ok=overExit();if(ok)fall=hold.o;say(ok?'放開！':'放開了，可是不在出口上面…');rel();setPhase('open')}
+function letGo(){const ok=overExit();if(ok){fall=hold.o;fall.b.collisionResponse=false}say(ok?'放開！':'放開了，可是不在出口上面…');rel();setPhase('open')}
 function shut(){const g=judge();setPhase('close');tone(1);
  if(g){const m=g.o.ms;hold={o:g.o,can:-Math.log(1-Math.random()*.9999),dmg:0,sh:0,w:.62+.29*m,off:Math.min(1,g.off/.5)};closeR=g.R;say('夾到了！慢慢升上來…');grab()}
  else{closeR=[.14,.14,.14];solid(true);say('沒有夾到，爪子推了一下')}}
-function grab(){const b=hold.o.b;b.wakeUp();b.allowSleep=false;const iq=q.clone().conjugate();hold.at=new V(b.position.x,b.position.y,b.position.z).sub(p).applyQuaternion(iq);
+function grab(){const b=hold.o.b;ghost(hold.o,true);b.wakeUp();b.allowSleep=false;const iq=q.clone().conjugate();hold.at=new V(b.position.x,b.position.y,b.position.z).sub(p).applyQuaternion(iq);
  hold.q=iq.multiply(new THREE.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w));solid(false)}
 const solid=o=>fin.map(f=>f.body).concat(palm).forEach(b=>b.collisionResponse=o);
 function rel(){if(!hold)return;hold.o.b.allowSleep=true;hold=null;tone(1)}
@@ -281,7 +293,8 @@ function step(dt){wt+=dt;let x=0,z=0,s=2.3;
  if(phase=='return'){const dx=CC.x-T.x,dz=CC.z-T.z,d=Math.hypot(dx,dz);s=1.6;strain(dt,DROP.time);if(d>.03){const k=Math.min(1,d*1.6);x=dx/d*k;z=dz/d*k;wt=Math.min(wt,.3)}
   else if(hold&&wt>.8&&(wt>2.4||Math.hypot(v.x,v.z)<.35))letGo()}
  if(phase=='open'){if(fall){const b=fall.b;b.velocity.x=(CC.x-b.position.x)*6;b.velocity.z=(CC.z-b.position.z)*6}
-  if(fall&&wt>5)fall=null;if(wt>.8&&!fall)solid(true);
+  if(fall&&wt>4)fall.b.position.set(CC.x,-1,CC.z);   // 保險：放進洞口了就一定拿得到
+if(wt>.8&&!fall)solid(true);
   if(wt>1.5&&!fall){if(won){const o=won;won=null;setPhase('show');$('wsmall').textContent={s:'小盒子',m:'中盒子',l:'大盒子',g:'金色大獎'}[o.k]+'打開是…';$('wbig').textContent=o.text;$('win').hidden=false;try{$('wok').focus({preventScroll:true})}catch(e){/* 忽略 */}tone(2)}
    else if(Math.hypot(T.x+.2,T.z)>.05){const dx=-.2-T.x,dz=-T.z,d=Math.hypot(dx,dz);x=dx/d*Math.min(1,d*2);z=dz/d*Math.min(1,d*2)}else ready()}}
  const was=fin.map((f,i)=>tipW(i,f.r,-FL)),wp=p.clone();
@@ -294,8 +307,9 @@ function step(dt){wt+=dt;let x=0,z=0,s=2.3;
   const w=q.clone().multiply(hold.q),c=new THREE.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w).conjugate(),r=w.multiply(c);if(r.w<0)r.set(-r.x,-r.y,-r.z,-r.w);b.angularVelocity.set(r.x*16,r.y*16,r.z*16)}
  W.step(dt);
  for(const o of B.slice()){const b=o.b.position;if(b.x<CH.x1&&b.z>CH.z0&&b.y<.42&&(!hold||hold.o!==o)){o.b.collisionResponse=false;if(b.y<-.9){const mine=o===fall,other=!mine&&(fall||hold||won);   // 夾著的那個才算數；途中撞下去的別盒放回機器裡
-    if(other||!BUSY()){o.b.collisionResponse=true;o.b.position.set(1,3,0);o.b.velocity.set(0,0,0);o.b.wakeUp();continue}if(mine)fall=null;o.text=win(o.prize,src);won=o;drop(o)}}
-  else if(b.y<-3||Math.abs(b.x)>WX+1||Math.abs(b.z)>WZ+1){o.b.position.set(1,3,0);o.b.velocity.set(0,0,0)}}
+    if(other||!mine){home(o);continue}if(mine)fall=null;o.text=win(o.prize,src);won=o;drop(o)}}
+  else if(b.y<-3||Math.abs(b.x)>WX+1||Math.abs(b.z)>WZ+1)home(o)}
+ unghost();clearHole(dt);
 }
 function draw(){for(const o of B){o.g.position.copy(o.b.position);o.g.quaternion.copy(o.b.quaternion)}
  beam.position.x=T.x;cart.position.set(T.x,TOP,T.z);hub.position.copy(p);hub.quaternion.copy(q);link(rope,new V(T.x,TOP,T.z),p);

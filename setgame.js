@@ -142,7 +142,7 @@
     board.innerHTML = g.cards.map((c, i) => `<button class="sg-card${g.sel.includes(i) ? ' sel' : ''}${g.hint === i ? ' hint' : ''}${g.last.includes(i) ? ' new' : ''}" data-i="${i}" aria-label="${cardName(c, g.lv.attrs)}" ${g.done ? 'disabled' : ''}>${cardSvg(c)}</button>`).join('');
     const f = ctx.pane.querySelector('#sgFound'); if (f) f.textContent = g.found;
     const c = ctx.pane.querySelector('#sgClear'); if (c) c.disabled = g.done || !g.sel.length;
-    const h = ctx.pane.querySelector('#sgHint'); if (h) h.disabled = g.done;
+    const h = ctx.pane.querySelector('#sgHint'); if (h) { if (g.done) h.disabled = true; else window.PuppyHint.label('sgHint', g, HINT_MAX); }
     say(g.msg);
   }
   function say(t, cls) {
@@ -196,11 +196,14 @@
     paint();
     return true;
   }
+  const HINT_MAX = 2;   // v3.64.1：一局最多 2 次（同一組再看一次不算）
   function hint() {
-    if (!g || g.done) return;
+    if (!g || g.done || g.hintShown) return;
+    const no = window.PuppyHint.why(g, HINT_MAX);
+    if (no) { g.msg = no; paint(); return; }
     const sets = findSets(g.cards, g.lv.attrs);
     if (!sets.length) return;
-    if (!g.hintShown) { g.hints++; g.hintShown = true; }
+    if (!g.hintShown) { g.hints++; g.hintShown = true; window.PuppyHint.used(g); }
     g.hint = sets[0][0];
     g.sel = [];
     g.msg = `💡 發亮的那一張卡，和另外兩張可以湊成一組。（桌上現在有 ${sets.length} 組）`;

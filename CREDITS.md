@@ -60,3 +60,10 @@ SOFTWARE.
 |---|---|---|
 | three.min.js（r128，畫 3D） | [three.js](https://github.com/mrdoob/three.js) | MIT，Copyright © 2010-2021 three.js authors |
 | cannon.min.js（0.6.2，盒子碰撞） | [cannon.js](https://github.com/schteppe/cannon.js) | MIT，Copyright (c) 2015 cannon.js Authors |
+
+---
+
+## 圖示字型 emoji.woff2
+
+取自 Google [Noto Color Emoji](https://github.com/googlefonts/noto-emoji)（Copyright 2021 Google Inc.，SIL Open Font License 1.1，http://scripts.sil.org/OFL ），只留下本網站用到的圖示。
+只有系統缺新圖示的電腦才會下載。字型本身沿用 SIL OFL 1.1 授權。

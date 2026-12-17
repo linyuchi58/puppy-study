@@ -160,6 +160,7 @@
     if (!pane || !g) return;
     pane.innerHTML = playHtml();
     paint(); paintTime();
+    if (!g.done) window.PuppyHint.label('sdHint', g, hintMax());
     pane.querySelector('#sdGrid').addEventListener('click', ev => {
       const b = ev.target.closest('.sd-cell');
       if (!b || g.done) return;
@@ -185,15 +186,19 @@
     say(bad.has(i) ? '紅色的格子重複了，再想想看！' : '');
     if (solved()) finish();
   }
+  const hintMax = () => ({ 4: 2, 6: 3 }[g.lv.n] || 5);
   function hint() {
     if (!g || g.done) return;
+    const no = window.PuppyHint.why(g, hintMax());
+    if (no) { say(no); return; }
     const empties = g.cur.map((v, i) => (!v || v !== g.sol[i]) && !g.given[i] ? i : -1).filter(i => i >= 0);
     if (!empties.length) return;
     const i = g.sel >= 0 && empties.includes(g.sel) ? g.sel : empties[0];
-    g.cur[i] = g.sol[i]; g.given[i] = true; g.hints++; g.sel = i;
+    g.cur[i] = g.sol[i]; g.given[i] = true; g.hints++; g.sel = i; window.PuppyHint.used(g);
     if (!g.started) g.started = Date.now();
     paint();
-    say(`💡 幫你填好一格（用了提示，這一題少一顆星）。`);
+    say(`💡 幫你填好一格（用了提示，這一題少一顆星）。還可以用 ${hintMax() - g.hints} 次。`);
+    window.PuppyHint.label('sdHint', g, hintMax());
     if (solved()) finish();
   }
   function finish() {

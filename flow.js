@@ -117,7 +117,7 @@
         <div class="fl-wrap"><svg class="fl-board" id="flBoard" viewBox="0 0 ${g.n * 10} ${g.n * 10}"></svg></div>
         <div class="pz-tools">
           <button class="btn btn-soft" id="flClear">🧽 全部擦掉</button>
-          <button class="btn btn-soft" id="flHint">💡 提示一條線（少 1 顆星）</button>
+          <button class="btn btn-soft" id="flHint">💡 提示</button>
           <button class="btn btn-soft" id="flNew">🔀 換一題</button>
         </div>
         <div class="pz-result" id="flResult" hidden></div>
@@ -148,6 +148,7 @@
     const d = ctx.pane.querySelector('#flDone'); if (d) d.textContent = done;
     const f = ctx.pane.querySelector('#flFill'); if (f) f.textContent = Math.round(filled / (n * n) * 100);
     ['flClear', 'flHint', 'flNew'].forEach(id => { const b = ctx.pane.querySelector('#' + id); if (b) b.disabled = g.done; });
+    if (!g.done) window.PuppyHint.label('flHint', g, hintMax());
     say(g.msg);
   }
   function say(t, cls) {
@@ -215,16 +216,19 @@
     else paint();
     return false;
   }
+  const hintMax = () => (g.lv.n <= 5 ? 1 : 2);
   function hint() {
     if (!g || g.done) return;
+    const no = window.PuppyHint.why(g, hintMax());
+    if (no) { g.msg = no; paint(); return; }
     // 挑一條還沒和答案一樣的線，照電腦的答案畫好
     const i = g.pairs.findIndex((p, k) => g.paths[k].join() !== p.sol.join() && g.paths[k].join() !== p.sol.slice().reverse().join());
     if (i < 0) return;
     const sol = g.pairs[i].sol;
     g.paths.forEach((p, k) => { if (k !== i) { const cut = p.findIndex(c => sol.includes(c)); if (cut >= 0) g.paths[k] = p.slice(0, cut); } });
     g.paths[i] = sol.slice();
-    g.hints++;
-    g.msg = `💡 幫你畫好第 ${i + 1} 號線了（照電腦的答案）。`;
+    g.hints++; window.PuppyHint.used(g);
+    g.msg = `💡 幫你畫好第 ${i + 1} 號線了（照電腦的答案，少 1 顆星）。`;
     if (!g.started) g.started = Date.now();
     checkWin();
   }
