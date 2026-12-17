@@ -326,6 +326,7 @@
         <p class="section-sub">每天回來先看這一頁：今天的任務、該複習什麼、成長地圖走到哪裡，一眼就知道。</p>
         ${logHtml()}
       </div>
+      ${window.PuppyQuiz ? window.PuppyQuiz.cardHtml() : ''}
       ${window.PuppyClaw ? window.PuppyClaw.bannerHtml(true) : ''}
       ${window.PuppyStory ? window.PuppyStory.cardHtml() : ''}
       ${questHtml()}
