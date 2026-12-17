@@ -333,6 +333,12 @@
       ${reviewHtml()}
       ${mapHtml()}
       ${window.PuppyDuel ? window.PuppyDuel.cardHtml() : ''}
+      <div class="card-box" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div style="font-size:2.4rem;">🏡</div>
+        <div style="flex:1;min-width:200px;"><div class="section-title">小狗樂園</div>
+        <p class="section-sub" style="margin:0;">點泡泡、畫畫、描一描、找一找。聽聲音就會玩，慢慢來，沒有時間限制。（全螢幕；這裡不算星星）</p></div>
+        <a class="btn btn-green" id="tdPark" href="./park.html" style="text-decoration:none;">進去玩</a>
+      </div>
       ${reportHtml()}`;
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
     on('#tdLogBtn', () => { logOpen = !logOpen; render(); });

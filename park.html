@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="小狗樂園">
+  <meta name="theme-color" content="#bfe8ff">
+  <title>小狗樂園</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/student-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/student-apple-180.png">
+  <script src="./emoji.js?v=20261217-6"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+    body { position: fixed; inset: 0; font-family: "Microsoft JhengHei UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-weight: 800; color: #4a3826; background: linear-gradient(#bfe8ff 0 62%, #a6db7c 62% 100%); }
+    button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: none; }
+    button:focus { outline: none; } button:focus-visible { outline: 6px solid #2b7de0; outline-offset: 4px; }
+    #app { position: absolute; inset: 0; overflow: hidden; }
+    .scr { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vmin; padding: calc(13vmin + 8px) 4vmin 4vmin; }
+    .dog { width: 34vmin; display: block; transform-origin: 50% 100%; }
+    .dog.hop { animation: hop .5s ease-in-out 3; } .dog .tail { transform-origin: 152px 150px; animation: wag .5s ease-in-out infinite alternate; }
+    .big { background: #fff; border-radius: 5vmin; box-shadow: 0 1.4vmin 0 rgba(90,60,30,.22); padding: 2.4vmin 5vmin; font-size: 7vmin; }
+    .big:active, .card:active, .opt:active { transform: translateY(1vmin); box-shadow: 0 .4vmin 0 rgba(90,60,30,.22); }
+    .go { background: #ffcf3f; font-size: 10vmin; padding: 3vmin 9vmin; animation: breathe 1.6s ease-in-out infinite; }
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3vmin; width: 100%; max-width: 190vmin; }
+    .card { background: #fff; border-radius: 6vmin; box-shadow: 0 1.4vmin 0 rgba(90,60,30,.22); padding: 3vmin 1vmin; display: flex; flex-direction: column; align-items: center; gap: 1.5vmin; font-size: 6vmin; border-bottom: 2.4vmin solid var(--c); }
+    .card i { font-style: normal; font-size: 19vmin; line-height: 1.15; }
+    .card.look { animation: hop .5s ease-in-out 2; }
+    @media (max-aspect-ratio: 1/1) { .cards { grid-template-columns: 1fr 1fr; } .card i { font-size: 20vmin; } .card { font-size: 7vmin; padding: 2vmin 1vmin; } .scr { padding-top: 14vmin; } .scr > div > .dog { width: 26vmin; } }
+    .bar { position: absolute; left: 0; right: 0; top: 0; height: 13vmin; padding: 1.5vmin 2vmin; display: flex; align-items: center; gap: 2vmin; z-index: 30; pointer-events: none; }
+    .bar > * { pointer-events: auto; }
+    .ib { width: 11vmin; height: 11vmin; min-width: 56px; min-height: 56px; border-radius: 3vmin; background: #fff; box-shadow: 0 .8vmin 0 rgba(90,60,30,.2); font-size: 6.5vmin; display: grid; place-items: center; padding: 0; }
+    .dots { flex: 1; display: flex; justify-content: center; gap: 1.6vmin; pointer-events: none; }
+    .dots b { width: 5vmin; height: 5vmin; border-radius: 50%; background: rgba(255,255,255,.75); border: .6vmin solid #fff; display: grid; place-items: center; font-size: 3.6vmin; } .dots b.on { background: #ffcf3f; }
+    #adult { position: absolute; right: 0; top: 0; width: 64px; height: 64px; z-index: 60; background: none; font-size: 13px; opacity: .45; } #adult.hold { opacity: 1; background: conic-gradient(#2fa86b var(--p,0%), #fff 0); border-radius: 50%; }
+    .play { position: absolute; inset: 0; }
+    .bub { position: absolute; width: 22vmin; height: 22vmin; margin: -11vmin; border-radius: 50%; display: grid; place-items: center; font-size: 12vmin; background: radial-gradient(circle at 32% 28%, #fff 0 8%, rgba(255,255,255,.55) 20%, var(--c) 100%); border: .5vmin solid rgba(255,255,255,.9); pointer-events: none; will-change: transform; }
+    .pop { position: absolute; font-size: 22vmin; line-height: 1; transform: translate(-50%,-50%); pointer-events: none; animation: popout 1s ease-out forwards; z-index: 12; }
+    .bit { position: absolute; width: 2.6vmin; height: 2.6vmin; border-radius: 50%; pointer-events: none; animation: bit .7s ease-out forwards; z-index: 11; }
+    .eggbox { font-size: 46vmin; line-height: 1; background: none; padding: 0; } .eggbox.sh { animation: shake .3s; }
+    .bushes { position: absolute; left: 0; right: 0; bottom: 8vmin; display: flex; justify-content: space-around; align-items: flex-end; }
+    .bush { position: relative; width: 30vmin; height: 52vmin; background: none; padding: 0; overflow: hidden; }
+    .bush .leaf { position: absolute; left: 0; right: 0; bottom: 0; height: 24vmin; border-radius: 12vmin 12vmin 3vmin 3vmin; background: radial-gradient(circle at 30% 30%, #7cc95a, #4f9e3a); }
+    .bush .dog { position: absolute; width: 27vmin; left: 1.5vmin; bottom: -14vmin; transition: bottom .45s; } .bush.up .dog { bottom: 13vmin; }
+    .opts { display: flex; gap: 5vmin; justify-content: center; align-items: stretch; width: 100%; }
+    .opt { flex: 0 1 46vmin; min-width: 0; height: 50vmin; background: #fff; border-radius: 6vmin; box-shadow: 0 1.4vmin 0 rgba(90,60,30,.22); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vmin; border: 1.4vmin solid #fff; font-size: 10vmin; transition: opacity .3s, transform .3s; padding: 0; }
+    .opt i { font-style: normal; font-size: 26vmin; line-height: 1.15; } .opt.w i { font-size: 19vmin; } .opt.t { font-size: 17vmin; }
+    .opt.hint { border-color: #ffb300; animation: breathe 1s ease-in-out infinite; } .opt.dim { opacity: .35; transform: scale(.88); } .opt.yes { border-color: #4caf50; }
+    .ask { display: flex; align-items: center; gap: 3vmin; font-size: 8vmin; background: #fff; border-radius: 5vmin; padding: 1vmin 5vmin 1vmin 2vmin; } .ask .dog { width: 17vmin; }
+    @media (max-aspect-ratio: 1/1) { .opts { gap: 3vmin; } .opt i { font-size: 21vmin; } .opt.w i { font-size: 16vmin; } .opt.t { font-size: 11.5vmin; white-space: nowrap; } }
+    canvas.paper { position: absolute; background: #fffdf6; border-radius: 3vmin; box-shadow: 0 1vmin 0 rgba(90,60,30,.2); touch-action: none; }
+    .tools { position: absolute; display: flex; gap: 1.2vmin; align-items: center; justify-content: center; }
+    .col { width: 10.5vmin; height: 10.5vmin; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1vmin solid #fff; box-shadow: 0 .6vmin 0 rgba(90,60,30,.25); padding: 0; } .col.on { transform: scale(1.16); border-color: #4a3826; }
+    .tl { width: 12vmin; height: 12vmin; min-width: 48px; min-height: 48px; background: #fff; border-radius: 3vmin; font-size: 7vmin; display: grid; place-items: center; box-shadow: 0 .6vmin 0 rgba(90,60,30,.25); padding: 0; border: .8vmin solid #fff; } .tl.on { border-color: #4a3826; background: #fff3c4; } .tl.ok { background: #57c46a; font-size: 6vmin; }
+    .quest { position: absolute; left: 50%; transform: translateX(-50%); top: 1.5vmin; display: flex; align-items: center; gap: 2vmin; background: #fff; border-radius: 4vmin; padding: 1vmin 3vmin; font-size: 5.4vmin; z-index: 31; pointer-events: none; } .quest s { width: 7vmin; height: 7vmin; border-radius: 50%; }
+    .wall { width: 100%; flex: 1; min-height: 0; background: #fffdf6; border-radius: 4vmin; box-shadow: 0 1vmin 0 rgba(90,60,30,.2); display: flex; flex-wrap: wrap; gap: 2vmin; padding: 3vmin; align-content: flex-start; overflow: hidden; } .wall button { background: none; padding: 0; font-size: 15vmin; line-height: 1.15; } .wall img { height: 22vmin; border-radius: 2vmin; border: .6vmin solid #ead9c0; display: block; } .wall .hop { animation: hop .5s 2; }
+    .panel { position: absolute; inset: 0; background: #fffaf2; z-index: 80; overflow: auto; touch-action: pan-y; padding: 24px; font-weight: 600; font-size: 17px; line-height: 1.6; } .panel .in { max-width: 760px; margin: 0 auto; } .panel h2 { margin: 0 0 8px; } .panel table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; background: #fff; } .panel td, .panel th { border: 1px solid #e4d5c0; padding: 8px 10px; text-align: left; } .panel button { min-height: 48px; padding: 8px 18px; border-radius: 12px; background: #eadfce; font-weight: 800; margin: 0 8px 8px 0; } .panel button.p { background: #2fa86b; color: #fff; }
+    @keyframes hop { 50% { transform: translateY(-5vmin); } } @keyframes wag { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+    @keyframes breathe { 50% { transform: scale(1.06); } } @keyframes shake { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+    @keyframes popout { 0% { transform: translate(-50%,-50%) scale(.4); } 30% { transform: translate(-50%,-50%) scale(1.15); } 75% { opacity: 1; } 100% { transform: translate(-50%,-85%) scale(1); opacity: 0; } }
+    @keyframes bit { to { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+    .calm *, .calm { animation-duration: 3s !important; } .calm .bit { display: none; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <button id="adult" aria-label="大人：按住三秒">大人</button>
+  <script src="./park.js?v=20261217-6"></script>
+</body>
+</html>
