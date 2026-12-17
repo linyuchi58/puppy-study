@@ -102,7 +102,7 @@
     const t = teacherLeft(), n = left(), m = roundsLeft();
     if (!n && !always) return '';
     const cnt = `<br><small>今天夾到 ${caught()}／${DAY_MAX} 個${caught() < DAY_MAX ? `，夾滿 ${DAY_MAX} 個可以得到「娃娃機高手帽」` : ''}</small>`;
-    return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${full() ? `今天已經夾到 ${DAY_MAX} 個，明天再來！${m ? `（還有 ${m} 輪留著）` : ''}` : n ? `${t ? '老師送的' : ''}這一輪可以夾 <b>${n}</b> 次，夾到就結束${m > 1 ? `（後面還有 ${m - 1} 輪）` : ''}` : `完成一關英語新關卡可以夾 ${ENG_PLAYS} 次，舊關卡 ${OLD_PLAYS} 次`}${cnt}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
+    return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${full() ? `今天已經夾到 ${DAY_MAX} 個，明天再來！${m ? `（還有 ${m} 輪留著）` : ''}` : n ? `${t ? '老師送的' : ''}這一輪可以夾 <b>${n}</b> 次，夾到就結束${m > 1 ? `（後面還有 ${m - 1} 輪）` : ''}` : `英語答對 7 成以上：新關卡可以夾 ${ENG_PLAYS} 次，舊關卡 ${OLD_PLAYS} 次`}${cnt}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
   }
   function loadJs(f, name) {
     if (window[name]) return Promise.resolve();
@@ -263,7 +263,7 @@ const BUSY=()=>phase!='aim'&&phase!='show';
 function setPhase(n){phase=n;wt=0;const b=$('go');b.textContent={drop:'收爪',aim:'下爪',carry:'放開'}[n]||'…';b.disabled=!(n=='drop'||n=='carry'||(n=='aim'&&left()>0));$('x').disabled=BUSY()}
 function ready(){tm=40;fin.forEach(f=>f.want=RO);setPhase('aim');count();const t=teacherLeft();$('eng').hidden=left()>0;
  if(full())$('eng').hidden=true;
- say(full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡可以再夾 ${ENG_PLAYS} 次`)}
+ say(full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡答對 7 成以上，可以再夾 ${ENG_PLAYS} 次`)}
 function count(){$('plays').textContent=left()}
 function press(){if(phase=='aim'&&left()>0){tone(0);src=use();count();fin.forEach(f=>f.want=RO);solid(false);setPhase('drop');say('下降中… 再按一次可以提早收爪')}
  else if(phase=='drop'&&wt>.15)shut();

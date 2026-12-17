@@ -413,6 +413,8 @@ body {
   cursor: pointer;
 }
 
+.eng-pages { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+.eng-pages select { min-height: 44px; border: 2px solid var(--line); border-radius: 12px; padding: 4px 10px; font: inherit; font-weight: 800; background: #fff; color: var(--text); }
 .lesson-btn.done {
   background: var(--green-l);
   border-color: var(--green);
