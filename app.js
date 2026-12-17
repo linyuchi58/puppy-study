@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.66.1';
-  const APP_BUILD = '20261217-7';
+  const APP_VERSION = 'v3.67.0';
+  const APP_BUILD = '20261217-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4745,7 +4745,7 @@
       }
       if (window.PuppyLabCircuit) {
         const CT = window.PuppyLabCircuit._t;
-        ok(CT.checkAll() && window.PuppyLabCircuit.LEVELS.length === 5, '小小電路實驗室：電池串聯更亮、反接抵消、並聯亮度不變；燈泡串聯變暗且拔一顆全滅；短路會偵測；導體／絕緣體正確；5 個任務照答案接都過關' + (CT.errs && CT.errs.length ? '：' + CT.errs.join('、') : ''));
+        ok(CT.checkAll() && window.PuppyLabCircuit.LEVELS.length === 6, '小小電路實驗室：電池串聯更亮、反接抵消、並聯亮度不變；燈泡串聯變暗；兩條線接到燈泡同一塊金屬＝短路不會亮；電池太多燒斷燈絲、短路燒斷電線；導體／絕緣體正確；6 個任務照答案接都過關' + (CT.errs && CT.errs.length ? '：' + CT.errs.join('、') : ''));
       }
       if (window.PuppyLabEmag) {   // v3.59.0
         const ET = window.PuppyLabEmag._t;
