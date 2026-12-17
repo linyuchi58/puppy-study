@@ -3,16 +3,15 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.64.1';
-  const APP_BUILD = '20261217-3';
+  const APP_VERSION = 'v3.64.2';
+  const APP_BUILD = '20261217-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
   const STORAGE_KEY = 'puppy_study_save_v2' + (SELFTEST ? '_selftest' : '');
   const BOND_LV = [0, 30, 80, 150, 250, 400, 600, 850, 1150, 1500];
   const SPECIALTY_BONUS = 0.25;
-  const HEART_MAX = 5;
-  const HEART_REGEN_SEC = 30 * 60;
+  const HEART_MAX = 5;   // v3.64.2 起沒有愛心限制，只留著讓新存檔的格式和桌面版一樣
   const BOX_DAYS = [0, 1, 2, 4, 7, 15];
 
   const SUBJECTS = {
@@ -131,7 +130,6 @@
     ['frisbee', '🥏', '飛盤', 3, '跑跳運動（親密度 +2）'],
     ['bath', '🛁', '洗香香', 3, '乾乾淨淨（親密度 +2）'],
     ['cake', '🍰', '親密度蛋糕', 8, '目前的夥伴親密度直接 +15！'],
-    ['hearts', '❤', '補滿愛心', 10, '英語闖關的愛心補滿 5 顆'],
     ['freeze', '🧊', '連續天數保護卡', 20, '有一天忘記學習，連續天數也不會歸零（最多 2 張）']
   ];
 
@@ -1411,31 +1409,11 @@
   }, 50);
 
   // ── 更新頂部與側欄 ──
-  function regenHearts() {
-    const eng = state.eng;
-    if (eng.hearts >= HEART_MAX) {
-      eng.hearts_ts = 0;
-      return;
-    }
-    const now = Math.floor(Date.now() / 1000);
-    if (!eng.hearts_ts) {
-      eng.hearts_ts = now;
-      return;
-    }
-    const elapsed = now - eng.hearts_ts;
-    if (elapsed >= HEART_REGEN_SEC) {
-      const add = Math.floor(elapsed / HEART_REGEN_SEC);
-      eng.hearts = Math.min(HEART_MAX, eng.hearts + add);
-      eng.hearts_ts = eng.hearts >= HEART_MAX ? 0 : eng.hearts_ts + add * HEART_REGEN_SEC;
-    }
-  }
 
   function updateTopBar() {
-    regenHearts();
     document.getElementById('topStreak').textContent = (state.streak && state.streak.n) || 0;
     document.getElementById('topStars').textContent = state.stars || 0;
     document.getElementById('topXp').textContent = state.xp_total || 0;
-    document.getElementById('topHearts').textContent = state.eng.hearts;
     const gs = document.getElementById('gradeSelect');
     if (gs && gs.value !== state.grade) gs.value = state.grade;
     updateTodayBadge();
@@ -1523,7 +1501,7 @@
           <span>🦉 英語單字闖關</span>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-soft" id="btnReviewMistakes" style="min-height:38px;padding:6px 12px;font-size:0.9rem;">
-              💪 錯題／加愛心 (${(state.eng.mistakes || []).length})
+              💪 錯題複習 (${(state.eng.mistakes || []).length})
             </button>
           </div>
         </div>
@@ -1598,38 +1576,9 @@
     return `英語學習／${tr ? tr[2] : qz.track}／第 ${qz.unitIdx + 1} 單元／${qz.lessonIdx < 2 ? `第 ${qz.lessonIdx + 1} 課` : '總複習'}`;
   }
 
-  // v3.64.1（學生反應「按第 2 課沒反應」）：以前愛心用完只有狗狗的泡泡會說，可是英語頁的狗狗是收起來的，學生看不到。
-  //   改成跳出視窗，直接給兩個補愛心的按鈕。
-  function openHeartsModal() {
-    const wait = Math.max(1, Math.ceil((HEART_REGEN_SEC - (Math.floor(Date.now() / 1000) - (state.eng.hearts_ts || Math.floor(Date.now() / 1000)))) / 60));
-    const cost = SHOP.find(s => s[0] === 'hearts')[3], can = (state.stars || 0) >= cost;
-    openModal(`
-      <div style="text-align:center;line-height:1.7;">
-        <div style="font-size:2.4rem;">💔</div>
-        <h3 style="margin:4px 0;">愛心用完了，先補愛心才能闖關</h3>
-        <p style="margin:0 0 12px;">闖關時答錯會少 1 顆愛心。再等 <b>${wait} 分鐘</b>會自己多 1 顆，也可以現在就補：</p>
-        <button class="btn btn-green" id="btnHeartReview" style="width:100%;margin-bottom:8px;">💪 做一次複習，愛心 +1（免費）</button>
-        <button class="btn btn-orange" id="btnHeartBuy" style="width:100%;margin-bottom:8px;" ${can ? '' : 'disabled'}>⭐ 用 ${cost} 顆星星補滿 ${HEART_MAX} 顆${can ? '' : `（你有 ${state.stars || 0} 顆）`}</button>
-        <button class="btn btn-soft" id="btnHeartLater" style="width:100%;">等一下再來</button>
-      </div>`);
-    document.getElementById('btnHeartLater').addEventListener('click', closeModal);
-    document.getElementById('btnHeartReview').addEventListener('click', () => { closeModal(); startReviewSession(); });
-    document.getElementById('btnHeartBuy').addEventListener('click', () => {
-      if ((state.stars || 0) < cost || state.eng.hearts > 0) { closeModal(); return; }
-      state.stars -= cost;
-      dayLogPlay('商店／❤ 補滿愛心', cost);
-      state.eng.hearts = HEART_MAX; state.eng.hearts_ts = 0;
-      state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), 'hearts']]);
-      saveState(); closeModal(); renderEnglishTab();
-    });
-  }
-
+  // v3.64.2（老師 12-17：「英語的學習不應該是沒有任何限制嗎？為何需要愛心才能學習？」）：
+  //   拿掉愛心。答錯不扣東西、不會被擋，想學多少就學多少；答錯的字照樣進錯題複習。舊存檔的 eng.hearts 留著不用。
   function startLesson(track, unitIdx, lessonIdx) {
-    regenHearts();
-    if (state.eng.hearts <= 0) {
-      openHeartsModal();
-      return;
-    }
     const allIds = vocabDB.tracks[track] || [];
     const unitIds = allIds.slice(unitIdx * 10, unitIdx * 10 + 10);
     const targetIds = lessonIdx === 0 ? unitIds.slice(0, 5)
@@ -1684,7 +1633,7 @@
       streak: 0,
       answered: false
     };
-    petSay('💪 複習時間！完成複習不但能記熟單字，還能免費補回 1 顆 ❤️ 愛心喔！', 'happy');
+    petSay('💪 複習時間！把答錯過的字再練一次，記得更牢！', 'happy');
     renderEnglishTab();
   }
 
@@ -1934,10 +1883,6 @@
       r.u = td0;
       state.eng.words[wid] = r;
       state.eng.mistakes = [word.id].concat((state.eng.mistakes || []).filter(id => id !== word.id)).slice(0, 300);
-      if (currentQuiz.mode === 'lesson') {
-        state.eng.hearts = Math.max(0, state.eng.hearts - 1);
-        if (!state.eng.hearts_ts) state.eng.hearts_ts = Math.floor(Date.now() / 1000);
-      }
       petSay('💡 沒關係，把這個字記起來，下次一定會！', 'normal');
     }
     saveState();
@@ -1946,12 +1891,6 @@
 
   function advanceQuestion() {
     if (!currentQuiz) return;
-    if (currentQuiz.mode === 'lesson' && state.eng.hearts <= 0) {
-      currentQuiz = null;
-      renderEnglishTab();
-      openHeartsModal();
-      return;
-    }
     currentQuiz.idx += 1;
     currentQuiz.answered = false;
     if (currentQuiz.idx >= currentQuiz.questions.length) {
@@ -1972,14 +1911,12 @@
     const td = todayStr();
     if (!state.history[td]) state.history[td] = {};
     if (qz.mode === 'review') {
-      state.eng.hearts = Math.min(HEART_MAX, state.eng.hearts + 1);
-      if (state.eng.hearts >= HEART_MAX) state.eng.hearts_ts = 0;
       const times = state.history[td].review || 0;
       state.history[td].review = times + 1;
       state.totals.eng_reviews = (state.totals.eng_reviews || 0) + 1;
       const stars = times < REVIEW_STAR_TIMES ? 1 + (perfect ? 1 : 0) : 0;
       award(8 + (perfect ? 3 : 0), stars, 'english',
-        stars ? '完成單字複習（愛心 +1❤️）' : '完成單字複習（愛心 +1❤️；今天複習的星星已經拿滿，經驗值照樣算）', '英語學習／單字複習');
+        stars ? '完成單字複習' : '完成單字複習（今天複習的星星已經拿滿，經驗值照樣算）', '英語學習／單字複習');
       ptEarn('en:review', '英語單字複習', 3);   // v3.39.0：⏰ 單字複習每天算一次
     } else {
       const gIdx = qz.unitIdx * 3 + qz.lessonIdx;
@@ -1996,7 +1933,6 @@
         if (window.PuppyClaw) window.PuppyClaw.earn(true);   // 完成一關英語新關卡：夾娃娃機一輪 3 次（夾到就結束）
       } else {
         // 已經過關的關卡再練一次：獎勵比較少，也不算進解鎖進度（不能靠一直重玩第 1 關刷星星）
-        if (perfect) state.eng.hearts = Math.min(HEART_MAX, state.eng.hearts + 1);
         // v3.57.0（老師 12-12）：舊關卡重玩每天最多 ENG_REPLAY_STARS 次有星星（以前每次都給 1⭐）
         const rp = state.history[td].eng_replay || 0;
         state.history[td].eng_replay = rp + 1;
@@ -3104,10 +3040,6 @@
           return;
         }
 
-        if (id === 'hearts' && state.eng.hearts >= HEART_MAX) {
-          alert('愛心已經是滿的囉！');
-          return;
-        }
         if (id === 'freeze' && (state.streak.freeze || 0) >= 2) {
           alert('連續天數保護卡最多可以存 2 張喔！');
           return;
@@ -3120,9 +3052,6 @@
           addFullness(10);
           const cakeRow = PETS.find(p => p[0] === pid) || PETS[0];
           if (!announceBond(cakeRes, cakeRow[2])) petSay('🍰 哇！是親密度蛋糕！太好吃了，親密度 +15！', 'happy');
-        } else if (id === 'hearts') {
-          state.eng.hearts = HEART_MAX;
-          petSay('❤️ 英語闖關的愛心補滿 5 顆了！', 'happy');
         } else if (id === 'freeze') {
           state.streak.freeze = (state.streak.freeze || 0) + 1;
           petSay('🧊 獲得 1 張連續天數保護卡！', 'happy');
@@ -4466,15 +4395,16 @@
         ok(s1.a === 1 && s1.b === 1 && s2.a === 4 && mk === 'ok,near,no' && C.starsFor(L4, 7) === 5 && C.starsFor(L4, 9) === 4 && C.starsFor(L4, 12) === 2 && cand === 1440,
           '密碼破解王：1A2B 計算正確（123 猜 135＝1A1B）、顏色每格提示正確、猜越少次星星越多、「還有幾種可能」算得對');
       }
-      if (window.PuppyHint && window.PuppyNono && window.PuppyNono._t.BY_ID) {   // v3.64.1 提示不能一直按到完成；愛心用完要看得到說明
+      if (window.PuppyHint && window.PuppyNono && window.PuppyNono._t.BY_ID) {   // v3.64.1 提示不能一直按到完成；v3.64.2 英語沒有愛心限制
         const g = { hints: 0 }, PH = window.PuppyHint;
         const a0 = PH.why(g, 2); g.hints = 1; PH.used(g); const a1 = PH.why(g, 2); g.hintAt -= PH.WAIT * 1000; const a2 = PH.why(g, 2); g.hints = 2; const a3 = PH.why(g, 2);
         ok(a0 === '' && /秒後/.test(a1) && a2 === '' && /用完/.test(a3), '益智提示：要隔 ' + PH.WAIT + ' 秒才能再用，用完次數就不能再按');
-        const h0 = state.eng.hearts, t0 = state.eng.hearts_ts, q0 = currentQuiz;
-        state.eng.hearts = 0; state.eng.hearts_ts = Math.floor(Date.now() / 1000); currentQuiz = null;
+        const q0 = currentQuiz, keepEng = JSON.stringify(state.eng), keepHist = JSON.stringify(state.history);
+        state.eng.hearts = 0; currentQuiz = null;   // 舊存檔可能停在 0
         startLesson('kid', 0, 0);
-        ok(!currentQuiz && !!document.getElementById('btnHeartReview') && document.getElementById('modalBackdrop').classList.contains('open'), '愛心用完時按關卡會跳出視窗說明（不是沒反應）');
-        closeModal(); state.eng.hearts = h0; state.eng.hearts_ts = t0; currentQuiz = q0;
+        let n9 = 0; while (currentQuiz && n9 < 12) { const q = currentQuiz.questions[currentQuiz.idx]; if (q.type !== 'intro') { handleAnswer(false, q.word); n9 += 1; } advanceQuestion(); }
+        ok(n9 === 12, '英語闖關沒有限制：舊存檔愛心是 0 也能開始，連錯 12 題也不會被擋下來');
+        state.eng = JSON.parse(keepEng); state.history = JSON.parse(keepHist); currentQuiz = q0;
       }
       if (window.Puppy24) {
         const T = window.Puppy24._t;
