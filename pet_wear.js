@@ -126,7 +126,7 @@
   // ── 繪圖 ───────────────────────────────────────────────
   // A：hx, top（頭頂中間）、u（頭的半徑）、ex, ey（眼睛；正面是兩眼中間）、gap（兩眼距離，側面 0）、
   //    nx, ny（脖子）、dir（側面朝向 ±1；正面 0）、back（側面時頭頂往後一點的位置用）
-  const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+  const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "PuppyEmoji", sans-serif';
   function emoji(ctx, ch, x, y, size) {
     ctx.font = `${Math.max(6, Math.round(size))}px ${EMOJI_FONT}`;
     ctx.textAlign = 'center';

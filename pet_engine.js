@@ -1378,7 +1378,7 @@
       drawSphere(ctx, cx, cy, 22 * S, bodyCol);
       drawSphere(ctx, cx + d * 4 * S, cy + 3 * S, 14 * S, bellyCol);
       drawSphere(ctx, hx, hy, 20 * S, bodyCol);
-      ctx.font = `${Math.round(30 * S)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+      ctx.font = `${Math.round(30 * S)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "PuppyEmoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(isDragon ? '🐲' : pid === 'standee' ? '🖼️' : '🧸', hx, hy - 2 * S);
@@ -1658,7 +1658,7 @@
         ctx.fillStyle = '#8b5a2b';
         ctx.fill();
       } else {
-        ctx.font = 'bold 18px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+        ctx.font = 'bold 18px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "PuppyEmoji", sans-serif';
         ctx.textAlign = 'center';
         const txt = p.kind === 'heart' ? '❤️' : p.kind === 'note' ? '🎵' : p.kind === 'zzz' ? '💤' : '✨';
         ctx.fillText(txt, p.x, p.y);

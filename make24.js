@@ -223,6 +223,7 @@
   }
   function hint() {
     if (!g || g.done) return;
+    if (g.shownHint) { say(g.hintMsg, ' warn'); return; }   // v3.64.1：每題只提示第一步，再按是重看（以前每算一步就能再問下一步）
     // 照現在桌上的卡重新解；如果現在的走法已經解不出來，就從頭提示
     let sol = solve(g.lv, g.cards.map(c => c.v));
     let fromStart = false;
@@ -231,7 +232,8 @@
     const [a, op, b, r] = sol[0];
     if (!g.shownHint) { g.hints++; g.shownHint = true; }
     g.msg = `💡 ${fromStart ? '這樣走下去算不出來，先按「🔄 重來這題」。' : ''}試試看：先算 ${fmt(a)} ${OPS[op]} ${fmt(b)} ＝ ${fmt(r)}`;
-    say(g.msg, ' warn');
+    g.hintMsg = g.msg + '（每題只提示一次，後面自己想想看）';
+    say(g.hintMsg, ' warn');
   }
   function skip() {
     if (!g || g.done || g.skips <= 0) return;

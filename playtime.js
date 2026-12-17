@@ -216,6 +216,7 @@
   }
 
   // ── 畫面最上面的時間列 ──
+  let more = null;
   function ensureBar() {
     if (bar && bar.isConnected) return bar;
     const pane = document.getElementById('tab-puzzle');
@@ -224,9 +225,13 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'ptBar';
-      bar.className = 'pt-bar';
+      bar.className = 'pt-bar pt-top';
       bar.setAttribute('role', 'status');
       pane.parentNode.insertBefore(bar, pane);
+      more = document.createElement('div');
+      more.id = 'ptMore';
+      more.className = 'pt-bar pt-more';
+      pane.parentNode.insertBefore(more, pane);
     }
     return bar;
   }
@@ -239,8 +244,7 @@
       : `<span class="pt-lv">🐶 親密度 <b>Lv${t.lv}</b>：每天多 <b>${t.lvMin} 分鐘</b>${t.lv < 10 ? `　升到 Lv${t.lv + 1} 再多 ${PER_LV_MIN} 分鐘！` : '　已經最高級了！'}</span>`;
     return `<span class="pt-ico">⏰</span>
       <span class="pt-main">今天還可以玩 <b class="pt-left${t.left <= 60 ? ' low' : ''}">${t.left > 0 ? fmt(t.left) : '0:00'}</b></span>${paused ? `<span class="pt-pause">⏸ 暫停中（${IDLE_SEC} 秒沒有操作，不扣時間；點一下就繼續）</span>` : ''}
-      <span class="pt-meter"><i style="width:${pct}%"></i></span>
-      <span class="pt-sub">基本 ${t.base} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}${t.dayMax ? `｜已達每天最多 ${DAY_MAX_MIN} 分` : ''}</span>
+      <span class="pt-meter"><i style="width:${pct}%"></i></span>@@<span class="pt-sub">基本 ${t.base} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}${t.dayMax ? `｜已達每天最多 ${DAY_MAX_MIN} 分` : ''}</span>
       ${lvLine}`;
   }
   let lastHtml = '';
@@ -249,9 +253,12 @@
     if (!b) return;
     const show = puzzleShown();
     b.style.display = show ? '' : 'none';
+    if (more) more.style.display = b.style.display;
     if (!show) return;
     const h = barHtml();
-    if (h !== lastHtml) { b.innerHTML = h; lastHtml = h; }
+    if (h !== lastHtml) { const [top, rest] = h.split('@@'); b.innerHTML = top; if (more) more.innerHTML = rest; lastHtml = h; }
+    const tb = document.querySelector('.topbar');
+    b.style.top = (tb ? tb.offsetHeight : 0) + 'px';
     b.classList.toggle('pt-out', info().left <= 0);
     b.classList.toggle('pt-paused', paused);
   }
@@ -292,7 +299,10 @@
     const st = document.createElement('style');
     st.id = 'ptCss';
     st.textContent = `
-.pt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 10px;padding:8px 14px;border-radius:14px;background:#fff7e6;border:2px solid #ffd27a;color:#5b4300;font-size:1rem;position:sticky;top:0;z-index:5}
+.pt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 10px;padding:8px 14px;border-radius:14px;background:#fff7e6;border:2px solid #ffd27a;color:#5b4300;font-size:1rem}
+/* v3.64.1：固定在上面的只留「還可以玩多久」這一行，其他說明跟著捲走，不會蓋住題目 */
+.pt-bar.pt-top{position:sticky;top:0;z-index:5;margin:0 0 6px;padding:5px 14px}
+.pt-bar.pt-more{border-width:0;padding:0 4px;background:none!important}
 .pt-bar .pt-ico{font-size:1.3rem}
 .pt-bar .pt-left{font-size:1.35rem;color:#d35400;font-variant-numeric:tabular-nums}
 .pt-bar .pt-left.low{color:#c0392b}

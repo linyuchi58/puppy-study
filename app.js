@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.64.0';
-  const APP_BUILD = '20261217-2';
+  const APP_VERSION = 'v3.64.1';
+  const APP_BUILD = '20261217-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1290,7 +1290,7 @@
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#f0d9c4';
       ctx.stroke();
-      ctx.font = `${Math.round(r * 1.05)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+      ctx.font = `${Math.round(r * 1.05)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "PuppyEmoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(petRow[1], cx, cy + 4);
@@ -1598,10 +1598,36 @@
     return `英語學習／${tr ? tr[2] : qz.track}／第 ${qz.unitIdx + 1} 單元／${qz.lessonIdx < 2 ? `第 ${qz.lessonIdx + 1} 課` : '總複習'}`;
   }
 
+  // v3.64.1（學生反應「按第 2 課沒反應」）：以前愛心用完只有狗狗的泡泡會說，可是英語頁的狗狗是收起來的，學生看不到。
+  //   改成跳出視窗，直接給兩個補愛心的按鈕。
+  function openHeartsModal() {
+    const wait = Math.max(1, Math.ceil((HEART_REGEN_SEC - (Math.floor(Date.now() / 1000) - (state.eng.hearts_ts || Math.floor(Date.now() / 1000)))) / 60));
+    const cost = SHOP.find(s => s[0] === 'hearts')[3], can = (state.stars || 0) >= cost;
+    openModal(`
+      <div style="text-align:center;line-height:1.7;">
+        <div style="font-size:2.4rem;">💔</div>
+        <h3 style="margin:4px 0;">愛心用完了，先補愛心才能闖關</h3>
+        <p style="margin:0 0 12px;">闖關時答錯會少 1 顆愛心。再等 <b>${wait} 分鐘</b>會自己多 1 顆，也可以現在就補：</p>
+        <button class="btn btn-green" id="btnHeartReview" style="width:100%;margin-bottom:8px;">💪 做一次複習，愛心 +1（免費）</button>
+        <button class="btn btn-orange" id="btnHeartBuy" style="width:100%;margin-bottom:8px;" ${can ? '' : 'disabled'}>⭐ 用 ${cost} 顆星星補滿 ${HEART_MAX} 顆${can ? '' : `（你有 ${state.stars || 0} 顆）`}</button>
+        <button class="btn btn-soft" id="btnHeartLater" style="width:100%;">等一下再來</button>
+      </div>`);
+    document.getElementById('btnHeartLater').addEventListener('click', closeModal);
+    document.getElementById('btnHeartReview').addEventListener('click', () => { closeModal(); startReviewSession(); });
+    document.getElementById('btnHeartBuy').addEventListener('click', () => {
+      if ((state.stars || 0) < cost || state.eng.hearts > 0) { closeModal(); return; }
+      state.stars -= cost;
+      dayLogPlay('商店／❤ 補滿愛心', cost);
+      state.eng.hearts = HEART_MAX; state.eng.hearts_ts = 0;
+      state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), 'hearts']]);
+      saveState(); closeModal(); renderEnglishTab();
+    });
+  }
+
   function startLesson(track, unitIdx, lessonIdx) {
     regenHearts();
     if (state.eng.hearts <= 0) {
-      petSay('❤️ 愛心用完了！可以先按「💪 錯題／加愛心」複習賺回愛心，或到商店補充喔！', 'sad');
+      openHeartsModal();
       return;
     }
     const allIds = vocabDB.tracks[track] || [];
@@ -1922,8 +1948,8 @@
     if (!currentQuiz) return;
     if (currentQuiz.mode === 'lesson' && state.eng.hearts <= 0) {
       currentQuiz = null;
-      petSay('❤️ 愛心用完了，先按「💪 錯題／加愛心」複習一下再繼續闖關吧！', 'normal');
       renderEnglishTab();
+      openHeartsModal();
       return;
     }
     currentQuiz.idx += 1;
@@ -3707,6 +3733,8 @@
   if (!SELFTEST && navigator.storage && navigator.storage.persist) {
     try { navigator.storage.persist().catch(() => {}); } catch (e) { /* 忽略 */ }
   }
+  // v3.64.1：系統缺新圖示時（emoji.js 會載入自帶的圖示字型），字型到了把小狗的帽子重畫一次
+  if (window.PuppyEmoji) window.PuppyEmoji.ready.then(ok => { if (ok) { try { drawPetStage(); if (activeTab === 'dex') switchTab('dex'); } catch (e) { /* 忽略 */ } } });
   // 自動測試用（網址加 ?selftest=1 才會出現）
   if (SELFTEST) {
     window.PUPPY_TEST = {
@@ -4437,6 +4465,16 @@
         const cand = C.candidates(L4, [{ g: ['1', '2', '3', '4'], a: 0, b: 1, marks: [] }]).length;
         ok(s1.a === 1 && s1.b === 1 && s2.a === 4 && mk === 'ok,near,no' && C.starsFor(L4, 7) === 5 && C.starsFor(L4, 9) === 4 && C.starsFor(L4, 12) === 2 && cand === 1440,
           '密碼破解王：1A2B 計算正確（123 猜 135＝1A1B）、顏色每格提示正確、猜越少次星星越多、「還有幾種可能」算得對');
+      }
+      if (window.PuppyHint && window.PuppyNono && window.PuppyNono._t.BY_ID) {   // v3.64.1 提示不能一直按到完成；愛心用完要看得到說明
+        const g = { hints: 0 }, PH = window.PuppyHint;
+        const a0 = PH.why(g, 2); g.hints = 1; PH.used(g); const a1 = PH.why(g, 2); g.hintAt -= PH.WAIT * 1000; const a2 = PH.why(g, 2); g.hints = 2; const a3 = PH.why(g, 2);
+        ok(a0 === '' && /秒後/.test(a1) && a2 === '' && /用完/.test(a3), '益智提示：要隔 ' + PH.WAIT + ' 秒才能再用，用完次數就不能再按');
+        const h0 = state.eng.hearts, t0 = state.eng.hearts_ts, q0 = currentQuiz;
+        state.eng.hearts = 0; state.eng.hearts_ts = Math.floor(Date.now() / 1000); currentQuiz = null;
+        startLesson('kid', 0, 0);
+        ok(!currentQuiz && !!document.getElementById('btnHeartReview') && document.getElementById('modalBackdrop').classList.contains('open'), '愛心用完時按關卡會跳出視窗說明（不是沒反應）');
+        closeModal(); state.eng.hearts = h0; state.eng.hearts_ts = t0; currentQuiz = q0;
       }
       if (window.Puppy24) {
         const T = window.Puppy24._t;

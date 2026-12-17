@@ -119,7 +119,7 @@
     if (!lv || !BANK[id] || !BANK[id].length) return;
     const i = idx == null ? pick(id) : idx;
     const lvl = BANK[id][i];
-    g = { lv, lvl, idx: i, P: lvl.p.map(p => p.slice()), moves: 0, hist: [], hints: 0, hintShown: false, started: 0, done: false, result: null, msg: '' };
+    g = { lv, lvl, idx: i, P: lvl.p.map(p => p.slice()), moves: 0, hist: [], hints: 0, hintN: 0, hintPiece: -1, hintShown: false, started: 0, done: false, result: null, msg: '' };
     ctx.enter(api);
     render();
   }
@@ -186,7 +186,7 @@
     const m = ctx.pane.querySelector('#jamMoves'); if (m) m.textContent = g.moves;
     const u = ctx.pane.querySelector('#jamUndo'); if (u) u.disabled = g.done || !g.hist.length;
     const r = ctx.pane.querySelector('#jamReset'); if (r) r.disabled = g.done || !g.hist.length;
-    const h = ctx.pane.querySelector('#jamHint'); if (h) h.disabled = g.done;
+    const h = ctx.pane.querySelector('#jamHint'); if (h) { if (g.done) h.disabled = true; else window.PuppyHint.label('jamHint', g, HINT_MAX, g.hintN); }
     say(g.msg);
   }
   function say(t, cls) {
@@ -237,12 +237,16 @@
     paint();
     return true;
   }
+  const HINT_MAX = 3;   // v3.64.1：一局最多看 3 步（同一步再看一次不算）
   function hint() {
-    if (!g || g.done) return;
+    if (!g || g.done || g.hintPiece >= 0) return;
+    const no = window.PuppyHint.why(g, HINT_MAX, g.hintN || 0);
+    if (no) { g.msg = no; paint(); return; }
     const path = solve(g.lvl, g.P);
     if (!path || !path.length) { g.msg = '💡 想不出來？按「🔄 重來」從頭試試看。'; paint(); return; }
     const [i, dx, dy, k] = path[0];
     if (!g.hintShown) { g.hints++; g.hintShown = true; }
+    g.hintN = (g.hintN || 0) + 1; window.PuppyHint.used(g);
     const dir = dx > 0 ? '右' : dx < 0 ? '左' : dy > 0 ? '下' : '上';
     g.hintPiece = i;
     g.msg = `💡 把發亮的那一塊往${dir}推 ${k} 格。（照最快的走法，還要 ${path.length} 步）`;

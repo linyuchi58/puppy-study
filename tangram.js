@@ -184,6 +184,7 @@
     if (!pane || !play) return;
     pane.innerHTML = playHtml();
     paintBoard(); paintTime();
+    if (!play.done) window.PuppyHint.label('tgHint', play, HINT_MAX, play.hints.size);
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
     on('#tgQuit', () => { play = null; ctx.back(); });
     on('#tgRot', () => { if (play.sel >= 0) turnPiece(play.sel, 1, 0); else say('先點選一片，再按「轉一下」。'); });
@@ -278,11 +279,15 @@
     paintBoard();
     showResult();
   }
+  const HINT_MAX = 2;   // v3.64.1：7 片裡最多提示 2 片
   function hint() {
     if (!play || play.done) return;
+    const no = window.PuppyHint.why(play, HINT_MAX, play.hints.size);
+    if (no) { say(no); return; }
     const i = PIECES.findIndex((_, k) => !play.hints.has(k) && !pieceRight(k));
     if (i < 0) { say('每一片都放對位置了，再檢查看看有沒有蓋滿！'); return; }
-    play.hints.add(i);
+    play.hints.add(i); window.PuppyHint.used(play);
+    window.PuppyHint.label('tgHint', play, HINT_MAX, play.hints.size);
     say(`💡 虛線是一片的位置（${play.hints.size === 1 ? '這一關少一顆星' : '已經用了 ' + play.hints.size + ' 次提示'}）。`);
     paintBoard();
   }

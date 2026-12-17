@@ -46,7 +46,7 @@
     if (!lv) return;
     const first = [];
     for (let d = lv.n; d >= 1; d--) first.push(d);
-    g = { lv, pegs: [first, [], []], sel: -1, moves: 0, hints: 0, hintShown: false, started: 0, done: false, result: null, msg: '', hint: null };
+    g = { lv, pegs: [first, [], []], sel: -1, moves: 0, hints: 0, hintN: 0, hintShown: false, started: 0, done: false, result: null, msg: '', hint: null };
     ctx.enter(api);
     render();
   }
@@ -97,7 +97,7 @@
       </div>`).join('');
     const m = ctx.pane.querySelector('#hnMoves'); if (m) m.textContent = g.moves;
     ['hnUndo', 'hnReset'].forEach(id => { const b = ctx.pane.querySelector('#' + id); if (b) b.disabled = g.done || !g.hist || !g.hist.length; });
-    const h = ctx.pane.querySelector('#hnHint'); if (h) h.disabled = g.done;
+    const h = ctx.pane.querySelector('#hnHint'); if (h) { if (g.done) h.disabled = true; else window.PuppyHint.label('hnHint', g, HINT_MAX, g.hintN); }
     say(g.msg);
   }
   function say(t, cls) {
@@ -159,11 +159,15 @@
     paint();
     return true;
   }
+  const HINT_MAX = 3;   // v3.64.1：一局最多看 3 步（同一步再看一次不算）
   function hint() {
-    if (!g || g.done) return;
+    if (!g || g.done || g.hint) return;
+    const no = window.PuppyHint.why(g, HINT_MAX, g.hintN || 0);
+    if (no) { g.msg = no; paint(); return; }
     const m = nextMove(g.pegs, g.lv.n, 2);
     if (!m) return;
     if (!g.hintShown) { g.hints++; g.hintShown = true; }
+    g.hintN = (g.hintN || 0) + 1; window.PuppyHint.used(g);
     g.hint = m; g.sel = -1;
     const name = i => ['左邊', '中間', '右邊'][i];
     g.msg = `💡 把${name(m[0])}最上面的圓盤搬到${name(m[1])}。（小祕訣：最小的圓盤每隔一步就要動一次）`;
