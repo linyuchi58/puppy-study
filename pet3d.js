@@ -6,6 +6,10 @@
 // 角色資料由 qq_dragon.js 等檔案放進 window.PUPPY_3D_DATA。
 //   Puppy3D.drawStatic(ctx, 角色, 選項)：頭像、圖鑑卡、寵物卡用（不會動，或給時間 t 輕輕呼吸）
 //   new Puppy3D.Actor(角色)：走來走去的寵物用（pet_engine.js），依狗狗大腦的狀態做走路、坐下、睡覺、被拎起…
+// v3.70.0：桌面版 v2.40～v2.48 的新功能（汪汪（新）、微笑酷卡用）：
+//   前臂 farm_l/farm_r、小腿 shin_l/shin_r 兩節式手腳（自動彎手肘、膝蓋）、群組縮放、
+//   四腳姿勢（stance：quadruped 一直四腳；mixed 走路時四腳）、角色自己的動作片段（clips）、拿在手上的食物道具。
+//   角色資料由 tools/make_pet_quad.py 先算好（limb 換成橢球、四腳姿勢角度 quad_fit、動作的手臂角度）。
 (function () {
   'use strict';
 
@@ -14,9 +18,13 @@
   const smooth = u => u * u * (3 - 2 * u);
   const rad = d => d * Math.PI / 180;
 
-  const GROUP_ORDER = ['body', 'leg_l', 'leg_r', 'head', 'arm_l', 'arm_r', 'tail', 'face', 'ear_l', 'ear_r'];
-  const PARENT = { body: null, leg_l: null, leg_r: null, head: 'body', arm_l: 'body', arm_r: 'body', tail: 'body', face: 'head', ear_l: 'head', ear_r: 'head' };
-  const GROUP_BIAS = { leg_l: -0.3, leg_r: -0.3, tail: -0.2, body: 0, arm_l: 0.1, arm_r: 0.1, head: 0.3, ear_l: 0.2, ear_r: 0.2, face: 0.6 };
+  const GROUP_ORDER = ['body', 'leg_l', 'leg_r', 'shin_l', 'shin_r', 'head', 'arm_l', 'arm_r', 'farm_l', 'farm_r', 'tail', 'face', 'ear_l', 'ear_r'];
+  const PARENT = { body: null, leg_l: null, leg_r: null, head: 'body', arm_l: 'body', arm_r: 'body', tail: 'body', face: 'head', ear_l: 'head', ear_r: 'head',
+    farm_l: 'arm_l', farm_r: 'arm_r', shin_l: 'leg_l', shin_r: 'leg_r' };   // v3.70.0：前臂接在上臂、小腿接在大腿
+  const GROUP_BIAS = { leg_l: -0.3, leg_r: -0.3, tail: -0.2, body: 0, arm_l: 0.1, arm_r: 0.1, head: 0.3, ear_l: 0.2, ear_r: 0.2, face: 0.6,
+    farm_l: 0.12, farm_r: 0.12, shin_l: -0.28, shin_r: -0.28 };
+  const JOINT_GROUPS = ['farm_l', 'farm_r', 'shin_l', 'shin_r'];
+  const HAND_FARM = { hand_l: 'farm_l', hand_r: 'farm_r' };
   const SLOTS = ['head_top', 'face', 'body', 'hand_l', 'hand_r', 'back'];
   const SLOT_GROUP = { head_top: 'head', face: 'head', body: 'body', hand_l: 'arm_l', hand_r: 'arm_r', back: 'body' };
   const SLOT_NAMES = { head_top: '頭頂', face: '臉上', body: '身體', hand_l: '左手', hand_r: '右手', back: '背後' };
@@ -52,6 +60,11 @@
   }
   const hex = (r, g, b) => '#' + [r, g, b].map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
   const SHADE = {};
+  function mixHex(a, b, t) {
+    const h = c => { c = String(c).replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16) || 0); };
+    const A = h(a), B = h(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  }
   function shade(c, f) {   // f>1 往白色混、f<1 變暗（和桌面版一樣）
     const k = c + '|' + f;
     if (SHADE[k]) return SHADE[k];
@@ -190,6 +203,24 @@
     m.attach = {};
     Object.entries(data.attach || {}).forEach(([s, v]) => { m.attach[s] = num3(v, [0, 0, 0]); });
     m.parts = (data.parts || []).map(d => makePart(d));
+    // v3.70.0：兩節式手腳、四腳、動作、食物（資料由 tools/make_pet_quad.py 先算好）
+    m.joints = m.parts.some(p => JOINT_GROUPS.includes(p.group));
+    JOINT_GROUPS.forEach(g => {   // 支點缺少時：用這組零件最上面（手肘、膝蓋）
+      if (m.pivots[g] || !m.parts.some(p => p.group === g)) return;
+      const gl = m.parts.filter(p => p.group === g);
+      const top = gl.reduce((a, b) => (b.pos[1] + b.size[1] > a.pos[1] + a.size[1] ? b : a));
+      m.pivots[g] = [gl.reduce((s, p) => s + p.pos[0], 0) / gl.length, top.pos[1] + top.size[1] - 1, gl.reduce((s, p) => s + p.pos[2], 0) / gl.length];
+    });
+    m.stance = ['quadruped', 'mixed'].includes(data.stance) ? data.stance : 'biped';
+    m.quad = data.quad || {};
+    m.quadFit = data.quad_fit || null;
+    if (!m.quadFit) m.stance = 'biped';
+    m.clips = data.clips || {};
+    m.acts = data.acts || [];
+    m.foods = data.foods || [];
+    m.likes = data.likes || [];
+    m.species = data.species || '';
+    m.slotGroup = slot => (HAND_FARM[slot] && m.joints && m.parts.some(p => p.group === HAND_FARM[slot])) ? HAND_FARM[slot] : SLOT_GROUP[slot];
     setupBlend(m);   // v3.50.0 融合造型
     const hp = m.parts.filter(p => p.group === 'head');
     m.faceRef = hp.length ? hp.reduce((a, b) => (b.vol > a.vol ? b : a)).pos : m.pivots.head;
@@ -200,10 +231,14 @@
     Object.entries(data.outfits || {}).forEach(([id, o]) => {
       const slot = SLOTS.includes(o.slot) ? o.slot : null;
       if (!slot) return;
-      const g = SLOT_GROUP[slot];
+      const g = m.slotGroup(slot);
       const at = m.attach[slot] || [0, 0, 0];
       const core = ['body', 'back', 'head_top'].includes(slot) ? corePart(m.parts, g) : null;
+      // v3.70.0：可換色衣服（cloth／cloth_d／cloth_l）先用第一個顏色（和桌面版一樣的深淺算法）
+      const c0 = o.colors && Object.values(o.colors)[0];
+      const cmap = c0 ? { cloth: c0, cloth_d: mixHex(c0, '#000000', 0.22), cloth_l: mixHex(c0, '#ffffff', 0.4) } : null;
       const qs = (o.parts || []).map(d => {
+        if (cmap && cmap[d.color]) d = Object.assign({}, d, { color: cmap[d.color] });
         const q = makePart(Object.assign({}, d, { pos: num3(d.pos, [0, 0, 0]).map((v, i) => v + at[i]) }), g);
         q.wrap = isWrap(q, core);
         return q;
@@ -539,6 +574,8 @@
       let R = I3, b = [0, 0, 0];
       if (a) {
         R = rotXYZ(a[0], a[1], a[2]);
+        // v3.70.0：第 7 個值是群組縮放 [x, y, z]（四腳站時手腳拉長、變粗）
+        if (a[6] && (a[6][0] !== 1 || a[6][1] !== 1 || a[6][2] !== 1)) R = mm(R, diag(a[6][0], a[6][1], a[6][2]));
         const rp = mv(R, p);
         b = [p[0] - rp[0] + (a[3] || 0), p[1] - rp[1] + (a[4] || 0), p[2] - rp[2] + (a[5] || 0)];
       }
@@ -594,7 +631,7 @@
       let dep = d.depth;
       if (w && lift[g] != null) dep = lift[g] + (w === 2 ? 0.12 : 0) + dep * 1e-3;
       else if (lift.body != null && ['head', 'face', 'ear_l', 'ear_r'].includes(g)) dep += lift.body - bc + 0.1;
-      else if (lift.body != null && (g === 'arm_l' || g === 'arm_r') && dep > bc) dep += lift.body - bc + 0.08;
+      else if (lift.body != null && (g === 'arm_l' || g === 'arm_r' || g === 'farm_l' || g === 'farm_r') && dep > bc) dep += lift.body - bc + 0.08;
       if (lift.head != null && g === 'face') dep = Math.max(dep, lift.head + 0.06 + dep * 1e-3);
       d.depth = dep;
     });
@@ -859,6 +896,51 @@
     else vals.forEach((v, i) => { pose[g][i] += v; });
   }
 
+  // ── v3.70.0 四腳姿勢（和桌面版 quad_pose 一樣；角度、抬高、手腳長度由 make_pet_quad.py 用 fit_kind 先算好）──
+  // kind：stand 站、sit 坐、down 趴、bow 伸懶腰邀玩、tummy 露肚；w：0～1 的比重（換姿勢時慢慢過去）
+  function quadPose(m, pose, w, kind) {
+    const f = m.quadFit && (m.quadFit[kind] || m.quadFit.stand);
+    if (!f) return;
+    const q = m.quad || {}, st = kind === 'stand';
+    const P0 = f.P;
+    const lift = st && q.lift != null ? q.lift : f.lift;
+    addPose(pose, 'root', [0, lift * w, 0, 0, P0 * w, 0]);
+    const armSc = st && q.reach != null ? q.reach : f.arm_sc;
+    const th = 1 + ((st && q.thick != null ? q.thick : 1.35) - 1) * w;
+    const lth = 1 + ((q.lthick != null ? q.lthick : 1.15) - 1) * w;
+    ['_l', '_r'].forEach(side => {
+      [['arm', st && q.arm != null ? q.arm : f.arm, [th, 1 + (armSc - 1) * w, th]],
+        ['leg', st && q.legrx != null ? q.legrx : f.leg, [lth, 1 + (f.leg_sc - 1) * w, lth]]].forEach(([g, rx, sc]) => {
+        addPose(pose, g + side, [rx * w, 0, 0]);
+        pose[g + side][6] = sc;
+      });
+      if (m.joints && m.parts.some(p => p.group === 'farm' + side)) {
+        addPose(pose, 'farm' + side, [(st && q.farm != null ? q.farm : f.farm) * w, 0, 0]);
+        addPose(pose, 'shin' + side, [(st && q.shin != null ? q.shin : f.shin) * w, 0, 0]);
+      }
+    });
+    const hd = st && q.head != null ? q.head : Math.abs(f.head) * P0;
+    addPose(pose, 'head', [-(st ? hd : f.head * P0) * w, 0, 0]);
+    addPose(pose, 'tail', [-0.4 * P0 * w, 0, 0]);
+  }
+  // 有前臂、小腿的角色：依手臂、腿的角度自動彎手肘、膝蓋（和桌面版 auto_joints 一樣）
+  function autoJoints(m, pose, qw) {
+    if (!m.joints) return;
+    ['l', 'r'].forEach(side => {
+      const a = pose['arm_' + side];
+      const R = rotXYZ(a ? a[0] : 0, a ? a[1] : 0, a ? a[2] : 0);
+      const vz = -R[7], vy = -R[4];
+      const w = Math.max(Math.max(0, vz), 0.6 * Math.max(0, vy));
+      addPose(pose, 'farm_' + side, [-(8 + 50 * w) * (1 - (qw || 0))]);
+      const lg = pose['leg_' + side];
+      const lx = lg ? lg[0] : 0;
+      addPose(pose, 'shin_' + side, [6 + (lx < 0 ? Math.min(40, 0.35 * -lx) : Math.min(50, 0.8 * lx))]);
+    });
+  }
+  // 狗狗大腦的狀態 → 四腳姿勢
+  const QUAD_OF_STATE = { sit: 'sit', paw: 'sit', play_paws: 'sit', scratch: 'sit', sniff_paws: 'sit', lie: 'down', sleep: 'down', belly_rub: 'tummy', belly_up: 'tummy', downdog: 'bow' };
+  const QUAD_KEEP = new Set(['walk', 'run', 'happy_bounce', 'land']);   // 這些動作保留原本手腳擺動
+
   // 狗狗大腦的狀態 → 3D 動作（和桌面版 Character3D 一樣的分類，再加上網頁版的才藝）
   const WALK_STATES = new Set(['walk', 'return', 'fetch', 'chase', 'goto_bowl', 'chase_fly']);
   const SIT_STATES = new Set(['sit', 'lie', 'paw', 'play_paws', 'scratch', 'split', 'sniff_paws']);
@@ -882,8 +964,9 @@
   }
 
   // 要畫的零件：身體＋表情＋穿戴（outfits：{ 位置: 代號 }）
-  function itemsFor(m, expr, outfits) {
+  function itemsFor(m, expr, outfits, extra) {
     const out = m.parts.map(p => [p, p.group]);
+    (extra || []).forEach(q => out.push([q, q.group]));   // v3.70.0：拿在手上（或捧在胸前）的道具
     (m.expr[expr] || m.expr.normal || []).forEach(p => out.push([p, 'face']));
     Object.entries(outfits || {}).forEach(([slot, oid]) => {
       const o = oid && m.outfits[oid];
@@ -893,6 +976,25 @@
   }
   function paletteFor(m, variant) {
     return Object.assign({}, m.palette, (variant && m.variants[variant]) || {});
+  }
+  // v3.70.0：道具零件（make_pet_quad.py 已依身體大小縮放）→ 掛在左手（前臂）或胸前（和桌面版 _resolve_prop 一樣）
+  function propItems(m, key, parts, chest, k) {
+    m.propCache = m.propCache || {};
+    if (m.propCache[key]) return m.propCache[key];
+    let at, g;
+    if (chest) {
+      const core = corePart(m.parts, 'body');
+      const piv = m.pivots.arm_l || [12, 45, 0];
+      k = k || 1;
+      at = [0, piv[1] - 6 * k, (core ? core.pos[2] + core.size[2] : 15) + 5 * k];
+      g = 'body';
+    } else {
+      at = m.attach.hand_l || [0, 0, 0];
+      g = m.slotGroup('hand_l');
+    }
+    const out = (parts || []).map((d, i) => makePart(Object.assign({ id: key + i }, d, { pos: num3(d.pos, [0, 0, 0]).map((v, j) => v + at[j]) }), g));
+    m.propCache[key] = out;
+    return out;
   }
 
   // 頭頂、眼睛、脖子在畫面上的位置（給 2D 裝飾 PuppyWear.draw 用）
@@ -921,12 +1023,20 @@
     const sc = (o.height || 100) / 100;
     const t = o.t || 0;
     const pose = K({ arms: [0, 4] });
-    if (o.pose === 'happy') Object.assign(pose, K({ arms: [0, 40], head: [0, 0, -4] }));
+    if (o.pose === 'happy' && m.stance !== 'quadruped') Object.assign(pose, K({ arms: [0, 40], head: [0, 0, -4] }));
     const br = Math.sin(t * TAU / 2.6);
     addPose(pose, 'body', [0, 0, 0, 0, 0.45 * br]);
     addPose(pose, 'head', [0.6 * br, 0, 0, 0, 0.15 * br]);
     addPose(pose, 'tail', [0, 12 * Math.sin(t * TAU / 1.4), 0]);
-    const view = { scale: sc, ox: o.cx, oy: o.bottom, yaw: o.yaw == null ? 22 : o.yaw, pitch: o.pitch || 0, squash: 1, root: [0, 0, 0] };
+    let root = [0, 0, 0, 0, 0, 0];
+    if (m.stance === 'quadruped') {   // v3.70.0：四腳站好（圖鑑、頭像）
+      quadPose(m, pose, 1, 'stand');
+      root = pose.root; delete pose.root;
+    }
+    autoJoints(m, pose, m.stance === 'quadruped' ? 1 : 0);
+    // 四腳站的夥伴從正面看會縮成一團，側一點比較看得出四隻腳（圖鑑卡、造型室給的角度太小就轉到 55 度）
+    const yaw0 = m.stance === 'quadruped' && (o.yaw == null || Math.abs(o.yaw) < 40) ? (o.yaw < 0 ? -55 : 55) : (o.yaw == null ? 22 : o.yaw);
+    const view = { scale: sc, ox: o.cx, oy: o.bottom, yaw: yaw0, pitch: (o.pitch || 0) + root[4], squash: 1, root: [root[0], root[1], root[2]] };
     const pal = paletteFor(m, o.variant);
     const info = render(ctx, m, itemsFor(m, o.expr || 'normal', o.outfits), pose, view, pal, { lineScale: o.lineScale || Math.max(0.6, sc), silhouette: o.silhouette, sync: true });
     info.anchor = wearAnchor(m, info, view);
@@ -952,9 +1062,13 @@
       this.spin = 0;
       this.info = null;
     }
+    clip(name) {   // v3.70.0：「m:」開頭＝角色自己的動作片段（角色檔的 clips）
+      if (name && name.startsWith('m:')) { const m = model(this.id); return (m && m.clips[name.slice(2)]) || CLIPS.idle; }
+      return CLIPS[name] || CLIPS.idle;
+    }
     play(name, restart) {
       const a = this.anim;
-      if (!CLIPS[name]) name = 'idle';
+      if (!name || (!name.startsWith('m:') && !CLIPS[name])) name = 'idle';
       if (name === a.name && !restart) return;
       if (a.name) { a.prev = [a.name, a.t]; a.bt = 0; }
       a.name = name; a.t = 0;
@@ -970,6 +1084,26 @@
       const sc = (o.heightPx || 96 * S) / 100;
       const st = dog.state;
       let clip = clipFor(st);
+      // v3.70.0：角色自己的動作（act:代號）、吃專屬食物（eat3d:食物）
+      let prop = null;
+      if (st.startsWith('act:') || st.startsWith('eat3d:')) {
+        if (this.actState !== st || (dog.state_t || 0) < this.actT) {
+          const act = st.startsWith('act:') ? m.acts.find(x => x.id === st.slice(4)) : null;
+          const list = act ? act.clips : ['eat'];
+          this.actVar = (this.actVar || 0) + 1;   // 有兩種做法的動作輪流做
+          this.actClip = 'm:' + list[this.actVar % list.length];
+          this.actState = st;
+        }
+        this.actT = dog.state_t || 0;
+        clip = this.clip(this.actClip) !== CLIPS.idle ? this.actClip : 'idle';
+        if (st.startsWith('act:')) {
+          const act = m.acts.find(x => x.id === st.slice(4));
+          if (act && act.prop && act.prop.length) prop = propItems(m, 'act:' + act.id, act.prop, act.chest, act.k);
+        } else {
+          const fd = m.foods.find(x => x.id === st.slice(6));
+          if (fd && fd.prop && fd.prop.length) prop = propItems(m, 'food:' + fd.id, fd.prop, false);
+        }
+      } else this.actState = null;
       if (clip === 'idle') {
         if (this.clock < this.lookUntil) clip = 'look_around';
         else if (this.clock >= this.nextLook) { this.lookUntil = this.clock + CLIPS.look_around.dur; this.nextLook = this.clock + 8 + Math.random() * 8; clip = 'look_around'; }
@@ -982,8 +1116,8 @@
       else a.t += dt;
       a.bt += dt;
       if (a.prev) { a.prev[1] += dt; if (a.bt >= 0.2) a.prev = null; }
-      let [pose, expr] = sampleClip(CLIPS[a.name], a.t);
-      if (a.prev) pose = blendPose(sampleClip(CLIPS[a.prev[0]], a.prev[1])[0], pose, smooth(clamp(a.bt / 0.2, 0, 1)));
+      let [pose, expr] = sampleClip(this.clip(a.name), a.t);
+      if (a.prev) pose = blendPose(sampleClip(this.clip(a.prev[0]), a.prev[1])[0], pose, smooth(clamp(a.bt / 0.2, 0, 1)));
       if (['idle', 'walk', 'run', 'sit', 'happy_bounce', 'look_around'].includes(clip)) {
         expr = STATE_EXPR[st] || expr;
         if (o.mood && expr === 'normal') expr = o.mood;
@@ -1006,10 +1140,33 @@
       this.blink = Math.max(0, this.blink - dt);
       if (this.blink > 0 && BLINK_OK.has(expr)) expr = 'blink';
       if (!m.expr[expr]) expr = 'normal';
+      // v3.70.0 四腳姿勢：quadruped 一直四腳（坐、趴、露肚、邀玩跟著狀態換）；mixed 只有走路時四腳
+      if (m.quadFit) {
+        let tk = null, qadd = false;
+        if (m.stance === 'quadruped') {
+          if (clip.startsWith('m:')) { const c = this.clip(clip); tk = c.qkind || 'stand'; qadd = !!c.qadd; }
+          else if (clip !== 'held' && clip !== 'fall') tk = QUAD_OF_STATE[st] || 'stand';
+        } else if ((clip === 'walk' || clip === 'run') && moved > 0.01) tk = 'stand';
+        this.quadW = this.quadW || 0;
+        let want;
+        if (tk && tk !== this.quadKind && this.quadW > 0.03) want = 0;   // 換姿勢：先放掉再換
+        else { if (tk) this.quadKind = tk; want = tk ? 1 : 0; }
+        this.quadW += (want - this.quadW) * Math.min(1, dt * 8);
+        if (this.quadW > 0.01) {
+          const qw = this.quadW;
+          if (!qadd && !QUAD_KEEP.has(clip)) {   // 手腳交給四腳姿勢
+            ['arm_l', 'arm_r', 'leg_l', 'leg_r', 'farm_l', 'farm_r', 'shin_l', 'shin_r'].forEach(g => { if (pose[g]) pose[g] = pose[g].map(v => v * (1 - qw)); });
+            if (pose.root) pose.root = [pose.root[0], pose.root[1] * (1 - qw), pose.root[2], pose.root[3], pose.root[4] * (1 - qw), pose.root[5]];
+          }
+          quadPose(m, pose, qw, this.quadKind || 'stand');
+          if (st === 'eat' && this.quadKind === 'stand') addPose(pose, 'head', [qw * (36 + 9 * Math.sin(this.clock * 8)), 0, 0]);
+        }
+      }
+      autoJoints(m, pose, this.quadW || 0);
       // 轉身
       const root = pose.root || [0, 0, 0, 0, 0, 0];
       delete pose.root;
-      let target = (BASE_YAW[clip] != null ? BASE_YAW[clip] : 18) * (dog.dir >= 0 ? 1 : -1);
+      let target = (BASE_YAW[clip] != null ? BASE_YAW[clip] : clip.startsWith('m:') ? (this.clip(clip).qkind ? 18 : 6) : 18) * (dog.dir >= 0 ? 1 : -1);
       if (clip === 'held' || clip === 'fall') target = 0;
       const step = dt * 420;
       this.yaw += clamp(target - this.yaw, -step, step);
@@ -1043,7 +1200,7 @@
         view.ox = dog.x; view.oy = dog.y;
       }
       const pal = paletteFor(m, o.variant);
-      const info = render(ctx, m, itemsFor(m, expr, o.outfits), pose, view, pal, { lineScale: S });
+      const info = render(ctx, m, itemsFor(m, expr, o.outfits, prop), pose, view, pal, { lineScale: S });
       info.anchor = wearAnchor(m, info, view);
       info.expr = expr;
       info.clip = clip;
@@ -1065,6 +1222,12 @@
     outfitsOf: id => { const m = model(id); return m ? Object.values(m.outfits) : []; },
     variantsOf: id => { const m = model(id); return m ? Object.keys(m.variants) : []; },
     paletteOf: (id, v) => { const m = model(id); return m ? paletteFor(m, v) : null; },
+    // v3.70.0：四腳、動作、專屬食物
+    stanceOf: id => { const m = model(id); return m ? m.stance : 'biped'; },
+    actsOf: id => { const m = model(id); return m ? m.acts : []; },
+    foodsOf: id => { const m = model(id); return m ? m.foods : []; },
+    likesOf: id => { const m = model(id); return m ? m.likes : []; },
+    clipDur: (id, name) => { const m = model(id); const c = m && m.clips[name]; return c ? c.dur : 0; },
     _t: {
       rotXYZ, transforms, clipFor, CLIPS,
       // v3.50.0：已經算好的融合圖張數（自我測試用）
