@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.70.0';
-  const APP_BUILD = '20261218-8';
+  const APP_VERSION = 'v3.71.0';
+  const APP_BUILD = '20261218-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4893,6 +4893,15 @@
         const win = GK.aiMove(b2, 2, 'hard');
         const b3 = new Array(N * N).fill(0); [0, 1, 2, 3, 4].forEach(k => { b3[ix(3 + k, 2 + k)] = 1; });
         ok((block === ix(1, 6) || block === ix(6, 6)) && (win === ix(1, 6) || win === ix(6, 6)) && GK.fiveAt(b3, ix(5, 4)) && !GK.fiveAt(b, ix(2, 6)), '五子棋：斜線連 5 顆算贏、4 顆不算；狗狗會擋你的四顆、自己有四顆會直接贏');
+      }
+      // v3.71.0：跳棋、象棋
+      if (window.PuppyCheckers) {
+        const CK = window.PuppyCheckers._t;
+        ok(CK.checkAll(), '跳棋：121 個洞、連跳、進了終點不能出來，小教室每一關都能在步數內過關' + (CK.checkAll.errs && CK.checkAll.errs.length ? '：' + CK.checkAll.errs.join('、') : ''));
+      }
+      if (window.PuppyXiangqi) {
+        const XQ = window.PuppyXiangqi._t;
+        ok(XQ.checkAll(), '象棋：開局 44 種走法、蹩馬腿、炮隔一個吃、兵過河才橫走、相不過河、王不見王；小教室每關都過得了；狗狗看得到一步殺' + (XQ.checkAll.errs && XQ.checkAll.errs.length ? '：' + XQ.checkAll.errs.join('、') : ''));
       }
       // v3.9.4：不適合國小的字已從詞庫拿掉
       { const ws = new Set(((window.VOCAB_CEEC && window.VOCAB_CEEC.words) || []).map(w => String(w.s || '').toLowerCase()));
