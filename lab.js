@@ -18,6 +18,8 @@
     // v3.45.0：對稱魔法工坊搬到「🧮 數學教室」（home: 'math'），大廳不再顯示；畫面借用實驗室的框架，畫在數學教室分頁裡
     { id: 'sym', mod: 'PuppySym', ico: '🪞', name: '對稱魔法工坊', grade: '五年級・線對稱與點對稱', gr: 5, sub: '剪紙、對摺、轉 180°', color: '#7e57c2', short: '對稱', home: 'math' }
   ];
+  // v3.69.2：大廳最後一張卡片連到老師做的「月亮與太陽實驗室」（另一個網站，新分頁打開，不給星星）
+  const EXT = [{ url: 'https://linyuchi58.github.io/moon-lab/', ico: '🌙', name: '月亮與太陽實驗室', grade: '🔗 另開新分頁', sub: '連到另一個網站，自由操作看看（這裡沒有星星）', color: '#5c6bc0' }];
   const BY = {};
   LABS.forEach(l => { BY[l.id] = l; });
   const modOf = id => (BY[id] && window[BY[id].mod]) || null;
@@ -56,6 +58,7 @@
 .lb-card .lb-grade{display:inline-block;align-self:flex-start;background:var(--lc);color:#fff;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:800}
 .lb-card small{font-size:.9rem;color:#6d5c50;line-height:1.4}
 .lb-card .lb-prog{font-size:.85rem;font-weight:800;color:#5a4a3c}
+.lb-card.lb-ext{text-decoration:none}
 .lb-card.soon{filter:grayscale(.85);opacity:.6;cursor:default;box-shadow:0 6px 0 #bbb}
 .lb-card.soon:hover{transform:none}
 .lb-card .lb-soon{position:absolute;top:10px;right:12px;background:#757575;color:#fff;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:800}
@@ -205,7 +208,8 @@
           ${ready ? '' : '<span class="lb-soon">🚧 即將開放</span>'}
           <span class="lb-ico">${l.ico}</span><b>${esc(l.name)}</b><span class="lb-grade">${esc(l.grade)}</span>
           <small>${esc(l.sub)}</small>${ready ? `<span class="lb-prog">${labProgress(l)}</span>` : ''}</button>`;
-      }).join('')}</div></div>`;
+      }).join('')}${EXT.map(x => `<a class="lb-card lb-ext" href="${x.url}" target="_blank" rel="noopener" data-ext="1" style="--lc:${x.color};--lcl:${x.color}22">
+          <span class="lb-ico">${x.ico}</span><b>${esc(x.name)}</b><span class="lb-grade">${esc(x.grade)}</span><small>${esc(x.sub)}</small></a>`).join('')}</div></div>`;
   }
   function menuHtml() {
     const l = BY[sel];
@@ -302,6 +306,7 @@
     openIn, leaveHost,
     hostedIn: el => !!host && host.el === el,
     hide() { if (sub && sub.hide) sub.hide(); document.body.classList.remove('pz-playing'); },
+    EXT,
     _t: { open: openLab, view: () => view, sel: () => sel, sub: () => sub, hall: () => { if (sub && sub.leave) sub.leave(); sub = null; view = 'hall'; sel = null; render(); } }
   };
 })();
