@@ -629,6 +629,8 @@ body {
 .chip-btn { min-height: 46px; flex-direction: column; gap: 0; line-height: 1.25; font-size: 0.88rem; }
 .chip-btn small { font-size: 0.74rem; font-weight: 800; color: var(--orange); }
 .chip-btn.chip-poor { opacity: 0.6; }
+.chip-sep { grid-column: 1 / -1; width: 100%; font-size: 0.85em; color: var(--purple); margin: 6px 0 0; }   /* v3.70.0 專屬才藝／點心 */
+.chip-btn.chip-own { background: #fff7e0; }
 .chip-btn.chip-locked { background: #f5efe8; color: var(--muted); border-style: dashed; }
 .chip-btn.chip-locked small { color: var(--purple); }
 .playground-inner .playground-tip { margin: 8px 0 0; }

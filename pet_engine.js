@@ -315,6 +315,9 @@
           if (!BASIC.includes(pool[i][0]) && !window.PUPPY_TRICK_OK(pool[i][0])) pool.splice(i, 1);
         }
       }
+      // v3.70.0：有自己動作的 3D 夥伴（汪汪新、微笑酷卡）偶爾也會自己表演
+      const own = window.PUPPY_OWN_ACTS ? window.PUPPY_OWN_ACTS() : [];
+      if (own.length && !(window.PUPPY_IS_TIRED && window.PUPPY_IS_TIRED())) pool.push(['act:' + own[Math.floor(Math.random() * own.length)], 6]);
       let sum = pool.reduce((acc, x) => acc + x[1], 0);
       let r = Math.random() * sum;
       let picked = 'idle';
@@ -347,6 +350,14 @@
       }
       this.fetch_toy = null;
       if (world.peekMode && isUser) world.peekMode = false;
+      // v3.70.0：3D 夥伴自己的動作（act:代號）、吃專屬點心（eat3d:代號），時間長度看角色檔的動畫
+      if (/^(act|eat3d):/.test(name)) {
+        const dur = window.PUPPY_ACT_DUR ? window.PUPPY_ACT_DUR(name) : 3.5;
+        this.setState(name, dur);
+        if (isUser) playTone(name.startsWith('eat3d:') ? 'pop' : 'yip');
+        if (name.startsWith('eat3d:')) this.emitHeart();
+        return;
+      }
 
       switch (name) {
         case 'sit':

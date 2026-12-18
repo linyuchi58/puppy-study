@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.69.4';
-  const APP_BUILD = '20261218-7';
+  const APP_VERSION = 'v3.70.0';
+  const APP_BUILD = '20261218-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -58,6 +58,8 @@
     ['dog:巧克力拉布拉多', '🐕', '拉布拉多', 'typing', 'focus300', '打字練習累積 60 分鐘（電腦版專注讀書 300 分鐘也可以）', 60],   // v3.9.0：網頁版沒有專注計時
     ['c3d:小熊可可.json', '🧸', '小熊可可', 'homework', 'streak7', '連續學習 7 天', 7],
     ['c3d:小藍龍.json', '🐲', '小藍龍', 'english', 'eng30', '英語闖關完成 30 關', 30],
+    ['c3d:汪汪_新.json', '🐶', '汪汪（新）', 'homework', 'bondlv4', '再養大一點：任一隻夥伴的親密度升到 Lv4', 4],   // v3.70.0：四腳走路＋專屬動作（桌面版 v2.48.0）
+    ['c3d:微笑酷卡.json', '🦘', '微笑酷卡', 'english', 'streak14', '連續學習 14 天', 14],   // v3.70.0：四腳走路＋專屬食物、動作
     ['standee', '🖼', '我的立牌', 'english', 'stars150', '累積賺到 150 顆星星', 150]
   ];
 
@@ -107,6 +109,19 @@
       save: 'blue', model: '小藍龍', name: '小藍龍', icon: '🐲', bg: '#eaf6fb',
       colors: [['天空藍', 1], ['薄荷綠龍', 2], ['蜜桃粉龍', 3], ['奶油黃龍', 4]],   // 天空藍＝角色檔的原色
       outfitLv: { scarf_and_star: 1, polka_beanie: 2, wing_backpack: 3 }
+    },
+    // v3.70.0：四腳走路的夥伴（資料在 pet_quad.js，用 tools/make_pet_quad.py 從桌面版角色檔產生）
+    //   牠們還有自己的「才藝」動作和「點心」，會出現在遊戲場（acts／foods 寫在角色檔裡）
+    'c3d:汪汪_新.json': {
+      save: 'wangnew', model: '汪汪新', name: '汪汪（新）', icon: '🐶', bg: '#fff3e0',
+      colors: [['經典柯基', 1], ['奶油柯基', 2], ['柴犬', 3], ['黑頭三色', 4], ['哈士奇', 5], ['巧克力', 6], ['草莓牛奶', 7]],   // 經典柯基＝角色檔的原色
+      outfitLv: { dog_bandana: 1, bone_clip: 2, sailor_hat: 3, frisbee: 4 }
+    },
+    'c3d:微笑酷卡.json': {
+      save: 'koka', model: '微笑酷卡', name: '微笑酷卡', icon: '🦘', bg: '#eefaf4',
+      colors: [['奶茶酷卡', 1], ['暖陽蜂蜜', 2], ['海鹽拿鐵', 3], ['森林抹茶', 4]],   // 奶茶酷卡＝角色檔的原色
+      outfitLv: { pouch_empty: 1, leaf_sprout: 1, pouch_baby: 2, daisy_face: 2, pouch_leaf: 3, straw_hat: 3,
+        round_glasses: 4, eucalyptus_branch: 4, pouch_color: 5, berry_cup: 5, camp_pack: 6, wood_guitar: 6 }
     }
   };
 
@@ -716,6 +731,7 @@
         return (t.focus_min || 0) >= 300 ? [60, 60] : [Math.min(60, Math.max(m, Math.floor((t.focus_min || 0) / 5))), 60];
       }
       case 'streak7': return [Math.min(7, (state.streak && state.streak.best) || 0), 7];
+      case 'streak14': return [Math.min(14, (state.streak && state.streak.best) || 0), 14];   // v3.70.0：微笑酷卡
       case 'eng30': return [Math.min(30, t.eng_lessons || 0), 30];
       case 'stars150': return [Math.min(150, t.stars_earned || 0), 150];
       case 'qqlv': return [Math.min(QQ_NEED_LV, maxBondLevel()), QQ_NEED_LV];   // v3.47.0：QQ龍
@@ -1005,6 +1021,66 @@
     return true;
   };
 
+  // ── v3.70.0：3D 夥伴自己的才藝和點心（汪汪新、微笑酷卡；資料在 pet_quad.js）──
+  const escapeHtml = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const OWN_FOOD_COST = 3;   // 專屬點心一份幾顆星星
+  const OWN_ACT_COST = 1;    // 專屬才藝表演一次消耗的飽足度
+  function ownModel() {
+    const pid = state.pets.current || 'dog:威爾斯柯基';
+    const cf = C3D_PETS[pid];
+    return cf && window.Puppy3D && window.Puppy3D.has(cf.model) ? cf.model : null;
+  }
+  function ownActs() { const m = ownModel(); return m ? window.Puppy3D.actsOf(m) : []; }
+  function ownFoods() { const m = ownModel(); return m ? window.Puppy3D.foodsOf(m) : []; }
+  window.PUPPY_OWN_ACTS = () => ownActs().map(a => a.id);
+  window.PUPPY_ACT_DUR = cmd => {
+    const m = ownModel();
+    if (!m) return 3.5;
+    if (cmd.startsWith('eat3d:')) return Math.max(3.5, window.Puppy3D.clipDur(m, 'eat') || 4.2);
+    const a = window.Puppy3D.actsOf(m).find(x => x.id === cmd.slice(4));
+    const d = a ? Math.max(...a.clips.map(c => window.Puppy3D.clipDur(m, c) || 0)) : 0;
+    return Math.min(8, Math.max(3.2, d || 3.5));   // 一直重複的動作（拍手、害羞）至少做 3 秒多
+  };
+  function doOwnAct(id) {
+    const a = ownActs().find(x => x.id === id);
+    if (!a) return false;
+    const now = Date.now();
+    if (now - lastTrickAt < TRICK_COOLDOWN_MS) return false;
+    if (isTired()) { petSay('🥺 肚子好餓，沒有力氣表演了…先餵我吃點東西好嗎？', 'normal'); return false; }
+    lastTrickAt = now;
+    dayLogPlay(`陪夥伴玩耍／專屬才藝：${a.name}`, 0);
+    addFullness(-OWN_ACT_COST);
+    const lines = a.lines && a.lines.length ? a.lines : ['看我的！'];
+    petSay(`${a.icon} ${lines[Math.floor(Math.random() * lines.length)]}`, 'happy');
+    if (window.PuppyInteractive) window.PuppyInteractive.command('act:' + a.id);
+    saveState();
+    return true;
+  }
+  function useOwnFood(id) {
+    const m = ownModel();
+    const f = ownFoods().find(x => x.id === id);
+    if (!m || !f) return false;
+    const full = tickFullness();
+    if (full >= 95) { petSay('😋 我現在好飽，吃不下了～晚一點再餵我吧！（星星幫你留著）', 'normal'); return false; }
+    if ((state.stars || 0) < OWN_FOOD_COST) {
+      petSay(`⭐ ${f.name}要 ${OWN_FOOD_COST} 顆星星，你現在有 ${state.stars || 0} 顆。完成一關英語闖關或自我打卡就能賺到喔！`, 'normal');
+      return false;
+    }
+    state.stars -= OWN_FOOD_COST;
+    state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), 'food3d:' + id]]);
+    state.totals.shop = (state.totals.shop || 0) + 1;
+    dayLogPlay(`陪夥伴玩耍／${f.emoji} ${f.name}`, OWN_FOOD_COST);
+    addFullness(Math.max(5, Math.min(45, f.satiety || 20)));
+    const pid = state.pets.current;
+    const petRow = PETS.find(p => p[0] === pid) || PETS[0];
+    const liked = window.Puppy3D.likesOf(m).includes(id);
+    const res = addBond(liked ? 3 : 2, pid);
+    saveState();
+    if (!announceBond(res, petRow[2])) petSay(`${f.emoji} ${liked ? `是我最愛的${f.name}！好開心！` : `${f.name}，好好吃！`}（−${OWN_FOOD_COST}⭐、親密度 +${liked ? 3 : 2}）`, liked ? 'happy' : 'normal');
+    if (window.PuppyInteractive) window.PuppyInteractive.command('eat3d:' + id);
+    return true;
+  }
+
   function renderPlayground() {
     const box = document.getElementById('playgroundBody');
     if (!box) return;
@@ -1012,7 +1088,8 @@
     const stars = state.stars || 0;
     const learned = TRICKS.filter(t => t[3] <= lv).length;
     const open = state.settings.play_open !== false;
-    const tabs = [['food', '🍖 餵食'], ['toy', '🎾 玩具'], ['trick', `🎓 才藝 ${learned}/${TRICKS.length}`]];
+    const oActs = ownActs(), oFoods = ownFoods();
+    const tabs = [['food', '🍖 餵食'], ['toy', '🎾 玩具'], ['trick', `🎓 才藝 ${learned}/${TRICKS.length}${oActs.length ? `＋${oActs.length}` : ''}`]];
     if (window.PuppySEL) tabs.push(['tease', '😜 惡作劇']);   // v3.12.0 SEL
     const pp = window.PuppyPetPlay;   // v3.15.0：🐾 寵物互動（電腦版同款，在 petplay.js）
     if (pp) { tabs.unshift(['pet', '🐾 互動']); try { pp.apply(); } catch (e) { /* 忽略 */ } }
@@ -1027,12 +1104,19 @@
         ? `<button class="chip-btn" data-trick="${cmd}">${icon} ${name}</button>`
         : `<button class="chip-btn chip-locked" data-trick="${cmd}" aria-label="${name}，親密度 Lv${need} 解鎖">🔒 ${name}<small>Lv${need}</small></button>`
       ).join('');
+      // v3.70.0：這隻夥伴自己的才藝（不用等級）
+      if (oActs.length) grid += `<div class="chip-sep">✨ 專屬才藝</div>` + oActs.map(a => `<button class="chip-btn chip-own" data-act="${escapeHtml(a.id)}">${escapeHtml(a.icon)} ${escapeHtml(a.name)}</button>`).join('');
     } else {
       grid = Object.keys(ITEMS).filter(k => ITEMS[k][4] === playTab).map(k => {
         const [icon, name, cost] = ITEMS[k];
         const fr = window.PuppyGift ? window.PuppyGift.inv(k) : 0;   // v3.44.0：禮物盒的免費道具
         return `<button class="chip-btn ${!fr && stars < cost ? 'chip-poor' : ''}" data-item="${k}">${icon} ${name}<small>${fr ? `🎁 免費×${fr}` : `⭐ ${cost}`}</small></button>`;
       }).join('');
+      // v3.70.0：這隻夥伴的專屬點心（❤＝牠最愛吃的）
+      if (playTab === 'food' && oFoods.length) {
+        const likes = window.Puppy3D.likesOf(ownModel());
+        grid += `<div class="chip-sep">✨ 專屬點心</div>` + oFoods.map(f => `<button class="chip-btn chip-own ${stars < OWN_FOOD_COST ? 'chip-poor' : ''}" data-food3d="${escapeHtml(f.id)}">${escapeHtml(f.emoji)} ${escapeHtml(f.name)}${likes.includes(f.id) ? ' ❤' : ''}<small>⭐ ${OWN_FOOD_COST}</small></button>`).join('');
+      }
     }
     const nextTrick = TRICKS.find(t => t[3] > lv);
     const tip = playTab === 'pet' && pp ? pp.tip() : playTab === 'tease' ? '小小捉弄一下沒關係，但一直捉弄，夥伴會委屈、生氣喔。捉弄不會拿到星星，照顧心情才會。'
@@ -1072,6 +1156,10 @@
         useItem(btn.dataset.item);
       } else if (btn.dataset.trick) {
         doTrick(btn.dataset.trick);
+      } else if (btn.dataset.act) {
+        doOwnAct(btn.dataset.act);
+      } else if (btn.dataset.food3d) {
+        if (useOwnFood(btn.dataset.food3d)) renderPlayground();
       } else if (btn.dataset.tease && window.PuppySEL) {
         window.PuppySEL.tease(btn.dataset.tease);
       } else if (btn.dataset.mood && window.PuppySEL) {
@@ -4108,6 +4196,40 @@
             state.pets.coco.color === '可可棕' && state.pets.blue.color === '天空藍' && c3dAction(BP, 'wear:body:bear_bowtie') && !c3dAction(BP, 'wear:head_top:bear_beret') &&
             PETS.find(r => r[0] === BP)[4] === 'streak7' && PETS.find(r => r[0] === LP)[4] === 'eng30',
             '小熊可可、小藍龍：換成融合 3D（頭像畫得出來）、顏色造型照自己的等級，解鎖條件照舊');
+        }
+        // v3.70.0 🐶 汪汪（新）、🦘 微笑酷卡：四腳走路、專屬才藝和點心
+        {
+          const WP = 'c3d:汪汪_新.json', KP = 'c3d:微笑酷卡.json';
+          ok(c3dReady(WP) && c3dReady(KP) && P3.stanceOf('汪汪新') === 'quadruped' && P3.stanceOf('微笑酷卡') === 'mixed' &&
+            P3.actsOf('汪汪新').length >= 8 && P3.actsOf('微笑酷卡').length >= 10 && P3.foodsOf('微笑酷卡').length === 6 &&
+            PETS.find(r => r[0] === WP)[4] === 'bondlv4' && PETS.find(r => r[0] === KP)[4] === 'streak14',
+            '汪汪（新）、微笑酷卡：角色資料載入成功，四腳站（酷卡走路四腳、站著兩腳），有專屬才藝和點心');
+          state.streak = { best: 13 };
+          const c13 = condProgress('streak14')[0];
+          state.streak = { best: 20 };
+          ok(c13 === 13 && condProgress('streak14')[0] === 14, '微笑酷卡：連續學習 14 天解鎖（進度算得對）');
+          const okQuad = ['汪汪新', '微笑酷卡'].every(id => {
+            const A = new P3.Actor(id);
+            const cv3 = document.createElement('canvas'); cv3.width = 400; cv3.height = 300;
+            const a0 = P3.actsOf(id)[0].id, f0 = (P3.foodsOf(id)[0] || {}).id;
+            const sts = ['walk', 'sit', 'act:' + a0].concat(f0 ? ['eat3d:' + f0] : []);
+            return sts.every(stt => {
+              let inf = null;
+              for (let i = 0; i < 6; i++) inf = A.draw(cv3.getContext('2d'), { x: 200, y: 260, dir: -1, state: stt, state_t: 0.2 + i * 0.1, dur: 3, hx: 200, hy: 80, fx: 200, fy: 80 }, 0.05, { S: 1 });
+              return inf && inf.box[3] > inf.box[1] && (stt.includes(':') ? /^m:/.test(inf.clip) : true);
+            });
+          });
+          ok(okQuad, '汪汪（新）、微笑酷卡：走路、坐下、專屬才藝、吃專屬點心都畫得出來');
+          state.pets.unlocked[KP] = todayStr(); state.pets.current = KP; state.stars = 10; state.pets.fullness = 40; state.pets.full_ts = Date.now();
+          const keepPI = window.PuppyInteractive; window.PuppyInteractive = null;
+          const keepTab = playTab; playTab = 'food'; renderPlayground();
+          const hasFood = !!document.querySelector('#playgroundBody [data-food3d="gum_leaf"]');
+          playTab = 'trick'; renderPlayground();
+          const hasAct = !!document.querySelector('#playgroundBody [data-act="nibble"]');
+          const ate = useOwnFood('gum_leaf');
+          ok(hasFood && hasAct && ate && state.stars === 10 - OWN_FOOD_COST && PUPPY_ACT_DUR('act:nibble') >= 3.2,
+            '微笑酷卡：遊戲場的餵食有專屬點心、才藝有專屬動作；餵一份扣星星');
+          window.PuppyInteractive = keepPI; playTab = keepTab;
         }
         Object.keys(state).forEach(k => delete state[k]); Object.assign(state, JSON.parse(keepF));
       }
