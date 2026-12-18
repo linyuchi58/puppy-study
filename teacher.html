@@ -11,8 +11,8 @@
   <link rel="manifest" href="./manifest_teacher.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/teacher-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/teacher-apple-180.png">
-  <script src="./emoji.js?v=20261218-6"></script>
-  <script src="./a2hs.js?v=20261218-6"></script>
+  <script src="./emoji.js?v=20261218-7"></script>
+  <script src="./a2hs.js?v=20261218-7"></script>
   <meta name="robots" content="noindex">
   <title>教師頁｜汪汪小精靈 學習小伙伴</title>
   <style>
@@ -234,15 +234,15 @@
     <div id="a2hsBox" class="noprint" hidden></div>
   </main>
 
-  <script src="./stamp.js?v=20261218-6"></script>
-  <script src="./cloud_config.js?v=20261218-6"></script>
-  <script src="./teacher_stamp.js?v=20261218-6"></script>
-  <script src="./qrcode.js?v=20261218-6"></script>
-  <script src="./quiz_parse.js?v=20261218-6"></script>
-  <script src="./teacher_quiz.js?v=20261218-6"></script>
-  <script src="./typing.js?v=20261218-6"></script>
-  <script src="./jsqr.js?v=20261218-6"></script>
-  <script src="./zxing_reader.js?v=20261218-6"></script>
+  <script src="./stamp.js?v=20261218-7"></script>
+  <script src="./cloud_config.js?v=20261218-7"></script>
+  <script src="./teacher_stamp.js?v=20261218-7"></script>
+  <script src="./qrcode.js?v=20261218-7"></script>
+  <script src="./quiz_parse.js?v=20261218-7"></script>
+  <script src="./teacher_quiz.js?v=20261218-7"></script>
+  <script src="./typing.js?v=20261218-7"></script>
+  <script src="./jsqr.js?v=20261218-7"></script>
+  <script src="./zxing_reader.js?v=20261218-7"></script>
   <script>
   (function () {
     'use strict';
@@ -521,7 +521,7 @@
     try {
       if (window.ZXingWASM && window.WebAssembly) {
         window.ZXingWASM.prepareZXingModule({
-          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261218-6' : prefix + path) },
+          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261218-7' : prefix + path) },
           fireImmediately: true
         }).then(() => { zx = window.ZXingWASM; }).catch(() => { zx = null; });
       }
@@ -952,6 +952,8 @@
           ok(TS.scan('PTS2.123456.abcdef.' + today + '.9c9c.')[0] === false && /不是你現在的老師代碼/.test(TT.st.log[TT.st.log.length - 1].bad), '學生加入的是別的（或舊的）老師代碼：紅色提醒，不給數字');
           ok(TS.scan('PTS2.401874.abcdef.200101.7d7d.')[0] === false, '學生裝置日期不是今天：不給數字');
           ok(TS.scan('PZT1|abc') === null, '成績 QR 不會被當成蓋章 QR');
+          TT.st.pin = 'old'; TS.render(); $('tsShow').click();
+          ok(!$('tsBig').hidden && /ABC DEF/.test($('tsBig').textContent) && !/老師密碼|忘記密碼/.test($('paneStamp').textContent), 'v3.69.4 看老師代碼不用輸入老師密碼（舊的密碼設定也不再問）');
           ok(/同一個信箱（t@x\.tw）/.test($('paneStamp').textContent), 'v3.69.3 設定好的這一台：說明怎麼讓另一台也能蓋章（同一個信箱）');
           TT.reset(); TS.render();
           ok($('tsOther') && /同一組老師代碼/.test($('tsOther').textContent) && /設定這一台/.test($('paneStamp').textContent), 'v3.69.3 還沒設定的這一台：有「已經在別的手機或電腦設定過了嗎？」說明');
