@@ -1820,3 +1820,6 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .tb-ctl .btn { min-width: 44px; padding-left: 10px; padding-right: 10px; touch-action: manipulation; }
 .tb-aim .btn:disabled { opacity: .45; }
 .tb-wind { color: #1d4ed8; }
+
+/* v3.69.0 注音打字小教室入口 */
+.ty-zy-btn { margin-top: 10px; background: linear-gradient(135deg, #2b7de0, #4fb3ff); box-shadow: 0 4px 0 #1c5aa6; }

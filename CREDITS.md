@@ -67,3 +67,6 @@ SOFTWARE.
 
 取自 Google [Noto Color Emoji](https://github.com/googlefonts/noto-emoji)（Copyright 2021 Google Inc.，SIL Open Font License 1.1，http://scripts.sil.org/OFL ），只留下本網站用到的圖示。
 只有系統缺新圖示的電腦才會下載。字型本身沿用 SIL OFL 1.1 授權。
+
+## 注音打字小教室的字詞資料（v3.69.0）
+- `zhuyin_data.js` 的候選字順序、詞的注音，參考 **新酷音詞庫 libchewing-data**（https://github.com/chewing/libchewing-data），授權 LGPL-2.1-or-later，Copyright (c) libchewing Core Team。只取一、二年級常用字詞用到的部分，產生的程式在 `tools/make_zhuyin_data.py`。

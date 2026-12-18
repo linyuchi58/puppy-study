@@ -1127,6 +1127,7 @@
           ${Object.values(MODES).map(m => `<button class="ty-mode ${m.id === mode ? 'on' : ''}" data-mode="${m.id}" role="tab" aria-selected="${m.id === mode}">${m.label}</button>`).join('')}
         </div>
         <button class="ty-test-btn" id="tyTestBtn">🏁 全班測驗／自己挑戰</button>
+        <button class="ty-test-btn ty-zy-btn" id="tyZyBtn">🐶 注音打字小教室：一步一步學會微軟注音（v3.69.0）</button>
         ${(() => { const lt = common().lastTest; return lt && lt.at && Date.now() - lt.at < 7 * 86400000 && !common().lock ? `<button class="ty-last-test" id="tyLastTest">📋 上一次全班測驗成績 QR（${lt.res.g}年${lt.res.c}班${lt.res.s}號・${lt.res.score} 分）</button>` : ''; })()}
         <div class="section-title" style="margin-top:12px;"><span>${{ en: '⌨️ 英打練習', zh: 'ㄅ 注音鍵位練習', cn: '中 中文打字練習' }[mode]}</span><span class="ty-today-pill">今天有效練習 ${min} 分 ${sec} 秒</span></div>
         <div style="margin:4px 0 8px;">${treatPill()}</div>
@@ -1384,6 +1385,8 @@
     if (!handsResize) { handsResize = true; window.addEventListener('resize', () => { if (pane && pane.querySelector('.ty-hands-box')) layoutHands(); }); }
     requestAnimationFrame(() => layoutHands());
     document.body.classList.toggle('ty-playing', view === 'play' && pane.getClientRects().length > 0);
+    if (view === 'zy') { if (zyInst && pane.querySelector('#tyZyRoot')) return; pane.innerHTML = '<div class="card-box" style="background:#d9f0ff"><div id="tyZyRoot"></div></div>'; openZy(); return; }
+    if (zyInst) { zyInst.destroy(); zyInst = null; }
     const html = { play: playHtml, result: resultHtml, testsetup: setupHtml, ready: readyHtml, testresult: testResultHtml }[view];
     pane.innerHTML = html ? html() : homeHtml();
     pane.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.lesson)));
@@ -1393,6 +1396,7 @@
     on('tyHome', () => { view = 'home'; render(); });
     on('tyBack', () => { view = 'home'; pendingTest = null; setupMsg = ''; leaveExam(); if (api.focus) api.focus(false); render(); });
     on('tyTestBtn', () => { view = 'testsetup'; setupMsg = ''; render(); });
+    on('tyZyBtn', () => { view = 'zy'; render(); });
     on('tyStart', startTest);
     on('tyFsBar', goFullscreen);
     on('tyDone', () => { leaveExam(); view = 'home'; render(); });
@@ -1586,7 +1590,32 @@
     el.classList.add('bad');
   }
 
+  // v3.69.0：注音打字小教室（zhuyin.js）。七成以上自己做對才有星星（老師 12-17 的原則），每一關一天最多 2 次有星星
+  let zyInst = null;
+  const ZY_MIN = 10, ZY_MAX = 2;
+  function openZy() {
+    if (!window.PuppyZhuyin) { view = 'home'; render(); return; }
+    zyInst = window.PuppyZhuyin.mount(pane.querySelector('#tyZyRoot'), {
+      mode: 'app', store: 'puppy_zy_app_v1', fit: () => 54,
+      onHome: () => { zyInst = null; view = 'home'; render(); },
+      // 老師 12-18：「避免讓一般學生做為賺星星的方式…除了答對七成以上才給外，還要加上練習的時間夠久」
+      //   → 自己做對七成以上的那幾輪，認真練習的時間累積滿 10 分鐘，才給 2 顆星；一天最多 2 次。已經會注音的學生要練 20 輪左右才 2 顆星，不划算。
+      note: `⭐ 星星規則：每一輪自己做對七成以上，練習時間才會累積；累積滿 ${ZY_MIN} 分鐘得到 2 顆星，一天最多 ${ZY_MAX} 次。`,
+      onRound: (id, self, n, name, sec) => {
+        let d = {}; try { d = JSON.parse(localStorage.getItem('puppy_zy_app_day') || '{}') || {}; } catch (e) { d = {}; }
+        const td = new Date().toDateString(); if (d.day !== td) d = { day: td, sec: 0, got: 0 };
+        const keep = () => { try { localStorage.setItem('puppy_zy_app_day', JSON.stringify(d)); } catch (e) { /* 忽略 */ } };
+        if (d.got >= ZY_MAX) return '今天的星星領完了，還是可以一直練習喔！';
+        if (self / n < 0.7) return `這一輪有幾題是看提示才做對的，時間不算。自己做對七成以上，練習時間才會累積。（目前 ${Math.floor(d.sec / 60)} 分／${ZY_MIN} 分）`;
+        d.sec += Math.min(sec, 600);
+        if (d.sec >= ZY_MIN * 60) { d.sec -= ZY_MIN * 60; d.got++; keep(); api.award(6, 2, 'typing', `注音打字小教室：認真練習 ${ZY_MIN} 分鐘`); return `認真練習滿 ${ZY_MIN} 分鐘，得到 ⭐⭐ 和 6 XP！`; }
+        keep(); const left = Math.ceil((ZY_MIN * 60 - d.sec) / 60);
+        return `練習時間累積 ${Math.floor(d.sec / 60)} 分 ${d.sec % 60} 秒，再認真練大約 ${left} 分鐘就有星星。`;
+      }
+    });
+  }
   function onKeyDown(ev) {
+    if (view === 'zy') return;
     if (!pane || !pane.getClientRects().length) return;
     const tag = ev.target && ev.target.tagName;
     if ((tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') && view !== 'play') return;
@@ -1626,7 +1655,7 @@
     },
     show() { if (view === 'play' && api.focus) api.focus(true); render(); },
     hide() { document.body.classList.remove('ty-playing'); if (view === 'play' && api.focus) api.focus(false); },
-    isPlaying() { return view === 'play' || view === 'ready'; },   // v3.7.5：準備畫面也算，狗狗會躲到角落
+    isPlaying() { return view === 'play' || view === 'ready' || view === 'zy'; },   // v3.7.5：準備畫面也算，狗狗會躲到角落
     isExam() { return exam; },
     unlockCode,
     // 給 teacher.html 用（同一套測驗碼）
@@ -1637,6 +1666,7 @@
       CN_LESSONS, cnText, cnCompare, cnEvaluate, TIMES,
       layoutHands, pointFinger, get handGeo() { return handGeo; },
       makeText, makeRun, startLesson, handleKey, starsFor, unlockedIndex, parseCode, makeCode, testText, scoreOf, qrPayload,
+      zyInst: () => zyInst,
       prepareTest, startTest, finishTest, common, unlockCode, creditSerious, treatBox, TREAT_MS, isExam: () => exam, releaseLock, showLastTest, lockExpired, LOCK_MAX_MS, guessFrom, setIme, imeGuess: () => imeGuess, checkUnsent, cnEvaluate,
       _comp: (on, data, since) => { composing = on; compData = data || ''; compSince = since || 0; },
       run: () => run, result: () => lastResult, view: () => view, status, quit, data,
