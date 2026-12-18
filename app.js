@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.72.0';
-  const APP_BUILD = '20261218-10';
+  const APP_VERSION = 'v3.73.0';
+  const APP_BUILD = '20261218-11';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4725,6 +4725,24 @@
         // v3.72.0：🧱 創意骨牌：物理模擬（直線、空太遠會停、範例全倒、機關有觸發、大中小混合）、作品碼存讀、小任務條件
         const DM = window.PuppyDomino._t, okDm = DM.checkAll();
         ok(okDm && window.PuppyDomino.LEVELS.length === 3 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('domino') < 0, '創意骨牌：骨牌一顆推一顆、離太遠會停、4 個範例全倒且機關都有動、作品碼存了讀得回來' + (okDm ? '' : '：' + (DM.msgs || []).join('；')));
+      }
+      {
+        // v3.73.0：🎄 聖誕期間（12/1～12/25）自動換節慶裝飾，12/26 起恢復；裝飾不能擋到按鈕
+        const SZ = window.PuppySeason;
+        let okSz = !!SZ;
+        if (SZ) {
+          const D = (m, d) => new Date(2026, m - 1, d, 12);
+          okSz = SZ.isXmas(D(12, 1)) && SZ.isXmas(D(12, 18)) && SZ.isXmas(D(12, 25)) && !SZ.isXmas(D(11, 30)) && !SZ.isXmas(D(12, 26)) && !SZ.isXmas(D(1, 1)) && !SZ.isXmas(D(7, 1))
+            && SZ.countdown(D(12, 18)) === '🎄 再 7 天聖誕節' && SZ.countdown(D(12, 24)) === '🎄 今天平安夜' && SZ.countdown(D(12, 25)) === '🎅 聖誕快樂！';
+          const was = SZ.isOn();
+          SZ.apply();
+          const snow = document.querySelector('.xm-snow');
+          const lay = document.querySelector('.layout');
+          okSz = okSz && document.body.classList.contains('xmas') && !!snow && getComputedStyle(snow).pointerEvents === 'none'
+            && (!lay || Number(getComputedStyle(lay).zIndex) > Number(getComputedStyle(snow).zIndex));
+          if (!was) { SZ.remove(); okSz = okSz && !document.body.classList.contains('xmas') && !document.querySelector('.xm-snow') && !document.getElementById('xmasStyle'); }
+        }
+        ok(okSz, '聖誕裝飾：12/1～12/25 才出現、12/26 自動恢復；倒數文字正確；雪花不擋按鈕、在內容後面；拿掉後不留痕跡');
       }
       if (window.PuppyMagnet) {
         const Mg = window.PuppyMagnet._t, L = window.PuppyMagnet.LEVELS;

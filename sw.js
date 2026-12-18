@@ -2,11 +2,11 @@
 // v3.8.1：改成「先上網拿最新版，連不上才用快取」。
 //   以前是「先用快取」，學生打開時會拿到之前存的舊版（全班測驗時有人是舊版，沒有測驗模式）。
 //   新版啟用時，會把已經打開的頁面自動重新整理一次，確保全班都是同一版。
-const CACHE_NAME = 'puppy-study-web-v3.72.0-20261218-10';
+const CACHE_NAME = 'puppy-study-web-v3.73.0-20261218-11';
 const ASSETS = [
   './',
   './index.html',
-  './style.css', './emoji.js',   // emoji.woff2 不預先存：只有缺圖示的電腦才會下載
+  './style.css', './emoji.js', './season.js',   // emoji.woff2 不預先存：只有缺圖示的電腦才會下載
  
   './pet_engine.js',
   './app.js',
