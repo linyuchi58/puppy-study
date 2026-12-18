@@ -5,6 +5,7 @@
 // v3.22.1：老師 11-28 決定改 3 位數（亂猜一次約 1/100），學生錯 5 次鎖 5 小時。
 // v3.60.0：老師 12-16 決定星星改 +1～+15，可以勾選「加送抽一次禮物盒」（15×2＝30 組不重複的 3 位數；v3.61.0 再加第 31 組「夾娃娃機最多 10 次，不加星星」），學生 QR 改 PTS3。
 //          勾選只記當天，隔天自動取消，避免忘記關。
+// v3.69.3：老師 12-18 先在手機設定、再到電腦時卡住 → 設定頁加「已經在別的手機或電腦設定過？」說明（同一個信箱再驗證一次，代碼不變）。
 // 學生 QR：PTS3.（格式同 PTS2；v3.60.0 起）
 //          PTS2.<老師指紋>.<裝置>.<日期 yyMMdd>.<亂數>.<年-班-座號，可以空白>（3 位數）
 //          PTS2 的學生端還沒更新：最多 +10、不能加送禮物盒；PTS1.…（v3.22.0 以前的學生端，一樣的格式，給 2 位數；過渡期還收）
@@ -74,7 +75,7 @@
     req_busy: '⚠️ 今天的申請太多了，請明天再試，或請管理者直接把你加進名單。',
     bad_email: '⚠️ 信箱格式不對', bad_code: '⚠️ 驗證碼不對', expired: '⚠️ 驗證碼過期或試太多次了，請重新寄一封',
     wait: '⚠️ 剛剛才寄過，請等一分鐘', too_many: '⚠️ 這一小時寄太多封了，請晚一點再試', quota: '⚠️ 今天的信已經寄完了，請明天再試',
-    auth: '⚠️ 這支手機的老師資料已經過期（可能在別支手機換過代碼）。請用信箱重新驗證。'
+    auth: '⚠️ 這一台的老師資料已經過期（可能在別的手機或電腦換過代碼）。請按「忘記密碼：重新用信箱驗證」，用同一個信箱再驗證一次。'
   };
   let msg = '';
   function setMsg(s) { msg = s; const el = $('tsMsg'); if (el) el.textContent = s; }
@@ -108,9 +109,18 @@
     if (!ready() || st.verifying) {
       el.innerHTML = `
         <div class="card">
-          <h2>👍 老師蓋章：第一次設定</h2>
-          <p class="note">驗證一次就好，之後這支手機就能幫學生蓋章（不用網路）。<br>
+          <h2>👍 老師蓋章：${ready() ? '重新驗證這一台' : '設定這一台手機或電腦'}</h2>
+          <p class="note">驗證一次就好，之後這一台就能幫學生蓋章（不用網路）。<br>
             第一次使用：有<b>老師邀請碼</b>就填上，馬上可以用；沒有的話留空，按「寄驗證碼」會送出申請，等管理者核准。</p>
+          <div class="ts-other" id="tsOther">
+            <b>📱💻 已經在別的手機或電腦設定過了嗎？</b>
+            <ol>
+              <li>在下面填<b>同一個信箱</b>，邀請碼<b>不用填</b>，按「寄驗證碼」，再把信裡的 6 個數字打進去。</li>
+              <li>這樣拿到的是<b>同一組老師代碼</b>，學生<b>不用重新加入</b>，兩台都可以蓋章。</li>
+              <li>最後會請你設定「老師密碼」：這是每一台自己的，可以設得和另一台一樣。</li>
+              <li>⚠️ 不要在這一台按「換新的老師代碼」，不然另一台和全班學生都要重新來一次。</li>
+            </ol>
+          </div>
           <div class="row"><input id="tsMail" type="email" placeholder="老師的信箱" value="${esc(st.email || '')}" style="flex:1;min-width:200px;"></div>
           <div class="row"><input id="tsName" placeholder="稱呼（例如 林老師）" value="${esc(st.askName || '')}" maxlength="20" style="flex:1;min-width:160px;">
             <input id="tsInvite" placeholder="老師邀請碼（有的話）" autocomplete="off" style="flex:1;min-width:140px;"></div>
@@ -161,7 +171,8 @@
           <button id="tsRotate">🔄 換新的老師代碼</button>
         </div>
         <div class="bigcode" id="tsBig" hidden></div>
-        <p class="note">換新代碼後，舊代碼立刻不能用，全班要重新輸入新代碼。</p>
+        <p class="note">換新代碼後，舊代碼立刻不能用，全班要重新輸入新代碼，<b>你其他的手機或電腦也要重新驗證</b>。</p>
+        <p class="note ts-other-tip">📱💻 想在另一台手機或電腦也能蓋章：在那一台打開這一頁的「③ 老師蓋章」，填同一個信箱（${esc(st.email || '')}）收驗證碼就好，邀請碼不用填，也<b>不要</b>換新代碼。學生不用重新加入。</p>
         <div class="row"><button id="tsRe">忘記密碼：重新用信箱驗證</button></div>
         <p class="warn" id="tsMsg" style="color:#7a5200;">${esc(msg)}</p>
       </div>`;
@@ -231,7 +242,7 @@
     if (!r.ok) { setMsg(ERR[r.err] || '⚠️ 雲端暫時不能用'); return; }
     adopt(r); st.verifying = false; st.pin = ''; save();
     setPin();
-    setMsg('✅ 設定好了！請按「顯示老師代碼」投影給學生加入。');
+    setMsg('✅ 設定好了！學生還沒加入的話，按「顯示老師代碼」投影給學生加入；已經在別台設定過的話，老師代碼一樣，學生不用重新加入。');
     render();
   }
   async function rotate() {
