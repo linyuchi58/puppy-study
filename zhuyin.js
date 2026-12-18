@@ -114,13 +114,13 @@
     if (E.caps) return 'CapsLock';
     if (E.mode === 'en') return G.mouse ? 'IME' : 'Shift';
     const T = G.t;
-    if (!T.startsWith(E.note)) return bufTxt(E) || E.comp.length ? 'Escape' : 'Backspace';
+    if (!T.startsWith(E.note)) return 'Backspace';
     const off = E.note.length, R = T.slice(off), ok = (k, z) => k < R.length && G.acc[off + k].includes(z);
     if (E.cand) { const i = E.cand.list.indexOf(R[E.cand.p]); return i >= 0 ? 'Digit' + (i + 1) : 'Escape'; }
     const bad = E.comp.findIndex((x, k) => !ok(k, x.z));
     if (bad >= 0) {
       if (bufTxt(E)) return 'Backspace';
-      if (bad === 0 && E.comp.length >= 2) return 'Escape';
+      if (E.comp.length >= 2 && E.comp.every((x, k) => !ok(k, x.z))) return 'Escape';   // 全部都錯才用 Esc（老師 12-18：不需要的時候不要一直說 Esc）
       return E.cur < E.comp.length ? 'ArrowRight' : 'Backspace';
     }
     const n = E.comp.length;
@@ -235,6 +235,23 @@
       : `<button class="zy-k fn" data-k="${k}" style="--w:${w}">${lab}</button>`).join('')}</div>`).join('')}</div>`;
   }
 
+  const NEAR = [['ㄅ', 'ㄆ'], ['ㄅ', 'ㄉ'], ['ㄇ', 'ㄋ'], ['ㄉ', 'ㄊ'], ['ㄍ', 'ㄎ'], ['ㄐ', 'ㄑ'], ['ㄓ', 'ㄗ'], ['ㄔ', 'ㄘ'], ['ㄕ', 'ㄙ'], ['ㄢ', 'ㄤ'], ['ㄣ', 'ㄥ'], ['ㄛ', 'ㄜ'], ['ㄨ', 'ㄩ'], ['ㄞ', 'ㄟ'], ['ㄠ', 'ㄡ'], ['ㄌ', 'ㄋ'], ['ㄈ', 'ㄏ']];
+  // 錯的選項要和答案很像（老師 12-18）：只換最上面的注音（聲母）或最下面的注音（韻母）；
+  //   前面的等級換成長得不一樣的，後面的等級換成很像的（ㄅ／ㄉ、ㄢ／ㄤ…）或換聲調
+  const FIN = 'ㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ';
+  function distract(z, n, near) {
+    const sl = slotsOf(z), t = toneOf(z), ok = x => x !== z && C[x], pairOf = s => NEAR.filter(p => p.includes(s)).map(p => p[0] === s ? p[1] : p[0]);
+    const top = sl.findIndex(x => x), bot = 2 - [...sl].reverse().findIndex(x => x), list = { near: [], far: [] };
+    const put = (i, s2) => { const c = sl.slice(); c[i] = s2; const x = c.join('') + t; if (ok(x)) (pairOf(sl[i]).includes(s2) ? list.near : list.far).push(x); };
+    [top, bot].filter((v, k, a) => a.indexOf(v) === k).forEach(i => (i === 0 ? INIT : i === 1 ? MED : FIN).split('').forEach(s2 => { if (s2 !== sl[i]) put(i, s2); }));
+    ['', 'ˊ', 'ˇ', 'ˋ'].forEach(t2 => { const x = bodyOf(z) + t2; if (ok(x)) list.near.push(x); });
+    const pickN = (a, k) => shuf([...new Set(a)]).slice(0, k);
+    let out = near ? pickN(list.near, n - 1) : pickN(list.far, n - 1);
+    if (out.length < n - 1) out = out.concat(pickN((near ? list.far : list.near).filter(x => !out.includes(x)), n - 1 - out.length));
+    return out;
+  }
+  const distractT = distract;
+
   function mount(root, O) {
     O = Object.assign({ mode: 'app', store: 'puppy_zy_v1', voice: () => true, sfx: () => true, onHome: () => {}, onRound: null, padLeft: 0, fit: null }, O || {});
     if (!document.getElementById('zyCss')) { const st = document.createElement('style'); st.id = 'zyCss'; st.textContent = CSS; document.head.appendChild(st); }
@@ -265,7 +282,7 @@
       } catch (e) { /* 忽略 */ }
     }
     const zyTalk = z => bodyOf(z).split('').map(s => PX[s]).join('、') + '，' + TN[toneOf(z)];
-    const keyTalk = (k, cand) => cand && k.startsWith('Digit') ? '按 ' + LET(k) + '，選這個字' : SYM[k] && !TONE.includes(SYM[k]) ? PX[SYM[k]] : isTone(k) ? TN[k === 'Space' ? '' : SYM[k]] + (k === 'Space' ? '，按空白鍵' : '') : ({ Enter: '按 Enter，放進本子', Backspace: '按倒退鍵，擦掉一個', Escape: '按 Esc，全部擦掉', ArrowDown: '按向下鍵，選字', ArrowLeft: '按向左鍵', ArrowRight: '按向右鍵', Shift: '按一下 Shift，換成中文', IME: '用滑鼠點右下角的「英」，換成中文', CapsLock: '按 Caps Lock，把大寫關掉' })[k] || '';
+    const keyTalk = (k, cand) => cand && k.startsWith('Digit') ? '按 ' + LET(k) + '，選這個字' : cand && k === 'Escape' ? '按 Esc，把選字的視窗關掉' : SYM[k] && !TONE.includes(SYM[k]) ? PX[SYM[k]] : isTone(k) ? TN[k === 'Space' ? '' : SYM[k]] + (k === 'Space' ? '，按空白鍵' : '') : ({ Enter: '按 Enter，放進本子', Backspace: '按倒退鍵，擦掉一個', Escape: '按 Esc，全部擦掉', ArrowDown: '按向下鍵，選字', ArrowLeft: '按向左鍵', ArrowRight: '按向右鍵', Shift: '按一下 Shift，換成中文', IME: '用滑鼠點右下角的「英」，換成中文', CapsLock: '按 Caps Lock，把大寫關掉' })[k] || '';
     function bits(el, n) { if (!el) return; const r = el.getBoundingClientRect(); for (let i = 0; i < (n || 12); i++) { const s = document.createElement('i'); s.className = 'zy-bit'; const a = Math.random() * 6.3, d = 40 + Math.random() * 70; s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${pick(['#ff6b6b', '#ffcf3f', '#57c46a', '#4aa8ff', '#b57bff'])};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px`; document.body.appendChild(s); setTimeout(() => s.remove(), 800); } }
 
     // ── 畫面管理 ──
@@ -353,13 +370,6 @@
       };
     }
     // ── 3. 聽聲音選注音 ──
-    const NEAR = [['ㄅ', 'ㄆ'], ['ㄅ', 'ㄉ'], ['ㄇ', 'ㄋ'], ['ㄉ', 'ㄊ'], ['ㄍ', 'ㄎ'], ['ㄐ', 'ㄑ'], ['ㄓ', 'ㄗ'], ['ㄔ', 'ㄘ'], ['ㄕ', 'ㄙ'], ['ㄢ', 'ㄤ'], ['ㄣ', 'ㄥ'], ['ㄛ', 'ㄜ'], ['ㄨ', 'ㄩ'], ['ㄞ', 'ㄟ'], ['ㄠ', 'ㄡ'], ['ㄌ', 'ㄋ'], ['ㄈ', 'ㄏ']];
-    function distract(z, n, near) {
-      const out = new Set(), b = bodyOf(z), t = toneOf(z), add = x => { if (x !== z && C[x]) out.add(x); };
-      for (let i = 0; i < b.length; i++) NEAR.forEach(([a, c]) => { if (b[i] === a) add(b.slice(0, i) + c + b.slice(i + 1) + t); if (b[i] === c) add(b.slice(0, i) + a + b.slice(i + 1) + t); });
-      if (!near || out.size < n - 1) { ['', 'ˊ', 'ˇ', 'ˋ'].forEach(t2 => add(b + t2)); for (let i = 0; i < 30 && out.size < 6; i++) { const c2 = pick(TOP); add(D.CH[c2]); } }
-      return shuf([...out]).slice(0, n - 1);
-    }
     const zyHtml = (z, noTone) => `${bodyOf(z)}${noTone ? '' : TMARK[toneOf(z)]}`;
     function taskPick() {
       const L = R.L; let c; do { c = pick(TOP); } while (c === R.last); R.last = c; const z = D.CH[c];
@@ -569,6 +579,8 @@
     { const E = newIme(); E.mode = 'en'; ck(plan(E, goalOf('大')) === 'Shift', '英文模式要按 Shift'); press(E, 'KeyA'); ck(E.note === 'a', '英文模式打出英文'); ck(plan(E, goalOf('大')) === 'Shift', '先換回中文'); press(E, 'Shift'); ck(plan(E, goalOf('大')) === 'Backspace', '再擦掉英文'); E.caps = true; ck(plan(E, goalOf('大')) === 'CapsLock', '大寫鎖定'); }
     { const E = newIme(); ['KeyW', 'Digit8', 'Space'].forEach(k => press(E, k)); ck(E.comp[0].c === '他', 'ㄊㄚ先出來「他」'); ck(plan(E, goalOf('她')) === 'ArrowDown', '要選字'); press(E, 'ArrowDown'); ck(E.cand && plan(E, goalOf('她')) === 'Digit2', '按 2 選她'); press(E, 'Digit2'); ck(E.comp[0].c === '她' && plan(E, goalOf('她')) === 'Enter', '選好再按 Enter'); }
     ck(ST.every(s => s.L.length >= 2) && ST.length === 11, '11 個關卡');
+    TOP.slice(0, 120).forEach(c => { const z = D.CH[c]; [false, true].forEach(nr => distractT(z, 3, nr).forEach(x => { const a = slotsOf(z), b = slotsOf(x), diff = [0, 1, 2].filter(i => a[i] !== b[i]).length + (toneOf(z) !== toneOf(x) ? 1 : 0); ck(diff === 1 && x !== z && !!C[x], '選項要和答案很像：' + z + '／' + x); })); });
+    { const E = newIme(); ['KeyA', 'Digit8', 'Digit3', 'KeyA', 'Digit8', 'Space'].forEach(k => press(E, k)); ck(plan(E, goalOf('媽媽')) === 'Backspace', '只有一部分錯：用倒退鍵，不是 Esc'); }
     checkAll.errs = errs; return !errs.length;
   }
 
