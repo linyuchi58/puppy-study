@@ -9,7 +9,7 @@
   <title>小狗樂園</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/student-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/student-apple-180.png">
-  <script src="./emoji.js?v=20261218-1"></script>
+  <script src="./emoji.js?v=20261218-2"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
@@ -23,9 +23,9 @@
     .big { background: #fff; border-radius: 5vmin; box-shadow: 0 1.4vmin 0 rgba(90,60,30,.22); padding: 2.4vmin 5vmin; font-size: 7vmin; }
     .big:active, .card:active, .opt:active { transform: translateY(1vmin); box-shadow: 0 .4vmin 0 rgba(90,60,30,.22); }
     .go { background: #ffcf3f; font-size: 10vmin; padding: 3vmin 9vmin; animation: breathe 1.6s ease-in-out infinite; }
-    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3vmin; width: 100%; max-width: 190vmin; }
+    .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3vmin; width: 100%; max-width: 190vmin; }
     .card { background: #fff; border-radius: 6vmin; box-shadow: 0 1.4vmin 0 rgba(90,60,30,.22); padding: 3vmin 1vmin; display: flex; flex-direction: column; align-items: center; gap: 1.5vmin; font-size: 6vmin; border-bottom: 2.4vmin solid var(--c); }
-    .card i { font-style: normal; font-size: 19vmin; line-height: 1.15; }
+    .card i { font-style: normal; font-size: 16vmin; line-height: 1.15; }
     .card.look { animation: hop .5s ease-in-out 2; }
     @media (max-aspect-ratio: 1/1) { .cards { grid-template-columns: 1fr 1fr; } .card i { font-size: 20vmin; } .card { font-size: 7vmin; padding: 2vmin 1vmin; } .scr { padding-top: 14vmin; } .scr > div > .dog { width: 26vmin; } }
     .bar { position: absolute; left: 0; right: 0; top: 0; height: 13vmin; padding: 1.5vmin 2vmin 1.5vmin 72px; display: flex; align-items: center; gap: 2vmin; z-index: 30; pointer-events: none; }
@@ -63,6 +63,17 @@
     @keyframes breathe { 50% { transform: scale(1.06); } } @keyframes shake { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
     @keyframes popout { 0% { transform: translate(-50%,-50%) scale(.4); } 30% { transform: translate(-50%,-50%) scale(1.15); } 75% { opacity: 1; } 100% { transform: translate(-50%,-85%) scale(1); opacity: 0; } }
     @keyframes bit { to { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+    .kscr { justify-content: space-between; gap: 2vmin; padding-bottom: 3vmin; }
+    .kask { padding: 1vmin 3vmin 1vmin 1vmin; } .kask .dog { width: 15vmin; }
+    .kcard { display: flex; align-items: center; gap: 2.5vmin; } .kcard b { font-size: 20vmin; line-height: 1; color: #2b7de0; } .kcard b.q { color: #c9b8a6; } .kcard small { font-size: 11vmin; color: #7a6a5a; align-self: flex-end; } .kcard i { font-style: normal; font-size: 15vmin; line-height: 1; }
+    .kb { width: 100%; max-width: 170vmin; background: #fff8ea; border-radius: 4vmin; padding: 2vmin; box-shadow: 0 1.4vmin 0 rgba(90,60,30,.22); display: flex; flex-direction: column; gap: 1.2vmin; }
+    .kr { display: flex; gap: 1.2vmin; padding-left: calc(var(--o) * (100% - 9 * 1.2vmin) / 10); }
+    .key { position: relative; flex: 0 0 calc((100% - 9 * 1.2vmin) / 10); aspect-ratio: 1 / 1; max-height: 15vmin; border-radius: 2.6vmin; background: var(--c); box-shadow: 0 1vmin 0 rgba(90,60,30,.28); font-size: 7.5vmin; line-height: 1; display: grid; place-items: center; padding: 0; border: .7vmin solid #fff; transition: opacity .3s; }
+    .key u { position: absolute; bottom: 5%; left: 40%; width: 20%; height: .6vmin; border-radius: 1vmin; background: #4a3826; text-decoration: none; }
+    .key.down { animation: kdown .25s; } .key.hint { border-color: #ff6d00; animation: breathe 1s ease-in-out infinite; box-shadow: 0 0 0 1vmin #ffcf3f, 0 1vmin 0 rgba(90,60,30,.28); z-index: 2; } .key.yes { border-color: #4caf50; background: #c8f7c5; transform: scale(1.15); z-index: 2; }
+    .kb.only .key:not(.ans) { opacity: .28; } .kb.done .key:not(.yes) { opacity: .35; }
+    @keyframes kdown { 40% { transform: translateY(1vmin) scale(.92); box-shadow: 0 0 0 rgba(90,60,30,.28); } }
+    @media (max-aspect-ratio: 1/1) { .kscr { justify-content: center; gap: 5vmin; } .kb { padding: 1.4vmin; gap: 1vmin; } .kr { gap: 1vmin; } .key { flex-basis: calc((100% - 9 * 1vmin) / 10); font-size: 6vmin; border-width: .5vmin; border-radius: 2vmin; } .cards { grid-template-columns: repeat(3, 1fr); gap: 2.4vmin; } .cards .card i { font-size: 15vmin; } .cards .card { font-size: 5.6vmin; } }
     .calm *, .calm { animation-duration: 3s !important; } .calm .bit { display: none; }
   </style>
 </head>
@@ -71,6 +82,6 @@
   <button class="x" id="xA" aria-label="離開第一步">✕</button>
   <button class="x" id="xB" aria-label="離開，回到汪汪小精靈" hidden>✕</button>
   <div id="xTip" hidden>要離開嗎？請再點右上角的 ✕ ⬆<button id="xSet">大人設定、看紀錄</button></div>
-  <script src="./park.js?v=20261218-1"></script>
+  <script src="./park.js?v=20261218-2"></script>
 </body>
 </html>
