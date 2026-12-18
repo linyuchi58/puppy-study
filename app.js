@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.68.0';
-  const APP_BUILD = '20261218-2';
+  const APP_VERSION = 'v3.69.0';
+  const APP_BUILD = '20261218-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4784,6 +4784,7 @@
         ok(state.pets.fullness >= Math.min(100, f0 + 15), '骨頭餅乾讓飽足度增加');
         delete c.treat; }
       // v3.9.3：從打出來的字猜輸入法
+      ok(!!window.PuppyZhuyin && window.PuppyZhuyin._t.checkAll() && !!document.querySelector('#tab-typing') , '注音打字小教室：照提示一路按，一、二年級的字、要選字的字、詞、句子都打得出來；Esc、倒退鍵、Shift、Caps Lock、↓ 選字都對' + (window.PuppyZhuyin && window.PuppyZhuyin._t.checkAll.errs && window.PuppyZhuyin._t.checkAll.errs.length ? '：' + window.PuppyZhuyin._t.checkAll.errs.slice(0, 5).join('、') : ''));
       const gf = window.PuppyTyping._t.guessFrom;
       ok(gf('a') === 'en' && gf('我') === 'zh' && gf('Ａ') === 'full' && gf('ㄅ') === 'zh' && gf(',') === 'halfp' && gf('') === '', '從打出來的字猜輸入法（英文、中文、全形、半形符號）');
       // v3.9.2：全班測驗鎖定 20 分鐘後自動解除

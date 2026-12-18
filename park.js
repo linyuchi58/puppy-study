@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// 《汪汪小精靈 學習小伙伴》小狗樂園（v3.66.0；v3.68.0 加字母鍵盤）
+// 《汪汪小精靈 學習小伙伴》小狗樂園（v3.66.0；v3.68.0 加字母鍵盤；v3.69.0 加注音打字）
 // 老師 12-17：「給電腦課唯一的特殊學生…能讓學生自己主動想去操作，不需要我來從旁協助」「學生會亂按，常常出現 f12 的程式碼頁面」
 // 原則：給智能障礙的孩子自己玩。不寫「特教」兩個字；沒有倒數、沒有叉叉、不扣分；全程語音；按錯時答案自己亮起來帶著做對。
 //       不給真的星星、經驗值（完全不碰學習小伙伴的存檔），只有這裡才有的貼紙。研究依據：AI交接/特教小樂園研究_2026-12-17.md
@@ -61,7 +61,7 @@
   // ── 畫面管理 ──
   let timers = [], raf = 0, cur = 'start', onKey = null, gen = 0;
   const later = (fn, ms) => { const g = gen, t = setTimeout(() => { if (g === gen) fn(); }, ms); timers.push(t); return t; };
-  function clear() { gen++; timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); onKey = null; app.innerHTML = ''; document.body.classList.toggle('calm', !!S.set.calm); }
+  function clear() { if (zyInst) { const z = zyInst; zyInst = null; z.destroy(); } gen++; timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); onKey = null; app.innerHTML = ''; document.body.classList.toggle('calm', !!S.set.calm); }
   // 沒動靜就再提醒一次；間隔越來越長，不會一直吵
   let idleT = 0; function idle(fn, ms) { clearTimeout(idleT); let w = ms; idleT = later(function again() { fn(); w = Math.min(90000, w * 1.5); idleT = later(again, w); }, w); }
   function tap(el, fn) { el.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button > 0) return; fn(e); }); el.addEventListener('click', e => { if (e.detail === 0) fn(e); }); }
@@ -85,17 +85,17 @@
     const go = () => { snd.yes(); lock(); home(); };
     startGo = go; app.firstChild.addEventListener('click', go);   // 點哪裡都可以開始
   }
-  const GAMES = [['bubble', '🫧', '點泡泡', '#4aa8ff'], ['draw', '🎨', '畫畫', '#ff8a5c'], ['trace', '✏️', '描一描', '#b57bff'], ['find', '🔍', '找一找', '#57c46a'], ['keys', '🔤', '字母鍵盤', '#ffb300']];
+  const GAMES = [['bubble', '🫧', '點泡泡', '#4aa8ff'], ['draw', '🎨', '畫畫', '#ff8a5c'], ['trace', '✏️', '描一描', '#b57bff'], ['find', '🔍', '找一找', '#57c46a'], ['keys', '🔤', '字母鍵盤', '#ffb300'], ['zy', 'ㄅ', '注音打字', '#2b7de0']];
   function home() {
     cur = 'home'; clear();
     app.innerHTML = `<div class="scr"><div style="display:flex;align-items:flex-end;gap:4vmin">${dog('', 'happy')}<button class="big" id="bWall">🖼️ 我的貼紙${S.stk.length ? ' ' + S.stk.length : ''}</button></div>
-      <div class="cards">${GAMES.map(g => `<button class="card" data-g="${g[0]}" style="--c:${g[3]}"><i>${g[1]}</i>${g[2]}</button>`).join('')}</div></div>`;
+      <div class="cards">${GAMES.map(g => `<button class="card" data-g="${g[0]}" style="--c:${g[3]}"><i${g[0] === 'zy' ? ' class="zyi"' : ''}>${g[1]}</i>${g[2]}</button>`).join('')}</div></div>`;
     say('你想玩什麼？點一個！');
     app.querySelectorAll('.card').forEach(c => tap(c, () => { snd.tap(); play(c.dataset.g); }));
     tap($('#bWall'), () => { snd.tap(); wall(); });
     let k = 0; idle(() => { const c = app.querySelectorAll('.card')[k++ % GAMES.length]; c.classList.remove('look'); void c.offsetWidth; c.classList.add('look'); say(GAMES[(k - 1) % GAMES.length][2] + '，要玩嗎？'); }, 9000);
   }
-  const play = g => ({ bubble, draw, trace, find, keys })[g]();
+  const play = g => ({ bubble, draw, trace, find, keys, zy })[g]();
 
   // ── 完成一輪：自己選一張貼紙 ──
   const STK = [['🐶', '小狗'], ['🐱', '小貓'], ['🐰', '兔子'], ['🐻', '熊'], ['🐼', '熊貓'], ['🦁', '獅子'], ['🐸', '青蛙'], ['🐥', '小雞'], ['🦋', '蝴蝶'], ['🐠', '小魚'], ['🐢', '烏龜'], ['🦖', '恐龍'], ['🚗', '車子'], ['🚒', '消防車'], ['🚂', '火車'], ['🚀', '火箭'], ['⚽', '足球'], ['🎈', '氣球'], ['🌈', '彩虹'], ['⭐', '星星'], ['🌻', '向日葵'], ['🍓', '草莓'], ['🍦', '冰淇淋'], ['🍩', '甜甜圈'], ['👑', '皇冠'], ['🎁', '禮物']];
@@ -403,6 +403,18 @@
     keys.t = { ans, good, kb, L, press };
   }
 
+  // ════ 6. 注音打字（v3.69.0）：模擬微軟注音，一步一步學（zhuyin.js）。5 題一輪換貼紙（和其他活動一樣；不碰學習小伙伴的星星）════
+  let zyInst = null;
+  function zy() {
+    cur = 'zy'; clear();
+    if (!window.PuppyZhuyin) return home();
+    const d = document.createElement('div'); d.className = 'zyhost'; app.appendChild(d);
+    zyInst = window.PuppyZhuyin.mount(d, { mode: 'park', store: 'puppy_park_zy', voice: () => S.set.voice, sfx: () => S.set.sfx, padLeft: 62,
+      fit: () => (innerHeight - 24) / 12.6,
+      onHome: () => { zyInst = null; home(); },
+      onRound: (id, self, n) => { log('zy', self / n >= 0.7); zyInst = null; reward(); return 'host'; } });   // 和其他活動一樣，做完一輪就選貼紙
+  }
+
   // ── 亂按也不怕：鍵盤、右鍵、捲動、上一頁都攔下來 ──
   let locked = false, adultOpen = false;
   function lock() {
@@ -418,6 +430,7 @@
     if (adultOpen) { if (/^F\d+$/.test(e.key)) e.preventDefault(); return; }
     e.preventDefault(); e.stopImmediatePropagation();
     if (cur === 'start') { if (k === 'keydown' && !e.repeat && !/^(Escape|Control|Alt|Shift|Meta|Tab)$/.test(e.key)) startGo(); return; }
+    if (cur === 'zy' && zyInst) { if (k !== 'keypress') zyInst.key(e, k); return; }
     if (k === 'keydown' && !e.repeat && onKey && performance.now() - keyT > 250) { keyT = performance.now(); onKey(e.key); }
   }, true));
   ['contextmenu', 'dragstart', 'selectstart', 'gesturestart', 'auxclick'].forEach(k => document.addEventListener(k, e => e.preventDefault()));
@@ -450,13 +463,13 @@
     p.querySelectorAll('[data-v]').forEach(q => q.addEventListener('click', () => { clearTimeout(t); +q.dataset.v === a + b ? adult() : closePanel(); }));
     $('#gx').addEventListener('click', () => { clearTimeout(t); closePanel(); });
   }
-  const KN = { bubble: '點泡泡', draw: '畫畫（畫好幾張）', color: '照小狗說的顏色畫', trace: '描一描', find: '找一找', keys: '字母鍵盤' };
+  const KN = { bubble: '點泡泡', draw: '畫畫（畫好幾張）', color: '照小狗說的顏色畫', trace: '描一描', find: '找一找', keys: '字母鍵盤', zy: '注音打字（一輪）' };
   function adult() {
     const ds = Object.keys(S.log).sort().reverse().slice(0, 10), F = S.find, good = Object.keys(F.ok).filter(i => F.ok[i] >= 3).map(i => W[i][1]);
     const p = panel(`<h2>給大人看的</h2><p>紀錄只存在這台裝置，換電腦或電腦重開會還原的話就看不到。這裡不會加星星，也不會動到學習小伙伴的紀錄。</p>
       <p><button class="p" id="aBack">繼續玩</button><button id="aExit">離開，回學習小伙伴</button></p>
-      <h3>目前程度</h3><table><tr><th>找一找</th><td>第 ${F.lv} 級／共 ${FL.length - 1} 級（${FL[F.lv].t}）</td></tr><tr><th>已經會的詞</th><td>${good.join('、') || '還沒有'}</td></tr><tr><th>正在學的詞</th><td>${F.act.map(i => W[i][1]).join('、')}</td></tr><tr><th>描一描</th><td>第 ${S.trace.lv} 級／共 3 級（${['', '畫得很寬鬆也算', '要畫得比較準', '要畫得很準'][S.trace.lv]}），下一個：${SH[S.trace.i % SH.length][0]}</td></tr><tr><th>字母鍵盤</th><td>第 ${S.keys.lv} 級／共 ${KL.length - 1} 級（${KL[S.keys.lv].t}）</td></tr><tr><th>已經會的字母</th><td>${Object.keys(S.keys.ok).filter(c => S.keys.ok[c] >= 3).sort().join(' ') || '還沒有'}</td></tr><tr><th>正在學的字母</th><td>${S.keys.act.join(' ')}</td></tr></table>
-      <h3>最近 10 天（自己做對／看提示做對）</h3><table><tr><th>日期</th>${Object.values(KN).map(x => `<th>${x}</th>`).join('')}</tr>${ds.map(d => `<tr><td>${d.slice(5)}</td>${Object.keys(KN).map(k => { const r = S.log[d][k]; return `<td>${r ? (k === 'trace' || k === 'find' || k === 'keys' ? r[0] + '／' + r[1] : r[0] + r[1]) : ''}</td>`; }).join('')}</tr>`).join('') || '<tr><td colspan="7">還沒有紀錄</td></tr>'}</table>
+      <h3>目前程度</h3><table><tr><th>找一找</th><td>第 ${F.lv} 級／共 ${FL.length - 1} 級（${FL[F.lv].t}）</td></tr><tr><th>已經會的詞</th><td>${good.join('、') || '還沒有'}</td></tr><tr><th>正在學的詞</th><td>${F.act.map(i => W[i][1]).join('、')}</td></tr><tr><th>描一描</th><td>第 ${S.trace.lv} 級／共 3 級（${['', '畫得很寬鬆也算', '要畫得比較準', '要畫得很準'][S.trace.lv]}），下一個：${SH[S.trace.i % SH.length][0]}</td></tr><tr><th>字母鍵盤</th><td>第 ${S.keys.lv} 級／共 ${KL.length - 1} 級（${KL[S.keys.lv].t}）</td></tr><tr><th>已經會的字母</th><td>${Object.keys(S.keys.ok).filter(c => S.keys.ok[c] >= 3).sort().join(' ') || '還沒有'}</td></tr><tr><th>正在學的字母</th><td>${S.keys.act.join(' ')}</td></tr>${window.PuppyZhuyin ? window.PuppyZhuyin.summary('puppy_park_zy').map(r => `<tr><th>注音・${r[0]}</th><td>${r[1]}</td></tr>`).join('') : ''}</table>
+      <h3>最近 10 天（自己做對／看提示做對）</h3><table><tr><th>日期</th>${Object.values(KN).map(x => `<th>${x}</th>`).join('')}</tr>${ds.map(d => `<tr><td>${d.slice(5)}</td>${Object.keys(KN).map(k => { const r = S.log[d][k]; return `<td>${r ? (k === 'trace' || k === 'find' || k === 'keys' || k === 'zy' ? r[0] + '／' + r[1] : r[0] + r[1]) : ''}</td>`; }).join('')}</tr>`).join('') || '<tr><td colspan="8">還沒有紀錄</td></tr>'}</table>
       <h3>設定</h3><p>${[['voice', '說話'], ['sfx', '音效'], ['calm', '動畫慢一點、少一點']].map(s => `<button data-s="${s[0]}">${s[1]}：${S.set[s[0]] ? '開' : '關'}</button>`).join('')}</p><p><button id="aLess">找一找降一級</button><button id="aMore">找一找升一級</button><button id="kLess">字母鍵盤降一級</button><button id="kMore">字母鍵盤升一級</button><button id="aNew">換一位學生（全部重新開始）</button></p>`);
     p.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { S.set[b.dataset.s] = !S.set[b.dataset.s]; save(); adult(); }));
     $('#aBack').addEventListener('click', () => { const fs = document.fullscreenElement || !document.documentElement.requestFullscreen; closePanel(); if (fs) home(); });
@@ -465,8 +478,8 @@
     const kl = k => () => { const K = S.keys; K.lv = Math.max(1, Math.min(KL.length - 1, K.lv + k)); K.up = K.down = 0; save(); adult(); };
     $('#kLess').addEventListener('click', kl(-1)); $('#kMore').addEventListener('click', kl(1));
     $('#aLess').addEventListener('click', lv(-1)); $('#aMore').addEventListener('click', lv(1));
-    let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); adult(); });
+    let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); try { localStorage.removeItem('puppy_park_zy'); } catch (e2) { /* 忽略 */ } adult(); });
   }
-  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD };
+  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, get zyInst() { return zyInst; } };
   start();
 })();
