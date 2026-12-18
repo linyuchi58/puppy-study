@@ -2,7 +2,7 @@
 // v3.8.1：改成「先上網拿最新版，連不上才用快取」。
 //   以前是「先用快取」，學生打開時會拿到之前存的舊版（全班測驗時有人是舊版，沒有測驗模式）。
 //   新版啟用時，會把已經打開的頁面自動重新整理一次，確保全班都是同一版。
-const CACHE_NAME = 'puppy-study-web-v3.67.0-20261217-8';
+const CACHE_NAME = 'puppy-study-web-v3.67.1-20261218-1';
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,8 @@ self.addEventListener('activate', event => {
         .then(() => {
           // 換新版時，把已經打開的頁面重新整理，避免有人停在舊版
           if (!hadOld) return null;
-          return self.clients.matchAll({ type: 'window' }).then(cs => Promise.all(cs.map(c => c.navigate(c.url).catch(() => null))));
+          // v3.67.1：不可以「等」重新整理完成。頁面要等這裡做完才載得進來，兩邊互相等就會整頁卡住。
+          return self.clients.matchAll({ type: 'window' }).then(cs => { cs.forEach(c => { c.navigate(c.url).catch(() => null); }); });
         });
     })
   );
