@@ -6,6 +6,7 @@
 // v3.60.0：老師 12-16 決定星星改 +1～+15，可以勾選「加送抽一次禮物盒」（15×2＝30 組不重複的 3 位數；v3.61.0 再加第 31 組「夾娃娃機最多 10 次，不加星星」），學生 QR 改 PTS3。
 //          勾選只記當天，隔天自動取消，避免忘記關。
 // v3.69.3：老師 12-18 先在手機設定、再到電腦時卡住 → 設定頁加「已經在別的手機或電腦設定過？」說明（同一個信箱再驗證一次，代碼不變）。
+// v3.69.4：老師 12-18 決定拿掉 4 位數「老師密碼」（看代碼、換代碼不用再輸入；換代碼還是會跳確認）。
 // 學生 QR：PTS3.（格式同 PTS2；v3.60.0 起）
 //          PTS2.<老師指紋>.<裝置>.<日期 yyMMdd>.<亂數>.<年-班-座號，可以空白>（3 位數）
 //          PTS2 的學生端還沒更新：最多 +10、不能加送禮物盒；PTS1.…（v3.22.0 以前的學生端，一樣的格式，給 2 位數；過渡期還收）
@@ -56,7 +57,6 @@
   // iPhone 要在按鈕按下去的那一刻先「唸」一次，之後才唸得出來
   function unlockSpeech() { try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) { /* 忽略 */ } }
   const tagOf = nonce => '🐶 ' + 'ABCDEFGHJKMNPQRSTUVWXYZ'[parseInt(nonce.slice(0, 2), 16) % 23] + (parseInt(nonce.slice(2, 4), 16) % 9 + 1);
-  const pinHash = pin => S.code('70696e2d73616c742d7075707079', 'pin|' + (st.email || '') + '|' + pin);
   function dayStr(d) { d = d || new Date(); const z = n => String(n).padStart(2, '0'); return String(d.getFullYear()).slice(2) + z(d.getMonth() + 1) + z(d.getDate()); }
   const ready = () => !!(st.key && st.tcode);
   const online = () => !!CFG.scriptUrl;
@@ -75,27 +75,11 @@
     req_busy: '⚠️ 今天的申請太多了，請明天再試，或請管理者直接把你加進名單。',
     bad_email: '⚠️ 信箱格式不對', bad_code: '⚠️ 驗證碼不對', expired: '⚠️ 驗證碼過期或試太多次了，請重新寄一封',
     wait: '⚠️ 剛剛才寄過，請等一分鐘', too_many: '⚠️ 這一小時寄太多封了，請晚一點再試', quota: '⚠️ 今天的信已經寄完了，請明天再試',
-    auth: '⚠️ 這一台的老師資料已經過期（可能在別的手機或電腦換過代碼）。請按「忘記密碼：重新用信箱驗證」，用同一個信箱再驗證一次。'
+    auth: '⚠️ 這一台的老師資料已經過期（可能在別的手機或電腦換過代碼）。請按「重新用信箱驗證」，用同一個信箱再驗證一次。'
   };
   let msg = '';
   function setMsg(s) { msg = s; const el = $('tsMsg'); if (el) el.textContent = s; }
 
-  function askPin(why) {
-    if (!st.pin) return true;
-    const p = prompt(why + '\n\n請輸入老師密碼（4 位數）：');
-    if (p === null) return false;
-    if (pinHash(String(p).trim()) === st.pin) return true;
-    alert('老師密碼不對。忘記的話，可以按「忘記密碼：重新用信箱驗證」。');
-    return false;
-  }
-  function setPin() {
-    for (;;) {
-      const p = prompt('請設定 4 位數的「老師密碼」\n（看老師代碼、換代碼時要輸入，避免學生拿你的手機亂改）');
-      if (p === null) return false;
-      if (/^\d{4}$/.test(String(p).trim())) { st.pin = pinHash(String(p).trim()); save(); return true; }
-      alert('請輸入 4 個數字');
-    }
-  }
   function adopt(r) {
     st.email = r.email; st.name = r.name; st.tcode = r.tcode; st.key = r.key; st.fp = fpOf(r.key);
     save();
@@ -117,7 +101,6 @@
             <ol>
               <li>在下面填<b>同一個信箱</b>，邀請碼<b>不用填</b>，按「寄驗證碼」，再把信裡的 6 個數字打進去。</li>
               <li>這樣拿到的是<b>同一組老師代碼</b>，學生<b>不用重新加入</b>，兩台都可以蓋章。</li>
-              <li>最後會請你設定「老師密碼」：這是每一台自己的，可以設得和另一台一樣。</li>
               <li>⚠️ 不要在這一台按「換新的老師代碼」，不然另一台和全班學生都要重新來一次。</li>
             </ol>
           </div>
@@ -165,7 +148,7 @@
       </div>
       <div class="card noprint">
         <h2>🔑 老師代碼</h2>
-        <p class="note">學生第一次要在「自我打卡」頁輸入老師代碼加入。看代碼、換代碼都要老師密碼。</p>
+        <p class="note">學生第一次要在「自我打卡」頁輸入老師代碼加入。</p>
         <div class="row">
           <button id="tsShow">👁 顯示老師代碼（可以投影）</button>
           <button id="tsRotate">🔄 換新的老師代碼</button>
@@ -173,7 +156,7 @@
         <div class="bigcode" id="tsBig" hidden></div>
         <p class="note">換新代碼後，舊代碼立刻不能用，全班要重新輸入新代碼，<b>你其他的手機或電腦也要重新驗證</b>。</p>
         <p class="note ts-other-tip">📱💻 想在另一台手機或電腦也能蓋章：在那一台打開這一頁的「③ 老師蓋章」，填同一個信箱（${esc(st.email || '')}）收驗證碼就好，邀請碼不用填，也<b>不要</b>換新代碼。學生不用重新加入。</p>
-        <div class="row"><button id="tsRe">忘記密碼：重新用信箱驗證</button></div>
+        <div class="row"><button id="tsRe">重新用信箱驗證</button></div>
         <p class="warn" id="tsMsg" style="color:#7a5200;">${esc(msg)}</p>
       </div>`;
     el.querySelectorAll('#tsStars button').forEach(b => b.onclick = () => { st.stars = +b.dataset.n; setClaw(false); render(); });
@@ -184,7 +167,6 @@
     $('tsShow').onclick = () => {
       const big = $('tsBig');
       if (!big.hidden) { big.hidden = true; return; }
-      if (!askPin('要顯示老師代碼')) return;
       big.textContent = st.tcode.slice(0, 3) + ' ' + st.tcode.slice(3);
       big.hidden = false;
     };
@@ -240,13 +222,11 @@
     let r;
     try { r = await api({ a: 'tVerify', email: st.email, code }); } catch (e) { setMsg('📶 連不上雲端，請確認網路'); return; }
     if (!r.ok) { setMsg(ERR[r.err] || '⚠️ 雲端暫時不能用'); return; }
-    adopt(r); st.verifying = false; st.pin = ''; save();
-    setPin();
+    adopt(r); st.verifying = false; delete st.pin; save();
     setMsg('✅ 設定好了！學生還沒加入的話，按「顯示老師代碼」投影給學生加入；已經在別台設定過的話，老師代碼一樣，學生不用重新加入。');
     render();
   }
   async function rotate() {
-    if (!askPin('要換新的老師代碼')) return;
     if (!confirm('確定要換新的老師代碼嗎？\n\n換了以後，舊代碼立刻不能用，全班學生都要重新輸入新代碼才能蓋章。')) return;
     setMsg('⏳ 換代碼中…');
     let r;
