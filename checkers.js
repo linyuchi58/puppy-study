@@ -16,8 +16,15 @@
     { id: 'ck3', key: 'hard', name: '跳棋（困難）', short: '困難', stars: 6, xp: 20, per: 1, desc: '會先想好下一步，還會擋你' }
   ];
   const TUT_LV = { id: 'ckt', name: '跳棋小教室', stars: 2, xp: 6, per: 1 };
+  // v3.71.0（老師 12-18）：🏁 入門練習賽：小教室和正式對戰中間的階梯，彈珠少、比較快下完（第一次贏才有星星）
+  const PRACTICE = [
+    { id: 'ckp1', key: 'easy', n: 3, name: '跳棋練習賽 1：3 顆小賽跑', short: '3 顆小賽跑', stars: 1, xp: 3, per: 1, desc: '每邊 3 顆，誰先全部進終點' },
+    { id: 'ckp2', key: 'easy', n: 6, name: '跳棋練習賽 2：6 顆賽跑', short: '6 顆賽跑', stars: 1, xp: 4, per: 1, desc: '每邊 6 顆，練習搭橋連跳' }
+  ];
+  PRACTICE.forEach(l => { l.prac = true; });
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });
+  PRACTICE.forEach(l => { BY_ID[l.id] = l; });
 
   // ── 棋盤：六角座標（q, r），s = -q-r。兩個大三角形疊成六芒星，共 121 個洞 ──
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
@@ -71,9 +78,10 @@
   // 贏了沒：終點全部有彈珠，而且至少一顆是自己的；或自己 10 顆全部到終點
   function won(b, p) {
     const goal = HOME[p === 1 ? 2 : 1];
-    let mine = 0, full = true;
+    let mine = 0, full = true, tot = 0;
+    for (let i = 0; i < NC; i++) if (b[i] === p) tot++;
     for (const i of goal) { if (!b[i]) full = false; else if (b[i] === p) mine++; }
-    return mine === 10 || (full && mine > 0);
+    return mine === tot || (tot === 10 && full && mine > 0);
   }
   function inGoalCount(b, p) { return HOME[p === 1 ? 2 : 1].filter(i => b[i] === p).length; }
   function total(b, p) { let s = 0; for (let i = 0; i < NC; i++) if (b[i] === p) s += DIST[p][i]; return s; }
@@ -162,10 +170,14 @@
   let ctx = null;
   let g = null;   // { mode: 'ai'|'two'|'tut', lv, b[], ids[], turn, sel, hist[], undo, over, started, result, thinking, anim, ln, used }
 
-  function freshBoard() {
+  // n：每邊幾顆（練習賽用比較少的彈珠，放在三角形最裡面，像正式比賽一樣從家裡出發）
+  function freshBoard(n) {
     const b = new Array(NC).fill(0);
-    HOME[1].forEach(i => { b[i] = 1; });
-    HOME[2].forEach(i => { b[i] = 2; });
+    [1, 2].forEach(p => {
+      const tip = TIP[p === 1 ? 2 : 1];   // 自己家的尖端
+      const cells = HOME[p].slice().sort((a, c) => hexDist(a, tip) - hexDist(c, tip) || CELLS[a].q - CELLS[c].q);
+      cells.slice(0, n || 10).forEach(i => { b[i] = p; });
+    });
     return b;
   }
   function makeIds(b) { let n = 0; return b.map(v => v ? ++n : 0); }
@@ -176,7 +188,7 @@
     if (mode === 'tut') {
       b = new Array(NC).fill(0);
       LESSONS[ln].pieces.forEach(([q, r, p]) => { b[ix(q, r)] = p; });
-    } else b = freshBoard();
+    } else b = freshBoard(lv && lv.n);
     const ids = makeIds(b);
     g = { mode, lv, b, ids, whoId: (mode === 'tut' && LESSONS[ln].who) ? ids[ix(LESSONS[ln].who[0], LESSONS[ln].who[1])] : 0, turn: 1, sel: -1, hist: [], undo: 0, over: false, started: 0, result: null, thinking: false, anim: false, ln: ln || 0, used: 0 };
     ctx.enter(api);
@@ -198,6 +210,7 @@
     return `
       <h3 class="pz-h3">🔴 跳棋</h3>
       <p class="section-sub" style="margin-top:0;">把你的 10 顆<b>粉紅彈珠</b>全部搬到<b>對面的三角形</b>就贏！可以走一格，也可以<b>跳過</b>旁邊的彈珠，還能<b>連續跳</b>。第一次玩？先上「跳棋小教室」。</p>
+      <h4 class="ck-step">📘 第 1 步：從零開始學</h4>
       <div class="pz-levels">
         <button class="pz-level ck-tut-card${done >= LESSONS.length ? ' done' : ''}" data-ckt="1">
           <span class="pz-lv-top"><span class="pz-lv-name">📘 跳棋小教室</span></span>
@@ -205,12 +218,20 @@
           <span class="pz-lv-prize">全部學完 ⭐ ${TUT_LV.stars}（第一次）</span>
           <span class="pz-lv-sub">${done >= LESSONS.length ? '✅ 學完了，可以再複習' : done ? `學到第 ${done + 1} 關` : '還沒開始'}</span>
         </button>
-        ${LEVELS.map(card).join('')}
       </div>
+      <h4 class="ck-step">🏁 第 2 步：入門練習賽（彈珠比較少，很快就能下完）</h4>
+      <div class="pz-levels">${PRACTICE.map(lv => { const w = ctx.wins(lv.id); return `<button class="pz-level ck-prac-card${w ? ' done' : ''}" data-ck="${lv.id}">
+          <span class="pz-lv-top"><span class="pz-lv-name">🏁 ${ctx.esc(lv.short)}</span></span>
+          <span class="pz-lv-sub">${ctx.esc(lv.desc)}</span>
+          <span class="pz-lv-prize">第一次贏 ⭐ ${lv.stars}</span>
+          <span class="pz-lv-sub">${w ? `✅ 贏過 ${w} 次` : '還沒贏過'}</span></button>`; }).join('')}</div>
+      <h4 class="ck-step">🐶 第 3 步：跟狗狗正式比賽（每邊 10 顆）</h4>
+      <div class="pz-levels">${LEVELS.map(card).join('')}</div>
       <div class="pz-practice"><b>👫 跟同學下（同一台輪流下，沒有獎勵）：</b><button class="btn btn-soft" data-ck2="1">開始</button></div>`;
   }
   function titleText() {
     if (g.mode === 'tut') return `📘 跳棋小教室 ${g.ln + 1}／${LESSONS.length}：${LESSONS[g.ln].title}`;
+    if (g.lv && g.lv.prac) return `🏁 ${g.lv.name}`;
     return g.lv ? `🔴 跟狗狗下跳棋（${g.lv.short}）` : '🔴 兩個人下跳棋';
   }
   function playHtml() {
@@ -496,9 +517,12 @@
     const sec = Math.max(1, Math.round((Date.now() - (g.started || Date.now())) / 1000));
     if (!g.lv) {
       g.result = { text: winner === 1 ? '● 粉紅贏了！' : winner === 2 ? '● 薄荷藍贏了！' : '平手！' };
+    } else if (winner === 1 && g.lv.prac && ctx.wins(g.lv.id) > 0) {
+      g.result = { text: '🎉 你贏了狗狗！', win: true, note: '這個練習賽以前贏過了，星星只有第一次有。準備好就去「第 3 步」跟狗狗正式比賽吧！' };
     } else if (winner === 1) {
       const r = ctx.grant(g.lv, sec, g.hist.length);
       g.result = Object.assign({ text: '🎉 你贏了狗狗！', win: true }, r);
+      if (g.lv.prac) g.result.note = (r.note ? r.note + ' ' : '') + (g.lv.id === 'ckp1' ? '下一關：6 顆賽跑！' : '你準備好了！去「第 3 步」跟狗狗正式比賽吧！');
     } else {
       g.result = { text: winner === 2 ? '🐶 這一盤狗狗先到了，再試一次！' : '平手！', lose: true };
       if (winner === 2) ctx.petSay('汪！這一盤我先到終點～再來一盤吧！');
@@ -552,8 +576,8 @@
     }
     return false;
   }
-  function selfPlay(k1, k2) {
-    const b = freshBoard();
+  function selfPlay(k1, k2, n) {
+    const b = freshBoard(n);
     let turn = 1;
     for (let n = 0; n < MOVE_CAP; n++) {
       const m = aiMove(b, turn, turn === 1 ? k1 : k2);
@@ -575,6 +599,11 @@
     const b2 = new Array(NC).fill(0); b2[ix(2, -5)] = 1;
     if (movesFrom(b2, ix(2, -5)).some(m => !inGoal(m.to, 1))) errs.push('出了終點');
     LESSONS.forEach((L, i) => { if (!solvable(L)) errs.push('小教室第 ' + (i + 1) + ' 關過不了'); });
+    PRACTICE.forEach(lv => {
+      const fb = freshBoard(lv.n);
+      if (fb.filter(v => v === 1).length !== lv.n || fb.filter(v => v === 2).length !== lv.n) errs.push(lv.short + '彈珠數量');
+      if (!selfPlay('normal', 'easy', lv.n).winner) errs.push(lv.short + '下不完');
+    });
     checkAll.errs = errs;
     return !errs.length;
   }
@@ -590,7 +619,7 @@
     render() { if (g) render(); else ctx.back(); },
     isPlaying() { return !!g && !g.over && g.mode !== 'tut'; },
     hide() { },
-    LEVELS,
+    LEVELS, PRACTICE,
     _t: { start, tap, aiMove, movesFrom, allMoves, won, freshBoard, ix, CELLS, HOME, LESSONS, solvable, selfPlay, checkAll, game: () => g, inGoal, total }
   };
   window.PuppyCheckers = api;

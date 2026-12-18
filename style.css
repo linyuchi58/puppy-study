@@ -1891,3 +1891,5 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .xq-caps { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; font-size: .9rem; margin-top: 6px; min-height: 1.2em; }
 .xq-caps b { font-family: "Kaiti TC", "DFKai-SB", "BiauKai", serif; letter-spacing: 2px; }
 .ck-tut-card, .xq-tut-card { background: linear-gradient(135deg, #fff4f8, #effbf7); border-color: #f5c6d6; }
+.ck-step { margin: 14px 0 2px; font-size: 1rem; color: #6b5444; text-align: left; }
+.ck-prac-card { background: #fffdf2; border-color: #f3dc8f; }

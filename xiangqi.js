@@ -17,8 +17,16 @@
     { id: 'xq3', key: 'hard', name: '象棋（困難）', short: '困難', stars: 10, xp: 24, per: 1, desc: '會想好幾步，很厲害' }
   ];
   const TUT_LV = { id: 'xqt', name: '象棋小教室', stars: 3, xp: 8, per: 1 };
+  // v3.71.0（老師 12-18）：🏁 入門讓子賽：小教室和正式對戰中間的階梯，狗狗先少掉一些棋子（第一次贏才有星星）
+  const PRACTICE = [
+    { id: 'xqp1', key: 'easy', name: '象棋讓子賽 1：狗狗沒有車馬炮', short: '狗狗沒有車馬炮', stars: 1, xp: 4, per: 1, desc: '練習用車馬炮把將「將死」', remove: [[0, 0], [0, 8], [0, 1], [0, 7], [2, 1], [2, 7]] },
+    { id: 'xqp2', key: 'easy', name: '象棋讓子賽 2：狗狗沒有車', short: '狗狗沒有兩個車', stars: 1, xp: 5, per: 1, desc: '狗狗有馬和砲了，小心被吃', remove: [[0, 0], [0, 8]] },
+    { id: 'xqp3', key: 'easy', name: '象棋讓子賽 3：狗狗少一個車', short: '狗狗少一個車', stars: 2, xp: 6, per: 1, desc: '差一點點就是正式比賽了', remove: [[0, 0]] }
+  ];
+  PRACTICE.forEach(l => { l.prac = true; });
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });
+  PRACTICE.forEach(l => { BY_ID[l.id] = l; });
 
   // 棋子：大寫＝紅（你，在下面），小寫＝黑（狗狗，在上面）
   const NAME = { K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵', k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒' };
@@ -267,6 +275,7 @@
   function start(mode, id, ln) {
     const lv = id ? BY_ID[id] : null;
     const b = mode === 'tut' ? lessonBoard(LESSONS[ln]) : parse(START);
+    if (lv && lv.remove) lv.remove.forEach(([r, c]) => { b[at(r, c)] = ''; });
     g = { mode, lv, b, turn: 1, sel: -1, hist: [], undo: 0, over: false, started: 0, result: null, thinking: false, ln: ln || 0, used: 0, seen: {}, hintMove: null };
     ctx.enter(api);
     render();
@@ -287,6 +296,7 @@
     return `
       <h3 class="pz-h3">🀄 象棋</h3>
       <p class="section-sub" style="margin-top:0;">你是<b class="xq-red">紅色</b>、先走。把狗狗的<b>將「將死」</b>（逃不掉）就贏了！點一顆棋子，會出現可以走的地方。完全不會也沒關係，先上「象棋小教室」。</p>
+      <h4 class="ck-step">📘 第 1 步：從零開始學</h4>
       <div class="pz-levels">
         <button class="pz-level xq-tut-card${done >= LESSONS.length ? ' done' : ''}" data-xqt="1">
           <span class="pz-lv-top"><span class="pz-lv-name">📘 象棋小教室</span></span>
@@ -294,12 +304,20 @@
           <span class="pz-lv-prize">全部學完 ⭐ ${TUT_LV.stars}（第一次）</span>
           <span class="pz-lv-sub">${done >= LESSONS.length ? '✅ 學完了，可以再複習' : done ? `學到第 ${done + 1} 關` : '還沒開始'}</span>
         </button>
-        ${LEVELS.map(card).join('')}
       </div>
+      <h4 class="ck-step">🏁 第 2 步：入門讓子賽（狗狗先少幾顆棋子，一關比一關難）</h4>
+      <div class="pz-levels">${PRACTICE.map(lv => { const w = ctx.wins(lv.id); return `<button class="pz-level ck-prac-card${w ? ' done' : ''}" data-xq="${lv.id}">
+          <span class="pz-lv-top"><span class="pz-lv-name">🏁 ${ctx.esc(lv.short)}</span></span>
+          <span class="pz-lv-sub">${ctx.esc(lv.desc)}</span>
+          <span class="pz-lv-prize">第一次贏 ⭐ ${lv.stars}</span>
+          <span class="pz-lv-sub">${w ? `✅ 贏過 ${w} 次` : '還沒贏過'}</span></button>`; }).join('')}</div>
+      <h4 class="ck-step">🐶 第 3 步：跟狗狗正式比賽（棋子一樣多）</h4>
+      <div class="pz-levels">${LEVELS.map(card).join('')}</div>
       <div class="pz-practice"><b>👫 跟同學下（同一台輪流下，沒有獎勵）：</b><button class="btn btn-soft" data-xq2="1">開始</button></div>`;
   }
   function titleText() {
     if (g.mode === 'tut') return `📘 象棋小教室 ${g.ln + 1}／${LESSONS.length}：${LESSONS[g.ln].title}`;
+    if (g.lv && g.lv.prac) return `🏁 ${g.lv.name}`;
     return g.lv ? `🀄 跟狗狗下象棋（${g.lv.short}）` : '🀄 兩個人下象棋';
   }
   function playHtml() {
@@ -619,9 +637,12 @@
     const how = why === 'mate' ? '將死' : why === 'stuck' ? '困斃（沒有棋可以走）' : '';
     if (!g.lv) {
       g.result = { text: winner ? `${winner === 1 ? '紅方' : '黑方'}贏了！${how ? '（' + how + '）' : ''}` : (why === 'rep' ? '一直重複，算和棋！' : '和棋！') };
+    } else if (winner === 1 && g.lv.prac && ctx.wins(g.lv.id) > 0) {
+      g.result = { text: `🎉 你贏了狗狗！${how ? '（' + how + '）' : ''}`, win: true, note: '這個讓子賽以前贏過了，星星只有第一次有。試試下一關，或去「第 3 步」跟狗狗正式比賽！' };
     } else if (winner === 1) {
       const r = ctx.grant(g.lv, sec, g.hist.length);
       g.result = Object.assign({ text: `🎉 你贏了狗狗！${how ? '（' + how + '）' : ''}`, win: true }, r);
+      if (g.lv.prac) { const k = PRACTICE.indexOf(g.lv); g.result.note = (r.note ? r.note + ' ' : '') + (k < PRACTICE.length - 1 ? `下一關：${PRACTICE[k + 1].short}！` : '讓子賽全部過關！去「第 3 步」跟狗狗正式比賽吧！'); }
     } else {
       g.result = { text: winner === 2 ? `🐶 這一盤狗狗贏了（${how || '將死'}），再試一次！` : (why === 'rep' ? '一直重複，算和棋！' : '和棋！'), lose: winner === 2 };
       if (winner === 2) ctx.petSay('汪！將死你了～再來一盤吧！');
@@ -676,6 +697,7 @@
     // 王不見王：帥不能走到和將面對面
     const b3 = fromList([['K', 9, 3], ['k', 0, 4]]);
     if (legalFrom(b3, at(9, 3)).indexOf(at(9, 4)) >= 0) errs.push('王不見王');
+    PRACTICE.forEach(lv => { const pb = parse(START); lv.remove.forEach(([r, c]) => { if (!pb[at(r, c)] || isRed(pb[at(r, c)])) errs.push(lv.short + '拿錯棋子'); }); });
     LESSONS.forEach((L, i) => { if (!L.info && !solve(lessonBoard(L), L, L.limit)) errs.push('小教室第 ' + (i + 1) + ' 關過不了'); });
     // 狗狗看得到一步殺、會吃白送的車
     const b4 = fromList([['K', 9, 3], ['R', 1, 0], ['R', 9, 8], ['k', 0, 4], ['p', 3, 2]]);
@@ -684,8 +706,9 @@
     checkAll.errs = errs;
     return !errs.length;
   }
-  function selfPlay(k1, k2, cap) {
+  function selfPlay(k1, k2, cap, remove) {
     const b = parse(START), seen = {};
+    (remove || []).forEach(([r, c]) => { b[at(r, c)] = ''; });
     let s = 1;
     for (let n = 0; n < (cap || MOVE_CAP); n++) {
       const m = aiMove(b, s, s === 1 ? k1 : k2, seen);
@@ -709,7 +732,7 @@
     render() { if (g) render(); else ctx.back(); },
     isPlaying() { return !!g && !g.over && g.mode !== 'tut'; },
     hide() { },
-    LEVELS,
+    LEVELS, PRACTICE,
     _t: { start, tap, aiMove, legalAll, legalFrom, pseudo, inCheck, isMate, parse, fromList, at, LESSONS, solve, lessonBoard, checkAll, selfPlay, game: () => g, whyNot }
   };
   window.PuppyXiangqi = api;
