@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.69.1';
-  const APP_BUILD = '20261218-4';
+  const APP_VERSION = 'v3.69.2';
+  const APP_BUILD = '20261218-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4724,6 +4724,7 @@
         // v3.45.0：對稱魔法工坊搬到數學教室
         switchTab('lab'); window.PuppyLab._t.hall();
         const hallSym = !!document.querySelector('#tab-lab [data-lab="sym"]'), hallN = document.querySelectorAll('#tab-lab [data-lab]').length;
+        { const mo = document.querySelector('#tab-lab a[data-ext][href="https://linyuchi58.github.io/moon-lab/"]'); ok(!!mo && mo.target === '_blank' && /月亮與太陽實驗室/.test(mo.textContent), '實驗室大廳有「月亮與太陽實驗室」連結（新分頁打開，不給星星）'); }
         switchTab('math'); window.PuppyMath._t.setView('home'); window.PuppyMath.show();
         const mp = document.getElementById('tab-math');
         const navOk = /數學教室/.test(document.querySelector('.nav-tab[data-tab="math"]').textContent) && /數學教室/.test(mp.textContent);
