@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// 《汪汪小精靈 學習小伙伴》小狗樂園（v3.66.0）
+// 《汪汪小精靈 學習小伙伴》小狗樂園（v3.66.0；v3.68.0 加字母鍵盤）
 // 老師 12-17：「給電腦課唯一的特殊學生…能讓學生自己主動想去操作，不需要我來從旁協助」「學生會亂按，常常出現 f12 的程式碼頁面」
 // 原則：給智能障礙的孩子自己玩。不寫「特教」兩個字；沒有倒數、沒有叉叉、不扣分；全程語音；按錯時答案自己亮起來帶著做對。
 //       不給真的星星、經驗值（完全不碰學習小伙伴的存檔），只有這裡才有的貼紙。研究依據：AI交接/特教小樂園研究_2026-12-17.md
@@ -10,7 +10,7 @@
   const KEY = 'puppy_park_v1', $ = s => document.querySelector(s), app = $('#app');
   const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   // ── 紀錄（只存在這台裝置）──
-  const BASE = () => ({ set: { voice: true, sfx: true, calm: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, log: {}, stk: [], pics: [] });
+  const BASE = () => ({ set: { voice: true, sfx: true, calm: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, log: {}, stk: [], pics: [] });
   let S = BASE();
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') for (const k in S) if (o[k] && Array.isArray(o[k]) === Array.isArray(S[k])) S[k] = Array.isArray(S[k]) ? o[k] : Object.assign(S[k], o[k]); } catch (e) { /* 忽略 */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { S.pics = S.pics.slice(-3); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) { /* 忽略 */ } } }
@@ -68,7 +68,7 @@
   function bar(n, done) {
     const b = document.createElement('div'); b.className = 'bar';
     b.innerHTML = `<button class="ib" id="bHome" aria-label="回去選別的">🏠</button><div class="dots">${n ? Array.from({ length: n }, (_, i) => `<b class="${i < done ? 'on' : ''}">${i < done ? '🦴' : ''}</b>`).join('') : ''}</div><button class="ib" id="bSay" aria-label="再聽一次" style="margin-right:70px">🔊</button>`;
-    app.appendChild(b); tap(b.querySelector('#bHome'), () => { snd.tap(); home(); }); tap(b.querySelector('#bSay'), () => say(lastSay));
+    app.appendChild(b); tap(b.querySelector('#bHome'), () => { snd.tap(); home(); }); tap(b.querySelector('#bSay'), () => replay());
   }
   function bits(x, y, n) {
     if (S.set.calm) return;
@@ -85,7 +85,7 @@
     const go = () => { snd.yes(); lock(); home(); };
     startGo = go; app.firstChild.addEventListener('click', go);   // 點哪裡都可以開始
   }
-  const GAMES = [['bubble', '🫧', '點泡泡', '#4aa8ff'], ['draw', '🎨', '畫畫', '#ff8a5c'], ['trace', '✏️', '描一描', '#b57bff'], ['find', '🔍', '找一找', '#57c46a']];
+  const GAMES = [['bubble', '🫧', '點泡泡', '#4aa8ff'], ['draw', '🎨', '畫畫', '#ff8a5c'], ['trace', '✏️', '描一描', '#b57bff'], ['find', '🔍', '找一找', '#57c46a'], ['keys', '🔤', '字母鍵盤', '#ffb300']];
   function home() {
     cur = 'home'; clear();
     app.innerHTML = `<div class="scr"><div style="display:flex;align-items:flex-end;gap:4vmin">${dog('', 'happy')}<button class="big" id="bWall">🖼️ 我的貼紙${S.stk.length ? ' ' + S.stk.length : ''}</button></div>
@@ -93,9 +93,9 @@
     say('你想玩什麼？點一個！');
     app.querySelectorAll('.card').forEach(c => tap(c, () => { snd.tap(); play(c.dataset.g); }));
     tap($('#bWall'), () => { snd.tap(); wall(); });
-    let k = 0; idle(() => { const c = app.querySelectorAll('.card')[k++ % 4]; c.classList.remove('look'); void c.offsetWidth; c.classList.add('look'); say(GAMES[(k - 1) % 4][2] + '，要玩嗎？'); }, 9000);
+    let k = 0; idle(() => { const c = app.querySelectorAll('.card')[k++ % GAMES.length]; c.classList.remove('look'); void c.offsetWidth; c.classList.add('look'); say(GAMES[(k - 1) % GAMES.length][2] + '，要玩嗎？'); }, 9000);
   }
-  const play = g => ({ bubble, draw, trace, find })[g]();
+  const play = g => ({ bubble, draw, trace, find, keys })[g]();
 
   // ── 完成一輪：自己選一張貼紙 ──
   const STK = [['🐶', '小狗'], ['🐱', '小貓'], ['🐰', '兔子'], ['🐻', '熊'], ['🐼', '熊貓'], ['🦁', '獅子'], ['🐸', '青蛙'], ['🐥', '小雞'], ['🦋', '蝴蝶'], ['🐠', '小魚'], ['🐢', '烏龜'], ['🦖', '恐龍'], ['🚗', '車子'], ['🚒', '消防車'], ['🚂', '火車'], ['🚀', '火箭'], ['⚽', '足球'], ['🎈', '氣球'], ['🌈', '彩虹'], ['⭐', '星星'], ['🌻', '向日葵'], ['🍓', '草莓'], ['🍦', '冰淇淋'], ['🍩', '甜甜圈'], ['👑', '皇冠'], ['🎁', '禮物']];
@@ -338,6 +338,71 @@
     find.t = { ans, good, bs, L };
   }
 
+  // ════ 5. 字母鍵盤（v3.68.0）：聽字母、看圖，在可愛的大鍵盤上找到同一個鍵；點螢幕或按真的鍵盤都可以 ════
+  // 老師 12-18：「對英文字母已經很不熟，要去找到鍵盤上相同的按鍵更有難度…全螢幕上面可愛的虛擬鍵盤，按下指定的按鍵…藉由發音與音效」
+  // 和其他活動一樣：不說錯。按到別的鍵就唸出那個字母，答案的鍵亮起來帶著按。字母從食指的 F、J 開始，一個會了才換新的。
+  const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  const ABC = { A: ['🍎', 'apple'], B: ['🐻', 'bear'], C: ['🐱', 'cat'], D: ['🐶', 'dog'], E: ['🥚', 'egg'], F: ['🐟', 'fish'], G: ['🍇', 'grapes'], H: ['🎩', 'hat'], I: ['🍦', 'ice cream'], J: ['🧃', 'juice'], K: ['🪁', 'kite'], L: ['🦁', 'lion'], M: ['🐵', 'monkey'], N: ['👃', 'nose'], O: ['🍊', 'orange'], P: ['🐷', 'pig'], Q: ['👸', 'queen'], R: ['🐰', 'rabbit'], S: ['☀️', 'sun'], T: ['🐯', 'tiger'], U: ['☂️', 'umbrella'], V: ['🎻', 'violin'], W: ['⌚', 'watch'], X: ['🦊', 'fox'], Y: ['🪀', 'yo-yo'], Z: ['🦓', 'zebra'] };
+  const ORD = 'FJDKSLAGHEIRUTYWOQPVMCNBXZ'.split('');   // 先學食指、中間那一排，再往上下
+  // 手指顏色（和打字練習一樣的分區）：左小、左無名、左中、左食、右食、右中、右無名、右小
+  const FING = ['#ff9eb5', '#ffc46b', '#fff06b', '#9be28a', '#8fd3ff', '#c6a8ff', '#ffb38a', '#a8e6cf'];
+  const fing = c => { for (const r of ROWS) { const i = r.indexOf(c); if (i >= 0) return Math.min(7, i < 4 ? i : i < 6 ? (i === 4 ? 3 : 4) : i - 2); } return 0; };
+  const PEN = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];   // 每個鍵自己的音：越右邊越高
+  const KL = [null, { ms: 0, only: true, card: true, t: '只有答案的鍵亮，其他變淡' }, { ms: 0, card: true, t: '全部看得到，答案馬上亮' }, { ms: 3000, card: true, t: '3 秒後答案才亮' }, { ms: 6000, card: true, t: '6 秒後答案才亮' }, { ms: 7000, card: false, t: '只聽聲音、看圖（卡片沒有字母）' }];
+  // 英文唸字母，中文說話，一句一句接著唸
+  let lastSeq = null;
+  function seq(list, keep) {
+    if (!keep) { lastSeq = list; lastSay = ''; }
+    list.forEach(x => { said.push(x[0]); if (said.length > 50) said.shift(); });
+    if (!S.set.voice || !('speechSynthesis' in window)) return;
+    try {
+      const sy = window.speechSynthesis, vs = sy.getVoices(); sy.cancel();
+      list.forEach(([t, en]) => {
+        const u = new SpeechSynthesisUtterance(t); u.lang = en ? 'en-US' : 'zh-TW'; u.rate = en ? 0.75 : 0.85; u.pitch = 1.1;
+        const v = vs.filter(x => en ? /^en[-_]US/i.test(x.lang) : /^zh[-_]TW/i.test(x.lang)); if (v.length) u.voice = v.find(x => /Google|Microsoft/.test(x.name)) || v[0];
+        sy.speak(u);
+      });
+    } catch (e) { /* 忽略 */ }
+  }
+  const replay = () => (lastSeq && !lastSay ? seq(lastSeq, true) : say(lastSay, true));
+  let kLast = '';
+  function keys(n0) {
+    cur = 'keys'; clear(); const n = n0 || 0, K = S.keys, L = KL[K.lv]; bar(5, n);
+    const known = Object.keys(K.ok).filter(c => K.ok[c] >= 3 && c !== kLast), pool = K.act.filter(c => c !== kLast);
+    const ans = known.length && Math.random() < 0.25 ? pick(known) : pick(pool.length ? pool : K.act); kLast = ans;
+    const d = document.createElement('div'); d.className = 'scr kscr';
+    d.innerHTML = `<div class="ask kask">${dog('')}<div class="kcard">${L.card ? `<b>${ans}</b><small>${ans.toLowerCase()}</small>` : '<b class="q">?</b>'}<i>${ABC[ans][0]}</i></div></div>
+      <div class="kb${L.only ? ' only' : ''}">${ROWS.map((r, ri) => `<div class="kr" style="--o:${ri * 0.45}">${r.split('').map(c => `<button class="key" data-k="${c}" style="--c:${FING[fing(c)]}" aria-label="${c}">${c}${c === 'F' || c === 'J' ? '<u></u>' : ''}</button>`).join('')}</div>`).join('')}</div>`;
+    app.insertBefore(d, app.firstChild);
+    const kb = d.querySelector('.kb'), btn = c => kb.querySelector(`[data-k="${c}"]`), good = btn(ans); good.classList.add('ans');
+    let helped = false, over = false, quiet = 0;
+    const hint = () => { if (over) return; if (K.lv > 2) helped = true; good.classList.add('hint'); };
+    const ask = [[ans, 1], [ans + ' 在哪裡？', 0]];
+    seq(n === 0 && K.lv <= 2 ? [[ans, 1], ['找到 ' + ans + '，按一下！', 0]] : ask); later(hint, L.ms);
+    const press = c => {
+      if (over || !ROWS.join('').includes(c)) return;
+      const b = btn(c), col = ROWS.find(r => r.includes(c)).indexOf(c); b.classList.remove('down'); void b.offsetWidth; b.classList.add('down');
+      note(PEN[col], 0, 0.28, 'triangle', 0.12);
+      if (c !== ans) {   // 不說錯：唸出按到的字母，答案亮起來
+        if (performance.now() < quiet) return; quiet = performance.now() + 1300;
+        if (K.lv > 2) helped = true; good.classList.add('hint'); seq([[c, 1], [ans + ' 在這裡！', 0]], true); return;
+      }
+      over = true; good.classList.remove('hint'); good.classList.add('yes'); kb.classList.add('done');
+      const r = good.getBoundingClientRect(); bits(r.left + r.width / 2, r.top + r.height / 2, 16); flash(r.left + r.width / 2, r.top - r.height, ABC[ans][0]);
+      later(snd.yes, 150); seq([[ans + '! ' + ABC[ans][1] + '!', 1], [pick(['好棒！', '對了！', '找到了！']), 0]], true);
+      const self = !helped; log('keys', self);
+      if (K.lv <= 2) { if (++K.up >= 3) { K.up = 0; K.down = 0; K.lv++; } }   // 前兩級本來就有提示，做完 3 題就往上
+      else step(K, self, 4, 3, KL.length - 1);
+      if (self || K.lv <= 2) K.ok[ans] = (K.ok[ans] || 0) + (self ? 1 : 0.5); else if (K.ok[ans]) K.ok[ans] = Math.max(0, K.ok[ans] - 1);
+      const at = K.act.indexOf(ans); if (at >= 0 && K.ok[ans] >= 3 && K.next < ORD.length) K.act[at] = ORD[K.next++];   // 這個會了，換一個新的字母進來
+      save(); later(() => { n + 1 >= 5 ? reward() : keys(n + 1); }, 2200);
+    };
+    kb.querySelectorAll('.key').forEach(b => tap(b, () => press(b.dataset.k)));
+    onKey = k => { if (k && k.length === 1) press(k.toUpperCase()); };   // 真的鍵盤也可以按
+    idle(() => { if (!over) { hint(); seq(ask, true); } }, 9000);
+    keys.t = { ans, good, kb, L, press };
+  }
+
   // ── 亂按也不怕：鍵盤、右鍵、捲動、上一頁都攔下來 ──
   let locked = false, adultOpen = false;
   function lock() {
@@ -353,7 +418,7 @@
     if (adultOpen) { if (/^F\d+$/.test(e.key)) e.preventDefault(); return; }
     e.preventDefault(); e.stopImmediatePropagation();
     if (cur === 'start') { if (k === 'keydown' && !e.repeat && !/^(Escape|Control|Alt|Shift|Meta|Tab)$/.test(e.key)) startGo(); return; }
-    if (k === 'keydown' && !e.repeat && onKey && performance.now() - keyT > 250) { keyT = performance.now(); onKey(); }
+    if (k === 'keydown' && !e.repeat && onKey && performance.now() - keyT > 250) { keyT = performance.now(); onKey(e.key); }
   }, true));
   ['contextmenu', 'dragstart', 'selectstart', 'gesturestart', 'auxclick'].forEach(k => document.addEventListener(k, e => e.preventDefault()));
   ['wheel', 'touchmove'].forEach(k => document.addEventListener(k, e => { if (!adultOpen) e.preventDefault(); }, { passive: false }));
@@ -385,21 +450,23 @@
     p.querySelectorAll('[data-v]').forEach(q => q.addEventListener('click', () => { clearTimeout(t); +q.dataset.v === a + b ? adult() : closePanel(); }));
     $('#gx').addEventListener('click', () => { clearTimeout(t); closePanel(); });
   }
-  const KN = { bubble: '點泡泡', draw: '畫畫（畫好幾張）', color: '照小狗說的顏色畫', trace: '描一描', find: '找一找' };
+  const KN = { bubble: '點泡泡', draw: '畫畫（畫好幾張）', color: '照小狗說的顏色畫', trace: '描一描', find: '找一找', keys: '字母鍵盤' };
   function adult() {
     const ds = Object.keys(S.log).sort().reverse().slice(0, 10), F = S.find, good = Object.keys(F.ok).filter(i => F.ok[i] >= 3).map(i => W[i][1]);
     const p = panel(`<h2>給大人看的</h2><p>紀錄只存在這台裝置，換電腦或電腦重開會還原的話就看不到。這裡不會加星星，也不會動到學習小伙伴的紀錄。</p>
       <p><button class="p" id="aBack">繼續玩</button><button id="aExit">離開，回學習小伙伴</button></p>
-      <h3>目前程度</h3><table><tr><th>找一找</th><td>第 ${F.lv} 級／共 ${FL.length - 1} 級（${FL[F.lv].t}）</td></tr><tr><th>已經會的詞</th><td>${good.join('、') || '還沒有'}</td></tr><tr><th>正在學的詞</th><td>${F.act.map(i => W[i][1]).join('、')}</td></tr><tr><th>描一描</th><td>第 ${S.trace.lv} 級／共 3 級（${['', '畫得很寬鬆也算', '要畫得比較準', '要畫得很準'][S.trace.lv]}），下一個：${SH[S.trace.i % SH.length][0]}</td></tr></table>
-      <h3>最近 10 天（自己做對／看提示做對）</h3><table><tr><th>日期</th>${Object.values(KN).map(x => `<th>${x}</th>`).join('')}</tr>${ds.map(d => `<tr><td>${d.slice(5)}</td>${Object.keys(KN).map(k => { const r = S.log[d][k]; return `<td>${r ? (k === 'trace' || k === 'find' ? r[0] + '／' + r[1] : r[0] + r[1]) : ''}</td>`; }).join('')}</tr>`).join('') || '<tr><td colspan="6">還沒有紀錄</td></tr>'}</table>
-      <h3>設定</h3><p>${[['voice', '說話'], ['sfx', '音效'], ['calm', '動畫慢一點、少一點']].map(s => `<button data-s="${s[0]}">${s[1]}：${S.set[s[0]] ? '開' : '關'}</button>`).join('')}</p><p><button id="aLess">找一找降一級</button><button id="aMore">找一找升一級</button><button id="aNew">換一位學生（全部重新開始）</button></p>`);
+      <h3>目前程度</h3><table><tr><th>找一找</th><td>第 ${F.lv} 級／共 ${FL.length - 1} 級（${FL[F.lv].t}）</td></tr><tr><th>已經會的詞</th><td>${good.join('、') || '還沒有'}</td></tr><tr><th>正在學的詞</th><td>${F.act.map(i => W[i][1]).join('、')}</td></tr><tr><th>描一描</th><td>第 ${S.trace.lv} 級／共 3 級（${['', '畫得很寬鬆也算', '要畫得比較準', '要畫得很準'][S.trace.lv]}），下一個：${SH[S.trace.i % SH.length][0]}</td></tr><tr><th>字母鍵盤</th><td>第 ${S.keys.lv} 級／共 ${KL.length - 1} 級（${KL[S.keys.lv].t}）</td></tr><tr><th>已經會的字母</th><td>${Object.keys(S.keys.ok).filter(c => S.keys.ok[c] >= 3).sort().join(' ') || '還沒有'}</td></tr><tr><th>正在學的字母</th><td>${S.keys.act.join(' ')}</td></tr></table>
+      <h3>最近 10 天（自己做對／看提示做對）</h3><table><tr><th>日期</th>${Object.values(KN).map(x => `<th>${x}</th>`).join('')}</tr>${ds.map(d => `<tr><td>${d.slice(5)}</td>${Object.keys(KN).map(k => { const r = S.log[d][k]; return `<td>${r ? (k === 'trace' || k === 'find' || k === 'keys' ? r[0] + '／' + r[1] : r[0] + r[1]) : ''}</td>`; }).join('')}</tr>`).join('') || '<tr><td colspan="7">還沒有紀錄</td></tr>'}</table>
+      <h3>設定</h3><p>${[['voice', '說話'], ['sfx', '音效'], ['calm', '動畫慢一點、少一點']].map(s => `<button data-s="${s[0]}">${s[1]}：${S.set[s[0]] ? '開' : '關'}</button>`).join('')}</p><p><button id="aLess">找一找降一級</button><button id="aMore">找一找升一級</button><button id="kLess">字母鍵盤降一級</button><button id="kMore">字母鍵盤升一級</button><button id="aNew">換一位學生（全部重新開始）</button></p>`);
     p.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { S.set[b.dataset.s] = !S.set[b.dataset.s]; save(); adult(); }));
     $('#aBack').addEventListener('click', () => { const fs = document.fullscreenElement || !document.documentElement.requestFullscreen; closePanel(); if (fs) home(); });
     $('#aExit').addEventListener('click', leave);
     const lv = k => () => { F.lv = Math.max(1, Math.min(FL.length - 1, F.lv + k)); F.up = F.down = 0; save(); adult(); };
+    const kl = k => () => { const K = S.keys; K.lv = Math.max(1, Math.min(KL.length - 1, K.lv + k)); K.up = K.down = 0; save(); adult(); };
+    $('#kLess').addEventListener('click', kl(-1)); $('#kMore').addEventListener('click', kl(1));
     $('#aLess').addEventListener('click', lv(-1)); $('#aMore').addEventListener('click', lv(1));
     let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); adult(); });
   }
-  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense };
+  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD };
   start();
 })();
