@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.71.0';
-  const APP_BUILD = '20261218-9';
+  const APP_VERSION = 'v3.72.0';
+  const APP_BUILD = '20261218-10';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4720,6 +4720,11 @@
       }
       if (window.PuppyMarble) {
         ok(window.PuppyMarble._t.checkAll() && window.PuppyMarble.LEVELS.length === 20, '滾珠軌道 20 關：照答案擺零件，物理模擬彈珠會進杯子；什麼都不擺進不去');
+      }
+      if (window.PuppyDomino) {
+        // v3.72.0：🧱 創意骨牌：物理模擬（直線、空太遠會停、範例全倒、機關有觸發、大中小混合）、作品碼存讀、小任務條件
+        const DM = window.PuppyDomino._t, okDm = DM.checkAll();
+        ok(okDm && window.PuppyDomino.LEVELS.length === 3 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('domino') < 0, '創意骨牌：骨牌一顆推一顆、離太遠會停、4 個範例全倒且機關都有動、作品碼存了讀得回來' + (okDm ? '' : '：' + (DM.msgs || []).join('；')));
       }
       if (window.PuppyMagnet) {
         const Mg = window.PuppyMagnet._t, L = window.PuppyMagnet.LEVELS;
