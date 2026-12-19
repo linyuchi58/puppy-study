@@ -1936,3 +1936,19 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .pz-ans-body .ans-grid span { width: 22px; height: 22px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 800; color: #fff; }
 .pz-ans-foot { margin: 10px 0 0; font-size: .85rem; color: #8a5a00; }
 .pz-ans-on { outline: 3px dashed #f0b429; outline-offset: 2px; }
+
+/* v3.75.0：🤖 嗶波解鎖、送「保證夾到」娃娃機的彈出視窗 */
+.robo-gift{position:fixed;inset:0;z-index:9000;background:rgba(20,30,60,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:roboIn .25s ease-out}
+.robo-gift-card{position:relative;overflow:hidden;background:linear-gradient(170deg,#eafcff 0%,#fff 45%,#fff4fa 100%);border:4px solid #47d7ff;border-radius:28px;box-shadow:0 10px 0 #2aa9d1,0 20px 50px rgba(0,0,0,.3);max-width:420px;width:100%;padding:14px 20px 18px;text-align:center;color:#2b3550}
+.robo-gift-card canvas{position:relative;display:block;margin:0 auto -6px;width:200px;height:auto}
+.robo-gift-rays{position:absolute;left:50%;top:120px;width:520px;height:520px;margin:-260px 0 0 -260px;background:repeating-conic-gradient(rgba(71,215,255,.18) 0 12deg,transparent 12deg 24deg);animation:roboSpin 14s linear infinite;pointer-events:none}
+.robo-gift-card h3{position:relative;margin:4px 0 6px;font-size:1.6rem;color:#1b7fb0}
+.robo-gift-card p{position:relative;margin:6px 0;line-height:1.55;font-weight:700}
+.robo-gift-big{background:#fff6d8;border:2px dashed #f0b429;border-radius:16px;padding:8px 10px;font-size:1.08rem}
+.robo-gift-big b{color:#e0457b}
+.robo-gift-btns{position:relative;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0 6px}
+.robo-gift-btns .btn{min-height:50px;font-size:1.1rem}
+.robo-gift-tip{position:relative;color:#6b7590}
+@keyframes roboIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes roboSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.robo-gift-rays{animation:none}}
