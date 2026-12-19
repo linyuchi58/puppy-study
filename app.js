@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.74.1';
-  const APP_BUILD = '20261219-2';
+  const APP_VERSION = 'v3.75.0';
+  const APP_BUILD = '20261219-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -58,8 +58,9 @@
     ['dog:巧克力拉布拉多', '🐕', '拉布拉多', 'typing', 'focus300', '打字練習累積 60 分鐘（電腦版專注讀書 300 分鐘也可以）', 60],   // v3.9.0：網頁版沒有專注計時
     ['c3d:小熊可可.json', '🧸', '小熊可可', 'homework', 'streak7', '連續學習 7 天', 7],
     ['c3d:小藍龍.json', '🐲', '小藍龍', 'english', 'eng30', '英語闖關完成 30 關', 30],
-    ['c3d:汪汪_新.json', '🐶', '汪汪（新）', 'homework', 'bondlv4', '再養大一點：任一隻夥伴的親密度升到 Lv4', 4],   // v3.70.0：四腳走路＋專屬動作（桌面版 v2.48.0）
-    ['c3d:微笑酷卡.json', '🦘', '微笑酷卡', 'english', 'streak14', '連續學習 14 天', 14],   // v3.70.0：四腳走路＋專屬食物、動作
+    ['c3d:汪汪_新.json', '🐶', '汪汪（新）', 'homework', 'tstamp6', '老師蓋章超過 5 次', 6],   // v3.70.0：四腳走路＋專屬動作（桌面版 v2.48.0）；v3.75.0 老師 12-19 改成老師蓋章
+    ['c3d:微笑酷卡.json', '🦘', '微笑酷卡', 'math', 'mathrun21', '12/19 起數學教室關卡玩超過 20 次（有拿到星星才算）', 21],   // v3.70.0；v3.75.0 老師 12-19 改成數學關卡（即日起算）
+    ['c3d:嗶波.json', '🤖', '嗶波', ['math', 'typing'], 'lab5x3', '互動實驗室：5 個實驗室各完成 3 個任務（解鎖送「保證夾到」娃娃機）', 5],   // v3.75.0：Claude 設計的機器人夥伴
     ['standee', '🖼', '我的立牌', 'english', 'stars150', '累積賺到 150 顆星星', 150]
   ];
 
@@ -122,8 +123,25 @@
       colors: [['奶茶酷卡', 1], ['暖陽蜂蜜', 2], ['海鹽拿鐵', 3], ['森林抹茶', 4]],   // 奶茶酷卡＝角色檔的原色
       outfitLv: { pouch_empty: 1, leaf_sprout: 1, pouch_baby: 2, daisy_face: 2, pouch_leaf: 3, straw_hat: 3,
         round_glasses: 4, eucalyptus_branch: 4, pouch_color: 5, berry_cup: 5, camp_pack: 6, wood_guitar: 6 }
+    },
+    // v3.75.0：🤖 機器人夥伴「嗶波」（資料在 pet_robot.js，用 tools/make_pet_robot.py 產生；顏色、配件的等級也寫在那裡）
+    'c3d:嗶波.json': {
+      save: 'bibo', model: '嗶波', name: '嗶波', icon: '🤖', bg: '#eaf6fb',
+      colors: (window.PUPPY_ROBOT_LV && window.PUPPY_ROBOT_LV.colors) || [['星光白', 1]],
+      outfitLv: (window.PUPPY_ROBOT_LV && window.PUPPY_ROBOT_LV.outfitLv) || {}
     }
   };
+  // v3.75.0 解鎖條件（老師 12-19）：微笑酷卡＝12/19 起的數學關卡次數、汪汪（新）＝老師蓋章次數、嗶波＝實驗室任務
+  const KOKA_MATH_NEED = 21;    // 「超過 20 次」＝第 21 次解鎖；state.totals.math_runs 是 v3.75.0 才開始記，所以自然從 12/19 起算
+  const WANGNEW_STAMP_NEED = 6; // 「超過 5 次」＝第 6 次解鎖；state.totals.teacher_stamps（以前蓋的也算）
+  const ROBOT_LABS = 5, ROBOT_TASKS = 3;   // 5 個實驗室，每個完成 3 個任務
+  const ROBOT_PID = 'c3d:嗶波.json';
+  // 每個實驗室完成了幾個任務（任務紀錄借用益智挑戰的 state.puzzle.wins）
+  function labTaskCounts() {
+    const L = window.PuppyLab, wins = (state.puzzle && state.puzzle.wins) || {};
+    if (!L || !L.LABS) return [];
+    return L.LABS.map(l => { const m = window[l.mod]; return { id: l.id, name: l.name, ico: l.ico, done: m && m.LEVELS ? m.LEVELS.filter(lv => (+wins[lv.id] || 0) > 0).length : 0, total: m && m.LEVELS ? m.LEVELS.length : 0 }; });
+  }
 
   // v3.47.1：拿手科目可以是一科（字串）或好幾科（陣列，例如 QQ龍的英語＋數學）
   function favSubjects(row) {
@@ -731,7 +749,10 @@
         return (t.focus_min || 0) >= 300 ? [60, 60] : [Math.min(60, Math.max(m, Math.floor((t.focus_min || 0) / 5))), 60];
       }
       case 'streak7': return [Math.min(7, (state.streak && state.streak.best) || 0), 7];
-      case 'streak14': return [Math.min(14, (state.streak && state.streak.best) || 0), 14];   // v3.70.0：微笑酷卡
+      case 'streak14': return [Math.min(14, (state.streak && state.streak.best) || 0), 14];   // v3.70.0：微笑酷卡（v3.75.0 起不用了）
+      case 'mathrun21': return [Math.min(KOKA_MATH_NEED, t.math_runs || 0), KOKA_MATH_NEED];   // v3.75.0：微笑酷卡
+      case 'tstamp6': return [Math.min(WANGNEW_STAMP_NEED, t.teacher_stamps || 0), WANGNEW_STAMP_NEED];   // v3.75.0：汪汪（新）
+      case 'lab5x3': return [Math.min(ROBOT_LABS, labTaskCounts().filter(x => x.done >= ROBOT_TASKS).length), ROBOT_LABS];   // v3.75.0：嗶波
       case 'eng30': return [Math.min(30, t.eng_lessons || 0), 30];
       case 'stars150': return [Math.min(150, t.stars_earned || 0), 150];
       case 'qqlv': return [Math.min(QQ_NEED_LV, maxBondLevel()), QQ_NEED_LV];   // v3.47.0：QQ龍
@@ -769,6 +790,40 @@
       const last = newly[newly.length - 1];
       petSay(`🎉 新夥伴解鎖：${last[1]} ${last[2]}！可以到「寵物圖鑑」換上牠喔！`, 'happy');
     }
+    // v3.75.0：嗶波解鎖的那一刻，送一台「保證夾到」的娃娃機（無限次，夾到一個為止）
+    if (newly.some(p => p[0] === ROBOT_PID)) robotGift();
+  }
+  function robotGift() {
+    const C = window.PuppyClaw;
+    const given = !!(C && C.roboGive && C.roboGive());
+    if (!given || document.getElementById('roboGiftBox')) return;
+    const box = document.createElement('div');
+    box.id = 'roboGiftBox';
+    box.className = 'robo-gift';
+    box.innerHTML = `<div class="robo-gift-card" role="dialog" aria-modal="true" aria-labelledby="roboGiftT">
+      <div class="robo-gift-rays"></div>
+      <canvas id="roboGiftCv" width="220" height="230"></canvas>
+      <h3 id="roboGiftT">🤖 嗶波上線了！</h3>
+      <p>你完成了 ${ROBOT_LABS} 個實驗室的任務，機器人夥伴「嗶波」加入你的寵物圖鑑！</p>
+      <p class="robo-gift-big">🎁 嗶波送你一台<b>「保證夾到」娃娃機</b>！<br><small>不限次數，一直夾到一個盒子為止，夾子不會滑掉喔！</small></p>
+      <div class="robo-gift-btns"><button class="btn btn-orange" id="roboGiftGo">🕹️ 馬上去夾！</button><button class="btn" id="roboGiftLater">等一下再夾</button></div>
+      <small class="robo-gift-tip">等一下再夾也沒關係，在「🎡 遊戲場」或「🌟 今天」看得到娃娃機。</small></div>`;
+    document.body.appendChild(box);
+    try {
+      const cv = document.getElementById('roboGiftCv'), cx = cv.getContext('2d');
+      let t0 = performance.now();
+      const tick = now => {
+        if (!document.body.contains(cv)) return;
+        cx.clearRect(0, 0, cv.width, cv.height);
+        window.Puppy3D.drawStatic(cx, '嗶波', { cx: 110, bottom: 222, height: 200, expr: 'happy', pose: 'happy', t: (now - t0) / 1000 });
+        requestAnimationFrame(tick);
+      };
+      if (window.Puppy3D && window.Puppy3D.has('嗶波')) requestAnimationFrame(tick);
+      if (window.PuppyFx) window.PuppyFx.confetti(box);
+    } catch (e) { /* 忽略 */ }
+    const close = () => { box.remove(); try { renderPlayground(); } catch (e) { /* 忽略 */ } };
+    document.getElementById('roboGiftLater').onclick = close;
+    document.getElementById('roboGiftGo').onclick = () => { close(); try { C.open(); } catch (e) { /* 忽略 */ } };
   }
 
   // ── 經驗值、星星、連續天數與拿手科目加成 ──
@@ -3527,7 +3582,9 @@
       save: () => saveState(),
       award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       focus: () => syncFocusMode(),
-      mathCorrect: n => { state.totals.math_correct = (state.totals.math_correct || 0) + Math.max(0, n || 0); }
+      mathCorrect: n => { state.totals.math_correct = (state.totals.math_correct || 0) + Math.max(0, n || 0); },
+      // v3.75.0：完成一回數學關卡（有拿到星星）→ 微笑酷卡的解鎖次數 +1
+      mathRun: () => { state.totals.math_runs = (state.totals.math_runs || 0) + 1; checkNewUnlocks(); }
     });
   }
   // v3.42.0：🧱 數學教具箱（畫在心算挑戰分頁裡）
@@ -4202,12 +4259,19 @@
           const WP = 'c3d:汪汪_新.json', KP = 'c3d:微笑酷卡.json';
           ok(c3dReady(WP) && c3dReady(KP) && P3.stanceOf('汪汪新') === 'quadruped' && P3.stanceOf('微笑酷卡') === 'mixed' &&
             P3.actsOf('汪汪新').length >= 8 && P3.actsOf('微笑酷卡').length >= 10 && P3.foodsOf('微笑酷卡').length === 6 &&
-            PETS.find(r => r[0] === WP)[4] === 'bondlv4' && PETS.find(r => r[0] === KP)[4] === 'streak14',
+            PETS.find(r => r[0] === WP)[4] === 'tstamp6' && PETS.find(r => r[0] === KP)[4] === 'mathrun21',
             '汪汪（新）、微笑酷卡：角色資料載入成功，四腳站（酷卡走路四腳、站著兩腳），有專屬才藝和點心');
-          state.streak = { best: 13 };
-          const c13 = condProgress('streak14')[0];
-          state.streak = { best: 20 };
-          ok(c13 === 13 && condProgress('streak14')[0] === 14, '微笑酷卡：連續學習 14 天解鎖（進度算得對）');
+          // v3.75.0：微笑酷卡＝數學關卡（有星星）超過 20 次、汪汪（新）＝老師蓋章超過 5 次
+          {
+            const kT = Object.assign({}, state.totals), kU = Object.assign({}, state.pets.unlocked);
+            delete state.pets.unlocked[KP]; delete state.pets.unlocked[WP];
+            state.totals.math_runs = 20; state.totals.teacher_stamps = 5;
+            const k20 = isPetUnlocked(KP), w5 = isPetUnlocked(WP);
+            state.totals.math_runs = 21; state.totals.teacher_stamps = 6;
+            ok(!k20 && !w5 && isPetUnlocked(KP) && isPetUnlocked(WP) && condProgress('mathrun21')[1] === 21 && condProgress('tstamp6')[1] === 6,
+              '微笑酷卡：數學關卡 20 次還沒解鎖、21 次解鎖；汪汪（新）：老師蓋章 5 次還沒、6 次解鎖');
+            state.totals = kT; state.pets.unlocked = kU;
+          }
           const okQuad = ['汪汪新', '微笑酷卡'].every(id => {
             const A = new P3.Actor(id);
             const cv3 = document.createElement('canvas'); cv3.width = 400; cv3.height = 300;
@@ -4230,6 +4294,51 @@
           ok(hasFood && hasAct && ate && state.stars === 10 - OWN_FOOD_COST && PUPPY_ACT_DUR('act:nibble') >= 3.2,
             '微笑酷卡：遊戲場的餵食有專屬點心、才藝有專屬動作；餵一份扣星星');
           window.PuppyInteractive = keepPI; playTab = keepTab;
+        }
+        // v3.75.0 🤖 嗶波：機器人夥伴（實驗室 5 個各 3 任務解鎖）、解鎖送「保證夾到」娃娃機
+        {
+          const RP = ROBOT_PID, cf = C3D_PETS[RP];
+          const okData = c3dReady(RP) && P3.actsOf('嗶波').length === 8 && P3.foodsOf('嗶波').length === 6 && cf.colors.length === 8 &&
+            Object.keys(cf.outfitLv).length === 9 && Object.keys(cf.outfitLv).every(id => P3.outfitsOf('嗶波').some(o => o.name)) &&
+            P3.variantsOf('嗶波').length === 7 && cf.colors.slice(1).every(c => P3.variantsOf('嗶波').includes(c[0]));
+          const A = new P3.Actor('嗶波'), cv4 = document.createElement('canvas'); cv4.width = 400; cv4.height = 300;
+          const okDraw = ['walk', 'sit', 'sleep'].concat(P3.actsOf('嗶波').map(a => 'act:' + a.id), P3.foodsOf('嗶波').map(f => 'eat3d:' + f.id)).every(stt => {
+            let inf = null;
+            for (let i = 0; i < 4; i++) inf = A.draw(cv4.getContext('2d'), { x: 200, y: 260, dir: 1, state: stt, state_t: 0.3 + i * 0.1, dur: 3, hx: 200, hy: 80, fx: 200, fy: 80 }, 0.05, { S: 1 });
+            return inf && inf.box[3] > inf.box[1] && (stt.includes(':') ? /^m:/.test(inf.clip) : true);
+          });
+          ok(okData && okDraw, '嗶波：角色資料、8 種顏色、9 件配件、8 種才藝、6 種點心都在，每個動作都畫得出來');
+          // 解鎖條件：5 個實驗室各完成 3 個任務
+          const kW = JSON.parse(JSON.stringify((state.puzzle && state.puzzle.wins) || {})), kU = Object.assign({}, state.pets.unlocked);
+          if (!state.puzzle) state.puzzle = {};
+          state.puzzle.wins = {};
+          delete state.pets.unlocked[RP];
+          const labs = window.PuppyLab.LABS.map(l => window[l.mod]).filter(m => m && m.LEVELS && m.LEVELS.length >= 3);
+          labs.slice(0, 4).forEach(m => m.LEVELS.slice(0, 3).forEach(lv => { state.puzzle.wins[lv.id] = 1; }));
+          labs[4].LEVELS.slice(0, 2).forEach(lv => { state.puzzle.wins[lv.id] = 1; });
+          const p4 = condProgress('lab5x3')[0], u4 = isPetUnlocked(RP);
+          state.puzzle.wins[labs[4].LEVELS[2].id] = 1;
+          ok(labs.length >= 5 && p4 === 4 && !u4 && isPetUnlocked(RP) && condProgress('lab5x3')[0] === 5, '嗶波：4 個實驗室各 3 任務＋1 個實驗室 2 任務還沒解鎖，補滿第 5 個就解鎖');
+          // 保證夾到的娃娃機：解鎖那一刻送一次，不限次數，夾到一個就用完，雲端合併不會重送
+          const CW = window.PuppyClaw;
+          if (CW && CW.roboGive) {
+            const kC = JSON.stringify(state.claw || {});
+            state.claw = { days: { [todayStr()]: 3 } };   // 今天已經夾滿 3 個也可以夾
+            const keepPI2 = window.PuppyInteractive; window.PuppyInteractive = null;
+            checkNewUnlocks();
+            const pop = !!document.getElementById('roboGiftBox');
+            const on1 = CW.roboOn() && CW.left() === 99 && /保證夾到/.test(CW.bannerHtml());
+            const give2 = CW.roboGive();
+            const src = CW._t.use();
+            const n0 = state.claw.n || 0;
+            CW._t.win(['star', '', 1], src);
+            ok(pop && on1 && !give2 && src === 'rb|1' && !CW.roboOn() && state.claw.n === n0 + 1 && state.claw.rd === 1 && !CW.roboGive(),
+              '嗶波解鎖：跳出贈送視窗、保證夾娃娃機次數不限（今天夾滿也能夾），夾到一個就用完、不會再送');
+            const gb = document.getElementById('roboGiftBox'); if (gb) gb.remove();
+            window.PuppyInteractive = keepPI2;
+            state.claw = JSON.parse(kC);
+          } else ok(false, '嗶波：找不到夾娃娃機的 roboGive');
+          state.puzzle.wins = kW; state.pets.unlocked = kU;
         }
         Object.keys(state).forEach(k => delete state[k]); Object.assign(state, JSON.parse(keepF));
       }

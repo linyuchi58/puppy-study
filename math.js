@@ -588,6 +588,7 @@
     run = null;
     view = 'result';
     if (api.mathCorrect) api.mathCorrect(last.firstOk);
+    if (s > 0 && api.mathRun) api.mathRun();   // v3.75.0：完成一回（有星星）算一次，微笑酷卡要 21 次
     // v3.52.0 📋 今天的紀錄：這一回拿到幾顆星就記幾顆（已經拿過的課，總星星不會再加，紀錄上會註明）
     if (s > 0 && window.PuppyDayLog) window.PuppyDayLog.add(coursePath(c), s, gotStars);
     api.save();
