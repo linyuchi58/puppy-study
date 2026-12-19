@@ -32,13 +32,20 @@
     { start: [4.5, 0.4], goal: [7, 0], blocks: [[5, 3], [0, 2], [0, 5], [6, 2], [0, 4], [3, 3]], portals: [], inv: {r: 2, s: 1}, sol: [[2, 1, 'r', 1], [3, 2, 's', 1], [4, 1, 'r', 0]] },
     { start: [6.5, 0.4], goal: [2, 0], blocks: [[2, 5], [0, 1], [1, 2], [7, 3], [1, 5], [1, 4]], portals: [[4, 2, 5, 0]], inv: {r: 2, b: 1}, sol: [[3, 1, 'r', 0], [5, 2, 'b', 0], [6, 2, 'r', 0]] },
     { start: [0.5, 0.4], goal: [4, 1], blocks: [[2, 1], [0, 2], [5, 4], [1, 2]], portals: [], inv: {r: 2, s: 1}, sol: [[0, 1, 'r', 1], [1, 1, 's', 1], [5, 0, 'r', 0]] },
-    { start: [0.5, 0.4], goal: [6, 1], blocks: [[7, 2], [2, 4], [2, 5], [5, 1], [1, 5], [5, 3]], portals: [], inv: {r: 2, b: 1}, sol: [[0, 1, 'r', 1], [2, 2, 'b', 1], [4, 1, 'r', 0]] }
+    { start: [0.5, 0.4], goal: [6, 1], blocks: [[7, 2], [2, 4], [2, 5], [5, 1], [1, 5], [5, 3]], portals: [], inv: {r: 2, b: 1}, sol: [[0, 1, 'r', 1], [2, 2, 'b', 1], [4, 1, 'r', 0]] },
+    // v3.74.0（老師 12-18：再加關卡）：tools/marble_gen.js 產生。少一個零件怎麼擺都進不去（單一零件全部試過），
+    //   零件隨便擺 6000 次只有 3～4 次會進（答案很少）
+    { start: [1.5, 0.4], goal: [7, 1], blocks: [[3, 2], [3, 5], [3, 4], [4, 3]], portals: [], inv: {"r": 1, "s": 1, "b": 1}, sol: [[3, 0, "r", 1], [6, 2, "s", 0], [1, 1, "b", 1]] },
+    { start: [5.5, 0.4], goal: [0, 0], blocks: [[2, 5], [0, 5], [1, 2], [5, 4], [3, 1]], portals: [], inv: {"r": 1, "s": 1, "b": 1}, sol: [[5, 1, "r", 0], [4, 1, "s", 0], [2, 4, "b", 0]] },
+    { start: [0.5, 0.4], goal: [7, 0], blocks: [[3, 4], [1, 3], [7, 3]], portals: [], inv: {"r": 1, "s": 1, "b": 1}, sol: [[6, 5, "r", 0], [4, 3, "s", 1], [0, 2, "b", 1]] },
+    { start: [7.5, 0.4], goal: [2, 2], blocks: [[4, 2], [5, 1], [3, 2], [4, 1], [3, 5]], portals: [], inv: {"r": 1, "s": 1, "b": 1}, sol: [[5, 2, "r", 1], [2, 4, "s", 0], [7, 3, "b", 0]] },
+    { start: [6.5, 0.4], goal: [5, 0], blocks: [[3, 5], [2, 2], [3, 2]], portals: [[0, 2, 7, 2]], inv: {"r": 2, "b": 1}, sol: [[0, 1, "r", 1], [5, 1, "r", 1], [6, 1, "b", 0]] }
   ];
   // 每一關的小標題（關卡選單上）
-  const DESC = ['斜坡', '斜坡', '彈簧', '傳送門', '彈簧', '傳送門', '彈簧', '三個斜坡', '斜坡＋彈簧', '⏩ 加速板', '加速板', '加速板＋彈簧', '加速板＋斜坡', '🔒 鎖住的零件', '三種零件', '三種零件', '大師', '傳送門大師', '大師', '最終關'];
+  const DESC = ['斜坡', '斜坡', '彈簧', '傳送門', '彈簧', '傳送門', '彈簧', '三個斜坡', '斜坡＋彈簧', '⏩ 加速板', '加速板', '加速板＋彈簧', '加速板＋斜坡', '🔒 鎖住的零件', '三種零件', '三種零件', '大師', '傳送門大師', '大師', '最終關', '三種零件大師', '三種零件大師', '三種零件大師', '三種零件大師', '傳送門＋加速板'];
   const LEVELS = RAW.map((pz, k) => {
-    const tier = k < 2 ? 0 : k < 4 ? 1 : k < 16 ? 2 : 3;   // 第 1～6 關的獎勵和 v3.31.0 一樣
-    return { id: 'mb' + String(k + 1).padStart(2, '0'), no: k + 1, name: `滾珠軌道第 ${k + 1} 關`, short: `第 ${k + 1} 關`, desc: DESC[k] || '大師', stars: [1, 2, 3, 3][tier], xp: [3, 6, 10, 12][tier], per: 1, pz };
+    const tier = k < 2 ? 0 : k < 4 ? 1 : k < 16 ? 2 : k < 20 ? 3 : 4;   // 第 1～6 關的獎勵和 v3.31.0 一樣
+    return { id: 'mb' + String(k + 1).padStart(2, '0'), no: k + 1, name: `滾珠軌道第 ${k + 1} 關`, short: `第 ${k + 1} 關`, desc: DESC[k] || '大師', stars: [1, 2, 3, 3, 4][tier], xp: [3, 6, 10, 12, 15][tier], per: 1, pz };
   });
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });
@@ -144,6 +151,7 @@
         <button class="btn btn-soft ng-tool" data-tool="x" title="點這個再點零件＝收回">🧽 拿掉</button>
         <button class="btn btn-soft" id="mbUndo">↶ 復原</button>
         <button class="btn btn-soft" id="mbClear" title="全部收回">🗑️ 全收</button>
+        ${window.PuppyAnswer ? window.PuppyAnswer.btn('mbAns', '📖 解答示範') : ''}
       </div>
       <p class="section-sub pz-tip">${tips.join('　｜　')}</p>
       <div class="pz-result" id="mbResult" hidden></div></div>`;
@@ -236,6 +244,7 @@
     pane.querySelector('#mbQuit').addEventListener('click', () => { stopRun(); endDrag(); g = null; ctx.back(); });
     pane.querySelector('#mbUndo').addEventListener('click', undo);
     pane.querySelector('#mbClear').addEventListener('click', clearAll);
+    const ans = pane.querySelector('#mbAns'); if (ans) ans.addEventListener('click', answer);
     pane.querySelector('#mbGo').addEventListener('click', go);
     if (g.done && g.result) showResult();
     ctx.focus();
@@ -243,6 +252,17 @@
   function go() {
     if (!g) return;
     if (g.run && !g.run.win) { stopRun(); draw(); say(g.done ? '' : '停下來了，調整一下再試！'); return; }
+    run();
+  }
+  // v3.74.0：📖 解答示範：把答案的零件擺好，自動開始一次
+  function answer() {
+    if (!g || g.run || g.done || !window.PuppyAnswer) return;
+    window.PuppyAnswer.used();
+    push();
+    g.parts = partsOf(g.lv.pz.sol);
+    edited();
+    draw();
+    say('📖 答案的零件擺好了，看彈珠怎麼滾！');
     run();
   }
   function push() { g.undo.push(JSON.stringify(g.parts)); if (g.undo.length > 80) g.undo.shift(); }

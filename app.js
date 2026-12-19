@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.73.0';
-  const APP_BUILD = '20261218-11';
+  const APP_VERSION = 'v3.74.0';
+  const APP_BUILD = '20261219-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4624,8 +4624,8 @@
       }
       if (window.PuppyJam) {
         const J = window.PuppyJam._t, B = window.PuppyJam.BANK;
-        const sizes = ['jp1', 'jp2', 'jp3', 'jk1', 'jk2', 'jk3'].map(id => (B[id] || []).length);
-        ok(sizes.every(n => n > 0) && J.checkAll(['jp1', 'jp2', 'jp3', 'jk1', 'jk2']), '塞車大脫困：每一題木塊都不重疊，用程式解出來的最少步數和關卡標的一樣（' + sizes.join('、') + ' 題）');
+        const sizes = ['jp1', 'jp2', 'jp3', 'jp4', 'jk1', 'jk2', 'jk3', 'jk4', 'jk5', 'jk6'].map(id => (B[id] || []).length);
+        ok(sizes.every(n => n > 0) && J.checkAll(['jp1', 'jp2', 'jp3', 'jk1', 'jk2', 'jk5']), '塞車大脫困：每一題木塊都不重疊，用程式解出來的最少步數和關卡標的一樣（' + sizes.join('、') + ' 題）');
       }
       // v3.49.0：第二批 🔗 一筆連線、🤖 小狗程式迷宮、🔤 英語猜字、🃏 找一組、🗼 河內塔
       if (window.PuppyHanoi) {
@@ -4710,16 +4710,16 @@
           '小狗程式迷宮：9 關都照參考答案跑得過、指令數等於建議數；第 6 關以後不用小程式放不下；掉下去、沒骨頭、沒撿完都會被抓到');
       }
       if (window.PuppyLaser) {
-        ok(window.PuppyLaser._t.checkAll() && window.PuppyLaser.LEVELS.length === 8, '雷射迷宮 8 關：每一關照答案放鏡子都打得中全部靶心、什麼都不放時打不中');
+        ok(window.PuppyLaser._t.checkAll() && window.PuppyLaser.LEVELS.length === 13, '雷射迷宮 13 關：每一關照答案放鏡子都打得中全部靶心、什麼都不放時打不中');
       }
       if (window.PuppyPento) {
-        ok(window.PuppyPento._t.checkAll() && window.PuppyPento.LEVELS.length === 8, '五格骨牌 8 關（3 塊到 12 塊）：每一關的答案都剛好拼滿、不重疊、形狀正確');
+        ok(window.PuppyPento._t.checkAll() && window.PuppyPento.LEVELS.length === 13, '五格骨牌 13 關（3 塊到 12 塊）：每一關的答案都剛好拼滿、不重疊、形狀正確');
       }
       if (window.PuppyGeo) {
-        ok(window.PuppyGeo._t.checkAll() && window.PuppyGeo.LEVELS.length === 10, '數學釘板 10 關：每一關的答案都符合題目；正方形有 4 條對稱軸、面積用格子算');
+        ok(window.PuppyGeo._t.checkAll() && window.PuppyGeo.LEVELS.length === 18, '數學釘板 18 關：每一關的答案都符合題目；正方形有 4 條對稱軸、面積用格子算');
       }
       if (window.PuppyMarble) {
-        ok(window.PuppyMarble._t.checkAll() && window.PuppyMarble.LEVELS.length === 20, '滾珠軌道 20 關：照答案擺零件，物理模擬彈珠會進杯子；什麼都不擺進不去');
+        ok(window.PuppyMarble._t.checkAll() && window.PuppyMarble.LEVELS.length === 25, '滾珠軌道 25 關：照答案擺零件，物理模擬彈珠會進杯子；什麼都不擺進不去');
       }
       if (window.PuppyDomino) {
         // v3.72.0：🧱 創意骨牌：物理模擬（直線、空太遠會停、範例全倒、機關有觸發、大中小混合）、作品碼存讀、小任務條件
@@ -4746,11 +4746,44 @@
       }
       if (window.PuppyMagnet) {
         const Mg = window.PuppyMagnet._t, L = window.PuppyMagnet.LEVELS;
-        ok(Mg.checkAll() && L.length === 12 && Mg.simulate(L[0].pz, {}) !== 'goal',
-          '磁力彈珠 12 關：照答案擺磁鐵，物理模擬彈珠會進洞；不擺磁鐵進不去；答案的位置都合規定');
+        ok(Mg.checkAll() && L.length === 17 && Mg.simulate(L[0].pz, {}) !== 'goal',
+          '磁力彈珠 17 關：照答案擺磁鐵，物理模擬彈珠會進洞；不擺磁鐵進不去；答案的位置都合規定');
       }
       if (window.PuppySoma) {
-        ok(window.PuppySoma._t.checkAll() && window.PuppySoma.LEVELS.length === 5, '索瑪立方塊 5 關：每一關的答案都剛好填滿造型（7 塊拼成 3×3×3），積木形狀正確');
+        ok(window.PuppySoma._t.checkAll() && window.PuppySoma.LEVELS.length === 10, '索瑪立方塊 10 關：每一關的答案都剛好填滿造型（7 塊拼成 3×3×3），積木形狀正確');
+      }
+      // v3.74.0（老師 12-18）：益智挑戰加關卡＋星星超過 3000 才看得到的 📖 解答鈕
+      if (window.PuppyAnswer && window.PuppyHanoi) {
+        const oldStars = state.stars, msgs = [];
+        state.stars = 3000; if (window.PuppyAnswer.ok() || window.PuppyAnswer.btn('xAns') !== '') msgs.push('3000 顆就出現解答鈕');
+        state.stars = 3001; if (!window.PuppyAnswer.ok() || window.PuppyAnswer.btn('xAns').indexOf('id="xAns"') < 0) msgs.push('3001 顆沒有解答鈕');
+        state.stars = oldStars;
+        const H = window.PuppyHanoi._t;
+        window.PuppyHanoi.LEVELS.forEach(lv => {
+          const pegs = H.firstPegs(lv), sol = H.solution(pegs, lv.n, H.target(lv)), sim = pegs.map(p => p.slice());
+          let good = true;
+          sol.forEach(([a, b]) => { if (!H.canMove(sim, a, b)) good = false; sim[b].push(sim[a].pop()); });
+          if (!good || sim[H.target(lv)].length !== lv.n || sol.length !== H.minMoves(lv)) msgs.push('河內塔 ' + lv.id + ' 解答不對');
+        });
+        if (window.PuppyHanoi.LEVELS.length !== 11) msgs.push('河內塔關卡數');
+        if (window.PuppyToss) window.PuppyToss.LEVELS.forEach(lv => { if (lv.sol && window.PuppyToss._t.simulate(lv, lv.sol[0], lv.sol[1], 0) !== 'in') msgs.push('投籃 ' + lv.id + ' 解答投不進'); });
+        if (window.PuppyToss && window.PuppyToss.LEVELS.length !== 12) msgs.push('投籃關卡數');
+        if (window.PuppyBot && window.PuppyBot.LEVELS.length !== 14) msgs.push('小狗程式迷宮關卡數');
+        if (window.PuppyFlow && window.PuppyFlow.LEVELS.length !== 9) msgs.push('一筆連線關卡數');
+        if (window.PuppyTangram && window.PuppyTangram.LEVELS.length !== 18) msgs.push('七巧板關卡數');
+        if (window.PuppyNono && !window.PuppyNono.LEVELS.some(lv => lv.n === 15)) msgs.push('數字畫圖沒有 15×15');
+        if (window.PuppyPuzzle) {
+          const PZ = window.PuppyPuzzle._t;
+          ['c2a', 'c3d', 'c4b'].forEach(id => {
+            const lv = PZ.BY_ID[id];
+            if (!lv) { msgs.push('方塊少了 ' + id); return; }
+            const cube = PZ.makeCube(lv.n), mix = PZ.scrambleMoves(lv.n, lv.steps);
+            mix.forEach(([a, l, q]) => PZ.turn(cube, a, l, q));
+            mix.slice().reverse().forEach(([a, l, q]) => PZ.turn(cube, a, l, q === 2 ? 2 : -q));
+            if (!PZ.isSolved(cube)) msgs.push('方塊 ' + id + ' 倒著轉回不去');
+          });
+        }
+        ok(!msgs.length, '📖 解答鈕：星星要超過 3000 顆才看得到；河內塔 11 關、投籃 12 關照解答都過；程式迷宮 14 關、連線 9 關、七巧板 18 關、15×15 數字畫圖；方塊解答示範倒著轉就還原' + (msgs.length ? '：' + msgs.join('、') : ''));
       }
       // v3.38.0：加到主畫面（自動測試的瀏覽器不是 App 模式，搬家碼頁最下面要出現卡片；iPad 顯示圖解步驟、有一鍵事件時顯示按鈕）
       if (window.PuppyA2HS) {

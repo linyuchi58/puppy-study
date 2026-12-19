@@ -19,7 +19,14 @@
     { id: 'tb3', sol: [61, 89], name: '高台上的籃框', short: '🏀 第 3 關', desc: '虛線變短了', basket: [12.2, 4.8], walls: [[10.9, 0, 2.6, 3.6]], wind: 0, guide: 0.6, stars: 2, xp: 6, per: 2 },
     { id: 'tb4', sol: [33, 83], name: '低低的屋頂', short: '🏀 第 4 關', desc: '不能投太高', basket: [13.2, 1.4], walls: [[4.5, 5, 6.5, 5]], wind: 0, guide: 0.6, stars: 2, xp: 6, per: 2 },
     { id: 'tb5', sol: [49, 84], name: '逆風投籃', short: '🌬️ 第 5 關', desc: '風會把球往回吹', basket: [12, 1.4], walls: [[8, 0, 0.6, 3]], wind: -2.2, guide: 0.35, stars: 3, xp: 10, per: 2 },
-    { id: 'tb6', sol: [27, 86], name: '會跑的籃框', short: '🎯 第 6 關', desc: '籃框左右移動＋順風', basket: [11.5, 1.4], move: [2.2, 4], walls: [], wind: 1.2, guide: 0, stars: 4, xp: 15, per: 1 }
+    { id: 'tb6', sol: [27, 86], name: '會跑的籃框', short: '🎯 第 6 關', desc: '籃框左右移動＋順風', basket: [11.5, 1.4], move: [2.2, 4], walls: [], wind: 1.2, guide: 0, stars: 4, xp: 15, per: 1 },
+    // v3.74.0（老師 12-18：再加關卡）：每一關都用 simulate 把所有角度／力量試過一遍，確定投得進（能進的組合比前面少＝比較難）
+    { id: 'tb7', sol: [43, 74], name: '穿過窗戶', short: '🪟 第 7 關', desc: '從牆上的洞穿過去', basket: [12.5, 1.4], walls: [[7, 0, 0.6, 3.2], [7, 5.2, 0.6, 4.8]], wind: 0, guide: 0.35, stars: 3, xp: 10, per: 2 },
+    { id: 'tb8', sol: [58, 96], name: '牆後的籃框', short: '🧱 第 8 關', desc: '籃框躲在高牆後面', basket: [14.6, 1.4], walls: [[12.6, 0, 0.5, 5.5]], wind: 0, guide: 0.3, stars: 3, xp: 10, per: 2 },
+    { id: 'tb9', sol: [61, 96], name: '高樓籃框', short: '🏢 第 9 關', desc: '籃框在高高的大樓上', basket: [13.6, 6.2], walls: [[12.4, 0, 2.4, 5.0]], wind: 0, guide: 0, stars: 4, xp: 12, per: 2 },
+    { id: 'tb10', sol: [27, 86], name: '山洞投籃', short: '⛰️ 第 10 關', desc: '低低的山洞＋小石頭', basket: [13.5, 1.4], walls: [[4, 3.6, 8, 6.4], [9, 0, 0.5, 1.2]], wind: 0, guide: 0.3, stars: 4, xp: 12, per: 2 },
+    { id: 'tb11', sol: [46, 82], name: '強風來了', short: '🌪️ 第 11 關', desc: '超強逆風，要用力', basket: [10, 1.4], walls: [[6, 0, 0.5, 4]], wind: -3.5, guide: 0, stars: 4, xp: 14, per: 1 },
+    { id: 'tb12', sol: [58, 84], name: '跑跑籃框逆風', short: '🎯 第 12 關', desc: '籃框會跑＋逆風＋矮牆', basket: [12, 1.4], move: [1.8, 3.5], walls: [[8, 0, 0.5, 3.4]], wind: -1.4, guide: 0, stars: 5, xp: 18, per: 1 }
   ];
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });
@@ -141,6 +148,7 @@
           <span class="tb-ctl"><button class="btn btn-soft" data-aim="a-">◀</button><span>角度 <b id="tbAngle">45</b>°</span><button class="btn btn-soft" data-aim="a+">▶</button></span>
           <span class="tb-ctl"><button class="btn btn-soft" data-aim="p-">◀</button><span>力量 <b id="tbPower">60</b>%</span><button class="btn btn-soft" data-aim="p+">▶</button></span>
           <button class="btn btn-orange" id="tbGo">🚀 投出去</button>
+          ${window.PuppyAnswer ? window.PuppyAnswer.btn('tbAns', '📖 解答示範') : ''}
         </div>
         <p class="section-sub pz-tip">👆 <b>在場地上按住往左下拉</b>，放開就投；或用 ◀ ▶ 一點一點調，再按「🚀 投出去」。</p>
         <div class="pz-result" id="tbResult" hidden></div>
@@ -286,6 +294,17 @@
     kick();
     return true;
   }
+  // v3.74.0：📖 解答示範：把角度、力量調成會進的數字並投一次給你看（籃框會動的關卡，照「現在這一刻」重新算）
+  function answer() {
+    if (!g || g.ball || g.done || !window.PuppyAnswer) return;
+    window.PuppyAnswer.used();
+    const shot = g.lv.move ? findShot(g.lv, g.t) : g.lv.sol;
+    if (!shot) { say('這一刻算不出來，等一下再按一次。'); return; }
+    g.angle = shot[0]; g.power = shot[1];
+    lastT = 0;   // 算答案花的時間不算進籃框移動
+    shoot();
+    say(`📖 解答：角度 ${shot[0]}°、力量 ${shot[1]}%${g.lv.move ? '（籃框會動，要抓好時間）' : ''}。看球怎麼飛！`);
+  }
   function land(res) {
     g.last = g.trail; g.trail = [];
     g.ball = null;
@@ -388,6 +407,7 @@
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, stop));
     });
     pane.querySelector('#tbGo').addEventListener('click', shoot);
+    const ans = pane.querySelector('#tbAns'); if (ans) ans.addEventListener('click', answer);
     pane.querySelector('#tbQuit').addEventListener('click', () => { if (g.throws && !g.done && !confirm('要離開這一關嗎？')) return; g = null; ctx.back(); });
     paintAim();
     if (g.done && g.result) showResult();

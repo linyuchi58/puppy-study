@@ -25,12 +25,19 @@
     {start: [2.5, 0.5], v: [0, -4], goal: [1, 3], blocks: [[2, 1], [4, 3], [7, 5], [1, 4]], holes: [], inv: {n: 2}, prev: 0, sol: [[3, 1, 'n'], [12, 2, 'n']]},
     {start: [3.5, 3.5], v: [3.54, -3.54], goal: [5, 5], blocks: [[4, 3], [7, 2], [4, 1], [6, 4], [1, 2]], holes: [[4, 2], [7, 5], [0, 1]], fixed: [[1, 6, 'n']], inv: {s: 1, n: 1}, prev: 0, sol: [[5, 1, 'n'], [9, 10, 's']]},
     {start: [7.5, 0.5], v: [-2.83, -2.83], goal: [2, 0], blocks: [[0, 0], [3, 0], [7, 1], [1, 1]], holes: [], inv: {n: 2}, prev: 0, sol: [[5, 7, 'n'], [15, 5, 'n']]},
-    {start: [7.5, 3.5], v: [0, 4], goal: [4, 2], blocks: [[5, 4], [6, 1], [7, 2], [0, 2]], holes: [[1, 2], [2, 3], [3, 3]], fixed: [[5, 9, 'n']], inv: {s: 1, n: 1}, prev: 0, sol: [[11, 5, 's'], [15, 11, 'n']]}
+    {start: [7.5, 3.5], v: [0, 4], goal: [4, 2], blocks: [[5, 4], [6, 1], [7, 2], [0, 2]], holes: [[1, 2], [2, 3], [3, 3]], fixed: [[5, 9, 'n']], inv: {s: 1, n: 1}, prev: 0, sol: [[11, 5, 's'], [15, 11, 'n']]},
+    // v3.74.0（老師 12-18：再加關卡）：tools/magnet_gen.js 產生。單顆磁鐵的關：桌上每個位置都試過，只有 1 個位置進得去；
+    //   兩顆磁鐵的關：只放一顆怎麼放都進不去，兩顆隨便擺 3000 次只有 1～2 次會進（答案很少）
+    {start: [3.5, 4.5], v: [3.53, -3.53], goal: [7, 0], blocks: [[2, 0], [0, 2], [1, 1], [6, 3], [5, 3]], holes: [[2, 3], [7, 3], [6, 2]], inv: {s: 1}, prev: 0, sol: [[10, 3, 's']]},
+    {start: [6.5, 4.5], v: [-3.53, -3.53], goal: [0, 0], blocks: [[3, 3], [0, 5], [1, 0], [7, 1], [7, 0]], holes: [[5, 5], [2, 3], [6, 3]], inv: {n: 1}, prev: 0, sol: [[12, 4, 'n']]},
+    {start: [1.5, 5.5], v: [2.83, 2.83], goal: [0, 0], blocks: [[7, 4], [3, 5], [2, 2]], holes: [[6, 0], [7, 1]], inv: {s: 1, n: 1}, prev: 0, sol: [[4, 9, 's'], [5, 11, 'n']]},
+    {start: [2.5, 5.5], v: [-2.83, 2.83], goal: [6, 2], blocks: [[4, 3], [0, 0], [6, 4], [0, 4]], holes: [[5, 5], [3, 1]], inv: {s: 1, n: 1}, prev: 0, sol: [[6, 8, 's'], [3, 10, 'n']]},
+    {start: [0.5, 4.5], v: [-5, 0], goal: [5, 2], blocks: [[6, 5], [2, 2], [6, 0]], holes: [[7, 0], [4, 5]], inv: {n: 2}, prev: 0, sol: [[2, 11, 'n'], [1, 6, 'n']]}
   ];
-  const DESC = ['吸引：S 極', '吸引：S 極', '吸引＋黑洞', '排斥：N 極', '排斥：N 極', '吸引＋黑洞', '排斥＋黑洞', '兩個 S 極', '兩個 N 極', 'N＋S 一起用', '兩個 N 極', '大師'];
+  const DESC = ['吸引：S 極', '吸引：S 極', '吸引＋黑洞', '排斥：N 極', '排斥：N 極', '吸引＋黑洞', '排斥＋黑洞', '兩個 S 極', '兩個 N 極', 'N＋S 一起用', '兩個 N 極', '大師', '只有一個位置', '只有一個位置', 'N＋S 缺一不可', 'N＋S 缺一不可', '先撞牆再轉彎'];
   const LEVELS = RAW.map((pz, k) => {
-    const tier = k < 4 ? 0 : k < 8 ? 1 : 2;
-    return { id: 'mg' + String(k + 1).padStart(2, '0'), no: k + 1, name: `磁力彈珠第 ${k + 1} 關`, short: `第 ${k + 1} 關`, desc: DESC[k] || '大師', stars: [1, 2, 3][tier], xp: [3, 6, 10][tier], per: 1, pz };
+    const tier = k < 4 ? 0 : k < 8 ? 1 : k < 12 ? 2 : 3;
+    return { id: 'mg' + String(k + 1).padStart(2, '0'), no: k + 1, name: `磁力彈珠第 ${k + 1} 關`, short: `第 ${k + 1} 關`, desc: DESC[k] || '大師', stars: [1, 2, 3, 4][tier], xp: [3, 6, 10, 14][tier], per: 1, pz };
   });
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });
@@ -139,6 +146,7 @@
         ${tb('s')}${tb('n')}
         <button class="btn btn-soft" id="mgUndo">↶ 復原</button>
         <button class="btn btn-soft" id="mgClear" title="全部收回">🗑️ 全收</button>
+        ${window.PuppyAnswer ? window.PuppyAnswer.btn('mgAns', '📖 解答示範') : ''}
       </div>
       <p class="section-sub pz-tip">${tips.join('　｜　')}</p>
       <div class="pz-result" id="mgResult" hidden></div></div>`;
@@ -232,10 +240,22 @@
     pane.querySelector('#mgUndo').addEventListener('click', undo);
     pane.querySelector('#mgClear').addEventListener('click', clearAll);
     pane.querySelector('#mgGo').addEventListener('click', go);
+    const ans = pane.querySelector('#mgAns'); if (ans) ans.addEventListener('click', answer);
     if (g.done && g.result) showResult();
     ctx.focus();
   }
   function go() { if (!g) return; if (g.run) { stopRun(); draw(); say(g.done ? '' : '停下來了，調整一下再試！'); return; } run(); }
+  // v3.74.0：📖 解答示範：把答案的磁鐵擺好，自動發射一次
+  function answer() {
+    if (!g || g.run || g.done || !window.PuppyAnswer) return;
+    window.PuppyAnswer.used();
+    push();
+    g.parts = partsOf(g.lv.pz.sol);
+    edited();
+    draw();
+    say('📖 答案的磁鐵擺好了，看彈珠怎麼跑！');
+    run();
+  }
   function push() { g.undo.push(JSON.stringify(g.parts)); if (g.undo.length > 80) g.undo.shift(); }
   function edited() { if (!g.started) g.started = Date.now(); g.moves++; g.trail = null; calcPreview(); }
   function undo() { if (!g || g.run || g.done || !g.undo.length) return; g.parts = JSON.parse(g.undo.pop()); g.trail = null; calcPreview(); fx('undo'); draw(); }

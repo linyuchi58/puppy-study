@@ -18,7 +18,14 @@
     { id: 'db6', name: '第 6 關：小程式登場', map: ['S.B.B.B.B'], dir: 1, main: 5, proc: 3, par: 7, sol: { m: 'PPPP', p: 'FFB' }, stars: 3, xp: 10 },
     { id: 'db7', name: '第 7 關：下樓梯', map: ['S.', ' B.', '  B.', '   B.', '    B'], dir: 1, main: 5, proc: 5, par: 9, sol: { m: 'PPPP', p: 'FRFBL' }, stars: 3, xp: 10 },
     { id: 'db8', name: '第 8 關：四個角落', map: ['B..B', '.  .', '.  .', 'S..B'], dir: 0, main: 4, proc: 5, par: 8, sol: { m: 'PPP', p: 'FFFBR' }, stars: 3, xp: 12 },
-    { id: 'db9', name: '第 9 關：來回撿', map: ['S.B.B.B', '      .', 'B.B.B..'], dir: 1, main: 10, proc: 3, par: 13, sol: { m: 'PPPRFFRPPP', p: 'FFB' }, stars: 3, xp: 12 }
+    { id: 'db9', name: '第 9 關：來回撿', map: ['S.B.B.B', '      .', 'B.B.B..'], dir: 1, main: 10, proc: 3, par: 13, sol: { m: 'PPPRFFRPPP', p: 'FFB' }, stars: 3, xp: 12 },
+    // v3.74.0（老師 12-18：再加關卡）：每一關的 par 和參考答案都由程式把「所有小程式 × 最短主程式」找過一遍算出來（最少指令數），
+    //   自動測試會照答案跑一次確認能過關、而且放得進格子裡。
+    { id: 'db10', name: '第 10 關：來回走', map: ['B.B.S.B.B'], dir: 1, main: 11, proc: 3, par: 13, sol: { m: 'FFPLLPFFPP', p: 'FFB' }, stars: 3, xp: 12 },
+    { id: 'db11', name: '第 11 關：十字路口', map: ['  B  ', '  .  ', 'B.S.B', '  .  ', '  B  '], dir: 0, main: 12, proc: 5, par: 16, sol: { m: 'PFFPFFLPFFP', p: 'FFLLB' }, stars: 3, xp: 12 },
+    { id: 'db12', name: '第 12 關：蛇行小路', map: ['S.B.B', '    .', 'B.B..', '.    ', '..B.B'], dir: 1, main: 15, proc: 3, par: 17, sol: { m: 'PPRFFRPPLFFLPP', p: 'FFB' }, stars: 4, xp: 15 },
+    { id: 'db13', name: '第 13 關：方框巡邏', map: ['.B.B.', 'B   B', '.   .', 'B   B', 'S.B.B'], dir: 0, main: 13, proc: 3, par: 15, sol: { m: 'PPRPPRPPRBFP', p: 'FBF' }, stars: 4, xp: 15 },
+    { id: 'db14', name: '第 14 關：螺旋', map: ['B...B.', '.    .', '. B..B', '.    .', 'S.....'], dir: 0, main: 13, proc: 4, par: 16, sol: { m: 'FFPRFFPFRPRFP', p: 'FFB' }, stars: 5, xp: 18 }
   ];
   const LEVELS = STAGES.map(s => Object.assign({ per: 2, short: s.name.replace('：', ' '), desc: s.proc ? '要用小程式' : '排好指令' }, s));
   const BY_ID = {};
@@ -131,6 +138,7 @@
               <button class="btn btn-orange" id="dbRun">▶ 執行</button>
               <button class="btn btn-soft" id="dbReset">⏹ 狗狗回起點</button>
               <button class="btn btn-soft" id="dbClear">🗑 清空程式</button>
+              ${window.PuppyAnswer ? window.PuppyAnswer.btn('dbAns') : ''}
             </div>
           </div>
         </div>
@@ -184,6 +192,7 @@
     pane.querySelector('#dbReset').addEventListener('click', () => { stop(); g.view = null; g.msg = ''; paint(); });
     pane.querySelector('#dbClear').addEventListener('click', () => { stop(); g.prog = { m: '', p: '' }; g.view = null; g.msg = ''; paint(); });
     pane.querySelector('#dbQuit').addEventListener('click', () => { stop(); g = null; ctx.back(); });
+    const ans = pane.querySelector('#dbAns'); if (ans) ans.addEventListener('click', () => answer());
     if (g.done && g.result) showResult();
     ctx.focus();
   }
@@ -221,6 +230,17 @@
       paint();
     }, 380);
     return r;
+  }
+  // v3.74.0：📖 解答：把參考答案排進程式框（最少指令數），按 ▶ 執行就能看狗狗走一次
+  function answer() {
+    if (!g || g.running || g.done || !window.PuppyAnswer) return;
+    window.PuppyAnswer.used();
+    stop();
+    g.prog = { m: g.lv.sol.m, p: g.lv.sol.p || '' };
+    g.view = null;
+    if (!g.started) g.started = Date.now();
+    g.msg = `📖 參考答案已經排好了（共 ${g.lv.sol.m.length + (g.lv.sol.p || '').length} 個指令${g.lv.sol.p ? '，🔁 小程式負責重複的動作' : ''}），按「▶ 執行」看狗狗怎麼走。`;
+    paint();
   }
   function outcome(r) {
     g.running = false;
@@ -275,7 +295,7 @@
     isPlaying() { return !!g && !g.done && (g.prog.m.length > 0); },
     hide() { stop(); },
     LEVELS,
-    _t: { parse, run, start, add, execute, game: () => g, BY_ID, STAGES }
+    _t: { parse, run, start, add, execute, answer, game: () => g, BY_ID, STAGES }
   };
   window.PuppyBot = api;
 })();
