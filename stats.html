@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>學習分析（老師專用）｜汪汪小精靈 學習小伙伴</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/teacher-192.png">
+  <style>
+    :root { --bg: #fffaf4; --card: #fff; --line: #f0d9c4; --text: #4a3b32; --muted: #7d6e62; --green: #2fa86b; --green-d: #1f7a4f; --green-l: #e3f6ea; --gold-l: #fff6d6; --red: #c8372f; --red-l: #fde8e6; --orange: #d96a1c; --blue: #3d7fc4; --blue-l: #e6f0fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px 14px 48px; }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; }
+    h2 { font-size: 1.15rem; margin: 0 0 8px; }
+    h3 { font-size: 1.02rem; margin: 12px 0 6px; }
+    a { color: var(--green-d); font-weight: 800; }
+    .card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+    .note { color: var(--muted); font-size: 0.9rem; margin: 6px 0 0; }
+    .msg { border-radius: 14px; padding: 12px 14px; font-weight: 800; margin: 10px 0; }
+    .msg.bad { background: var(--red-l); color: var(--red); }
+    .msg.ok { background: var(--green-l); color: var(--green-d); }
+    .msg.info { background: var(--gold-l); color: #6b4a00; }
+    button { min-height: 42px; border: 2px solid var(--green); border-radius: 14px; background: #fff; color: var(--green-d); font-family: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; padding: 5px 14px; }
+    button.main { background: var(--green); color: #fff; }
+    button:disabled { opacity: .5; cursor: default; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #3d8fd6; outline-offset: 2px; }
+    input, select { font: inherit; font-weight: 700; padding: 6px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; min-height: 42px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; position: sticky; top: 0; background: var(--bg); padding: 6px 0; z-index: 5; }
+    .tabs button { flex: 1 1 140px; }
+    .tabs button.on { background: var(--green); color: #fff; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .kpi { background: var(--gold-l); border-radius: 14px; padding: 10px 12px; }
+    .kpi b { display: block; font-size: 1.8rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .kpi span { font-size: .88rem; color: var(--muted); font-weight: 800; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+    th, td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top; }
+    th { background: var(--gold-l); position: sticky; top: 0; white-space: nowrap; }
+    th.sort { cursor: pointer; }
+    th.sort:hover { text-decoration: underline; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tablewrap { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .bar { position: relative; height: 14px; background: #f3ebe2; border-radius: 7px; min-width: 80px; overflow: hidden; }
+    .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--green); border-radius: 7px; }
+    .bar.blue i { background: var(--blue); }
+    .bar.orange i { background: var(--orange); }
+    details { border: 2px solid var(--line); border-radius: 14px; padding: 6px 12px; margin: 8px 0; background: #fff; }
+    details > summary { cursor: pointer; font-weight: 800; padding: 4px 0; list-style-position: outside; }
+    .tag { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: .82rem; font-weight: 800; white-space: nowrap; }
+    .tag.red { background: var(--red-l); color: var(--red); }
+    .tag.orange { background: #ffeedd; color: var(--orange); }
+    .tag.green { background: var(--green-l); color: var(--green-d); }
+    .tag.gray { background: #eee7df; color: var(--muted); }
+    .tag.blue { background: var(--blue-l); color: var(--blue); }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    ol.rank { margin: 4px 0; padding-left: 1.6em; }
+    ol.rank li { margin: 3px 0; }
+    .small { font-size: .85rem; color: var(--muted); }
+    .hide { display: none !important; }
+    @media print { .tabs, .noprint { display: none !important; } .pane.hide { display: block !important; } .tablewrap { max-height: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>📊 學習分析（老師專用）</h1>
+    <p class="note">各功能、各任務的完成人次（每小時自動更新）、經常使用的學生名單、遊樂場哪些遊戲要加關卡。<a href="./teacher.html">← 回教師頁</a></p>
+    <div id="top"></div>
+    <div id="app"></div>
+  </main>
+  <script src="./cloud_config.js?v=20261219-4"></script>
+  <script src="./stats_catalog.js?v=20261219-4"></script>
+  <script src="./stats.js?v=20261219-4"></script>
+</body>
+</html>
