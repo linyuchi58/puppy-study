@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.76.1';
-  const APP_BUILD = '20261219-5';
+  const APP_VERSION = 'v3.77.0';
+  const APP_BUILD = '20261219-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -61,6 +61,9 @@
     ['c3d:汪汪_新.json', '🐶', '汪汪（新）', 'homework', 'tstamp6', '老師蓋章超過 5 次', 6],   // v3.70.0：四腳走路＋專屬動作（桌面版 v2.48.0）；v3.75.0 老師 12-19 改成老師蓋章
     ['c3d:微笑酷卡.json', '🦘', '微笑酷卡', 'math', 'mathrun21', '12/19 起數學教室關卡玩超過 20 次（有拿到星星才算）', 21],   // v3.70.0；v3.75.0 老師 12-19 改成數學關卡（即日起算）
     ['c3d:嗶波.json', '🤖', '嗶波', ['math', 'typing'], 'lab5x3', '互動實驗室：5 個實驗室各完成 3 個任務（解鎖送「保證夾到」娃娃機）', 5],   // v3.75.0：Claude 設計的機器人夥伴
+    ['c3d:可樂瓶小子.json', '🥤', '可樂瓶小子', 'math', 'mathhi10', '數學教室 5、6 年級的課完成 10 次（有拿到星星才算，v3.77.0 起算）', 10],   // v3.77.0：老師 12-19
+    ['c3d:小雲朵.json', '☁️', '小雲朵', 'english', 'eng7d', '連續 7 天，每天都完成 1 個英語闖關（中斷就重算）', 7],   // v3.77.0：老師 12-19
+    ['c3d:樹懶慢慢.json', '🦥', '樹懶慢慢', 'typing', 'zhty7d', '連續 7 天，每天都練習中文打字（中文打字或注音鍵位有拿到星星；中斷就重算）', 7],   // v3.77.0：老師 12-19
     ['standee', '🖼', '我的立牌', 'english', 'stars150', '累積賺到 150 顆星星', 150]
   ];
 
@@ -129,8 +132,56 @@
       save: 'bibo', model: '嗶波', name: '嗶波', icon: '🤖', bg: '#eaf6fb',
       colors: (window.PUPPY_ROBOT_LV && window.PUPPY_ROBOT_LV.colors) || [['星光白', 1]],
       outfitLv: (window.PUPPY_ROBOT_LV && window.PUPPY_ROBOT_LV.outfitLv) || {}
+    },
+    // v3.77.0：寵物圖鑑新夥伴（資料在 pet_extra.js，用 tools/make_pet_quad.py --extra 從「自訂角色」的角色檔產生）
+    //   colors 第一個是角色檔的原色（不在 variants 裡的名字＝原色）
+    'c3d:可樂瓶小子.json': {
+      save: 'cola', model: '可樂瓶小子', name: '可樂瓶小子', icon: '🥤', bg: '#fdeeee',
+      colors: [['經典可樂', 1], ['檸檬汽水', 2], ['葡萄汽水', 3], ['哈密瓜蘇打', 4], ['海洋蘇打', 5], ['草莓牛奶', 6]],
+      outfitLv: { straw: 1, bowtie: 1, lemon_hat: 2, star_shades: 2, foam_stache: 3, bolt_label: 3,
+        umbrella: 4, ice_cream: 4, popcorn: 5, bubble_wand: 5, ice_bucket: 6, fizz_jet: 6 }
+    },
+    'c3d:小雲朵.json': {
+      save: 'cloud', model: '小雲朵', name: '小雲朵', icon: '☁️', bg: '#eaf6fb',
+      colors: [['晴天白雲', 1], ['雨雲灰', 2], ['夕陽雲', 3], ['棉花糖雲', 4], ['雷雨雲', 5]],
+      outfitLv: { rainbow_scarf: 1, sun_top: 1, snow_sticker: 2, drop_neck: 2, rainbow: 3, umbrella: 3,
+        snowflake: 4, kite: 4, bolt_sticker: 5, pinwheel: 5, thermo: 6, star_pack: 6 }
+    },
+    'c3d:樹懶慢慢.json': {
+      save: 'sloth', model: '樹懶慢慢', name: '樹懶慢慢', icon: '🦥', bg: '#eefaf4',
+      colors: [['森林樹懶', 1], ['抹茶苔蘚', 2], ['奶茶拿鐵', 3], ['可可巧克', 4], ['雲朵灰', 5]],
+      outfitLv: { nightcap: 1, cozy_scarf: 1, leaf_hat: 2, sleep_mask: 2, hug_branch: 3, leaf_snack: 3,
+        round_glasses: 4, cocoa_cup: 4, flower_crown: 5, snail_pal: 5, baby_back: 6, pillow_pack: 6 }
     }
   };
+  // v3.77.0 解鎖條件（老師 12-19）
+  const COLA_HI_NEED = 10;    // 數學教室 5、6 年級（gr ≥ COLA_HI_GR）的課完成一回（有星星）算 1 次；state.totals.math_hi_runs 從 v3.77.0 起記
+  const COLA_HI_GR = 5;
+  const DAY_STREAK_NEED = 7;  // 小雲朵（eng）、樹懶慢慢（zhty）：連續幾天；state.daystk[key] = { last: 'YYYY-MM-DD', n: 現在連續幾天, best: 最多連續幾天 }
+  // 每天做到一次就記一天（同一天做很多次只算一天）；昨天也有做就 +1，中間斷掉就從 1 重算
+  function dayStreak(key) {
+    if (!state.daystk || typeof state.daystk !== 'object' || Array.isArray(state.daystk)) state.daystk = {};
+    const r = state.daystk[key] && typeof state.daystk[key] === 'object' ? state.daystk[key] : (state.daystk[key] = { last: '', n: 0, best: 0 });
+    const td = todayStr();
+    if (r.last === td) return;
+    r.n = r.last && daysBetween(r.last, td) === 1 ? (r.n || 0) + 1 : 1;
+    r.last = td;
+    r.best = Math.max(r.best || 0, r.n);
+    checkNewUnlocks();
+  }
+  // 完成一回數學關卡（有拿到星星）：微笑酷卡算全部、可樂瓶小子只算 5、6 年級的課
+  function mathRunCount(gr) {
+    state.totals.math_runs = (state.totals.math_runs || 0) + 1;
+    if (+gr >= COLA_HI_GR) state.totals.math_hi_runs = (state.totals.math_hi_runs || 0) + 1;
+    checkNewUnlocks();
+  }
+  // 進度條：還連著的話顯示現在連續幾天（昨天或今天有做），斷掉就是 0；達成過（best ≥ 7）就算滿
+  function dayStreakProgress(key) {
+    const r = (state.daystk && state.daystk[key]) || {};
+    if ((r.best || 0) >= DAY_STREAK_NEED) return [DAY_STREAK_NEED, DAY_STREAK_NEED];
+    const alive = r.last && daysBetween(r.last, todayStr()) <= 1;
+    return [Math.min(DAY_STREAK_NEED, alive ? (r.n || 0) : 0), DAY_STREAK_NEED];
+  }
   // v3.75.0 解鎖條件（老師 12-19）：微笑酷卡＝12/19 起的數學關卡次數、汪汪（新）＝老師蓋章次數、嗶波＝實驗室任務
   const KOKA_MATH_NEED = 21;    // 「超過 20 次」＝第 21 次解鎖；state.totals.math_runs 是 v3.75.0 才開始記，所以自然從 12/19 起算
   const WANGNEW_STAMP_NEED = 6; // 「超過 5 次」＝第 6 次解鎖；state.totals.teacher_stamps（以前蓋的也算）
@@ -752,6 +803,9 @@
       case 'streak14': return [Math.min(14, (state.streak && state.streak.best) || 0), 14];   // v3.70.0：微笑酷卡（v3.75.0 起不用了）
       case 'mathrun21': return [Math.min(KOKA_MATH_NEED, t.math_runs || 0), KOKA_MATH_NEED];   // v3.75.0：微笑酷卡
       case 'tstamp6': return [Math.min(WANGNEW_STAMP_NEED, t.teacher_stamps || 0), WANGNEW_STAMP_NEED];   // v3.75.0：汪汪（新）
+      case 'mathhi10': return [Math.min(COLA_HI_NEED, t.math_hi_runs || 0), COLA_HI_NEED];   // v3.77.0：可樂瓶小子
+      case 'eng7d': return dayStreakProgress('eng');    // v3.77.0：小雲朵
+      case 'zhty7d': return dayStreakProgress('zhty');  // v3.77.0：樹懶慢慢
       case 'lab5x3': return [Math.min(ROBOT_LABS, labTaskCounts().filter(x => x.done >= ROBOT_TASKS).length), ROBOT_LABS];   // v3.75.0：嗶波
       case 'eng30': return [Math.min(30, t.eng_lessons || 0), 30];
       case 'stars150': return [Math.min(150, t.stars_earned || 0), 150];
@@ -2097,6 +2151,7 @@
       ptEarn('en:review', '英語單字複習', 3);   // v3.39.0：⏰ 單字複習每天算一次
     } else {
       const gIdx = qz.unitIdx * 3 + qz.lessonIdx;
+      dayStreak('eng');   // v3.77.0：小雲朵（每天過 1 個英語闖關，新關卡、重玩都算）
       ptEarn('en:' + qz.track + ':' + gIdx, '英語闖關', qz.track === 'kid' ? 3 : 7);   // v3.39.0：⏰ 新關卡、舊關卡重玩都算（同一關每天一次）
       if (!engDone(qz.track, gIdx)) {
         // 第一次過這一關：算進「英語闖關完成幾關」（解鎖柴犬、小藍龍看這個數字）
@@ -3572,7 +3627,8 @@
         const name = (PETS.find(r => r[0] === state.pets.current) || [])[2] || '狗狗';
         if (!announceBond(res, name)) petSay(`🦴 謝謝你認真練習打字！${name} 吃到骨頭餅乾了，好好吃～（今天 ${todayN}／3）`, 'happy');
       },
-      focus: () => syncFocusMode()
+      focus: () => syncFocusMode(),
+      dayStreak: (key) => { if (key === 'zhty') dayStreak(key); }   // v3.77.0：練中文打字（樹懶慢慢）
     });
   }
   // v3.10.0：🧮 心算挑戰（v3.45.0 分頁改名「數學教室」）
@@ -3583,8 +3639,8 @@
       award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       focus: () => syncFocusMode(),
       mathCorrect: n => { state.totals.math_correct = (state.totals.math_correct || 0) + Math.max(0, n || 0); },
-      // v3.75.0：完成一回數學關卡（有拿到星星）→ 微笑酷卡的解鎖次數 +1
-      mathRun: () => { state.totals.math_runs = (state.totals.math_runs || 0) + 1; checkNewUnlocks(); }
+      // v3.75.0：完成一回數學關卡（有拿到星星）→ 微笑酷卡的解鎖次數 +1；v3.77.0：5、6 年級的課另外記（可樂瓶小子）
+      mathRun: gr => mathRunCount(gr)
     });
   }
   // v3.42.0：🧱 數學教具箱（畫在心算挑戰分頁裡）
@@ -4352,6 +4408,49 @@
             state.claw = JSON.parse(kC);
           } else ok(false, '嗶波：找不到夾娃娃機的 roboGive');
           state.puzzle.wins = kW; state.pets.unlocked = kU;
+        }
+        // v3.77.0 🥤 可樂瓶小子、☁️ 小雲朵、🦥 樹懶慢慢（老師 12-19：寵物圖鑑新夥伴）
+        {
+          const NEW3 = [['c3d:可樂瓶小子.json', '可樂瓶小子', 'mathhi10'], ['c3d:小雲朵.json', '小雲朵', 'eng7d'], ['c3d:樹懶慢慢.json', '樹懶慢慢', 'zhty7d']];
+          const okData = NEW3.every(([pid, m, cond]) => {
+            const cf = C3D_PETS[pid], row = PETS.find(r => r[0] === pid);
+            return c3dReady(pid) && row && row[4] === cond && P3.actsOf(m).length >= 8 && P3.foodsOf(m).length >= 3 &&
+              cf.colors.slice(1).every(c => P3.variantsOf(m).includes(c[0])) && !P3.variantsOf(m).includes(cf.colors[0][0]) &&
+              Object.keys(cf.outfitLv).length === P3.outfitsOf(m).length && P3.outfitsOf(m).every(o => cf.outfitLv[o.id] >= 1);
+          });
+          const cv5 = document.createElement('canvas'); cv5.width = 400; cv5.height = 300;
+          const okDraw = NEW3.every(([, m]) => {
+            const A = new P3.Actor(m);
+            return ['walk', 'sit', 'sleep'].concat(P3.actsOf(m).map(a => 'act:' + a.id), P3.foodsOf(m).map(f => 'eat3d:' + f.id)).every(stt => {
+              let inf = null;
+              for (let i = 0; i < 4; i++) inf = A.draw(cv5.getContext('2d'), { x: 200, y: 260, dir: 1, state: stt, state_t: 0.3 + i * 0.1, dur: 3, hx: 200, hy: 80, fx: 200, fy: 80 }, 0.05, { S: 1 });
+              return inf && inf.box[3] > inf.box[1] && (stt.includes(':') ? /^m:/.test(inf.clip) : true);
+            });
+          });
+          ok(okData && okDraw, '可樂瓶小子、小雲朵、樹懶慢慢：角色資料、顏色、12 件配件、才藝、點心都在，每個動作都畫得出來');
+          const kT = Object.assign({}, state.totals), kU = Object.assign({}, state.pets.unlocked), kD = JSON.stringify(state.daystk || {});
+          NEW3.forEach(([pid]) => delete state.pets.unlocked[pid]);
+          // 可樂瓶小子：5、6 年級的課 9 次還沒、10 次解鎖；4 年級的課不算
+          state.totals.math_hi_runs = 0;
+          for (let i = 0; i < 9; i++) mathRunCount(5);
+          mathRunCount(4);
+          const c9 = isPetUnlocked(NEW3[0][0]) || condProgress('mathhi10')[0] !== 9;
+          mathRunCount(6);
+          ok(!c9 && isPetUnlocked(NEW3[0][0]) && condProgress('mathhi10')[0] === 10, '可樂瓶小子：5、6 年級的課完成 9 次還沒解鎖（4 年級不算），第 10 次解鎖');
+          // 小雲朵、樹懶慢慢：連續 7 天；同一天只算一次；斷掉從 1 重算
+          const day = n => todayStr(-n);
+          state.daystk = { eng: { last: day(1), n: 5, best: 5 }, zhty: { last: day(2), n: 6, best: 6 } };
+          const e5 = condProgress('eng7d')[0], z0 = condProgress('zhty7d')[0];   // 昨天連到第 5 天＝5；前天斷了＝0
+          dayStreak('eng'); dayStreak('eng');   // 今天做兩次只算一天 → 6
+          const e6 = state.daystk.eng.n, u6 = isPetUnlocked(NEW3[1][0]);
+          state.daystk.eng.last = day(1); dayStreak('eng');   // 假裝昨天是第 6 天、今天第 7 天
+          dayStreak('zhty');   // 斷掉了，從 1 重算
+          ok(e5 === 5 && z0 === 0 && e6 === 6 && !u6 && isPetUnlocked(NEW3[1][0]) && state.daystk.zhty.n === 1 && !isPetUnlocked(NEW3[2][0]),
+            '小雲朵：連續第 7 天解鎖（同一天兩次只算一天）；樹懶慢慢：中斷後從 1 天重算');
+          state.daystk = { zhty: { last: day(1), n: 6, best: 6 } };
+          dayStreak('zhty');
+          ok(isPetUnlocked(NEW3[2][0]) && condProgress('zhty7d')[0] === 7, '樹懶慢慢：昨天連到第 6 天，今天再練一次中文打字就解鎖');
+          state.totals = kT; state.pets.unlocked = kU; state.daystk = JSON.parse(kD);
         }
         Object.keys(state).forEach(k => delete state[k]); Object.assign(state, JSON.parse(keepF));
       }
