@@ -41,6 +41,12 @@
   const isRect = P => P.length === 4 && d2(P[0], P[2]) === d2(P[1], P[3]) && sides(P)[0] === sides(P)[2] && sides(P)[1] === sides(P)[3];
   const isSquare = P => isRect(P) && sides(P)[0] === sides(P)[1];
   const isPara = P => P.length === 4 && P[0][0] - P[1][0] === P[3][0] - P[2][0] && P[0][1] - P[1][1] === P[3][1] - P[2][1];
+  // v3.74.0：菱形、梯形、直角、凹多邊形
+  const par = (a, b, c, d) => (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]) === 0;
+  const isRhombus = P => P.length === 4 && new Set(sides(P)).size === 1;
+  const isTrap = P => P.length === 4 && (par(P[0], P[1], P[3], P[2]) !== par(P[1], P[2], P[0], P[3]));
+  const hasRight = P => P.some((b, i) => { const a = P[(i + P.length - 1) % P.length], c = P[(i + 1) % P.length]; return (a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1]) === 0; });
+  const concave = P => { const sg = P.map((b, i) => Math.sign(cross(P[(i + P.length - 1) % P.length], b, P[(i + 1) % P.length]))); return sg.some(v => v > 0) && sg.some(v => v < 0); };
   const tilted = P => P.some((a, i) => { const b = P[(i + 1) % P.length]; return a[0] !== b[0] && a[1] !== b[1]; });
   // 闖關題目：ok(P 已經簡化、不交叉)
   const GOALS = [
@@ -53,13 +59,23 @@
     { t: '圍出一個<b>斜斜的正方形</b>，面積是 <b>5</b>', ok: P => isSquare(P) && tilted(P) && area2(P) === 10 },
     { t: '圍出一個<b>有對稱軸的五邊形</b>', ok: P => P.length === 5 && axes(P).length > 0 },
     { t: '圍出一個<b>斜斜的正方形</b>，面積是 <b>2</b>', ok: P => isSquare(P) && tilted(P) && area2(P) === 4 },
-    { t: '圍出一個面積是 <b>8</b>、而且<b>有 4 條對稱軸</b>的圖形', ok: P => area2(P) === 16 && axes(P).length === 4 }
+    { t: '圍出一個面積是 <b>8</b>、而且<b>有 4 條對稱軸</b>的圖形', ok: P => area2(P) === 16 && axes(P).length === 4 },
+    // v3.74.0（老師 12-18：再加關卡）
+    { t: '圍出一個<b>菱形</b>（四條邊一樣長，但不是正方形）', ok: P => isRhombus(P) && !isSquare(P) },
+    { t: '圍出一個<b>梯形</b>（只有一組對邊平行），面積是 <b>6</b>', ok: P => isTrap(P) && area2(P) === 12 },
+    { t: '圍出一個<b>直角三角形</b>，面積是 <b>4.5</b>', ok: P => P.length === 3 && hasRight(P) && area2(P) === 9 },
+    { t: '圍出一個<b>六邊形</b>，面積是 <b>6</b>', ok: P => P.length === 6 && area2(P) === 12 },
+    { t: '圍出一個面積是 <b>3</b>、而且<b>剛好有 2 條對稱軸</b>的圖形', ok: P => area2(P) === 6 && axes(P).length === 2 },
+    { t: '圍出一個<b>凹進去</b>的多邊形（有一個角朝裡面），面積是 <b>5</b>', ok: P => concave(P) && area2(P) === 10 },
+    { t: '圍出一個<b>斜斜的正方形</b>，面積是 <b>10</b>', ok: P => isSquare(P) && tilted(P) && area2(P) === 20 },
+    { t: '圍出釘板上<b>最大的斜斜正方形</b>：面積是 <b>13</b>', ok: P => isSquare(P) && tilted(P) && area2(P) === 26 }
   ];
   // 自動測試用答案
-  const SOL = [[[0,0],[2,0],[2,2],[0,2]], [[0,0],[3,0],[3,2],[0,2]], [[0,0],[2,0],[0,2]], [[0,0],[3,0],[3,2],[0,2]], [[0,0],[1,0],[0,3]], [[0,0],[3,0],[4,2],[1,2]], [[1,0],[3,1],[2,3],[0,2]], [[0,2],[2,0],[4,2],[4,4],[0,4]], [[1,0],[2,1],[1,2],[0,1]], [[2,0],[4,2],[2,4],[0,2]]];
+  const SOL = [[[0,0],[2,0],[2,2],[0,2]], [[0,0],[3,0],[3,2],[0,2]], [[0,0],[2,0],[0,2]], [[0,0],[3,0],[3,2],[0,2]], [[0,0],[1,0],[0,3]], [[0,0],[3,0],[4,2],[1,2]], [[1,0],[3,1],[2,3],[0,2]], [[0,2],[2,0],[4,2],[4,4],[0,4]], [[1,0],[2,1],[1,2],[0,1]], [[2,0],[4,2],[2,4],[0,2]],
+    [[1,0],[2,2],[1,4],[0,2]], [[0,0],[4,0],[3,2],[1,2]], [[0,0],[3,0],[0,3]], [[1,0],[3,0],[4,1],[3,2],[1,2],[0,1]], [[0,0],[3,0],[3,1],[0,1]], [[0,0],[3,0],[3,1],[1,1],[1,3],[0,3]], [[1,0],[4,1],[3,4],[0,3]], [[2,0],[5,2],[3,5],[0,3]]];
   const LEVELS = GOALS.map((go, k) => {
-    const tier = k < 4 ? 0 : k < 7 ? 1 : 2;
-    return { id: 'gb' + String(k + 1).padStart(2, '0'), no: k + 1, name: `數學釘板第 ${k + 1} 關`, short: `第 ${k + 1} 關`, desc: ['認識圖形', '斜線挑戰', '高手'][tier], stars: [1, 2, 3][tier], xp: [3, 6, 10][tier], per: 1, go };
+    const tier = k < 4 ? 0 : k < 7 ? 1 : k < 14 ? 2 : 3;
+    return { id: 'gb' + String(k + 1).padStart(2, '0'), no: k + 1, name: `數學釘板第 ${k + 1} 關`, short: `第 ${k + 1} 關`, desc: ['認識圖形', '斜線挑戰', '高手', '超級高手'][tier], stars: [1, 2, 3, 4][tier], xp: [3, 6, 10, 14][tier], per: 1, go };
   });
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });
@@ -92,7 +108,7 @@
       <svg class="ng-board gb-board" id="gbBoard" viewBox="-0.6 -0.6 ${N - 1 + 1.2} ${N - 1 + 1.2}"></svg>
       <div class="gb-info" id="gbInfo"></div>
       <div class="ng-tools">${COLS.map((c, i) => `<button class="btn btn-soft gb-col${i === g.col ? ' on' : ''}" data-col="${i}" style="--c:${c}" aria-label="顏色 ${i + 1}"><i></i></button>`).join('')}
-        <button class="btn btn-soft" id="gbUndo">↶ 復原</button><button class="btn btn-soft" id="gbClear">🗑 全部拿掉</button></div>
+        <button class="btn btn-soft" id="gbUndo">↶ 復原</button><button class="btn btn-soft" id="gbClear">🗑 全部拿掉</button>${g.lv && window.PuppyAnswer ? window.PuppyAnswer.btn('gbAns') : ''}</div>
       <p class="section-sub pz-tip">👆 依序點釘子 ｜ 點回第一根：圍起來 ｜ 點圍好的圖形：看它的面積、周長</p>
       <div class="pz-result" id="gbResult" hidden></div></div>`;
   }
@@ -113,6 +129,7 @@
       const seg = a === 'v' ? [cx, cy - L, cx, cy + L] : a === 'h' ? [cx - L, cy, cx + L, cy] : a === 'd1' ? [cx - L, cy - L, cx + L, cy + L] : [cx - L, cy + L, cx + L, cy - L];
       h += `<line class="gb-axis" x1="${seg[0]}" y1="${seg[1]}" x2="${seg[2]}" y2="${seg[3]}"/>`;
     });
+    if (g.ans) h += `<polygon class="gb-ans" points="${g.ans.map(p => p.join(',')).join(' ')}" fill="#f0b429" fill-opacity=".18" stroke="#b7791f" stroke-width=".07" stroke-dasharray=".18 .12" pointer-events="none"/>`;   // v3.74.0：參考答案
     if (g.cur.length) h += `<polyline points="${g.cur.map(p => p.join(',')).join(' ')}" fill="none" stroke="${COLS[g.col]}" class="gb-band cur"/>`;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const first = g.cur.length && g.cur[0][0] === x && g.cur[0][1] === y;
@@ -134,6 +151,13 @@
     pane.querySelectorAll('.gb-col').forEach(b => b.addEventListener('click', () => { g.col = +b.dataset.col; fx('tap'); paint(); }));
     pane.querySelector('#gbQuit').addEventListener('click', () => { g = null; ctx.back(); });
     pane.querySelector('#gbUndo').addEventListener('click', undo);
+    const ans = pane.querySelector('#gbAns'); if (ans) ans.addEventListener('click', () => {
+      if (!g || g.done || !g.lv || !window.PuppyAnswer) return;
+      window.PuppyAnswer.used();
+      g.ans = SOL[LEVELS.indexOf(g.lv)];
+      paint();
+      say('📖 虛線是<b>一種</b>參考答案（還有別的圍法也對）。照著點釘子圍圍看！');
+    });
     pane.querySelector('#gbClear').addEventListener('click', () => { if (g.done || (!g.bands.length && !g.cur.length)) return; push(); g.bands = []; g.cur = []; g.sel = -1; fx('remove'); paint(); });
     if (g.done && g.result) showResult();
     ctx.focus();
@@ -203,7 +227,7 @@
     isPlaying() { return !!g && !g.done && !!g.lv; },
     hide() { },
     LEVELS,
-    _t: { start, peg, game: () => g, area2, perim, axes, simplify, simple, SOL, GOALS,
+    _t: { start, peg, game: () => g, area2, perim, axes, simplify, simple, SOL, GOALS, isRhombus, isTrap, hasRight, concave,
       checkAll() { return GOALS.every((go, k) => { const P = simplify(SOL[k]); return simple(P) && go.ok(P) && !GOALS[(k + 1) % GOALS.length].ok(P) === !GOALS[(k + 1) % GOALS.length].ok(P); }) && axes([[0,0],[2,0],[2,2],[0,2]]).length === 4 && area2([[0,0],[1,0],[0,3]]) === 3; } }
   };
   window.PuppyGeo = api;

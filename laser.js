@@ -19,11 +19,18 @@
     { n: 6, src: [0, 3, 0], walls: [], inv: { m: 1, s: 1 }, targets: [[0, 1], [2, 0]], sol: [[2, 3, 'm', 0], [2, 1, 's', 1]] },
     { n: 6, src: [0, 0, 0], walls: [[4, 0]], inv: { m: 2, s: 1 }, targets: [[0, 2], [0, 5]], sol: [[2, 0, 'm', 1], [2, 2, 's', 0], [2, 5, 'm', 0]] },
     { n: 7, src: [3, 6, 3], walls: [[3, 1], [0, 0], [6, 2]], inv: { m: 2, s: 1 }, targets: [[5, 0], [0, 3]], sol: [[3, 5, 's', 0], [5, 5, 'm', 0], [3, 3, 'm', 1]] },
-    { n: 7, src: [0, 3, 0], walls: [[3, 3], [3, 2], [3, 4]], inv: { m: 4, s: 1 }, targets: [[6, 3], [6, 0]], sol: [[1, 3, 'm', 0], [1, 0, 'm', 0], [5, 0, 's', 1], [5, 3, 'm', 1]] }
+    { n: 7, src: [0, 3, 0], walls: [[3, 3], [3, 2], [3, 4]], inv: { m: 4, s: 1 }, targets: [[6, 3], [6, 0]], sol: [[1, 3, 'm', 0], [1, 0, 'm', 0], [5, 0, 's', 1], [5, 3, 'm', 1]] },
+    // v3.74.0（老師 12-18：再加關卡）：tools/laser_gen.js 產生。每一關都把「所有放法」找過一遍：
+    //   要用光全部的鏡子才打得中、答案只有 1～2 種（比前面的關卡更要想清楚光怎麼走）。
+    { n: 7, src: [5, 0, 1], walls: [[1, 0], [4, 6], [5, 6], [5, 2], [4, 1], [6, 0]], inv: { m: 3, s: 0 }, targets: [[3, 4]], sol: [[5, 1, 'm', 1], [6, 1, 'm', 1], [6, 4, 'm', 0]] },
+    { n: 7, src: [0, 3, 0], walls: [[4, 2], [2, 6], [1, 0], [2, 0], [3, 3], [2, 3]], inv: { m: 3, s: 1 }, targets: [[2, 2], [3, 2]], sol: [[1, 3, 'm', 0], [1, 2, 's', 0], [1, 1, 'm', 0], [3, 1, 'm', 1]] },
+    { n: 7, src: [3, 6, 3], walls: [[0, 4], [6, 3], [0, 6], [1, 1], [3, 4], [6, 2]], inv: { m: 3, s: 1 }, targets: [[6, 6], [0, 0]], sol: [[3, 5, 'm', 0], [4, 5, 's', 0], [4, 0, 'm', 1], [6, 5, 'm', 1]] },
+    { n: 8, src: [0, 5, 0], walls: [[5, 0], [2, 5], [3, 0], [4, 6], [3, 7], [5, 3], [0, 1], [7, 4]], inv: { m: 4, s: 1 }, targets: [[6, 4], [0, 7]], sol: [[1, 5, 'm', 0], [1, 4, 'm', 0], [3, 4, 's', 1], [3, 6, 'm', 0], [0, 6, 'm', 0]] },
+    { n: 8, src: [7, 4, 2], walls: [[0, 1], [3, 5], [5, 0], [5, 4], [4, 7], [1, 7], [7, 0], [6, 6], [6, 1]], inv: { m: 5, s: 1 }, targets: [[6, 5], [6, 7]], sol: [[6, 4, 'm', 1], [6, 3, 'm', 1], [4, 3, 'm', 0], [4, 5, 'm', 1], [5, 5, 's', 1], [5, 7, 'm', 1]] }
   ];
   const LEVELS = RAW.map((pz, k) => {
-    const tier = k < 3 ? 0 : k < 6 ? 1 : 2;
-    return { id: 'lz' + String(k + 1).padStart(2, '0'), no: k + 1, name: `雷射迷宮第 ${k + 1} 關`, short: `第 ${k + 1} 關`, desc: ['鏡子入門', '分光鏡登場', '大師挑戰'][tier], stars: [1, 2, 3][tier], xp: [3, 6, 10][tier], per: 1, pz };
+    const tier = k < 3 ? 0 : k < 6 ? 1 : k < 10 ? 2 : 3;
+    return { id: 'lz' + String(k + 1).padStart(2, '0'), no: k + 1, name: `雷射迷宮第 ${k + 1} 關`, short: `第 ${k + 1} 關`, desc: ['鏡子入門', '分光鏡登場', '大師挑戰', '超級大師（鏡子全部要用上）'][tier], stars: [1, 2, 3, 4][tier], xp: [3, 6, 10, 14][tier], per: 1, pz };
   });
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });
@@ -97,6 +104,7 @@
         <button class="btn btn-soft ng-tool" data-tool="x">🧽 拿掉</button>
         <button class="btn btn-soft" id="lzUndo">↶ 復原</button>
         <button class="btn btn-soft" id="lzReset">🗑 全部清掉</button>
+        ${window.PuppyAnswer ? window.PuppyAnswer.btn('lzAns') : ''}
       </div>
       <p class="section-sub pz-tip">👆 點空格：放鏡子　｜　👆 點鏡子：轉方向　｜　🎯 每個靶心都要亮起來</p>
       <div class="pz-result" id="lzResult" hidden></div></div>`;
@@ -140,6 +148,7 @@
     pane.querySelectorAll('.ng-tool').forEach(b => b.addEventListener('click', () => { tool = b.dataset.tool; fx('tap'); paint(); }));
     pane.querySelector('#lzQuit').addEventListener('click', () => { g = null; ctx.back(); });
     pane.querySelector('#lzUndo').addEventListener('click', undo);
+    const ans = pane.querySelector('#lzAns'); if (ans) ans.addEventListener('click', answer);
     pane.querySelector('#lzReset').addEventListener('click', () => { if (g.done || !Object.keys(g.pieces).length) return; push(); g.pieces = {}; fx('remove'); paint(); });
     if (g.done && g.result) showResult();
     ctx.focus();
@@ -171,6 +180,17 @@
     else if (tr.hits.size < pz.targets.length) say('');
     if (tr.hits.size === pz.targets.length) finish();
     return true;
+  }
+  // v3.74.0：📖 解答：把參考答案的鏡子擺上去（光會打中全部靶心）。按「🗑 全部清掉」可以自己再試
+  function answer() {
+    if (!g || g.done || !window.PuppyAnswer) return;
+    window.PuppyAnswer.used();
+    push();
+    g.pieces = {};
+    g.lv.pz.sol.forEach(s => { g.pieces[key(s[0], s[1])] = { k: s[2], o: s[3] }; });
+    if (!g.started) g.started = Date.now();
+    g.lastHits = paint().hits.size;
+    say('📖 這是參考答案：看光怎麼經過每一面鏡子。按「🗑 全部清掉」可以自己再擺一次。');
   }
   function onTap(ev) {
     const t = ev.target.closest && ev.target.closest('[data-x]');
@@ -206,7 +226,7 @@
     isPlaying() { return !!g && !g.done; },
     hide() { },
     LEVELS,
-    _t: { start, trace, solved, game: () => g, act, undo, RAW, setTool: t => { tool = t; },
+    _t: { start, trace, solved, answer, game: () => g, act, undo, RAW, setTool: t => { tool = t; },
       checkAll() { return RAW.every(pz => { const pc = {}; pz.sol.forEach(s => { pc[key(s[0], s[1])] = { k: s[2], o: s[3] }; }); const nm = pz.sol.filter(s => s[2] === 'm').length, ns = pz.sol.filter(s => s[2] === 's').length; return nm <= pz.inv.m && ns <= pz.inv.s && trace(pz, pc).hits.size === pz.targets.length && trace(pz, {}).hits.size === 0; }); } }
   };
   window.PuppyLaser = api;

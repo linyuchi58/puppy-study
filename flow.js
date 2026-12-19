@@ -12,7 +12,13 @@
     { id: 'fl5', n: 5, k: 5, name: '5×5', short: '🔗 5×5 暖身', desc: '5 種顏色', stars: 1, xp: 4, per: 3 },
     { id: 'fl6', n: 6, k: 6, name: '6×6', short: '🔗 6×6', desc: '6 種顏色', stars: 2, xp: 8, per: 3 },
     { id: 'fl7', n: 7, k: 7, name: '7×7', short: '🔗 7×7', desc: '7 種顏色', stars: 3, xp: 12, per: 2 },
-    { id: 'fl8', n: 8, k: 8, name: '8×8', short: '🔗 8×8 高手', desc: '8 種顏色', stars: 4, xp: 16, per: 2 }
+    { id: 'fl8', n: 8, k: 8, name: '8×8', short: '🔗 8×8 高手', desc: '8 種顏色', stars: 4, xp: 16, per: 2 },
+    // v3.74.0（老師 12-18：再加關卡）：顏色少＝每條線更長、更會繞；也加 9×9、10×10。題目一樣由 generate 先做出答案再出題，一定有解。
+    { id: 'fl6s', n: 6, k: 4, name: '6×6 長長的線', short: '🐍 6×6 長長的線', desc: '只有 4 種顏色，線要繞很遠', stars: 2, xp: 8, per: 3 },
+    { id: 'fl7s', n: 7, k: 4, name: '7×7 繞遠路', short: '🌀 7×7 繞遠路', desc: '只有 4 種顏色', stars: 3, xp: 12, per: 2 },
+    { id: 'fl9', n: 9, k: 9, name: '9×9', short: '🔗 9×9 大師', desc: '9 種顏色', stars: 4, xp: 18, per: 2 },
+    { id: 'fl9s', n: 9, k: 6, name: '9×9 大迷宮', short: '🧶 9×9 大迷宮', desc: '只有 6 種顏色，很會繞', stars: 5, xp: 20, per: 1 },
+    { id: 'fl10', n: 10, k: 10, name: '10×10', short: '👑 10×10 挑戰王', desc: '10 種顏色、100 格', stars: 5, xp: 22, per: 1 }
   ];
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });
@@ -119,6 +125,7 @@
           <button class="btn btn-soft" id="flClear">🧽 全部擦掉</button>
           <button class="btn btn-soft" id="flHint">💡 提示</button>
           <button class="btn btn-soft" id="flNew">🔀 換一題</button>
+          ${window.PuppyAnswer ? window.PuppyAnswer.btn('flAns') : ''}
         </div>
         <div class="pz-result" id="flResult" hidden></div>
       </div>`;
@@ -147,7 +154,7 @@
     const filled = g.paths.reduce((s, p) => s + p.length, 0);
     const d = ctx.pane.querySelector('#flDone'); if (d) d.textContent = done;
     const f = ctx.pane.querySelector('#flFill'); if (f) f.textContent = Math.round(filled / (n * n) * 100);
-    ['flClear', 'flHint', 'flNew'].forEach(id => { const b = ctx.pane.querySelector('#' + id); if (b) b.disabled = g.done; });
+    ['flClear', 'flHint', 'flNew', 'flAns'].forEach(id => { const b = ctx.pane.querySelector('#' + id); if (b) b.disabled = g.done; });
     if (!g.done) window.PuppyHint.label('flHint', g, hintMax());
     say(g.msg);
   }
@@ -232,6 +239,16 @@
     if (!g.started) g.started = Date.now();
     checkWin();
   }
+  // v3.74.0：📖 解答：把電腦出題時的答案全部畫上去（同一題可能還有別的連法，也算對）
+  function answer() {
+    if (!g || g.done || !window.PuppyAnswer) return;
+    window.PuppyAnswer.used();
+    if (!g.started) g.started = Date.now();
+    g.paths = g.pairs.map(p => p.sol.slice());
+    g.cur = -1;
+    g.msg = '📖 這是參考答案（也可能有別的連法）。按「🧽 全部擦掉」可以自己再畫一次。';
+    paint();
+  }
   function bindDraw(svg) {
     const cellAt = ev => {
       const r = svg.getBoundingClientRect();
@@ -256,6 +273,7 @@
     bindDraw(pane.querySelector('#flBoard'));
     pane.querySelector('#flClear').addEventListener('click', () => { g.paths = g.pairs.map(() => []); g.msg = ''; paint(); });
     pane.querySelector('#flHint').addEventListener('click', () => hint());
+    const ans = pane.querySelector('#flAns'); if (ans) ans.addEventListener('click', () => answer());
     pane.querySelector('#flNew').addEventListener('click', () => { if (g.started && !g.done && !confirm('要換一題嗎？')) return; start(g.lv.id); });
     pane.querySelector('#flQuit').addEventListener('click', () => { if (g.started && !g.done && !confirm('要離開這一局嗎？')) return; g = null; ctx.back(); });
     if (g.done && g.result) showResult();
@@ -303,7 +321,7 @@
     isPlaying() { return !!g && !g.done; },
     hide() { },
     LEVELS,
-    _t: { generate, start, begin, dragTo, end, step, hint, game: () => g, BY_ID }
+    _t: { generate, start, begin, dragTo, end, step, hint, answer, game: () => g, BY_ID }
   };
   window.PuppyFlow = api;
 })();

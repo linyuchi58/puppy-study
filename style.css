@@ -1922,3 +1922,17 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .dm-slot .btn { min-height: 32px; padding: 0 10px; font-size: .9rem; }
 .dm-play [hidden] { display: none !important; }
 @media (max-width: 600px) { .dm-tool { min-width: 50px; font-size: 1.1rem; } .dm-col { width: 28px; height: 28px; } }
+
+/* v3.74.0：📖 解答鈕（星星超過 3000 才出現）與解答說明框 */
+.btn.pz-ans { background: #fff7e6; border-color: #f0b429; color: #8a5a00; font-weight: 800; }
+.btn.pz-ans:hover { background: #ffefc7; }
+.pz-ans-mask { position: fixed; inset: 0; z-index: 9000; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.pz-ans-card { background: #fffdf7; border: 3px solid #f0b429; border-radius: 18px; max-width: min(680px, 96vw); max-height: 88vh; overflow: auto; padding: 14px 16px; box-shadow: 0 12px 30px rgba(0, 0, 0, .25); }
+.pz-ans-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 1.1rem; margin-bottom: 8px; }
+.pz-ans-body { font-size: 1rem; line-height: 1.7; }
+.pz-ans-body ol { margin: 4px 0 4px 1.4em; padding: 0; columns: 2; column-gap: 28px; }
+.pz-ans-body ol.one { columns: 1; }
+.pz-ans-body .ans-grid { display: inline-grid; gap: 2px; margin: 6px 0; }
+.pz-ans-body .ans-grid span { width: 22px; height: 22px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 800; color: #fff; }
+.pz-ans-foot { margin: 10px 0 0; font-size: .85rem; color: #8a5a00; }
+.pz-ans-on { outline: 3px dashed #f0b429; outline-offset: 2px; }

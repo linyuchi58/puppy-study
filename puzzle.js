@@ -14,9 +14,13 @@
     { id: 'c3a', n: 3, steps: 2, name: '3×3 暖身', desc: '打亂 2 步', stars: 1, xp: 4, per: 1 },
     { id: 'c3b', n: 3, steps: 4, name: '3×3 小挑戰', desc: '打亂 4 步', stars: 2, xp: 8, per: 1 },
     { id: 'c3c', n: 3, steps: 7, name: '3×3 大挑戰', desc: '打亂 7 步', stars: 3, xp: 15, per: 2 },
+    // v3.74.0（老師 12-18：再加關卡）：打亂 10 步（不再慢慢播給你看，要自己想）
+    { id: 'c3d', n: 3, steps: 10, name: '3×3 高手挑戰', desc: '打亂 10 步（不播放打亂過程）', stars: 4, xp: 20, per: 1 },
     { id: 'c3', n: 3, steps: 0, name: '3×3 魔術方塊', desc: '完全打亂', stars: 6, xp: 30, per: 2 },
+    { id: 'c2a', n: 2, steps: 3, name: '2×2 暖身', desc: '打亂 3 步', stars: 1, xp: 4, per: 1 },
     { id: 'c2', n: 2, steps: 0, name: '2×2 小方塊', desc: '完全打亂', stars: 3, xp: 12, per: 2 },
     { id: 'c4a', n: 4, steps: 3, name: '4×4 暖身', desc: '打亂 3 步', stars: 2, xp: 8, per: 1 },
+    { id: 'c4b', n: 4, steps: 6, name: '4×4 小挑戰', desc: '打亂 6 步', stars: 4, xp: 18, per: 1 },
     { id: 'c4', n: 4, steps: 0, name: '4×4 魔術方塊', desc: '完全打亂', stars: 10, xp: 50, per: 1 }
   ];
   const BY_ID = {};
@@ -125,6 +129,32 @@
       const b = document.getElementById(id), left = Math.max(0, max - (n === undefined ? (g.hints || 0) : n));
       if (b) { b.textContent = left ? `💡 提示（剩 ${left} 次）` : '💡 提示用完了'; b.disabled = !left; }
     }
+  };
+  // v3.74.0（老師 12-18）：📖 解答鈕。只有星星超過 ANSWER_MIN 顆的人看得到（通常是老師輸入代碼的帳號），
+  //   方便學生來問時給答案參考。看過解答的那一局過關不給星星、經驗值，也不算「過關過」（以後自己過還是有第一次的星星）。
+  //   每個子遊戲：按鈕用 PuppyAnswer.btn('xxAns')，按下去先呼叫 PuppyAnswer.used()，再把答案畫出來（或用 PuppyAnswer.show 開說明框）。
+  const ANSWER_MIN = 3000;
+  let answerPeeked = false;
+  window.PuppyAnswer = {
+    MIN: ANSWER_MIN,
+    ok() { try { const st = api && api.getState && api.getState(); return !!st && (+st.stars || 0) > ANSWER_MIN; } catch (e) { return false; } },
+    btn(id, label) { return this.ok() ? `<button class="btn btn-soft pz-ans" id="${id}" title="星星超過 ${ANSWER_MIN} 顆才看得到（給老師指導用）">${label || '📖 解答'}</button>` : ''; },
+    used() { answerPeeked = true; },
+    peeked() { return answerPeeked; },
+    reset() { answerPeeked = false; },
+    // 共用說明框：title 標題、html 內容（呼叫的人負責跳脫）
+    show(title, html) {
+      const old = document.getElementById('pzAnsBox');
+      if (old) old.remove();
+      const box = document.createElement('div');
+      box.id = 'pzAnsBox';
+      box.className = 'pz-ans-mask';
+      box.innerHTML = `<div class="pz-ans-card" role="dialog" aria-label="解答"><div class="pz-ans-head"><b>📖 ${esc(title)}</b><button class="btn btn-soft" data-ans-close>✕ 關閉</button></div><div class="pz-ans-body">${html}</div><p class="pz-ans-foot">看過解答的這一局，過關不給星星和經驗值。</p></div>`;
+      box.addEventListener('click', ev => { if (ev.target === box || ev.target.closest('[data-ans-close]')) box.remove(); });
+      document.body.appendChild(box);
+      return box;
+    },
+    close() { const b = document.getElementById('pzAnsBox'); if (b) b.remove(); }
   };
   function todayStr() { const d = new Date(); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
   function data() {
@@ -240,7 +270,7 @@
     { id: 'laser', ico: '🔦', name: '雷射迷宮', sub: '光的反射打中靶心' },
     { id: 'pento', ico: '🟩', name: '五格骨牌', sub: '5 格骨牌拼滿框框' },
     { id: 'geo', ico: '📌', name: '數學釘板', sub: '橡皮筋圍圖形' },
-    { id: 'marble', ico: '🎱', name: '滾珠軌道', sub: '物理：彈珠滾進杯子（20 關）' },
+    { id: 'marble', ico: '🎱', name: '滾珠軌道', sub: '物理：彈珠滾進杯子（25 關）' },
     { id: 'soma', ico: '🧊', name: '索瑪立方塊', sub: '3D 七巧板＋三視圖' },
     // v3.48.0：推理、心算、規劃三款
     { id: 'code', ico: '🔐', name: '密碼破解王', sub: '猜數字 1A2B、顏色密碼' },
@@ -310,7 +340,7 @@
           <button class="btn btn-soft" id="pzFlip" title="翻過來看底面">⇅ 翻面</button>
           <button class="btn btn-soft" id="pzRight" title="整顆往右轉">右轉 ⟳</button>
           <button class="btn btn-soft" id="pzUndo" title="退回上一步">↶ 退一步</button>
-          ${lv ? '' : '<button class="btn btn-orange" id="pzMix">🔀 打亂</button><button class="btn btn-soft" id="pzReset">✨ 還原</button>'}
+          ${lv ? window.PuppyAnswer.btn('pzAns', '📖 解答示範') : '<button class="btn btn-orange" id="pzMix">🔀 打亂</button><button class="btn btn-soft" id="pzReset">✨ 還原</button>'}
         </div>
         <p class="section-sub pz-tip">👆 <b>拖方塊上的色塊</b>：轉那一層　｜　👆 <b>拖方塊旁邊的空白處</b>：轉整顆方塊看其他面</p>
         <div class="pz-result" id="pzResult" hidden></div>
@@ -448,7 +478,8 @@
   function timeOut() { const t = PT(); return !!(t && t.locked() && !t.isGrace()); }
   function newGame(lv, n) {
     if (timeOut()) { view = 'home'; game = null; render(); return; }
-    game = { lv, n, cube: makeCube(n), moves: 0, undo: [], started: 0, endAt: 0, scrambling: false, solved: false, result: null };
+    game = { lv, n, cube: makeCube(n), moves: 0, undo: [], all: [], started: 0, endAt: 0, scrambling: false, solved: false, result: null };
+    answerPeeked = false; window.PuppyAnswer.close();   // v3.74.0
     rx = -28; ry = -38;
     view = 'play';
     render();
@@ -467,8 +498,8 @@
   function scramble(steps) {
     const g = game;
     const list = scrambleMoves(g.n, steps);
-    g.mix = list;                                     // 記下打亂的步驟（自動測試用）
-    g.moves = 0; g.undo = []; g.started = 0; g.endAt = 0; g.solved = false; g.result = null;
+    g.mix = list;                                     // 記下打亂的步驟（自動測試用；v3.74.0 解答也用它）
+    g.moves = 0; g.undo = []; g.all = []; g.started = 0; g.endAt = 0; g.solved = false; g.result = null;
     const res = pane && pane.querySelector('#pzResult'); if (res) res.hidden = true;
     if (steps && steps <= SHOW_STEPS_MAX && els) {
       g.scrambling = true;
@@ -502,14 +533,16 @@
     const g = game;
     if (!g.started) g.started = Date.now();
     g.moves += 1;
-    if (!isUndo) { g.undo.push([axis, layer, q]); if (g.undo.length > 200) g.undo.shift(); }
+    if (!isUndo) { g.undo.push([axis, layer, q]); if (g.undo.length > 200) g.undo.shift(); if (g.all) g.all.push([axis, layer, q]); }
     paintStats();
     if (!isSolved(g.cube)) return;
     g.solved = true;
     g.endAt = Date.now();
     paintStats();
     const sec = Math.max(1, Math.round((g.endAt - g.started) / 1000));
-    if (g.lv) {
+    if (g.lv && answerPeeked) {   // v3.74.0：看過解答 → 不給獎勵、不記紀錄
+      g.result = { sec, moves: g.moves, stars: 0, xp: 0, peek: true, note: '📖 這一局看過解答，所以沒有星星和經驗值。下次自己挑戰看看！' };
+    } else if (g.lv) {
       const r = reward(g.lv, sec, g.moves);
       g.result = Object.assign({ sec, moves: g.moves }, r);
       api.save();
@@ -570,7 +603,26 @@
       const g = game;
       if (busy || !g || g.solved || g.scrambling || !g.undo.length) return;
       const [a, l, q] = g.undo.pop();
+      if (g.all) g.all.pop();
       doTurn(a, l, -q, 0, 220, () => afterMove(a, l, -q, true));
+    });
+    // v3.74.0：📖 解答示範：把「打亂的步驟＋你轉過的步驟」倒著一步一步轉回去
+    on('#pzAns', () => {
+      const g = game;
+      if (busy || !g || !g.lv || g.solved || g.scrambling || !g.mix) return;
+      if (!confirm('要看解答示範嗎？方塊會自己一步一步倒著轉回去（這一局就不給星星了）。')) return;
+      answerPeeked = true;
+      const seq = g.mix.concat(g.all || []).reverse().map(([a, l, q]) => [a, l, q === 2 ? 2 : -q]);
+      g.scrambling = true;
+      let i = 0;
+      const next = () => {
+        if (game !== g || !els) return;
+        if (i >= seq.length || g.solved) { g.scrambling = false; paintStats(); return; }
+        const [a, l, q] = seq[i++];
+        say(`📖 解答示範：第 ${i} / ${seq.length} 步（把打亂的步驟倒著轉回去）`, 'warn');
+        setTimeout(() => doTurn(a, l, q, 0, 380, () => { g.scrambling = i < seq.length; afterMove(a, l, q, true); next(); }), 120);
+      };
+      next();
     });
     on('#pzMix', () => { if (!busy && game && !game.scrambling) scramble(0); });
     on('#pzReset', () => {
@@ -679,6 +731,11 @@
     // 過關：照關卡（id、name、stars、xp、per）算獎勵、存檔、給星星，回傳結果
     grant(lv, sec, moves) {
       const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);
+      if (answerPeeked) {   // v3.74.0：看過解答 → 不給獎勵、不記紀錄
+        const r0 = { stars: 0, xp: 0, newBest: false, peek: true, note: '📖 這一局看過解答，所以沒有星星和經驗值。下次自己挑戰看看！' };
+        if (api.petSay) api.petSay(`🎉 照著解答完成「${lv.name}」！下次自己試試看。`);
+        return r0;
+      }
       const r = reward(lv, sec, moves, !!id && RANDOM_HUBS.indexOf(id) < 0);
       api.save();
       if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `益智挑戰：${lv.name}`, `益智挑戰／${hubName()}／${lv.name}`);
@@ -689,6 +746,8 @@
     wins(id) { return data().wins[id] || 0; },
     best(id) { return data().best[id] || 0; },
     enter(mod) {
+      answerPeeked = false;   // v3.74.0：每開一局重新計算有沒有看解答
+      window.PuppyAnswer.close();
       // v3.39.0：時間用完還開新的一局 → 馬上回到休息卡（子遊戲會先畫出來，下一瞬間換掉）
       if (timeOut()) { setTimeout(() => { if (timeOut()) stopAll(); }, 0); }
       sub = mod; view = 'sub';
