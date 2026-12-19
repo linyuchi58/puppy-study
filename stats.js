@@ -48,9 +48,9 @@
     return { feat: 'other', grp: p[0], grpName: { pz: '益智／實驗室（新關卡）', mk: '數學教具（新關卡）', mc: '數學課程（新課程）', ty: '打字（新關卡）', en: '英語' }[p[0]] || p[0], name: p.slice(1).join(':'), ord: 999 };
   }
   const task = (res, k) => (res.task && res.task[k]) || [0, 0];
-  // v3.78.0：已經有 💡 提示按鈕的遊戲（建議清單用來分「加提示」或「加強提示」）；SUGGEST＝努力卡關幾位以上就建議（和 Code.gs AN_SUGGEST 一樣）
+  // v3.78.0：已經有 💡 提示按鈕的遊戲（建議清單用來分「加提示」或「加強提示」）；SUGGEST＝努力卡關幾位以上就建議（和 Code.gs AN_SUGGEST 一樣；v3.78.1 老師改成 5 位）
   const HINT_GAMES = new Set(['tangram', 'sudoku', 'jam', 'flow', 'hanoi', 'nono', 'set', 'laser', 'pento', 'geo', 'marble', 'magnet', 'soma', 'bot', 'code', 'm24', 'xiangqi']);
-  const SUGGEST = 2;
+  const SUGGEST = 5;
   function sugText(res) {
     const list = Object.keys(res.tr || {}).filter(k => (res.tr[k][5] || 0) >= SUGGEST).sort((a, b) => res.tr[b][5] - res.tr[a][5]);
     return '請幫《汪汪小精靈 學習小伙伴》這些關卡加上或加強 💡 提示（學習分析 ' + String(res.at).slice(0, 10) + '：「努力卡關」＝不同的 3 天以上、每天都試 2 次以上還沒過）：\n' +
@@ -114,7 +114,7 @@
       .sort((a, b) => b.e - a.e || b.e / b.n - a.e / a.n);
     const sugY = sug.filter(x => x.e >= SUGGEST), sugW = sug.filter(x => x.e < SUGGEST);
     const sugHtml = `<div class="card"><h2>💡 建議加提示的關卡</h2>
-      <p class="note">只看<b>努力卡關</b>的學生：在<b>不同的 3 天以上</b>都開始這一關、<b>每天都試 2 次以上</b>，到現在還沒過。同一天一直重來、或很少人玩的關卡不算。${SUGGEST} 位以上努力卡關 → 建議；只有 1 位 → 觀察中（可以先個別幫他）。</p>
+      <p class="note">只看<b>努力卡關</b>的學生：在<b>不同的 3 天以上</b>都開始這一關、<b>每天都試 2 次以上</b>，到現在還沒過。同一天一直重來、或很少人玩的關卡不算。${SUGGEST} 位以上努力卡關 → 建議；1～${SUGGEST - 1} 位 → 觀察中（可以先個別幫他）。</p>
       ${!res.tr ? '<p class="note">⚠️ 雲端程式還是舊版（第 8 版），貼上第 9 版的 Code.gs 才看得到。</p>'
         : !sug.length ? '<p class="note">目前沒有努力卡關的學生（要累積好幾天的紀錄才會出現）。</p>'
         : `<div class="tablewrap" style="max-height:360px"><table><tr><th>建議</th><th>遊戲／實驗室</th><th>關卡</th><th class="n">努力卡關的人</th><th class="n">開始過的人</th><th>現在的提示</th><th>可以怎麼做</th></tr>
@@ -330,7 +330,7 @@
       ok: true, at: '2026-12-19 12:00:00', users: 6, accounts: 7, active7: 4, active30: 6, done: 6, left: 0,
       task: { ['pz:' + L[0]]: [6, 20], ['pz:' + L[1]]: [5, 9], ['pz:' + L[2]]: [1, 1], ['pz:' + lab0.levels[0][0]]: [2, 2], 'mc:a1': [3, 12], 'en:kid:0': [4, 4], ['ty:en:' + CAT.typing.en[0][0]]: [2, 2], 'pz:zz_new': [1, 3] },
       sub: { math: [3, 30], puzzle: [6, 40], english: [4, 8] },
-      tr: { ['pz:' + L[1]]: [5, 18, 1, 4, 8, 1], ['pz:' + L[2]]: [5, 21, 4, 1, 5, 3] },
+      tr: { ['pz:' + L[0]]: [6, 30, 4, 2, 10, 4], ['pz:' + L[1]]: [5, 18, 1, 4, 8, 1], ['pz:' + L[2]]: [10, 40, 8, 1, 5, 5] },
       sub3: { puzzle: [4, 12], english: [2, 3] }, pz3: { ['pz:' + L[0]]: [3, 5], ['pz:' + lab0.levels[0][0]]: [1, 1] },
       y: { d: '2026-12-18', k: { users: 5, active7: 3, active30: 5, stu: 1, players: 4 } },
       pzs: [L.slice(), L.slice(0, Math.ceil(L.length * 0.8)), L.slice(0, Math.ceil(L.length * 0.8)), L.slice(0, 2), L.slice(0, 2), L.slice(0, 1)],
@@ -344,12 +344,12 @@
     const h1 = $('app').innerHTML;
     ok(/有雲端紀錄的學生/.test(h1) && h1.includes('>6<'), '總覽：使用人數');
     ok(h1.includes(esc(pz0.levels[2][1])) && /卡關點/.test(h1), '總覽：找出卡關點（第 2 關 5 人 → 第 3 關 1 人）');
-    ok(/真正卡住的關卡/.test(h1) && new RegExp(esc(pz0.levels[2][1]) + '[\\s\\S]*?>4<').test(h1) && h1.includes('80%'), '總覽：真正卡住的關卡（第 3 關 5 人開始、4 人卡住＝80%）');
+    ok(/真正卡住的關卡/.test(h1) && new RegExp(esc(pz0.levels[2][1]) + '[\\s\\S]*?>8<').test(h1) && h1.includes('80%'), '總覽：真正卡住的關卡（第 3 關 10 人開始、8 人卡住＝80%）');
     ok(!SEQ.some(sq => sq.keys.includes('pz:c3') && sq.keys.includes('pz:c2a')) && !SEQ.some(sq => sq.feat === '數學教室' && new Set(sq.keys.map(k => IDX[k].name.replace(/^.*（(\d) 年級）$/, '$1'))).size > 1), '卡關點不再拿魔術方塊不同大小、數學不同年級來比（誤報）');
     ok(/6<small class="kpi-y">（5）<\/small>/.test(h1) && /前一天（2026-12-18）/.test(h1), '總覽：數字後面括號顯示前一天最後的數字');
     ok(/這 3 天最受歡迎/.test(h1) && h1.indexOf('益智挑戰／') < h1.indexOf('英語闖關</b> — 2 人') && h1.includes(esc(pz0.name)), '總覽：3 天內最受歡迎的功能、遊戲');
-    ok(/建議加提示的關卡/.test(h1) && new RegExp('建議</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[2][1])).test(h1) && /觀察中/.test(h1) && $('stSug'), '總覽：建議加提示（3 人努力卡關→建議、1 人→觀察中），有複製給 Claude 的按鈕');
-    ok(/努力卡關 3 人/.test(sugText(fake)) && !sugText(fake).includes(pz0.levels[1][1] + '」'), '複製給 Claude 的文字：只列建議的關卡');
+    ok(/建議加提示的關卡/.test(h1) && new RegExp('建議</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[2][1])).test(h1) && new RegExp('觀察中</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[0][1])).test(h1) && new RegExp('觀察中</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[1][1])).test(h1) && $('stSug'), '總覽：建議加提示（5 人努力卡關→建議；4 人、1 人→觀察中），有複製給 Claude 的按鈕');
+    ok(/努力卡關 5 人/.test(sugText(fake)) && !sugText(fake).includes(pz0.levels[1][1] + '」') && !sugText(fake).includes(pz0.levels[0][1] + '」'), '複製給 Claude 的文字：只列建議的關卡');
     ok(/還沒設定每小時自動更新/.test(h1) && /setupAnalysis/.test(h1), '沒設定觸發器：提醒老師執行 setupAnalysis');
     tab = 'tasks'; render();
     const h2 = $('app').innerHTML;
