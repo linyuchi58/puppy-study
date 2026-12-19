@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.76.0';
-  const APP_BUILD = '20261219-4';
+  const APP_VERSION = 'v3.76.1';
+  const APP_BUILD = '20261219-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4123,6 +4123,19 @@
             const W = window.PuppyWear;
             const pp = { acc: 'sunglasses' }; W.normalize(pp);
             ok(pp.wear.face === 'sunglasses' && pp.wear.head === 'none' && pp.acc === 'sunglasses' && pp.closet, '衣櫃：舊存檔的配件放進對的位置');
+            {   // v3.76.1：走動的 3D 夥伴畫完半透明影子才畫裝飾，圖示類裝飾（博士帽、皇冠、棒球帽…）不能跟著變透明
+              const faint = W.CATALOG.filter(r => {
+                const cv = document.createElement('canvas'); cv.width = cv.height = 120;
+                const c = cv.getContext('2d', { willReadFrequently: true });
+                c.fillStyle = 'rgba(40,30,20,0.18)';
+                const wr = { head: 'none', face: 'none', neck: 'none' }; wr[r[3]] = r[0];
+                W.draw(c, wr, { hx: 60, top: 50, u: 26, ex: 60, ey: 62, gap: 22, nx: 60, ny: 82, dir: 0 });
+                const d = c.getImageData(0, 0, 120, 120).data;
+                let m = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > m) m = d[i];
+                return m < 200;
+              }).map(r => r[2]);
+              ok(!faint.length, '衣櫃：每一樣裝飾都畫得清楚，不會被半透明影子帶淡' + (faint.length ? '（太淡：' + faint.join('、') + '）' : ''));
+            }
             ok(W.CATALOG.filter(r => r[4] === 'star').length >= 10 && W.CATALOG.some(r => r[4] === 'xmas') && W.CATALOG.some(r => r[4] === 'ny'), '衣櫃：10 樣以上新裝飾，加上聖誕、新年');
             ok(W.inSeason('xmas', '2026-12-24') && !W.inSeason('xmas', '2026-07-01') && W.inSeason('ny', '2027-01-15') && W.inSeason('ny', '2026-12-31') && !W.inSeason('ny', '2027-03-01'), '衣櫃：節日期間判斷');
             state.stars = 5; PP.click('acc:bow');
