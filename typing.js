@@ -898,6 +898,7 @@
       }
     }
     if (stars === 0) note = '這一次有亂按，所以沒有星星。慢慢打、打對比較重要喔！';
+    if (stars > 0 && (mode === 'cn' || mode === 'zh') && api.dayStreak) { try { api.dayStreak('zhty'); } catch (e) { /* 忽略 */ } }   // v3.77.0：樹懶慢慢（連續 7 天練中文打字）
     const weakHere = Object.keys(run.keyMiss).sort((a, b) => run.keyMiss[b] - run.keyMiss[a]).slice(0, 3);
     const treat = creditSerious(run.activeMs, acc, run.mash);
     lastResult = { id: run.id, mode, title: run.title, acc, rate, stars, xp, gotStars, note, weakHere, mash: run.mash, ms: run.activeMs, ok: run.ok, miss: run.miss, treat };

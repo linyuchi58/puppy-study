@@ -128,6 +128,9 @@
   //    nx, ny（脖子）、dir（側面朝向 ±1；正面 0）、back（側面時頭頂往後一點的位置用）
   const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "PuppyEmoji", sans-serif';
   function emoji(ctx, ch, x, y, size) {
+    // v3.76.1：彩色圖示會跟著 fillStyle 的透明度變淡。走動的 3D 夥伴畫完地上的影子（透明度 0.18）才畫裝飾，
+    // 以前沒重設 → 博士帽、皇冠、蝴蝶結、棒球帽、魔術師帽…幾乎透明看不到。一定要先換成不透明的顏色。
+    ctx.fillStyle = '#000';
     ctx.font = `${Math.max(6, Math.round(size))}px ${EMOJI_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -517,6 +520,7 @@
   function draw(ctx, wear, A) {
     if (!ctx || !wear || !A) return;
     ctx.save();
+    ctx.fillStyle = '#000';   // v3.76.1：不要沿用畫寵物時留下來的半透明顏色（見 emoji()）
     try {
       if (wear.neck && wear.neck !== 'none') drawNeck(ctx, wear.neck, A);
       if (wear.face && wear.face !== 'none') drawFace(ctx, wear.face, A);
