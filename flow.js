@@ -87,7 +87,7 @@
     const dot = {};
     pairs.forEach((p, i) => { dot[p.a] = i; dot[p.b] = i; });
     g = { lv, n: lv.n, pairs, dot, paths: pairs.map(() => []), cur: -1, started: 0, done: false, result: null, hints: 0, msg: '' };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
   const ownerOf = c => g.paths.findIndex(p => p.includes(c));

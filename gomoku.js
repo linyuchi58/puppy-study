@@ -114,7 +114,7 @@
   function start(id) {
     const lv = id ? BY_ID[id] : null;
     g = { lv, b: new Array(N * N).fill(0), turn: 1, hist: [], undo: 0, over: false, winLine: null, started: 0, result: null, thinking: false };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

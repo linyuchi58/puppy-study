@@ -78,7 +78,7 @@
     const lv = BY_ID[id];
     if (!lv) return;
     g = { lv, pegs: firstPegs(lv), sel: -1, moves: 0, hints: 0, hintN: 0, hintShown: false, started: 0, done: false, result: null, msg: '', hint: null };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

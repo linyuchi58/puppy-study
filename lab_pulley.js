@@ -575,7 +575,7 @@
     try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 忽略 */ }
   }
 
-  function startTask(k) { const t = TASKS[k]; S = newScene(t.kind, t); view = 'play'; ctx.enter(api); render(); }
+  function startTask(k) { const t = TASKS[k]; S = newScene(t.kind, t); view = 'play'; ctx.enter(api, LEVELS[k] && LEVELS[k].id); render(); }
   function startFree(kind) { S = newScene(kind, null); if (kind === 'gear') { S.layout = 'free'; S.A = 12; S.B = 24; } view = 'play'; ctx.enter(api); render(); }
   function render() { if (view === 'play' && S) renderPlay(); }
 

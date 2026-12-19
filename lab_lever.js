@@ -362,7 +362,7 @@
     try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 忽略 */ }
   }
 
-  function startTask(k) { S = newScene(TASKS[k]); view = 'play'; ctx.enter(api); render(); }
+  function startTask(k) { S = newScene(TASKS[k]); view = 'play'; ctx.enter(api, LEVELS[k] && LEVELS[k].id); render(); }
   function startFree() { S = newScene(null); view = 'play'; ctx.enter(api); render(); }
   function render() { if (view === 'play' && S) renderPlay(); }
 

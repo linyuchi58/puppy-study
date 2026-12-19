@@ -191,7 +191,7 @@
     } else b = freshBoard(lv && lv.n);
     const ids = makeIds(b);
     g = { mode, lv, b, ids, whoId: (mode === 'tut' && LESSONS[ln].who) ? ids[ix(LESSONS[ln].who[0], LESSONS[ln].who[1])] : 0, turn: 1, sel: -1, hist: [], undo: 0, over: false, started: 0, result: null, thinking: false, anim: false, ln: ln || 0, used: 0 };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

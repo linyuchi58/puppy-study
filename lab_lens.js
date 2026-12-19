@@ -348,7 +348,7 @@
     document.head.appendChild(st);
   }
 
-  function startTask(k) { S = newScene(TASKS[k]); view = 'play'; ctx.enter(api); render(); }
+  function startTask(k) { S = newScene(TASKS[k]); view = 'play'; ctx.enter(api, LEVELS[k] && LEVELS[k].id); render(); }
   function startFree(tab) { S = newScene(null, tab); view = 'play'; ctx.enter(api); render(); }
   function render() { if (view === 'play' && S) { injectCss(); renderPlay(); } }
 

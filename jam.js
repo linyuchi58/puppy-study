@@ -126,7 +126,7 @@
     const i = idx == null ? pick(id) : idx;
     const lvl = BANK[id][i];
     g = { lv, lvl, idx: i, P: lvl.p.map(p => p.slice()), moves: 0, hist: [], hints: 0, hintN: 0, hintPiece: -1, hintShown: false, started: 0, done: false, result: null, msg: '' };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

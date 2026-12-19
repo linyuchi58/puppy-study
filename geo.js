@@ -85,7 +85,7 @@
   function start(id) {
     const lv = id === 'free' ? null : BY_ID[id];
     g = { lv, bands: [], cur: [], col: 0, undo: [], moves: 0, started: 0, done: false, result: null, sel: -1 };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
   function homeHtml() {
@@ -108,7 +108,7 @@
       <svg class="ng-board gb-board" id="gbBoard" viewBox="-0.6 -0.6 ${N - 1 + 1.2} ${N - 1 + 1.2}"></svg>
       <div class="gb-info" id="gbInfo"></div>
       <div class="ng-tools">${COLS.map((c, i) => `<button class="btn btn-soft gb-col${i === g.col ? ' on' : ''}" data-col="${i}" style="--c:${c}" aria-label="顏色 ${i + 1}"><i></i></button>`).join('')}
-        <button class="btn btn-soft" id="gbUndo">↶ 復原</button><button class="btn btn-soft" id="gbClear">🗑 全部拿掉</button>${g.lv && window.PuppyAnswer ? window.PuppyAnswer.btn('gbAns') : ''}</div>
+        <button class="btn btn-soft" id="gbUndo">↶ 復原</button><button class="btn btn-soft" id="gbClear">🗑 全部拿掉</button>${g.lv ? '<button class="btn btn-soft" id="gbHint">💡 提示</button>' : ''}${g.lv && window.PuppyAnswer ? window.PuppyAnswer.btn('gbAns') : ''}</div>
       <p class="section-sub pz-tip">👆 依序點釘子 ｜ 點回第一根：圍起來 ｜ 點圍好的圖形：看它的面積、周長</p>
       <div class="pz-result" id="gbResult" hidden></div></div>`;
   }
@@ -130,6 +130,7 @@
       h += `<line class="gb-axis" x1="${seg[0]}" y1="${seg[1]}" x2="${seg[2]}" y2="${seg[3]}"/>`;
     });
     if (g.ans) h += `<polygon class="gb-ans" points="${g.ans.map(p => p.join(',')).join(' ')}" fill="#f0b429" fill-opacity=".18" stroke="#b7791f" stroke-width=".07" stroke-dasharray=".18 .12" pointer-events="none"/>`;   // v3.74.0：參考答案
+    if (g.hintPts && !g.done) g.hintPts.forEach(p => { h += `<circle class="pz-hint-ring" cx="${p[0]}" cy="${p[1]}" r=".3" pointer-events="none"/>`; });   // v3.78.0：第 2 次提示：答案的角在哪幾根釘子
     if (g.cur.length) h += `<polyline points="${g.cur.map(p => p.join(',')).join(' ')}" fill="none" stroke="${COLS[g.col]}" class="gb-band cur"/>`;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const first = g.cur.length && g.cur[0][0] === x && g.cur[0][1] === y;
@@ -140,6 +141,41 @@
     if (info) info.innerHTML = show ? `<span>面積 <b>${fmtArea(area2(show.P))}</b></span><span>周長 <b>${fmtLen(perim(show.P))}</b></span><span>${show.P.length} 邊形</span><span>對稱軸 <b>${axes(show.P).length}</b> 條</span>` : '<span>一小格的面積是 1，邊長是 1</span>';
     ctx.pane.querySelectorAll('.gb-col').forEach(b => b.classList.toggle('on', +b.dataset.col === g.col));
     const u = ctx.pane.querySelector('#gbUndo'); if (u) u.disabled = !g.undo.length || g.done;
+    if (g.lv) { if (g.done) { const hb = ctx.pane.querySelector('#gbHint'); if (hb) hb.disabled = true; } else window.PuppyHint.label('gbHint', g, HINT_MAX); }
+  }
+  // v3.78.0（老師 12-20：卡關的學生要有協助）：💡 提示分兩次：第 1 次＝想法（公式、怎麼開始）；第 2 次＝答案的角在哪幾根釘子（黃圈）。用了少一顆星
+  const HINT_MAX = 2;
+  const TIPS = [
+    '面積 4 的正方形：每條邊長 2 格（2 × 2 ＝ 4）。',
+    '長方形面積＝長 × 寬。長 × 寬 ＝ 6，可以試試 3 格 × 2 格。',
+    '三角形面積＝底 × 高 ÷ 2。底 2 格、高 2 格 → 2 × 2 ÷ 2 ＝ 2。',
+    '周長＝（長＋寬）× 2 ＝ 10，所以長＋寬＝5，例如長 3、寬 2。',
+    '底 × 高 ÷ 2 ＝ 1.5，所以底 × 高 ＝ 3：試試底 1 格、高 3 格。',
+    '平行四邊形面積＝底 × 高。底 3 格、高 2 格，上面那條邊往旁邊「斜一格」。',
+    '斜斜的正方形：每一條邊都是「走 2 格、轉彎再走 1 格」。',
+    '想一間小房子：下面是長方形，上面加一個尖尖的屋頂，左右一樣就有對稱軸。',
+    '像一顆鑽石：每一條邊都是「右 1 格、下 1 格」這樣斜斜走。',
+    '有 4 條對稱軸的是正方形。面積 8 要用斜的正方形：每條邊「走 2 格、轉彎再走 2 格」。',
+    '菱形四條邊一樣長：每條邊都「走 1 格、轉彎走 2 格」，圍出一個像風箏的形狀。',
+    '梯形面積＝（上底＋下底）× 高 ÷ 2。上底 2、下底 4、高 2 → 6。',
+    '兩條直角邊都是 3 格：3 × 3 ÷ 2 ＝ 4.5。',
+    '先想 4 × 2 的長方形（面積 8），四個角各切掉一個小三角形（每個 0.5），就剩 6，而且剛好 6 個邊。',
+    '長方形剛好有 2 條對稱軸：面積 3 → 3 格 × 1 格。',
+    '圍一個英文字母 L：橫的 3 格，再往下接 2 格（3 ＋ 2 ＝ 5）。',
+    '斜斜的正方形：每一條邊都是「走 3 格、轉彎再走 1 格」。',
+    '斜斜的正方形：每一條邊都是「走 3 格、轉彎再走 2 格」，四個角要碰到釘板的四條邊。'
+  ];
+  function hint() {
+    if (!g || g.done || !g.lv) return;
+    const no = window.PuppyHint.why(g, HINT_MAX);
+    if (no) { say(no); return; }
+    const k = LEVELS.indexOf(g.lv);
+    g.hints = (g.hints || 0) + 1;
+    window.PuppyHint.used(g);
+    if (g.hints === 1) say('💡 ' + (TIPS[k] || '先算算看要幾格，再從一個角開始圍。') + '（用了提示，這一關少一顆星）');
+    else { g.hintPts = SOL[k]; say('💡 黃色圈圈是<b>一種</b>答案的角，照順序把它們圍起來！'); }
+    fx('tap');
+    paint();
   }
   function say(m) { const el = ctx.pane.querySelector('#gbMsg'); if (el) el.innerHTML = m; }
   function render() {
@@ -158,6 +194,7 @@
       paint();
       say('📖 虛線是<b>一種</b>參考答案（還有別的圍法也對）。照著點釘子圍圍看！');
     });
+    const hb = pane.querySelector('#gbHint'); if (hb) hb.addEventListener('click', hint);
     pane.querySelector('#gbClear').addEventListener('click', () => { if (g.done || (!g.bands.length && !g.cur.length)) return; push(); g.bands = []; g.cur = []; g.sel = -1; fx('remove'); paint(); });
     if (g.done && g.result) showResult();
     ctx.focus();
@@ -202,7 +239,8 @@
     g.done = true;
     paint();
     const sec = Math.max(1, Math.round((Date.now() - g.started) / 1000));
-    g.result = Object.assign({ sec }, ctx.grant(g.lv, sec, g.moves));
+    const lv = g.hints ? Object.assign({}, g.lv, { stars: Math.max(1, g.lv.stars - 1) }) : g.lv;   // v3.78.0：用了提示少一顆星
+    g.result = Object.assign({ sec, hints: g.hints || 0 }, ctx.grant(lv, sec, g.moves));
     fx('win');
     try { window.PuppyFx && window.PuppyFx.confetti(ctx.pane.querySelector('.pz-play')); } catch (e) { /* 忽略 */ }
     showResult();
@@ -213,7 +251,7 @@
     const idx = LEVELS.indexOf(g.lv), next = LEVELS[idx + 1];
     box.hidden = false;
     box.innerHTML = `<div class="pz-win">📌 答對了！</div>
-      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
+      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星${r.hints ? '（用了提示）' : ''}</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
       <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="gbHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="gbNext">下一關 ▶</button>' : ''}</div>`;
     box.querySelector('#gbHome').addEventListener('click', () => { g = null; ctx.back(); });
@@ -227,7 +265,7 @@
     isPlaying() { return !!g && !g.done && !!g.lv; },
     hide() { },
     LEVELS,
-    _t: { start, peg, game: () => g, area2, perim, axes, simplify, simple, SOL, GOALS, isRhombus, isTrap, hasRight, concave,
+    _t: { start, peg, hint, TIPS, HINT_MAX, game: () => g, area2, perim, axes, simplify, simple, SOL, GOALS, isRhombus, isTrap, hasRight, concave,
       checkAll() { return GOALS.every((go, k) => { const P = simplify(SOL[k]); return simple(P) && go.ok(P) && !GOALS[(k + 1) % GOALS.length].ok(P) === !GOALS[(k + 1) % GOALS.length].ok(P); }) && axes([[0,0],[2,0],[2,2],[0,2]]).length === 4 && area2([[0,0],[1,0],[0,3]]) === 3; } }
   };
   window.PuppyGeo = api;

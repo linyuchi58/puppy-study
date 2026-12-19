@@ -1952,3 +1952,9 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 @keyframes roboIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @keyframes roboSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.robo-gift-rays{animation:none}}
+
+/* v3.78.0：益智遊戲 💡 提示放好的那一格／那一塊（黃色虛線、慢慢閃） */
+.pz-hint-ring { fill: none; stroke: #ffb300; stroke-width: .08; stroke-dasharray: .18 .1; animation: pzHintBlink 1.2s ease-in-out infinite alternate; }
+.sm-cube.hinted .sm-f { outline: 3px dashed #ffb300; outline-offset: -3px; }
+@keyframes pzHintBlink { from { opacity: 1; } to { opacity: .35; } }
+

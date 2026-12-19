@@ -112,7 +112,7 @@
     const lv = BY_ID[id];
     if (!lv) return;
     g = { lv, angle: 45, power: 60, throws: 0, ball: null, trail: [], last: [], t: 0, started: 0, done: false, result: null, msg: '', scoredAt: 0 };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

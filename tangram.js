@@ -109,7 +109,7 @@
     const trayY = 1 + bh + 1.5;
     play = { lv, W, narrow, ox, oy, trayY, H: trayY + (narrow ? 4.3 : 3), sel: -1, hints: new Set(), started: 0, done: false, result: null, moves: 0 };
     resetPieces();
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

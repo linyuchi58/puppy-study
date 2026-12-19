@@ -532,7 +532,7 @@
   }
   function say(m, cls) { const el = $('#syMsg'); if (el) { el.textContent = m; el.className = 'sy-msg' + (cls ? ' ' + cls : ''); } }
   function tipBox(html) { const el = $('#syTip'); if (el) { el.hidden = !html; el.innerHTML = html || ''; } }
-  function open(v) { tok++; busy = false; view = v; ctx.enter(api); render(); }
+  function open(v, id) { tok++; busy = false; view = v; ctx.enter(api, id); render(); }   // v3.78.0：id＝闖關代號（記開始幾次）
 
   // ── 主選單（在互動實驗室的「對稱魔法工坊」選單裡）──
   function homeHtml() {
@@ -699,7 +699,7 @@
   function startStage(k) {
     const st = STAGES[k];
     S = { k, st, qs: makeQs(st.kind), i: 0, right: 0, marks: [], combo: 0, best: 0, t0: Date.now(), answered: false, done: false, result: null };
-    open('stage');
+    open('stage', st.id);
   }
   function progHtml() {
     const n = S.qs.length;

@@ -30,7 +30,7 @@
     if (!lv) return;
     g = { lv, placed: {}, orient: {}, sel: lv.pz.set[0], undo: [], moves: 0, started: 0, done: false, result: null };
     lv.pz.set.split('').forEach(n => { g.orient[n] = norm(SH[n]); });
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
   const target = () => new Set(g.lv.pz.cells.map(K));
@@ -59,7 +59,7 @@
       <div class="sm-tray" id="smTray"></div>
       <div class="ng-tools">
         <button class="btn btn-soft" data-rot="0">⟲ 前後翻</button><button class="btn btn-soft" data-rot="1">⟲ 左右翻</button><button class="btn btn-soft" data-rot="2">⟲ 平轉</button>
-        <button class="btn btn-soft" id="smUndo">↶ 復原</button><button class="btn btn-soft" id="smView">🎥 轉正視角</button>${window.PuppyAnswer ? window.PuppyAnswer.btn('smAns') : ''}
+        <button class="btn btn-soft" id="smUndo">↶ 復原</button><button class="btn btn-soft" id="smView">🎥 轉正視角</button><button class="btn btn-soft" id="smHint">💡 提示</button>${window.PuppyAnswer ? window.PuppyAnswer.btn('smAns') : ''}
       </div>
       <p class="section-sub pz-tip">👆 空白處拖曳：轉視角 ｜ 點發亮的格子：放積木 ｜ 點放好的積木：拿回來</p>
       <div class="pz-result" id="smResult" hidden></div></div>`;
@@ -76,7 +76,7 @@
     let h = '';
     g.lv.pz.cells.forEach(c => {
       const n = o[K(c)];
-      if (n) h += cubeHtml(c, COL[n], 'solid' + (g.done ? ' won' : ''), `data-n="${n}"`);
+      if (n) h += cubeHtml(c, COL[n], 'solid' + (g.done ? ' won' : n === g.hintN ? ' hinted' : ''), `data-n="${n}"`);   // v3.78.0：hinted＝提示放的那塊
       else if (c[2] === low) h += cubeHtml(c, '', 'slot', `data-c="${K(c)}"`);
       else h += cubeHtml(c, '', 'ghost', '');
     });
@@ -89,6 +89,7 @@
       return `<button class="sm-pc${g.sel === n ? ' on' : ''}${used ? ' used' : ''}" data-pc="${n}" style="--c:${COL[n]}"><span class="sm-mini">${mini(n)}</span><small>${NAME[n]}${used ? ' ✓' : ''}</small></button>`;
     }).join('');
     const u = ctx.pane.querySelector('#smUndo'); if (u) u.disabled = !g.undo.length || g.done;
+    if (g.done) { const hb = ctx.pane.querySelector('#smHint'); if (hb) hb.disabled = true; } else window.PuppyHint.label('smHint', g, HINT_MAX);
   }
   // 小預覽：用等角投影畫 SVG
   function mini(n) {
@@ -144,6 +145,7 @@
     pane.querySelectorAll('[data-rot]').forEach(b => b.addEventListener('click', () => { if (!g.sel || g.done) return; g.orient[g.sel] = norm(g.orient[g.sel].map(ROT[+b.dataset.rot])); fx('rotate'); paint(); }));
     pane.querySelector('#smUndo').addEventListener('click', undo);
     const ans = pane.querySelector('#smAns'); if (ans) ans.addEventListener('click', answer);
+    pane.querySelector('#smHint').addEventListener('click', hint);
     pane.querySelector('#smView').addEventListener('click', () => { view = { rx: -28, ry: -35 }; paint(); });
     pane.querySelector('#smQuit').addEventListener('click', () => { g = null; ctx.back(); });
     if (g.done && g.result) showResult();
@@ -187,6 +189,29 @@
     placeSol();
   }
   function placeSol() { g.lv.pz.sol.slice().sort((a, b) => Math.min(...a[1].map(c => c[2])) - Math.min(...b[1].map(c => c[2]))).forEach(([n, cells]) => { g.sel = n; g.orient[n] = norm(cells); const nc = norm(cells), m = [0, 1, 2].map(i => Math.min(...cells.map(c => c[i]))); placeAt([nc[0][0] + m[0], nc[0][1] + m[1], nc[0][2] + m[2]]); }); return g.done; }
+  // v3.78.0（老師 12-20：卡關的學生要有協助）：💡 提示＝照參考答案，從最下面開始幫你放好一塊（會發亮），擋到的先拿回來。一局最多 HINT_MAX 次，用了少一顆星
+  const HINT_MAX = 2;
+  function hint() {
+    if (!g || g.done) return;
+    const no = window.PuppyHint.why(g, HINT_MAX);
+    if (no) { say(no); return; }
+    const same = (a, b) => !!a && a.map(K).sort().join() === b.map(K).sort().join();
+    const w = g.lv.pz.sol.slice().sort((a, b) => Math.min(...a[1].map(c => c[2])) - Math.min(...b[1].map(c => c[2]))).find(([n, cells]) => !same(g.placed[n], cells));
+    if (!w) { say('積木都在答案的位置了！'); return; }
+    push();
+    const [n, cells] = w, want = new Set(cells.map(K));
+    Object.keys(g.placed).forEach(m => { if (m !== n && g.placed[m].some(c => want.has(K(c)))) delete g.placed[m]; });   // 擋到的先拿回來
+    g.placed[n] = cells.map(c => c.slice()); g.orient[n] = norm(cells);
+    g.hints = (g.hints || 0) + 1; g.hintN = n;
+    window.PuppyHint.used(g);
+    if (!g.started) g.started = Date.now();
+    fx('place');
+    const next = g.lv.pz.set.split('').find(m => !g.placed[m]);
+    g.sel = next || null;
+    if (!next) { finish(); return; }
+    paint();
+    say(`💡 發亮的是答案的「${NAME[n]}」（用了提示，這一關少一顆星）。接下來自己放放看！`);
+  }
   function removePiece(n) {
     if (!g || g.done || !g.placed[n]) return;
     push(); delete g.placed[n]; g.sel = n; fx('remove'); paint(); say(`把「${NAME[n]}」拿回來了。`);
@@ -195,7 +220,8 @@
     g.done = true;
     paint();
     const sec = Math.max(1, Math.round((Date.now() - g.started) / 1000));
-    g.result = Object.assign({ sec }, ctx.grant(g.lv, sec, g.moves));
+    const lv = g.hints ? Object.assign({}, g.lv, { stars: Math.max(1, g.lv.stars - 1) }) : g.lv;   // v3.78.0：用了提示少一顆星
+    g.result = Object.assign({ sec, hints: g.hints || 0 }, ctx.grant(lv, sec, g.moves));
     fx('win');
     try { window.PuppyFx && window.PuppyFx.confetti(ctx.pane.querySelector('.pz-play')); } catch (e) { /* 忽略 */ }
     const sc = ctx.pane.querySelector('#smScene'), r0 = view.ry, t0 = performance.now();
@@ -209,7 +235,7 @@
     const idx = LEVELS.indexOf(g.lv), next = LEVELS[idx + 1];
     box.hidden = false;
     box.innerHTML = `<div class="pz-win">🧊 拼好了！用了 ${ctx.fmtTime(r.sec)}</div>
-      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
+      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星${r.hints ? '（用了提示）' : ''}</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
       <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="smHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="smNext">下一關 ▶</button>' : ''}</div>`;
     box.querySelector('#smHome').addEventListener('click', () => { g = null; ctx.back(); });
@@ -223,7 +249,7 @@
     isPlaying() { return !!g && !g.done; },
     hide() { drag = null; },
     LEVELS,
-    _t: { start, placeAt, removePiece, game: () => g, RAW, norm, SH, ROT,
+    _t: { start, hint, HINT_MAX, placeAt, removePiece, game: () => g, RAW, norm, SH, ROT,
       // 每一關的答案：每塊形狀對（可旋轉、不可鏡射）、剛好填滿造型、不重疊
       checkAll() {
         const forms = n => { const out = new Set(), q = [norm(SH[n])]; while (q.length) { const c = q.pop(), k = JSON.stringify(c); if (out.has(k)) continue; out.add(k); ROT.forEach(f => q.push(norm(c.map(f)))); } return out; };

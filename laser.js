@@ -77,7 +77,7 @@
     if (!lv) return;
     g = { lv, pieces: {}, undo: [], moves: 0, started: 0, done: false, result: null };
     tool = lv.pz.inv.m ? 'm' : 's';
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
   function homeHtml() {
@@ -104,6 +104,7 @@
         <button class="btn btn-soft ng-tool" data-tool="x">🧽 拿掉</button>
         <button class="btn btn-soft" id="lzUndo">↶ 復原</button>
         <button class="btn btn-soft" id="lzReset">🗑 全部清掉</button>
+        <button class="btn btn-soft" id="lzHint">💡 提示</button>
         ${window.PuppyAnswer ? window.PuppyAnswer.btn('lzAns') : ''}
       </div>
       <p class="section-sub pz-tip">👆 點空格：放鏡子　｜　👆 點鏡子：轉方向　｜　🎯 每個靶心都要亮起來</p>
@@ -136,6 +137,8 @@
     ['m', 's'].forEach(k => { const el = ctx.pane.querySelector('#lzLeft' + k); if (el) el.textContent = `×${pz.inv[k] - used(k)}`; });
     ctx.pane.querySelectorAll('.ng-tool').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
     const u = ctx.pane.querySelector('#lzUndo'); if (u) u.disabled = !g.undo.length || g.done;
+    if (g.hintAt0 && g.pieces[g.hintAt0]) { const [hx, hy] = g.hintAt0.split(',').map(Number); svg.insertAdjacentHTML('beforeend', `<rect class="pz-hint-ring" x="${hx + 0.03}" y="${hy + 0.03}" width=".94" height=".94" rx=".14" pointer-events="none"/>`); }
+    if (g.done) { const hb = ctx.pane.querySelector('#lzHint'); if (hb) hb.disabled = true; } else window.PuppyHint.label('lzHint', g, HINT_MAX);
     return tr;
   }
   function say(m) { const el = ctx.pane.querySelector('#lzMsg'); if (el) el.textContent = m; }
@@ -149,6 +152,7 @@
     pane.querySelector('#lzQuit').addEventListener('click', () => { g = null; ctx.back(); });
     pane.querySelector('#lzUndo').addEventListener('click', undo);
     const ans = pane.querySelector('#lzAns'); if (ans) ans.addEventListener('click', answer);
+    pane.querySelector('#lzHint').addEventListener('click', hint);
     pane.querySelector('#lzReset').addEventListener('click', () => { if (g.done || !Object.keys(g.pieces).length) return; push(); g.pieces = {}; fx('remove'); paint(); });
     if (g.done && g.result) showResult();
     ctx.focus();
@@ -192,6 +196,32 @@
     g.lastHits = paint().hits.size;
     say('📖 這是參考答案：看光怎麼經過每一面鏡子。按「🗑 全部清掉」可以自己再擺一次。');
   }
+  // v3.78.0（老師 12-20：卡關的學生要有協助）：💡 提示＝照參考答案幫你放好一面鏡子（黃色虛線框），一局最多 HINT_MAX 次，用了少一顆星
+  const HINT_MAX = 2;
+  function hint() {
+    if (!g || g.done) return;
+    const no = window.PuppyHint.why(g, HINT_MAX);
+    if (no) { say(no); return; }
+    const pz = g.lv.pz, ok = (s, p) => p && p.k === s[2] && p.o === s[3];
+    const s = pz.sol.find(q => !ok(q, g.pieces[key(q[0], q[1])]));
+    if (!s) { say('答案位置的鏡子都放好了！把其他多放的鏡子拿掉看看。'); return; }
+    push();
+    const k = key(s[0], s[1]);
+    delete g.pieces[k];
+    if (used(s[2]) >= pz.inv[s[2]]) {   // 這種鏡子用完了：先收回一面「不在答案位置」的
+      const extra = Object.keys(g.pieces).find(q => g.pieces[q].k === s[2] && !pz.sol.some(z => key(z[0], z[1]) === q && ok(z, g.pieces[q])));
+      if (extra) delete g.pieces[extra];
+    }
+    g.pieces[k] = { k: s[2], o: s[3] };
+    g.hints = (g.hints || 0) + 1; g.hintAt0 = k;
+    window.PuppyHint.used(g);
+    if (!g.started) g.started = Date.now();
+    fx('place');
+    const tr = paint();
+    g.lastHits = tr.hits.size;
+    say(`💡 黃色框框裡是答案的一面${s[2] === 's' ? '分光鏡' : '鏡子'}（用了提示，這一關少一顆星）。接下來自己試試看！`);
+    if (tr.hits.size === pz.targets.length) finish();
+  }
   function onTap(ev) {
     const t = ev.target.closest && ev.target.closest('[data-x]');
     if (!t) return;
@@ -201,7 +231,8 @@
     g.done = true;
     paint();
     const sec = Math.max(1, Math.round((Date.now() - g.started) / 1000));
-    g.result = Object.assign({ sec }, ctx.grant(g.lv, sec, g.moves));
+    const lv = g.hints ? Object.assign({}, g.lv, { stars: Math.max(1, g.lv.stars - 1) }) : g.lv;   // v3.78.0：用了提示少一顆星
+    g.result = Object.assign({ sec, hints: g.hints || 0 }, ctx.grant(lv, sec, g.moves));
     fx('win');
     try { window.PuppyFx && window.PuppyFx.confetti(ctx.pane.querySelector('.pz-play')); } catch (e) { /* 忽略 */ }
     showResult();
@@ -212,7 +243,7 @@
     const idx = LEVELS.indexOf(g.lv), next = LEVELS[idx + 1];
     box.hidden = false;
     box.innerHTML = `<div class="pz-win">🎯 全部打中了！</div>
-      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
+      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星${r.hints ? '（用了提示）' : ''}</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
       <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="lzHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="lzNext">下一關 ▶</button>' : ''}</div>`;
     box.querySelector('#lzHome').addEventListener('click', () => { g = null; ctx.back(); });
@@ -226,7 +257,7 @@
     isPlaying() { return !!g && !g.done; },
     hide() { },
     LEVELS,
-    _t: { start, trace, solved, answer, game: () => g, act, undo, RAW, setTool: t => { tool = t; },
+    _t: { start, trace, solved, answer, hint, HINT_MAX, game: () => g, act, undo, RAW, setTool: t => { tool = t; },
       checkAll() { return RAW.every(pz => { const pc = {}; pz.sol.forEach(s => { pc[key(s[0], s[1])] = { k: s[2], o: s[3] }; }); const nm = pz.sol.filter(s => s[2] === 'm').length, ns = pz.sol.filter(s => s[2] === 's').length; return nm <= pz.inv.m && ns <= pz.inv.s && trace(pz, pc).hits.size === pz.targets.length && trace(pz, {}).hits.size === 0; }); } }
   };
   window.PuppyLaser = api;

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.77.0';
-  const APP_BUILD = '20261219-6';
+  const APP_VERSION = 'v3.78.0';
+  const APP_BUILD = '20261220-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4972,6 +4972,44 @@
       }
       if (window.PuppySoma) {
         ok(window.PuppySoma._t.checkAll() && window.PuppySoma.LEVELS.length === 10, '索瑪立方塊 10 關：每一關的答案都剛好填滿造型（7 塊拼成 3×3×3），積木形狀正確');
+      }
+      // v3.78.0（老師 12-20）：記每關開始幾次（同一天第 2 次才算「試好幾次的一天」）＋7 款遊戲的 💡 提示（照答案放一塊、一局 2 次、用了少一顆星）
+      if (window.PuppyPuzzle && window.PuppyHint && ['PuppyLaser', 'PuppyPento', 'PuppyGeo', 'PuppyMarble', 'PuppyMagnet', 'PuppySoma', 'PuppyBot'].every(n => window[n])) {
+        const msgs = [], pane = document.getElementById('tab-puzzle'), disp = pane.style.display, snap = JSON.stringify(state);
+        try {
+          pane.style.display = 'block';
+          const PZ = window.PuppyPuzzle, D = PZ._t.data();
+          D.tries = {}; D.tryd = {}; D.tryt = {};
+          const once = () => { PZ._t.startLevel('c3a'); PZ.stop(); };
+          once(); if (D.tries.c3a !== 1 || D.tryd.c3a) msgs.push('開始 1 次：tries 1、還不算試好幾次的一天');
+          once(); if (D.tries.c3a !== 2 || D.tryd.c3a !== 1) msgs.push('同一天第 2 次：試好幾次的天數 1');
+          once(); if (D.tries.c3a !== 3 || D.tryd.c3a !== 1) msgs.push('同一天第 3 次：天數不再加');
+          D.tryt.d = '2000-01-01'; once(); once(); if (D.tryd.c3a !== 2) msgs.push('換一天又試 2 次：天數 2');
+          window.PuppyLaser._t.start('lz05'); PZ.stop();
+          if (D.tries.lz05 !== 1) msgs.push('子遊戲開始一關也會記（雷射迷宮）');
+          ['PuppyLaser', 'PuppyPento', 'PuppyGeo', 'PuppyMarble', 'PuppyMagnet', 'PuppySoma', 'PuppyBot'].forEach(name => {
+            const M = window[name], T = M._t;
+            M.LEVELS.forEach(lv => {
+              try {
+                T.start(lv.id);
+                let g = T.game();
+                for (let k = 0; k < 3; k++) { g = T.game(); if (!g || g.done) break; g.hintAt = 0; T.hint(); }
+                g = T.game();
+                if (!g) { msgs.push(name + ' ' + lv.id + '：提示後遊戲不見了'); return; }
+                const need = lv.pz && lv.pz.sol ? Math.min(T.HINT_MAX, lv.pz.sol.length) : T.HINT_MAX;   // 答案只有 1 塊：第 2 次會說「都放好了」不扣次數
+                if (!g.done && g.hints !== need) msgs.push(name + ' ' + lv.id + '：按 3 次提示應該只用掉 ' + need + ' 次（實際 ' + g.hints + '）');
+                if (g.done && g.result && lv.stars > 1 && g.result.stars && g.result.stars !== lv.stars - 1) msgs.push(name + ' ' + lv.id + '：用了提示過關應該少一顆星');
+                if (name === 'PuppyLaser' && !g.done) { const s0 = lv.pz.sol[0], p = g.pieces[s0[0] + ',' + s0[1]]; if (!p || p.k !== s0[2] || p.o !== s0[3]) msgs.push('雷射 ' + lv.id + '：提示沒有放答案的鏡子'); }
+                if (name === 'PuppyBot' && lv.proc && g.prog.p !== lv.sol.p) msgs.push('程式迷宮 ' + lv.id + '：第 1 次提示應該寫好小程式');
+              } catch (e) { msgs.push(name + ' ' + lv.id + ' 出錯：' + e.message); }
+            });
+            try { PZ.stop(); } catch (e) { /* 忽略 */ }
+          });
+        } catch (e) { msgs.push('出錯：' + e.message); }
+        try { window.PuppyPuzzle.stop(); } catch (e) { /* 忽略 */ }
+        const o = JSON.parse(snap); Object.keys(state).forEach(k => { if (!(k in o)) delete state[k]; }); Object.assign(state, o); saveState();   // 測試拿到的星星、紀錄都還原
+        pane.style.display = disp;
+        ok(!msgs.length, '益智挑戰：每開一局記一次（同一天第 2 次才算試好幾次的一天）；雷射、五格骨牌、釘板、滾珠、磁力彈珠、索瑪、程式迷宮每一關都能用 💡 提示，一局最多 2 次、用了少一顆星' + (msgs.length ? '｜' + msgs.slice(0, 6).join('；') : ''));
       }
       // v3.74.0（老師 12-18）：益智挑戰加關卡＋星星超過 3000 才看得到的 📖 解答鈕
       if (window.PuppyAnswer && window.PuppyHanoi) {

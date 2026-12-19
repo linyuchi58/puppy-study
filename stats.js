@@ -28,12 +28,16 @@
   const SEQ = [];          // 有順序的一組關卡（算卡關點）：{ feat, name, keys:[] }
   (function build() {
     const add = (key, feat, grp, grpName, name, ord) => { IDX[key] = { feat, grp, grpName, name, ord }; };
-    CAT.puzzle.forEach(h => { h.levels.forEach((l, i) => add('pz:' + l[0], 'puzzle', h.id, h.ico + ' ' + h.name, l[1], i)); if (!h.random) SEQ.push({ feat: '益智挑戰', name: h.ico + ' ' + h.name, keys: h.levels.map(l => 'pz:' + l[0]) }); });
+    CAT.puzzle.forEach(h => { h.levels.forEach((l, i) => add('pz:' + l[0], 'puzzle', h.id, h.ico + ' ' + h.name, l[1], i)); if (h.random) return;
+      // v3.78.0：魔術方塊 3×3、2×2、4×4 是三組，不要拿「3×3 最後一關 → 2×2 暖身」來算卡關（誤報）
+      const grp = {}; h.levels.forEach(l => { const g = h.id === 'cube' ? String(l[0]).slice(0, 2) : ''; (grp[g] = grp[g] || []).push('pz:' + l[0]); });
+      Object.keys(grp).forEach(g => SEQ.push({ feat: '益智挑戰', name: h.ico + ' ' + h.name + (g ? `（${g.slice(1)}×${g.slice(1)}）` : ''), keys: grp[g] })); });
     CAT.lab.forEach(h => { h.levels.forEach((l, i) => add('pz:' + l[0], 'lab', h.id, h.ico + ' ' + h.name, l[1], i)); SEQ.push({ feat: '實驗室', name: h.ico + ' ' + h.name, keys: h.levels.map(l => 'pz:' + l[0]) }); });
     CAT.mathkit.forEach((l, i) => add('mk:' + l[0], 'mathkit', l[3], l[3], l[1] + (l[2] ? `（${l[2]}）` : ''), i));
     const gname = {}; CAT.math.groups.forEach(g => { gname[g[0]] = g[1]; });
     CAT.math.courses.forEach((c, i) => add('mc:' + c[0], 'math', c[1], gname[c[1]] || c[1], `${c[2]}（${c[3]} 年級）`, i));
-    CAT.math.groups.forEach(g => SEQ.push({ feat: '數學教室', name: g[1], keys: CAT.math.courses.filter(c => c[1] === g[0]).map(c => 'mc:' + c[0]) }));
+    // v3.78.0：同一類的課分年級比（學生只上自己年級的課，跨年級人數變少不是卡關）
+    CAT.math.groups.forEach(g => { const cs = CAT.math.courses.filter(c => c[1] === g[0]); [...new Set(cs.map(c => c[3]))].forEach(gr => SEQ.push({ feat: '數學教室', name: `${g[1]}（${gr} 年級）`, keys: cs.filter(c => c[3] === gr).map(c => 'mc:' + c[0]) })); });
     Object.keys(TY).forEach(md => { (CAT.typing[md] || []).forEach((l, i) => add('ty:' + md + ':' + l[0], 'typing', md, TY[md], l[1], i)); SEQ.push({ feat: '打字練習', name: TY[md], keys: (CAT.typing[md] || []).map(l => 'ty:' + md + ':' + l[0]) }); });
     CAT.eng.forEach(t => { for (let u = 0; u < t[3]; u++) add('en:' + t[0] + ':' + u, 'english', t[0], t[1] + ' ' + t[2], `第 ${u + 1} 關`, u); SEQ.push({ feat: '英語闖關', name: t[1] + ' ' + t[2], keys: Array.from({ length: t[3] }, (_, u) => 'en:' + t[0] + ':' + u) }); });
   })();
@@ -44,6 +48,15 @@
     return { feat: 'other', grp: p[0], grpName: { pz: '益智／實驗室（新關卡）', mk: '數學教具（新關卡）', mc: '數學課程（新課程）', ty: '打字（新關卡）', en: '英語' }[p[0]] || p[0], name: p.slice(1).join(':'), ord: 999 };
   }
   const task = (res, k) => (res.task && res.task[k]) || [0, 0];
+  // v3.78.0：已經有 💡 提示按鈕的遊戲（建議清單用來分「加提示」或「加強提示」）；SUGGEST＝努力卡關幾位以上就建議（和 Code.gs AN_SUGGEST 一樣）
+  const HINT_GAMES = new Set(['tangram', 'sudoku', 'jam', 'flow', 'hanoi', 'nono', 'set', 'laser', 'pento', 'geo', 'marble', 'magnet', 'soma', 'bot', 'code', 'm24', 'xiangqi']);
+  const SUGGEST = 2;
+  function sugText(res) {
+    const list = Object.keys(res.tr || {}).filter(k => (res.tr[k][5] || 0) >= SUGGEST).sort((a, b) => res.tr[b][5] - res.tr[a][5]);
+    return '請幫《汪汪小精靈 學習小伙伴》這些關卡加上或加強 💡 提示（學習分析 ' + String(res.at).slice(0, 10) + '：「努力卡關」＝不同的 3 天以上、每天都試 2 次以上還沒過）：\n' +
+      list.map(k => { const i = info(k), t = res.tr[k]; return `・${i.grpName.replace(/^\S+\s/, '')}「${i.name}」（代號 ${k.replace(/^pz:/, '')}）：努力卡關 ${t[5]} 人、開始過 ${t[0]} 人，${HINT_GAMES.has(i.grp) ? '已經有提示，請加強' : '目前沒有提示'}`; }).join('\n') +
+      '\n請照 AGENTS.md 的規則改版。';
+  }
 
   // ── 畫面 ──
   let RES = null, tab = 'overview', stuSort = { k: 'd', desc: true }, stuQ = '';
@@ -82,20 +95,46 @@
       }
     });
     drops.sort((x, y) => (y.a - y.b) - (x.a - x.b));
+    // v3.78.0：真正卡住的關卡（雲端第 9 版才有 res.tr）：開始 3 次以上還沒過的人
+    const stuck = Object.keys(res.tr || {}).map(k => { const t = res.tr[k]; return { k, i: info(k), n: t[0], c: t[1], s: t[2], pn: t[3], pc: t[4] }; })
+      .filter(x => x.s > 0).sort((a, b) => b.s - a.s || b.s / b.n - a.s / a.n);
     // 待改善 2：很少人玩的遊戲、實驗室
     const players = res.pzs ? res.pzs.length : 0;
+    // v3.78.0（老師 12-20）：(1) 數字後面括號＝前一天最後的數字；(2) 3 天內最受歡迎；(3) 建議加提示的關卡
+    const yk = k => res.y && res.y.k && res.y.k[k] !== undefined ? `<small class="kpi-y">（${res.y.k[k]}）</small>` : '';
+    const s3 = Object.keys(res.sub3 || {}).map(k => ({ k, n: res.sub3[k][0], c: res.sub3[k][1] })).sort((a, b) => b.n - a.n || b.c - a.c);
+    const g3m = {}; Object.keys(res.pz3 || {}).forEach(k => { const i = info(k); if (i.feat !== 'puzzle' && i.feat !== 'lab') return; const x = g3m[i.grpName] || (g3m[i.grpName] = { name: i.grpName, lab: i.feat === 'lab', c: 0, n: 0 }); x.c += res.pz3[k][1]; x.n = Math.max(x.n, res.pz3[k][0]); });
+    const g3 = Object.values(g3m).sort((a, b) => b.n - a.n || b.c - a.c).slice(0, 8);
+    const hot3Html = `<div class="card"><h2>🔥 這 3 天最受歡迎（今天、昨天、前天）</h2>${res.sub3 ? `<div class="two">
+        <div><h3>功能</h3><ol class="rank">${s3.map(x => `<li><b>${esc(SUBJ[x.k] || x.k)}</b> — ${x.n} 人、做了 ${x.c} 次</li>`).join('') || '<li>這 3 天還沒有人使用</li>'}</ol></div>
+        <div><h3>遊戲／實驗室</h3><ol class="rank">${g3.map(x => `<li><b>${esc(x.name)}</b> <span class="small">${x.lab ? '實驗室' : '益智挑戰'}</span> — 最多 ${x.n} 人、過關 ${x.c} 次</li>`).join('') || '<li>這 3 天還沒有人過關</li>'}</ol></div></div>
+        <p class="note">「人」＝這 3 天有做的學生數，「次」＝拿到經驗值的次數。遊戲的人數取那款遊戲裡人最多的一關。</p>`
+      : '<p class="note">⚠️ 雲端程式還是舊版（第 8 版），貼上第 9 版的 Code.gs 才看得到。</p>'}</div>`;
+    const sug = Object.keys(res.tr || {}).map(k => { const t = res.tr[k], i = info(k); return { k, i, n: t[0], s: t[2], e: t[5] || 0, hint: HINT_GAMES.has(i.grp) }; }).filter(x => x.e > 0)
+      .sort((a, b) => b.e - a.e || b.e / b.n - a.e / a.n);
+    const sugY = sug.filter(x => x.e >= SUGGEST), sugW = sug.filter(x => x.e < SUGGEST);
+    const sugHtml = `<div class="card"><h2>💡 建議加提示的關卡</h2>
+      <p class="note">只看<b>努力卡關</b>的學生：在<b>不同的 3 天以上</b>都開始這一關、<b>每天都試 2 次以上</b>，到現在還沒過。同一天一直重來、或很少人玩的關卡不算。${SUGGEST} 位以上努力卡關 → 建議；只有 1 位 → 觀察中（可以先個別幫他）。</p>
+      ${!res.tr ? '<p class="note">⚠️ 雲端程式還是舊版（第 8 版），貼上第 9 版的 Code.gs 才看得到。</p>'
+        : !sug.length ? '<p class="note">目前沒有努力卡關的學生（要累積好幾天的紀錄才會出現）。</p>'
+        : `<div class="tablewrap" style="max-height:360px"><table><tr><th>建議</th><th>遊戲／實驗室</th><th>關卡</th><th class="n">努力卡關的人</th><th class="n">開始過的人</th><th>現在的提示</th><th>可以怎麼做</th></tr>
+          ${sugY.concat(sugW).map(x => `<tr><td><span class="tag ${x.e >= SUGGEST ? 'red' : 'blue'}">${x.e >= SUGGEST ? '建議' : '觀察中'}</span></td><td>${esc(x.i.grpName)}</td><td><b>${esc(x.i.name)}</b></td><td class="n"><b class="warn">${x.e}</b></td><td class="n">${x.n}</td><td>${x.hint ? '有 💡 提示' : '<b>沒有提示</b>'}</td><td class="small">${x.hint ? '加強提示：多給一次、或提示講得更具體；也可以檢查題目說明' : '加上 💡 提示（例如幫忙放好一塊、給一句想法）'}</td></tr>`).join('')}</table></div>
+          ${sugY.length ? `<div class="row noprint"><button id="stSug">📋 複製給 Claude（請它幫忙加提示）</button><span class="small">複製後，開一段新對話貼給 Claude 就可以了。雲端有新的關卡進到「建議」時，也會寄信提醒管理者信箱。</span></div>` : ''}`}
+    </div>`;
     const cold = gameStats(res).filter(g => g.levels > 0 && players >= 5 && g.players < players * 0.1).sort((a, b) => a.players - b.players);
     // 待改善 3：開放了卻沒有人完成的關卡
     const zero = {};
     SEQ.filter(sq => /益智|實驗室/.test(sq.feat)).forEach(sq => { const z = sq.keys.filter(k => !task(res, k)[0]).length; if (z && sq.keys.length) zero[sq.name] = [z, sq.keys.length]; });
     const zeroList = Object.keys(zero).sort((a, b) => zero[b][0] / zero[b][1] - zero[a][0] / zero[a][1]).slice(0, 12);
     return `<div class="card"><h2>👥 使用人數</h2><div class="kpis">
-        <div class="kpi"><b>${res.users}</b><span>有雲端紀錄的學生</span></div>
-        <div class="kpi"><b>${res.active7}</b><span>這 7 天有使用</span></div>
-        <div class="kpi"><b>${res.active30}</b><span>這 30 天有使用</span></div>
-        <div class="kpi"><b>${res.stu.length}</b><span>使用 3 天或登入 3 次以上</span></div>
-        <div class="kpi"><b>${players}</b><span>玩過益智挑戰／實驗室</span></div>
-      </div></div>
+        <div class="kpi"><b>${res.users}${yk('users')}</b><span>有雲端紀錄的學生</span></div>
+        <div class="kpi"><b>${res.active7}${yk('active7')}</b><span>這 7 天有使用</span></div>
+        <div class="kpi"><b>${res.active30}${yk('active30')}</b><span>這 30 天有使用</span></div>
+        <div class="kpi"><b>${res.stu.length}${yk('stu')}</b><span>使用 3 天或登入 3 次以上</span></div>
+        <div class="kpi"><b>${players}${yk('players')}</b><span>玩過益智挑戰／實驗室</span></div>
+      </div>${res.y ? `<p class="note">括號裡是前一天（${esc(res.y.d)}）最後整理時的數字。</p>` : '<p class="note">括號裡的前一天數字：雲端換到第 9 版、隔天整理過以後就會出現。</p>'}</div>
+      ${hot3Html}
+      ${sugHtml}
       <div class="card"><h2>📚 各功能受歡迎程度</h2>
         <p class="note">「做了幾次」＝拿到經驗值的次數（全部日子加起來）。</p>
         <div class="tablewrap" style="max-height:none"><table><tr><th>功能</th><th class="n">幾位學生用過</th><th class="n">做了幾次</th><th style="width:40%"></th></tr>
@@ -106,11 +145,16 @@
         <div class="card"><h2>🎮 最多人玩的遊戲／實驗室</h2><ol class="rank">${hotGames.map(g => `<li><b>${esc(g.name)}</b> <span class="small">${g.lab ? '實驗室' : '益智挑戰'}</span> — ${g.players} 人玩過、共過關 ${g.c} 次</li>`).join('') || '<li>還沒有資料</li>'}</ol></div>
       </div>
       <div class="card"><h2>⚠️ 需要改善</h2>
-        <h3>1. 卡關點：這一關完成的人數，比上一關少一半以上（可能太難、說明不清楚）</h3>
+        <h3>1. 真正卡住的關卡：開始 3 次以上、還沒過關的學生</h3>
+        ${!res.tr ? '<p class="note">⚠️ 雲端程式還是舊版（第 8 版）。把新的 Code.gs（第 9 版）貼到 Apps Script 並部署新版本，學生更新到 v3.78.0 以後玩，這裡就會列出來。</p>'
+          : stuck.length ? `<p class="note">從 v3.78.0 開始記「每一關開始幾次」（重來也算一次）。「卡住」＝開始 3 次以上還沒過。比例高的關卡可能太難或說明不清楚；學生名單的「卡住的關卡」可以看是誰卡住。</p><div class="tablewrap" style="max-height:340px"><table><tr><th>遊戲／實驗室</th><th>關卡</th><th class="n">開始過的人</th><th class="n">卡住的人</th><th style="width:14%">卡住比例</th><th class="n">過關的人平均開幾次</th></tr>${stuck.slice(0, 25).map(x => `<tr><td>${esc(x.i.grpName)}</td><td><b>${esc(x.i.name)}</b></td><td class="n">${x.n}</td><td class="n"><b class="warn">${x.s}</b></td><td>${bar(x.s, x.n, 'orange')}<span class="small">${Math.round(x.s / x.n * 100)}%</span></td><td class="n">${x.pn ? (x.pc / x.pn).toFixed(1) : '—'}</td></tr>`).join('')}</table></div>`
+          : '<p class="note">目前沒有學生在同一關開始 3 次以上還過不了（或 v3.78.0 以後玩的人還不多）。</p>'}
+        <h3>2. 可能的卡關點（參考）：這一關完成的人數，比上一關少一半以上</h3>
+        <p class="note">只看過關人數，分不出是卡住還是沒去玩（關卡可以跳著玩），請跟上面的「真正卡住」一起看。</p>
         ${drops.length ? `<div class="tablewrap" style="max-height:340px"><table><tr><th>功能</th><th>哪裡</th><th>上一關 → 這一關</th><th class="n">完成人數</th></tr>${drops.slice(0, 20).map(d => `<tr><td>${esc(d.sq.feat)}</td><td>${esc(d.sq.name)}</td><td>${esc(info(d.from).name)} → <b>${esc(info(d.to).name)}</b></td><td class="n">${d.a} → <b class="warn">${d.b}</b></td></tr>`).join('')}</table></div>` : '<p class="note">目前沒有明顯的卡關點（或使用人數還太少，上一關至少要 3 個人完成才會算）。</p>'}
-        <h3>2. 很少人玩（不到玩過益智挑戰的一成）：可能入口不明顯、不知道怎麼玩</h3>
+        <h3>3. 很少人玩（不到玩過益智挑戰的一成）：可能入口不明顯、不知道怎麼玩</h3>
         ${cold.length ? `<p>${cold.map(g => `<span class="tag orange">${esc(g.name)}：${g.players} 人</span>`).join(' ')}</p>` : '<p class="note">沒有（或玩過的人還不到 5 位）。</p>'}
-        <h3>3. 還沒有人完成的關卡</h3>
+        <h3>4. 還沒有人完成的關卡</h3>
         ${zeroList.length ? `<p>${zeroList.map(n => `<span class="tag gray">${esc(n)}：${zero[n][0]}／${zero[n][1]} 關沒人過</span>`).join(' ')}</p>` : '<p class="note">每一關都有人完成過。</p>'}
       </div>`;
   }
@@ -137,16 +181,17 @@
     // 沒人做過的關卡也列出來（0 人）
     Object.keys(IDX).forEach(k => { if (res.task && res.task[k]) return; const i = IDX[k]; if (i.feat === 'english' && i.ord > 40) return; (by[i.feat] = by[i.feat] || {}); (by[i.feat][i.grpName] = by[i.feat][i.grpName] || []).push({ k, i, n: 0, c: 0 }); });
     const note = { english: '英語、打字：一關過了就算一人（每人只算一次），所以只看「完成人數」。英語只列到有人過的關卡附近。', typing: '英語、打字：一關過了就算一人（每人只算一次），所以只看「完成人數」。', math: '數學課程：「完成人數」＝拿到至少 1 顆星的人；「人次」＝最近 30 天練習的次數。', puzzle: '「人次」＝過關次數（重玩也算）；「人數」＝過關過的學生。', lab: '「人次」＝過關次數（重玩也算）；「人數」＝過關過的學生。' };
+    const TR = res.tr || null;
     return FEATS.filter(f => by[f[0]]).map(f => {
-      const groups = by[f[0]];
+      const groups = by[f[0]], withTr = !!TR && (f[0] === 'puzzle' || f[0] === 'lab');   // v3.78.0：益智、實驗室多兩欄（開始的人、卡住）
       return `<div class="card"><h2>${f[1]}</h2>${note[f[0]] ? `<p class="note">${note[f[0]]}</p>` : ''}
         ${Object.keys(groups).map(g => {
           let rows = groups[g].sort((a, b) => a.i.ord - b.i.ord);
           if (f[0] === 'english') { const last = Math.max(-1, ...rows.filter(r => r.n).map(r => r.i.ord)); rows = rows.filter(r => r.i.ord <= last + 3); }
           const sn = rows.reduce((s, r) => s + r.c, 0), mx = Math.max(1, ...rows.map(r => Math.max(r.n, r.c))), people = Math.max(0, ...rows.map(r => r.n));
           return `<details><summary>${esc(g)} <span class="small">— ${rows.length} 項・最多 ${people} 人完成${sn ? `・共 ${sn} 人次` : ''}</span></summary>
-            <div class="tablewrap" style="max-height:420px"><table><tr><th>任務／關卡</th><th class="n">完成人數</th><th class="n">人次</th><th style="width:30%"></th></tr>
-            ${rows.map(r => `<tr><td>${esc(r.i.name)}</td><td class="n">${r.n}</td><td class="n">${r.c || '—'}</td><td>${bar(r.c || r.n, mx, r.c ? '' : 'blue')}</td></tr>`).join('')}</table></div></details>`;
+            <div class="tablewrap" style="max-height:420px"><table><tr><th>任務／關卡</th><th class="n">完成人數</th><th class="n">人次</th>${withTr ? '<th class="n">開始過的人</th><th class="n">卡住的人</th>' : ''}<th style="width:30%"></th></tr>
+            ${rows.map(r => { const t = withTr ? (TR[r.k] || [0, 0, 0]) : null; return `<tr><td>${esc(r.i.name)}</td><td class="n">${r.n}</td><td class="n">${r.c || '—'}</td>${t ? `<td class="n">${t[0] || '—'}</td><td class="n">${t[2] ? `<b class="warn">${t[2]}</b>` : '—'}</td>` : ''}<td>${bar(r.c || r.n, mx, r.c ? '' : 'blue')}</td></tr>`; }).join('')}</table></div></details>`;
         }).join('')}</div>`;
     }).join('') || '<div class="card">還沒有資料。</div>';
   }
@@ -165,18 +210,21 @@
     const mn = o.mn || {}, mtop = Object.keys(mn).sort((a, b) => mn[b] - mn[a])[0];
     const ty = o.ty || {}, tc = md => Object.keys(ty[md] || {}).length;
     const tb = o.tb || {};
+    const e2 = new Set(o.stk2 || []);
+    const stk = (o.stk || []).concat((o.stk2 || []).filter(id => !(o.stk || []).includes(id))).map(id => { const i = info('pz:' + id); return (e2.has(id) ? '🔥' : '') + i.grpName.replace(/^\S+\s/, '') + '・' + i.name; });   // v3.78.0：卡住的關卡（🔥＝努力卡關）
     return {
       x, em: x.em, who: x.who, d: o.d || 0, ln: x.ln || 0, ld: x.ld || 0, last: o.dl || '', s: o.s || 0, xp: o.x || 0, b: o.b || 1, pu: o.pu || 0,
       fav: subs.join('、'), games: games.map(n => n + ' ' + g[n]).join('、'),
       en: `${etr ? etr[1] + ' ' + etr[2] : et}：${enDone}／${etr ? etr[3] : '?'} 關`, enOther: enOther.join('、'), ew: o.ew || 0, enN: enDone,
       math: `三星 ${three.length} 課・有星 ${Object.keys(mp).length} 課`, mg, mtop: mtop ? info('mc:' + mtop).name.replace(/（.*$/, '') + ' ' + mn[mtop] + ' 次' : '', mN: three.length,
       typ: `英打 ${tc('en')}／${(CAT.typing.en || []).length}・注音 ${tc('zh')}／${(CAT.typing.zh || []).length}・中文 ${tc('cn')}／${(CAT.typing.cn || []).length}`, tN: tc('en') + tc('zh') + tc('cn'),
+      stk: stk.join('、'), stkN: stk.length,
       tbest: [tb.typing ? '英打 ' + tb.typing : '', tb.zhuyin ? '注音 ' + tb.zhuyin : '', tb.chinese ? '中文 ' + tb.chinese : ''].filter(Boolean).join('、')
     };
   }
   const STU_COLS = [
     ['em', '信箱'], ['who', '年班座號'], ['d', '使用天數', 1], ['ln', '登入次數', 1], ['last', '最後使用'], ['s', '星星', 1], ['xp', '經驗值', 1], ['b', '親密度', 1],
-    ['fav', '喜歡的活動'], ['enN', '英語階段'], ['mN', '數學程度'], ['tN', '打字程度']
+    ['fav', '喜歡的活動'], ['enN', '英語階段'], ['mN', '數學程度'], ['tN', '打字程度'], ['stkN', '卡住的關卡', 1]
   ];
   function students(res) {
     let rows = res.stu.map(stuRow);
@@ -184,21 +232,22 @@
     const k = stuSort.k;
     rows.sort((a, b) => { const va = a[k], vb = b[k]; const c = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'zh-Hant'); return stuSort.desc ? -c : c; });
     return `<div class="card"><h2>👦👧 使用 3 天或登入 3 次以上的學生（${res.stu.length} 位）</h2>
-      <p class="note">三種登入方式（同步碼、信箱、Google）用同一個信箱就是同一位學生。「使用天數」＝有在學習小伙伴留下紀錄的日子；「登入次數」從這一版開始記（以前的登入沒有紀錄）。年班座號是學生參加線上測驗時自己填的。<b>學生資料是個資，請不要截圖外流。</b></p>
+      <p class="note">「卡住的關卡」＝開始 3 次以上還沒過；前面有 🔥 的是<b>努力卡關</b>（不同的 3 天以上、每天都試好幾次），最值得個別幫忙。三種登入方式（同步碼、信箱、Google）用同一個信箱就是同一位學生。「使用天數」＝有在學習小伙伴留下紀錄的日子；「登入次數」從這一版開始記（以前的登入沒有紀錄）。年班座號是學生參加線上測驗時自己填的。<b>學生資料是個資，請不要截圖外流。</b></p>
       <div class="row noprint"><input id="stQ" placeholder="🔍 找信箱或年班座號" value="${esc(stuQ)}" style="flex:1;min-width:200px"><span class="small">點欄位標題可以排序</span></div>
       <div class="tablewrap"><table><tr>${STU_COLS.map(c => `<th class="sort${c[2] ? ' n' : ''}" data-sort="${c[0]}">${c[1]}${stuSort.k === c[0] ? (stuSort.desc ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr>
       ${rows.map(r => `<tr><td>${esc(r.em)}</td><td>${esc(r.who)}</td><td class="n">${r.d}</td><td class="n">${r.ln}</td><td>${esc(r.last)}</td><td class="n">${r.s}</td><td class="n">${r.xp}</td><td class="n">Lv${r.b}</td>
         <td>${esc(r.fav)}${r.games ? `<div class="small">🎮 ${esc(r.games)}</div>` : ''}</td>
         <td>${esc(r.en)}${r.enOther ? `<div class="small">${esc(r.enOther)}</div>` : ''}<div class="small">學過 ${r.ew} 個單字</div></td>
         <td>${esc(r.math)}${r.mg ? `<div class="small">精熟到 ${r.mg} 年級</div>` : ''}${r.mtop ? `<div class="small">最近最常練：${esc(r.mtop)}</div>` : ''}</td>
-        <td>${esc(r.typ)}${r.tbest ? `<div class="small">最高分：${esc(r.tbest)}</div>` : ''}</td></tr>`).join('') || `<tr><td colspan="${STU_COLS.length}">${stuQ ? '找不到' : '還沒有使用 3 天以上的學生'}</td></tr>`}
+        <td>${esc(r.typ)}${r.tbest ? `<div class="small">最高分：${esc(r.tbest)}</div>` : ''}</td>
+        <td>${r.stkN ? `<b class="warn">${r.stkN} 關</b><div class="small">${esc(r.stk)}</div>` : '<span class="small">—</span>'}</td></tr>`).join('') || `<tr><td colspan="${STU_COLS.length}">${stuQ ? '找不到' : '還沒有使用 3 天以上的學生'}</td></tr>`}
       </table></div></div>`;
   }
   function csv(res) {
     const rows = res.stu.map(stuRow);
-    const head = ['信箱', '年班座號', '使用天數', '登入次數', '上線天數', '最後使用', '星星', '經驗值', '親密度Lv', '解鎖夥伴', '喜歡的活動', '最常玩的遊戲', '英語（目前路線）', '英語（其他路線）', '學過單字', '數學', '數學精熟到幾年級', '最近最常練', '打字', '打字最高分'];
+    const head = ['信箱', '年班座號', '使用天數', '登入次數', '上線天數', '最後使用', '星星', '經驗值', '親密度Lv', '解鎖夥伴', '喜歡的活動', '最常玩的遊戲', '英語（目前路線）', '英語（其他路線）', '學過單字', '數學', '數學精熟到幾年級', '最近最常練', '打字', '打字最高分', '卡住的關卡（開始3次以上還沒過）'];
     const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const lines = [head.map(q).join(',')].concat(rows.map(r => [r.em, r.who, r.d, r.ln, r.ld, r.last, r.s, r.xp, r.b, r.pu, r.fav, r.games, r.en, r.enOther, r.ew, r.math, r.mg || '', r.mtop, r.typ, r.tbest].map(q).join(',')));
+    const lines = [head.map(q).join(',')].concat(rows.map(r => [r.em, r.who, r.d, r.ln, r.ld, r.last, r.s, r.xp, r.b, r.pu, r.fav, r.games, r.en, r.enOther, r.ew, r.math, r.mg || '', r.mtop, r.typ, r.tbest, r.stk].map(q).join(',')));
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = '學生名單_' + String(res.at).slice(0, 10) + '.csv';
@@ -237,6 +286,7 @@
     document.querySelectorAll('[data-sort]').forEach(th => th.onclick = () => { const k = th.dataset.sort; stuSort = { k, desc: stuSort.k === k ? !stuSort.desc : true }; render(); });
     const q = $('stQ'); if (q) q.oninput = () => { stuQ = q.value; const pos = q.selectionStart; render(); const q2 = $('stQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
     $('stCsv').onclick = () => csv(res);
+    const sb = $('stSug'); if (sb) sb.onclick = async () => { const t = sugText(res); try { await navigator.clipboard.writeText(t); sb.textContent = '✅ 複製好了，貼給 Claude 吧'; } catch (e) { window.prompt('請按 Ctrl＋C 複製：', t); } };
     $('stRun').onclick = runNow;
   }
 
@@ -280,9 +330,12 @@
       ok: true, at: '2026-12-19 12:00:00', users: 6, accounts: 7, active7: 4, active30: 6, done: 6, left: 0,
       task: { ['pz:' + L[0]]: [6, 20], ['pz:' + L[1]]: [5, 9], ['pz:' + L[2]]: [1, 1], ['pz:' + lab0.levels[0][0]]: [2, 2], 'mc:a1': [3, 12], 'en:kid:0': [4, 4], ['ty:en:' + CAT.typing.en[0][0]]: [2, 2], 'pz:zz_new': [1, 3] },
       sub: { math: [3, 30], puzzle: [6, 40], english: [4, 8] },
+      tr: { ['pz:' + L[1]]: [5, 18, 1, 4, 8, 1], ['pz:' + L[2]]: [5, 21, 4, 1, 5, 3] },
+      sub3: { puzzle: [4, 12], english: [2, 3] }, pz3: { ['pz:' + L[0]]: [3, 5], ['pz:' + lab0.levels[0][0]]: [1, 1] },
+      y: { d: '2026-12-18', k: { users: 5, active7: 3, active30: 5, stu: 1, players: 4 } },
       pzs: [L.slice(), L.slice(0, Math.ceil(L.length * 0.8)), L.slice(0, Math.ceil(L.length * 0.8)), L.slice(0, 2), L.slice(0, 2), L.slice(0, 1)],
       stu: [
-        { id: 'u1', em: 'kid1@x.tw', who: '4-3-12', ln: 1, ld: 5, o: { s: 50, x: 300, b: 3, d: 6, dl: '2026-12-19', sub: { puzzle: 9, math: 3 }, pz: { [L[0]]: 5 }, en: { kid: [0, 1, 2] }, et: 'kid', ew: 30, mp: { a1: 3, a2: 1 }, mn: { a1: 7 }, ty: { en: { [CAT.typing.en[0][0]]: 3 } }, tb: { typing: 21 } } },
+        { id: 'u1', em: 'kid1@x.tw', who: '4-3-12', ln: 1, ld: 5, o: { s: 50, x: 300, b: 3, d: 6, dl: '2026-12-19', sub: { puzzle: 9, math: 3 }, pz: { [L[0]]: 5 }, pt: { [L[0]]: 6, [L[2]]: 4 }, stk: [L[2]], stk2: [L[2]], en: { kid: [0, 1, 2] }, et: 'kid', ew: 30, mp: { a1: 3, a2: 1 }, mn: { a1: 7 }, ty: { en: { [CAT.typing.en[0][0]]: 3 } }, tb: { typing: 21 } } },
         { id: 'u2', em: 'kid2@x.tw', who: '', ln: 4, ld: 2, o: { s: 5, x: 20, b: 1, d: 2, dl: '2026-12-18', sub: { english: 2 } } }
       ]
     };
@@ -291,13 +344,24 @@
     const h1 = $('app').innerHTML;
     ok(/有雲端紀錄的學生/.test(h1) && h1.includes('>6<'), '總覽：使用人數');
     ok(h1.includes(esc(pz0.levels[2][1])) && /卡關點/.test(h1), '總覽：找出卡關點（第 2 關 5 人 → 第 3 關 1 人）');
+    ok(/真正卡住的關卡/.test(h1) && new RegExp(esc(pz0.levels[2][1]) + '[\\s\\S]*?>4<').test(h1) && h1.includes('80%'), '總覽：真正卡住的關卡（第 3 關 5 人開始、4 人卡住＝80%）');
+    ok(!SEQ.some(sq => sq.keys.includes('pz:c3') && sq.keys.includes('pz:c2a')) && !SEQ.some(sq => sq.feat === '數學教室' && new Set(sq.keys.map(k => IDX[k].name.replace(/^.*（(\d) 年級）$/, '$1'))).size > 1), '卡關點不再拿魔術方塊不同大小、數學不同年級來比（誤報）');
+    ok(/6<small class="kpi-y">（5）<\/small>/.test(h1) && /前一天（2026-12-18）/.test(h1), '總覽：數字後面括號顯示前一天最後的數字');
+    ok(/這 3 天最受歡迎/.test(h1) && h1.indexOf('益智挑戰／') < h1.indexOf('英語闖關</b> — 2 人') && h1.includes(esc(pz0.name)), '總覽：3 天內最受歡迎的功能、遊戲');
+    ok(/建議加提示的關卡/.test(h1) && new RegExp('建議</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[2][1])).test(h1) && /觀察中/.test(h1) && $('stSug'), '總覽：建議加提示（3 人努力卡關→建議、1 人→觀察中），有複製給 Claude 的按鈕');
+    ok(/努力卡關 3 人/.test(sugText(fake)) && !sugText(fake).includes(pz0.levels[1][1] + '」'), '複製給 Claude 的文字：只列建議的關卡');
     ok(/還沒設定每小時自動更新/.test(h1) && /setupAnalysis/.test(h1), '沒設定觸發器：提醒老師執行 setupAnalysis');
     tab = 'tasks'; render();
     const h2 = $('app').innerHTML;
     ok(h2.includes(esc(pz0.name)) && h2.includes('20') && /其他（新代號）/.test(h2), '各任務：用名稱顯示，新代號放「其他」');
+    ok(/開始過的人/.test(h2) && /卡住的人/.test(h2), '各任務：益智、實驗室多「開始過的人」「卡住的人」兩欄');
     tab = 'students'; render();
     const h3 = $('app').innerHTML;
     ok(h3.includes('kid1@x.tw') && h3.includes('4-3-12') && /精熟到 1 年級/.test(h3) && /學過 30 個單字/.test(h3) && /英打 1／/.test(h3), '學生名單：信箱、年班座號、英語、數學、打字');
+    ok(/卡住的關卡/.test(h3) && h3.includes('🔥') && h3.includes(esc(pz0.levels[2][1])) && /1 關/.test(h3), '學生名單：卡住的關卡（誰卡在哪一關，🔥＝努力卡關）');
+    delete fake.tr; tab = 'overview'; render();
+    ok(/雲端程式還是舊版（第 8 版）/.test($('app').innerHTML), '雲端還是第 8 版：提醒老師貼新的 Code.gs');
+    fake.tr = { ['pz:' + L[1]]: [5, 18, 1, 4, 8, 1], ['pz:' + L[2]]: [5, 21, 4, 1, 5, 3] }; tab = 'students'; render();
     stuQ = 'kid2'; render();
     ok(!$('app').innerHTML.includes('kid1@x.tw') && $('app').innerHTML.includes('kid2@x.tw'), '學生名單：搜尋');
     stuQ = ''; stuSort = { k: 'd', desc: false }; render();
@@ -313,6 +377,6 @@
     return out;
   }
 
-  window.PuppyStats = { _t: { info, gameStats, verdict, stuRow, selfTest } };
+  window.PuppyStats = { _t: { info, gameStats, verdict, stuRow, selfTest, sugText } };
   if (TEST) selfTest(); else load();
 })();

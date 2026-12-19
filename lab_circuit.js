@@ -791,7 +791,7 @@
   }
   function startLoop() { if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } }
   function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
-  function startTask(k) { S = newScene(TASKS[k]); view = 'play'; ctx.enter(api); render(); }
+  function startTask(k) { S = newScene(TASKS[k]); view = 'play'; ctx.enter(api, LEVELS[k] && LEVELS[k].id); render(); }
   function startFree(demo) { S = newScene(null, demo || ''); view = 'play'; ctx.enter(api); render(); }
   function render() { if (view === 'play' && S) { injectCss(); renderPlay(); } }
   function homeHtml() {

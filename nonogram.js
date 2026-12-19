@@ -138,7 +138,7 @@
     const [name, color, str] = PICS[lv.n][k];
     const m = parse(str);
     g = { lv, pic: { name, color, m, k }, C: cluesOf(m), cells: m.map(r => r.map(() => 0)), pen: (g && g.pen) || 1, hist: [], hints: 0, started: 0, done: false, result: null, msg: '', hint: null };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

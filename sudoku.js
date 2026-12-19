@@ -97,7 +97,7 @@
     if (!lv) return;
     const { sol, puz } = makePuzzle(lv);
     g = { lv, sol, given: puz.map(v => !!v), cur: puz.slice(), sel: puz.indexOf(0), hints: 0, started: 0, done: false, result: null, moves: 0 };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 
