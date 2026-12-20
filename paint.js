@@ -95,7 +95,7 @@
     const g = cv.getContext('2d'); g.scale(2, 2); g.lineWidth = 1.4; g.strokeStyle = '#4a5a72'; g.lineJoin = 'round'; g.lineCap = 'round';
     if (kind === 'line') { g.beginPath(); g.moveTo(4, 18); g.lineTo(18, 4); g.stroke(); }
     else if (kind === 'curve') { g.beginPath(); g.moveTo(3, 16); g.bezierCurveTo(7, 0, 13, 22, 19, 6); g.stroke(); }
-    else if (kind === 'polygon') { g.beginPath(); polyPathTo(g, [[4, 17], [6, 6], [13, 3], [18, 10], [14, 18]]); g.stroke(); }
+    else if (kind === 'polygon') { g.beginPath(); polyPathTo(g, [[9.5, 4], [17, 4], [12.5, 11], [17, 11], [17, 18], [4, 18]]); g.stroke(); }   // v3.82.0：照 Win11 的多邊形圖示
     else g.stroke(shapePath(kind, 3, 3, 16, 16));
     return cv.toDataURL();
   }
@@ -294,7 +294,7 @@
       else if (a.kind === 'curve') { g.beginPath(); g.moveTo(a.p0[0], a.p0[1]); g.bezierCurveTo(a.c1[0], a.c1[1], a.c2[0], a.c2[1], a.p3[0], a.p3[1]); g.stroke(); }
       else if (a.kind === 'polygon') {
         g.beginPath(); a.pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-        if (a.closed) { g.closePath(); if (a.fill === 'solid') g.fill(); if (a.outline === 'solid') g.stroke(); } else g.stroke();
+        if (a.closed) { g.closePath(); if (a.fill === 'solid') g.fill('evenodd'); if (a.outline === 'solid') g.stroke(); } else g.stroke();
       } else {
         const b = norm(a.a, a.b), P = shapePath(a.kind, b.x, b.y, b.w, b.h);
         if (a.fill === 'solid') g.fill(P);
@@ -434,6 +434,20 @@
     S.setZoom = setZoom;
     function fitZoom() { const sc = $('ptScroll'); const z = Math.min((sc.clientWidth - 24) / W, (sc.clientHeight - 24) / H); setZoom(clamp(Math.floor(z * 20) / 20, 0.25, 2)); }
     S.fitZoom = fitZoom;
+    // v3.82.0：工具列永遠排成一排（像 Win11 小畫家）；畫面太窄時整排等比例縮小，不換行
+    S.fitRibbon = function () {
+      const rb = host.querySelector('.pt-ribbon'); if (!rb) return 1;
+      rb.style.zoom = ''; const need = rb.scrollWidth, have = rb.clientWidth;
+      const z = need > have + 1 && have > 0 ? Math.max(0.5, Math.floor(have / need * 1000) / 1000) : 1;
+      if (z < 1) rb.style.zoom = String(z);
+      return z;
+    };
+    // 畫布區的高度（配合螢幕，讓整個小畫家不用上下捲）
+    S.setViewH = function (h) {
+      const v = Math.round(h) + 'px'; $('ptScroll').style.height = v; $('ptLayers').style.height = v;
+      // 左邊的粗細／透明度拉桿跟著變矮，才不會把整個小畫家撐高
+      const sl = Math.round(clamp((h - 200) / 2, 50, 130)) + 'px'; host.querySelectorAll('.pt-sl input').forEach(i => { i.style.height = sl; });
+    };
 
     // ── 圖層面板 ──
     function renderLayers() {
@@ -820,6 +834,7 @@
         gctx.save(); if (gd.color) { gctx.strokeStyle = gd.color; gctx.fillStyle = gd.color; }
         if (gd.kind === 'poly') { gctx.beginPath(); polyPathTo(gctx, gd.pts); if (gd.open) { gctx.beginPath(); gd.pts.forEach((q, i) => (i ? gctx.lineTo(q[0], q[1]) : gctx.moveTo(q[0], q[1]))); } gctx.stroke(); gd.pts.forEach((q, i) => { gctx.setLineDash([]); gctx.beginPath(); gctx.arc(q[0], q[1], 4.5, 0, Math.PI * 2); gctx.fill(); if (gd.nums) { gctx.font = 'bold 14px sans-serif'; gctx.fillText(String(i + 1), q[0] + 7, q[1] - 7); } gctx.setLineDash([7, 6]); }); }
         else if (gd.kind === 'curve') { gctx.beginPath(); gctx.moveTo(gd.c[0][0], gd.c[0][1]); gctx.bezierCurveTo(gd.c[1][0], gd.c[1][1], gd.c[2][0], gd.c[2][1], gd.c[3][0], gd.c[3][1]); gctx.stroke(); [gd.c[0], gd.c[3]].forEach(q => { gctx.setLineDash([]); gctx.beginPath(); gctx.arc(q[0], q[1], 5, 0, Math.PI * 2); gctx.fill(); gctx.setLineDash([7, 6]); }); }
+        if (gd.kind === 'curve' && gd.keys) drawCurveKeys(gd);
         else if (gd.kind === 'line') { gctx.beginPath(); gctx.moveTo(gd.a[0], gd.a[1]); gctx.lineTo(gd.b[0], gd.b[1]); gctx.stroke(); [gd.a, gd.b].forEach(q => { gctx.setLineDash([]); gctx.beginPath(); gctx.arc(q[0], q[1], 5, 0, Math.PI * 2); gctx.fill(); gctx.setLineDash([7, 6]); }); }
         else if (gd.kind === 'dot') { gctx.setLineDash([]); gctx.beginPath(); gctx.arc(gd.p[0], gd.p[1], gd.r || 7, 0, Math.PI * 2); gctx.stroke(); }
         else if (gd.kind === 'text') { gctx.setLineDash([]); gctx.font = `bold ${gd.size || 18}px sans-serif`; gctx.fillText(gd.t, gd.p[0], gd.p[1]); }
@@ -828,6 +843,35 @@
         gctx.restore();
       });
       gctx.restore();
+    }
+    // v3.82.0：曲線的關鍵點：①起點 ②終點 ③第一次拖到這裡 ④第二次拖到這裡（gd.one：只拖一次，再原地點一下）＋箭頭
+    function drawCurveKeys(gd) {
+      const c = gd.c, g = gctx, cl = q => [clamp(q[0], 16, W - 16), clamp(q[1], 16, H - 16)];
+      const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      g.save(); g.setLineDash([]);
+      const tag = (q, txt, col, dx, dy) => {
+        g.font = 'bold 16px "Microsoft JhengHei", sans-serif'; g.textAlign = dx < 0 ? 'right' : 'left'; g.textBaseline = 'middle';
+        const x = clamp(q[0] + dx, 4, W - 4), y = clamp(q[1] + dy, 10, H - 10), w = g.measureText(txt).width;
+        const bx = dx < 0 ? x - w - 4 : x - 4; if (bx + w + 8 > W) g.textAlign = 'right';
+        g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(txt, g.textAlign === 'right' ? Math.min(x, W - 4) : x, y); g.fillStyle = col; g.fillText(txt, g.textAlign === 'right' ? Math.min(x, W - 4) : x, y);
+      };
+      const badge = (q, n, col) => { g.beginPath(); g.arc(q[0], q[1], 11, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, q[0], q[1] + 0.5); };
+      const arrow = (a, b, col) => {
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 30) return;
+        const e = lerp(a, b, (L - 15) / L), an = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.5; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(e[0], e[1]); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(e[0], e[1]); g.lineTo(e[0] - Math.cos(an - 0.45) * 12, e[1] - Math.sin(an - 0.45) * 12); g.lineTo(e[0] - Math.cos(an + 0.45) * 12, e[1] - Math.sin(an + 0.45) * 12); g.closePath(); g.fill();
+        g.beginPath(); g.arc(a[0], a[1], 4, 0, Math.PI * 2); g.fill();
+      };
+      const side = q => (q[0] > W - 170 ? -16 : 16);
+      const p0 = c[0], p3 = c[3], same = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) < 30;
+      const marks = [];
+      if (gd.one) { const m = bez(c[0], c[1], c[2], c[3], 0.5); marks.push([[(m[0] - (p0[0] + p3[0]) / 8) * 4 / 3, (m[1] - (p0[1] + p3[1]) / 8) * 4 / 3], '3', '③ 拖到這裡放開，再原地點一下', '#3d8bfd', 0.5]); }
+      else { marks.push([c[1], '3', '③ 第一次拖到這裡', '#3d8bfd', 1 / 3]); marks.push([c[2], '4', '④ 第二次拖到這裡', '#9c5cf0', 2 / 3]); }
+      marks.forEach(([q, n, txt, col, t]) => { const qq = cl(q), out = qq[0] !== q[0] || qq[1] !== q[1]; arrow(same ? p0 : lerp(p0, p3, t), qq, col); badge(qq, n, col); tag(qq, txt + (out ? '（再往外一點）' : ''), col, side(qq), qq[1] < 40 ? 20 : -20); });
+      if (same) { badge(p0, '1', '#ff5c9f'); tag(p0, '①② 起點＝終點（拉很短的線）', '#d0407f', side(p0), 22); }
+      else { badge(p0, '1', '#ff5c9f'); tag(p0, '① 起點', '#d0407f', side(p0), p0[1] > H - 40 ? -20 : 20); badge(p3, '2', '#ff5c9f'); tag(p3, '② 終點', '#d0407f', side(p3), p3[1] > H - 40 ? -20 : 20); }
+      g.restore();
     }
     S.setGuides = list => { guides = list || []; drawGuides(); };
     S.getGuides = () => guides;
