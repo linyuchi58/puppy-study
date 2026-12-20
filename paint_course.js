@@ -1,0 +1,445 @@
+// -*- coding: utf-8 -*-
+// 《汪汪小精靈 學習小伙伴》網頁版 —— 💻 電腦教室分頁（v3.80.0）
+// 分頁首頁 → 🎨 小畫家魔法學院（10 章地圖）→ 闖關（汪汪一步一步帶，做到就自動打勾）
+//          → 🖼️ 自由畫布（不用闖關，可以下載成圖片）
+// 獎勵：每一關第一次完成 +4 經驗值 +1⭐（綜合挑戰 +8 經驗值 +2⭐）；有跳過步驟的那一次沒有星星；之後每天第一次 +2 經驗值。
+// 紀錄：state.paintc = { days: { 日期: { 關卡: 次數 } }, done: { 關卡: 次數 }, star: { 關卡: 1 } }
+(function () {
+  'use strict';
+  const P = window.PuppyPaint; if (!P) return;
+  const U = P.util, esc = U.esc;
+  const PRAISE = ['做得好！', '太棒了！', '完全正確！', '好厲害！', '你是小畫家！', '漂亮！', '一次就成功！', '汪汪給你拍拍手！'];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  let host = null, api = null, view = 'hub', studio = null, cur = null, keyBound = false, visible = false;
+
+  // ── 存檔、獎勵 ──
+  function data() {
+    const st = api.getState();
+    if (!st.paintc || typeof st.paintc !== 'object' || Array.isArray(st.paintc)) st.paintc = {};
+    const m = st.paintc;
+    ['days', 'done', 'star'].forEach(k => { if (!m[k] || typeof m[k] !== 'object' || Array.isArray(m[k])) m[k] = {}; });
+    if (!m.exam || typeof m.exam !== 'object' || Array.isArray(m.exam)) m.exam = {};
+    if (!Array.isArray(m.exam.hist)) m.exam.hist = [];
+    return m;
+  }
+  function today() { const m = data(), d = U.todayStr(); if (!m.days[d] || typeof m.days[d] !== 'object') m.days[d] = {}; Object.keys(m.days).sort().slice(0, -30).forEach(k => { delete m.days[k]; }); return m.days[d]; }
+  function reward(L, skipped) {
+    const m = data(), d = today(), n = +d[L.id] || 0, before = +m.done[L.id] || 0, proj = L.ch === 10;
+    d[L.id] = n + 1; m.done[L.id] = before + 1;
+    let xp = 0, stars = 0, note;
+    if (!m.star[L.id] && !skipped) { xp = proj ? 8 : 4; stars = proj ? 2 : 1; m.star[L.id] = 1; note = `第一次完成：+${xp} 經驗值、+${stars}⭐`; }
+    else if (!n) { xp = 2; note = skipped && !m.star[L.id] ? '有跳過的步驟，這次只有 +2 經驗值。全部自己完成就有星星喔！' : '今天第一次再練習：+2 經驗值'; }
+    else note = '再練一次，越畫越熟練了！';
+    api.save();
+    if (xp || stars) api.award(xp, stars, 'computer', `小畫家魔法學院：${L.title}`, `電腦教室／小畫家魔法學院／${L.title}`);
+    try { if (window.PuppyPlaytime && !before) window.PuppyPlaytime.earn('paint:' + L.id, `小畫家：${L.title}`, { gr: 5 }); } catch (e) { /* 忽略 */ }
+    return { xp, stars, note };
+  }
+
+  // ── 畫面 ──
+  function hubHtml() {
+    const m = data(), done = P.LESSONS.filter(l => m.done[l.id]).length;
+    return `<div class="card-box pc-root">
+      <div class="pc-hero"><div class="pc-hero-ico">💻</div><div><h2>電腦教室</h2><p>在網頁上就能練習電腦軟體！跟著汪汪老師一步一步學，做到就自動打勾。</p></div></div>
+      <div class="pc-cards">
+        <button class="pc-card pc-c1" data-go="map"><span class="pc-ci">🎨</span><b>小畫家魔法學院</b><small>模擬 Windows 11 小畫家：筆刷、填色、形狀、多邊形、曲線、選取、文字、圖層……10 章闖關，最後畫出完整作品！</small><span class="pc-prog">已完成 ${done}／${P.LESSONS.length} 關</span></button>
+        <button class="pc-card pc-c3" data-go="examIntro"><span class="pc-ci">🎓</span><b>小畫家能力檢定</b><small>20 分鐘、23 題、滿分 100 分。程式依照實際操作自動評分，最後有成績單。</small><span class="pc-prog">${examBestTxt()}</span></button>
+        <button class="pc-card pc-c2" data-go="free"><span class="pc-ci">🖼️</span><b>自由畫布</b><small>不用闖關，想畫什麼就畫什麼，畫好可以下載成圖片。</small><span class="pc-prog">隨時都可以畫</span></button>
+      </div>
+      <p class="pc-note">💡 這裡的小畫家長得跟 Windows 11 的小畫家很像，在這裡學會了，到學校電腦上也會用！</p>
+    </div>`;
+  }
+  function mapHtml() {
+    const m = data();
+    return `<div class="card-box pc-root"><div class="pc-top"><button class="btn btn-soft" data-go="hub">← 電腦教室</button><h2>🎨 小畫家魔法學院</h2></div>
+      <p class="section-sub">建議照順序闖關，每一章都會用到前面學過的技巧。綠色 ✔＝完成過，⭐＝拿到星星。</p>
+      <div class="pc-map">${P.CHAPTERS.map(c => {
+        const ls = P.LESSONS.filter(l => l.ch === c.n), dn = ls.filter(l => m.done[l.id]).length;
+        return `<section class="pc-ch" style="--chc:${c.color}"><div class="pc-chh"><span class="pc-chi">${c.icon}</span><div><b>第 ${c.n} 章　${esc(c.name)}</b><small>${esc(c.desc)}</small></div><span class="pc-chp">${dn}／${ls.length}</span></div>
+          <div class="pc-ls">${ls.map(l => `<button class="pc-l${m.done[l.id] ? ' done' : ''}" data-l="${l.id}"><span class="pc-li">${l.icon}</span><span class="pc-lt">${esc(l.title)}<small>${esc(l.goal)}</small></span>${m.star[l.id] ? '<span class="pc-ls-star">⭐</span>' : m.done[l.id] ? '<span class="pc-ls-ok">✔</span>' : ''}</button>`).join('')}</div></section>`;
+      }).join('')}</div>
+      <button class="pc-examcard" data-go="examIntro"><span class="pc-ci">🎓</span><span><b>最後關卡：小畫家能力檢定</b><small>學完以後來挑戰！20 分鐘、滿分 100 分，第一次檢定可以拿到「分數÷10」顆星星。</small></span><span class="pc-prog">${examBestTxt()}</span></button></div>`;
+  }
+  function examBestTxt() { const e = data().exam; return e.hist.length ? `最高 ${e.best || 0} 分・測過 ${e.hist.length} 次` : '還沒測驗過'; }
+  function lessonHtml(L) {
+    const ch = P.CHAPTERS.find(c => c.n === L.ch);
+    return `<div class="card-box pc-root pc-play"><div class="pc-top"><button class="btn btn-soft" data-go="map">← 地圖</button><h2>${L.icon} ${esc(L.title)}</h2><span class="pc-chtag" style="background:${ch.color}">第 ${L.ch} 章　${esc(ch.name)}</span><span class="pc-dots" id="pcDots"></span></div>
+      <div class="pc-guide" id="pcGuide"></div>
+      <div class="pc-studio" id="pcStudio"></div></div>`;
+  }
+  function freeHtml() {
+    return `<div class="card-box pc-root pc-play"><div class="pc-top"><button class="btn btn-soft" data-go="hub">← 電腦教室</button><h2>🖼️ 自由畫布</h2>
+      <span class="pc-grow"></span><button class="btn btn-soft" id="pcNew">🆕 新的畫布</button><button class="btn btn-orange" id="pcSave">💾 下載圖片</button></div>
+      <div class="pc-studio" id="pcStudio"></div></div>`;
+  }
+
+  function render() {
+    if (!host) return;
+    addStyle();
+    if (studio && view !== 'lesson' && view !== 'free') studio = null;
+    if (view !== 'exam' && X && !X.finished) { clearInterval(X.timer); X = null; }
+    host.innerHTML = view === 'map' ? mapHtml() : view === 'lesson' && cur ? lessonHtml(cur.L) : view === 'free' ? freeHtml() : view === 'examIntro' ? examIntroHtml() : view === 'exam' && X ? examHtml() : view === 'examResult' && X ? examResultHtml() : hubHtml();
+    host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.go === 'map' && view === 'lesson' && cur && cur.i > 0 && !cur.finished && !confirm('要離開這一關嗎？（進度不會保留）')) return;
+      if (view === 'exam' && X && !X.finished && !confirm('檢定還沒結束！離開的話這次檢定不算成績，確定要離開嗎？')) return;
+      view = b.dataset.go; cur = null; render(); }));
+    host.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.l)));
+    if (view === 'free') mountFree();
+    if (view === 'lesson' && cur) mountLesson();
+    if (view === 'examIntro') { const go = host.querySelector('#pcExamGo'); if (go) go.addEventListener('click', () => { const w = host.querySelector('#pcWho'); if (w) { data().exam.who = w.value.trim().slice(0, 20); api.save(); } startExam(); }); }
+    if (view === 'exam' && X) mountExam();
+    if (view === 'examResult' && X) bindResult();
+  }
+
+  // ══════════════ 🎓 小畫家能力檢定 ══════════════
+  let X = null;   // { i, t0, end, got:[], C, timer, finished, res }
+  const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function whoTxt() {
+    const e = data().exam, st = api.getState(), w = st.typing && st.typing.who;
+    return e.who || (w && w.g ? `${w.g} 年 ${w.c} 班 ${w.s} 號` : '');
+  }
+  function examIntroHtml() {
+    const E = P.EXAM, e = data().exam;
+    return `<div class="card-box pc-root"><div class="pc-top"><button class="btn btn-soft" data-go="map">← 魔法學院</button><h2>🎓 小畫家能力檢定</h2></div>
+      <div class="pc-exintro">
+        <div class="pc-exrule"><b>📋 檢定規則</b><ul>
+          <li>⏰ 時間 <b>${E.minutes} 分鐘</b>，共 <b>${E.tasks.length} 題</b>，滿分 <b>100 分</b>。時間到會自動交卷。</li>
+          <li>📝 每一題都看你<b>實際的操作</b>自動判定，做到就得分（不看畫得美不美）。</li>
+          <li>🚫 檢定時<b>不會有按鈕發光提示</b>，要自己找工具。不會的題目可以按「跳過」（0 分）。</li>
+          <li>🎨 最後一題是<b>組合創作</b>，看你用了哪些技巧。</li>
+          <li>⭐ <b>第一次</b>完成檢定，可以拿到 <b>分數÷10</b> 顆星星（例如 87 分＝8 顆）。之後可以再測很多次練習，但<b>不會再加星星</b>。${e.starGiven ? `<br><span class="pc-warn">你已經用過「第一次檢定」的星星機會了（第一次 ${e.starScore || 0} 分），這次只會記錄分數。</span>` : ''}</li>
+          <li>🚪 檢定中途離開不算成績；按「提早交卷」會用目前的分數計算。</li>
+        </ul></div>
+        <div class="pc-excats">${E.cats.map(([k, n, p]) => `<div><span>${n}</span><b>${p} 分</b></div>`).join('')}</div>
+        <label class="pc-who">座號／姓名（會印在成績單上）：<input id="pcWho" maxlength="20" value="${esc(whoTxt())}" placeholder="例如 5年3班12號 王小明"></label>
+        <button class="btn btn-orange pc-exgo" id="pcExamGo">🚀 開始檢定（計時 ${E.minutes} 分鐘）</button>
+        ${historyHtml()}
+      </div></div>`;
+  }
+  function historyHtml() {
+    const h = data().exam.hist; if (!h.length) return '';
+    return `<details class="pc-hist"><summary>📚 歷次檢定紀錄（${h.length} 次）</summary><table><tr><th>日期時間</th><th>分數</th><th>用時</th><th>完成題數</th><th>星星</th></tr>
+      ${h.slice().reverse().map(r => `<tr><td>${esc(r.d)}</td><td><b>${r.score}</b></td><td>${fmtT(r.sec)}</td><td>${r.ok}／${r.n}</td><td>${r.stars ? '⭐' + r.stars : '—'}</td></tr>`).join('')}</table></details>`;
+  }
+  function startExam() {
+    const E = P.EXAM;
+    X = { i: 0, t0: Date.now(), end: Date.now() + E.minutes * 60000, got: E.tasks.map(() => null), C: {}, finished: false, taskT: [] };
+    view = 'exam'; render();
+  }
+  function examHtml() {
+    return `<div class="card-box pc-root pc-play pc-exam"><div class="pc-top"><button class="btn btn-soft" data-go="examIntro">✖ 離開</button><h2>🎓 小畫家能力檢定</h2>
+      <span class="pc-timer" id="pcTimer">⏰ --:--</span><span class="pc-dots" id="pcDots"></span><button class="btn btn-soft" id="pcEarly">📤 提早交卷</button></div>
+      <div class="pc-guide" id="pcGuide"></div><div class="pc-studio" id="pcStudio"></div></div>`;
+  }
+  function mountExam() {
+    makeStudio();
+    studio.on(ev => onExamEvent(ev));
+    host.querySelector('#pcEarly').addEventListener('click', () => { if (confirm('確定要現在交卷嗎？還沒做的題目都是 0 分。')) finishExam('early'); });
+    clearInterval(X.timer); X.timer = setInterval(tick, 500); tick();
+    loadTask(X.i);
+  }
+  function tick() {
+    if (!X || X.finished) return;
+    const left = Math.max(0, (X.end - Date.now()) / 1000), el = host && host.querySelector('#pcTimer');
+    if (el) { el.textContent = '⏰ ' + fmtT(Math.ceil(left)); el.classList.toggle('low', left <= 180); }
+    if (left <= 0) finishExam('time');
+  }
+  function loadTask(i) {
+    const T = P.EXAM.tasks[i]; X.i = i; X.C = {}; X.taskT[i] = Date.now();
+    studio.commitAll(); studio.reset(800, 500); studio.defaults();
+    if (T.start) { const g = studio.ctx(); g.save(); T.start(g); g.restore(); studio.redraw(); }
+    studio.setGuides(T.guides || []); studio.highlight([]);
+    paintExam();
+  }
+  function paintExam(flash) {
+    const box = host && host.querySelector('#pcGuide'); if (!box || !X) return;
+    const E = P.EXAM, T = E.tasks[X.i], cat = E.cats.find(c => c[0] === T.cat);
+    const dots = host.querySelector('#pcDots');
+    if (dots) dots.innerHTML = E.tasks.map((_, k) => `<i class="${X.got[k] > 0 ? 'ok' : X.got[k] === 0 ? 'no' : k === X.i ? 'now' : ''}"></i>`).join('');
+    const items = T.free ? `<div class="pc-items">${T.items.map(([n, f]) => `<span class="${f(X.C) ? 'on' : ''}">${f(X.C) ? '✅' : '⬜'} ${esc(n)}</span>`).join('')}</div>` : '';
+    box.innerHTML = `<div class="pc-dog">🎓</div><div class="pc-bubble"><div class="pc-stepn">第 ${X.i + 1}／${E.tasks.length} 題　${cat ? cat[1] : ''}　（${T.pts} 分）</div><div class="pc-say">${T.say}</div>${items}
+      ${flash ? `<div class="pc-extra ok">${flash}</div>` : ''}
+      <div class="pc-acts">${T.free ? '<button class="btn btn-orange" id="pcSubmit">✅ 交卷</button>' : '<button class="btn btn-soft" id="pcSkipQ">⏭️ 跳過這題（0 分）</button>'}</div></div>`;
+    const sk = box.querySelector('#pcSkipQ'); if (sk) sk.addEventListener('click', () => { X.got[X.i] = 0; nextTask(); });
+    const sb = box.querySelector('#pcSubmit'); if (sb) sb.addEventListener('click', () => { if (confirm('確定交卷嗎？')) finishExam('submit'); });
+  }
+  function onExamEvent(ev) {
+    if (!X || X.finished) return;
+    const T = P.EXAM.tasks[X.i]; if (!T || X.got[X.i] != null) return;
+    if (T.free) { T.collect(ev, X.C); paintExam(); return; }
+    let ok = false; try { ok = !!T.check(ev, studio, X.C); } catch (e) { console.error(e); }
+    if (ok) { X.got[X.i] = T.pts; paintExam('✔ 完成！'); const i0 = X.i; setTimeout(() => { if (X && !X.finished && X.i === i0) nextTask(); }, 700); }
+  }
+  function nextTask() { if (X.i + 1 >= P.EXAM.tasks.length) { finishExam('end'); return; } loadTask(X.i + 1); }
+  function scoreFree(T) { return T.items.filter(([, f]) => f(X.C)).length * (T.pts / T.items.length); }
+  function finishExam(how) {
+    if (!X || X.finished) return;
+    const E = P.EXAM;
+    // 創作題：交卷或時間到時，看目前用了哪些技巧
+    E.tasks.forEach((T, k) => { if (T.free && X.got[k] == null && (k === X.i || how === 'end')) X.got[k] = scoreFree(T); });
+    X.got = X.got.map(g => g == null ? 0 : g);
+    X.finished = true; clearInterval(X.timer);
+    try { X.png = studio.toDataURL(); } catch (e) { X.png = ''; }
+    const score = Math.round(X.got.reduce((s, g) => s + g, 0));
+    const cats = {}; E.cats.forEach(([k]) => { cats[k] = 0; }); E.tasks.forEach((T, k) => { cats[T.cat] += X.got[k]; });
+    const sec = Math.min(E.minutes * 60, Math.round((Date.now() - X.t0) / 1000));
+    const m = data(), e = m.exam;
+    let stars = 0;
+    if (!e.starGiven) { stars = Math.floor(score / 10); e.starGiven = Math.max(1, stars) ; e.starScore = score; }
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const rec = { d: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`, score, sec, cats, ok: X.got.filter((g, k) => g >= E.tasks[k].pts).length, n: E.tasks.length, stars, how };
+    e.hist.push(rec); e.hist = e.hist.slice(-30); e.best = Math.max(+e.best || 0, score);
+    const td = today(), first = !td.exam; td.exam = (+td.exam || 0) + 1;
+    api.save();
+    const xp = first ? Math.max(2, Math.round(score / 10)) : 0;
+    if (xp || stars) api.award(xp, stars, 'computer', `小畫家能力檢定 ${score} 分`, `電腦教室／小畫家能力檢定／${score} 分`);
+    X.res = Object.assign({ xp, firstStar: stars > 0 || (e.starGiven && e.starScore === score && e.hist.length === 1) }, rec);
+    view = 'examResult'; render();
+  }
+  function examResultHtml() {
+    const E = P.EXAM, r = X.res, e = data().exam;
+    const lvl = r.score >= 90 ? ['🏆', '小畫家大師！'] : r.score >= 75 ? ['🥇', '非常熟練！'] : r.score >= 60 ? ['🥈', '大部分都會了！'] : r.score >= 40 ? ['🥉', '再多練習幾關！'] : ['🌱', '回魔法學院多練習吧！'];
+    const miss = E.tasks.map((T, k) => [T, X.got[k]]).filter(([T, g]) => g < T.pts);
+    return `<div class="card-box pc-root"><div class="pc-top pc-noprint"><button class="btn btn-soft" data-go="map">← 魔法學院</button><h2>🎓 檢定成績單</h2><span class="pc-grow"></span><button class="btn btn-soft" id="pcPrint">🖨️ 列印／存成 PDF</button><button class="btn btn-orange" data-go="examIntro">🔁 再測一次</button></div>
+      <div class="pc-report">
+        <div class="pc-rhead"><div><b>🎨 小畫家能力檢定 成績單</b><small>${esc(whoTxt() || '（未填座號姓名）')}　｜　${esc(r.d)}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${r.how === 'time' ? '（時間到自動交卷）' : r.how === 'early' ? '（提早交卷）' : ''}</small></div>
+          <div class="pc-score"><span>${r.score}</span><small>／100 分</small></div></div>
+        <div class="pc-rlevel">${lvl[0]} ${lvl[1]}　${r.stars ? `<b class="pc-gotstar">第一次檢定：獲得 ⭐×${r.stars}</b>` : `<span class="pc-nostar">（檢定星星只有第一次會給${e.starScore != null ? `，你第一次是 ${e.starScore} 分` : ''}；這次只記錄成績）</span>`}</div>
+        <div class="pc-bars">${E.cats.map(([k, n, p]) => { const g = r.cats[k] || 0; return `<div class="pc-bar"><span>${n}</span><i><em style="width:${Math.round(g / p * 100)}%"></em></i><b>${fmt(g)}／${p}</b></div>`; }).join('')}</div>
+        <table class="pc-rtab"><tr><th>題</th><th>技巧</th><th>題目</th><th>得分</th></tr>
+          ${E.tasks.map((T, k) => `<tr class="${X.got[k] >= T.pts ? 'ok' : X.got[k] > 0 ? 'part' : 'no'}"><td>${k + 1}</td><td>${E.cats.find(c => c[0] === T.cat)[1]}</td><td>${T.say.replace(/<[^>]+>/g, '').replace(/（.*?）/g, '').slice(0, 46)}</td><td>${fmt(X.got[k])}／${T.pts}</td></tr>`).join('')}</table>
+        ${miss.length ? `<div class="pc-advice"><b>📌 建議再練習：</b>${[...new Set(miss.map(([T]) => E.cats.find(c => c[0] === T.cat)[1]))].join('、')}（可以回魔法學院找對應的章節）</div>` : '<div class="pc-advice">🎉 每一題都拿到滿分！</div>'}
+        ${X.png ? `<div class="pc-rimg"><b>🎨 組合創作作品</b><img src="${X.png}" alt="組合創作作品"></div>` : ''}
+      </div>
+      <div class="pc-noprint">${historyHtml()}</div></div>`;
+  }
+  const fmt = v => String(Math.round(v * 10) / 10);
+  function bindResult() { const b = host.querySelector('#pcPrint'); if (b) b.addEventListener('click', () => { document.body.classList.add('pc-printing'); window.print(); setTimeout(() => document.body.classList.remove('pc-printing'), 500); }); }
+  function makeStudio() {
+    const box = host.querySelector('#pcStudio');
+    studio = new P.Studio(box, { w: 800, h: 500, toast: msg => say(msg, 'tip') });
+    setTimeout(() => { try { studio.fitZoom(); } catch (e) { /* 忽略 */ } }, 30);
+    return studio;
+  }
+  function mountFree() {
+    makeStudio();
+    host.querySelector('#pcSave').addEventListener('click', () => download());
+    host.querySelector('#pcNew').addEventListener('click', () => { if (confirm('要清空畫布、重新開始嗎？')) { studio.reset(800, 500); studio.fitZoom(); } });
+  }
+  function download() {
+    if (!studio) return;
+    studio.commitAll();
+    const a = document.createElement('a'); a.href = studio.toDataURL(); a.download = `我的畫_${U.todayStr()}.png`; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // ── 闖關 ──
+  function startLesson(id) {
+    const L = P.LESSONS.find(l => l.id === id); if (!L) return;
+    cur = { L, i: 0, C: {}, hints: 0, skipped: 0, finished: false, t0: Date.now() };
+    view = 'lesson'; render();
+  }
+  function mountLesson() {
+    const L = cur.L;
+    makeStudio();
+    studio.reset(800, 500); studio.defaults();
+    if (L.start) { const g = studio.ctx(); g.save(); L.start(g); g.restore(); studio.redraw(); }
+    studio.on(ev => onEvent(ev));
+    applyStep();
+  }
+  function stepNow() { return cur && cur.L.steps[cur.i]; }
+  function applyStep() {
+    const s = stepNow(); if (!s) return;
+    cur.C = {}; cur.hints = 0; cur.stepT = Date.now();
+    studio.setGuides(s.guides || []);
+    studio.highlight(s.hl || []);
+    paintGuide();
+  }
+  function paintGuide(extra) {
+    const box = host && host.querySelector('#pcGuide'); if (!box || !cur) return;
+    const L = cur.L, s = stepNow(), n = L.steps.length;
+    const dots = host.querySelector('#pcDots');
+    if (dots) dots.innerHTML = L.steps.map((_, i) => `<i class="${i < cur.i ? 'ok' : i === cur.i ? 'now' : ''}"></i>`).join('');
+    if (cur.finished) { box.innerHTML = finishHtml(); bindFinish(); return; }
+    box.innerHTML = `<div class="pc-dog">🐶</div><div class="pc-bubble"><div class="pc-stepn">第 ${cur.i + 1}／${n} 步</div><div class="pc-say">${s.say}</div>
+      ${extra ? `<div class="pc-extra ${extra.cls || ''}">${extra.html}</div>` : ''}
+      ${cur.hints && s.hint ? `<div class="pc-hint">💡 ${s.hint}</div>` : ''}
+      <div class="pc-acts">${s.free ? '<button class="btn btn-orange" id="pcDone">🎉 完成作品</button><button class="btn btn-soft" id="pcDl">💾 下載圖片</button>' : `${s.hint ? '<button class="btn btn-soft" id="pcHint">💡 提示</button>' : ''}<button class="btn btn-soft" id="pcAgain">🔁 這一關重來</button>${(cur.hints >= 1 || Date.now() - cur.stepT > 45000) ? '<button class="btn btn-soft pc-skip" id="pcSkip">⏭️ 跳過這一步</button>' : ''}`}</div></div>`;
+    const on = (id, fn) => { const el = box.querySelector('#' + id); if (el) el.addEventListener('click', fn); };
+    on('pcHint', () => { cur.hints++; paintGuide(); });
+    on('pcAgain', () => { if (confirm('要從第一步重新開始這一關嗎？')) startLesson(L.id); });
+    on('pcSkip', () => { cur.skipped++; next(); });
+    on('pcDone', () => finish());
+    on('pcDl', () => download());
+    clearTimeout(cur.skipTimer);
+    if (!s.free && !(cur.hints >= 1)) cur.skipTimer = setTimeout(() => { if (cur && stepNow() === s) paintGuide(extra); }, 46000);
+  }
+  function say(msg, cls) { if (view === 'lesson' && cur && !cur.finished) paintGuide({ html: msg, cls }); }
+  function onEvent(ev) {
+    if (!cur || cur.finished) return;
+    const s = stepNow(); if (!s || s.free) return;
+    let ok = false;
+    try { ok = !!s.check(ev, studio, cur.C); } catch (e) { console.error(e); }
+    if (ok) {
+      const box = host.querySelector('#pcGuide'); if (box) box.classList.add('pc-pass');
+      paintGuide({ html: '✔ ' + pick(PRAISE), cls: 'ok' });
+      const i0 = cur.i;
+      setTimeout(() => { if (cur && cur.i === i0) { if (box) box.classList.remove('pc-pass'); next(); } }, 900);
+    } else if (ev.type === 'fill' && ev.ratio > 0.55 && !/填滿|背景|天空|大海|夜空|畫布/.test(s.say)) {
+      paintGuide({ html: '咦？顏色漏到整張畫布了！可能是線沒有接好。按 ↶ 復原再試一次。', cls: 'warn' });
+    }
+  }
+  function next() {
+    cur.i++;
+    if (cur.i >= cur.L.steps.length) { finish(); return; }
+    applyStep();
+  }
+  function finish() {
+    cur.finished = true; studio.highlight([]); studio.setGuides([]);
+    cur.res = reward(cur.L, cur.skipped);
+    paintGuide();
+    try { if (window.PuppyFx && window.PuppyFx.confetti) window.PuppyFx.confetti(); } catch (e) { /* 忽略 */ }
+  }
+  function finishHtml() {
+    const L = cur.L, idx = P.LESSONS.indexOf(L), nx = P.LESSONS[idx + 1], r = cur.res || {};
+    return `<div class="pc-dog pc-dog-happy">🐶</div><div class="pc-bubble pc-fin"><div class="pc-finbig">🎉 「${esc(L.title)}」完成！${r.stars ? '⭐'.repeat(r.stars) : ''}</div>
+      <div>${esc(r.note || '')}</div>${cur.skipped ? `<div class="pc-hint">這一關跳過了 ${cur.skipped} 步，再挑戰一次全部自己完成吧！</div>` : ''}
+      <div class="pc-acts">${nx ? `<button class="btn btn-orange" id="pcNext">下一關：${nx.icon} ${esc(nx.title)} ➜</button>` : ''}<button class="btn btn-soft" id="pcAgain2">🔁 再玩一次</button><button class="btn btn-soft" id="pcDl2">💾 下載這張圖</button><button class="btn btn-soft" id="pcMap">回地圖</button></div></div>`;
+  }
+  function bindFinish() {
+    const box = host.querySelector('#pcGuide'), L = cur.L, nx = P.LESSONS[P.LESSONS.indexOf(L) + 1];
+    const on = (id, fn) => { const el = box.querySelector('#' + id); if (el) el.addEventListener('click', fn); };
+    on('pcNext', () => startLesson(nx.id));
+    on('pcAgain2', () => startLesson(L.id));
+    on('pcDl2', () => download());
+    on('pcMap', () => { view = 'map'; cur = null; render(); });
+  }
+
+  function onKey(ev) {
+    if (!visible || !studio || !host || !host.isConnected || host.offsetParent === null) return;
+    if (studio.key(ev)) ev.preventDefault();
+  }
+
+  function addStyle() {
+    if (document.getElementById('pcStyle')) return;
+    const st = document.createElement('style'); st.id = 'pcStyle';
+    st.textContent = `
+.pc-root{max-width:1280px;margin:0 auto}
+.nav-tab[data-tab="computer"]{--c:#d65d93;--cl:#fdebf3}
+.pc-hero{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#ffe8f1,#e6f4ff 60%,#eafbe7);border-radius:20px;padding:18px 20px;margin-bottom:14px}
+.pc-hero h2{margin:0 0 4px}.pc-hero p{margin:0;color:#6d5c78}
+.pc-hero-ico{font-size:3rem;background:#fff;border-radius:22px;width:76px;height:76px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(120,90,160,.15)}
+.pc-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.pc-card{border:none;border-radius:22px;padding:18px;text-align:left;cursor:pointer;font:inherit;color:#4a3a55;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 18px rgba(120,90,160,.12);transition:transform .15s}
+.pc-card:hover{transform:translateY(-3px)}.pc-c1{background:linear-gradient(135deg,#fff0f6,#ffe3f0)}.pc-c2{background:linear-gradient(135deg,#eef9ff,#dff1ff)}
+.pc-card b{font-size:1.25rem}.pc-card small{line-height:1.6;color:#7a6a85}.pc-ci{font-size:2.6rem}.pc-prog{font-weight:bold;color:#d0628a}
+.pc-note{margin-top:14px;color:#8a7a9a;font-size:.92rem}
+.pc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.pc-top h2{margin:0;font-size:1.3rem}.pc-grow{flex:1}
+.pc-chtag{border-radius:999px;padding:3px 12px;font-size:.85rem;color:#5a4a65}
+.pc-dots{display:flex;gap:5px;margin-left:auto}.pc-dots i{width:12px;height:12px;border-radius:50%;background:#e8e2ef}.pc-dots i.ok{background:#7bd389}.pc-dots i.now{background:#ff8fb6;box-shadow:0 0 0 3px #ffd6e6}
+.pc-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.pc-ch{background:var(--chc);border-radius:20px;padding:12px}
+.pc-chh{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pc-chh small{display:block;color:#7a6a85;font-size:.82rem}.pc-chi{font-size:2rem}.pc-chp{margin-left:auto;font-weight:bold;color:#7a6a85}
+.pc-ls{display:flex;flex-direction:column;gap:6px}
+.pc-l{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.85);border:2px solid transparent;border-radius:14px;padding:8px 10px;cursor:pointer;font:inherit;color:#4a3a55;text-align:left}
+.pc-l:hover{border-color:#ff8fb6}.pc-l.done{background:#f1fbef}.pc-li{font-size:1.5rem}.pc-lt{flex:1}.pc-lt small{display:block;color:#8a7a9a;font-size:.8rem}.pc-ls-star,.pc-ls-ok{font-size:1.1rem;color:#3c9a4c}
+.pc-guide{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;transition:transform .2s}
+.pc-guide.pc-pass{transform:scale(1.01)}
+.pc-dog{font-size:2.6rem;background:#fff4d6;border-radius:50%;width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(200,150,60,.25);animation:pcBob 2.4s ease-in-out infinite}
+.pc-dog-happy{animation:pcJump .6s ease-in-out 3}
+@keyframes pcBob{50%{transform:translateY(-4px)}}@keyframes pcJump{50%{transform:translateY(-14px) rotate(-6deg)}}
+.pc-bubble{flex:1;background:#fff;border:2px solid #ffd6e6;border-radius:18px;padding:10px 14px;position:relative;box-shadow:0 4px 14px rgba(255,140,180,.12)}
+.pc-bubble:before{content:'';position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:#ffd6e6}
+.pc-stepn{font-size:.8rem;color:#d0628a;font-weight:bold}.pc-say{font-size:1.08rem;line-height:1.7}
+.pc-extra{margin-top:6px;font-weight:bold;border-radius:10px;padding:6px 10px;background:#fff8e1}.pc-extra.ok{background:#e7f8e9;color:#2e7d32}.pc-extra.warn{background:#ffeef0;color:#c62828}
+.pc-hint{margin-top:6px;background:#fff8e1;border-radius:10px;padding:6px 10px}
+.pc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pc-fin{border-color:#a5d6a7}.pc-finbig{font-size:1.3rem;font-weight:bold;color:#2e7d32;margin-bottom:4px}
+.pc-c3{background:linear-gradient(135deg,#fff7e0,#ffeec2)}
+.pc-examcard{margin-top:16px;width:100%;display:flex;gap:14px;align-items:center;border:3px dashed #f0b840;background:linear-gradient(135deg,#fffaf0,#fff1cc);border-radius:22px;padding:16px 20px;cursor:pointer;font:inherit;color:#5a4a30;text-align:left}
+.pc-examcard small{display:block;color:#8a7a5a}.pc-examcard .pc-prog{margin-left:auto;white-space:nowrap}
+.pc-exintro{display:flex;flex-direction:column;gap:12px}
+.pc-exrule{background:#fffaf0;border:2px solid #ffe2a8;border-radius:18px;padding:12px 16px}.pc-exrule ul{margin:6px 0 0;padding-left:1.2em;line-height:1.9}
+.pc-warn{color:#c0602a;font-weight:bold}
+.pc-excats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.pc-excats div{background:#f6f2ff;border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between}
+.pc-who input{height:34px;border-radius:10px;border:2px solid #e0d6f5;padding:0 10px;font:inherit;width:min(320px,90%)}
+.pc-exgo{font-size:1.2rem;padding:12px 24px;align-self:flex-start}
+.pc-timer{font-size:1.3rem;font-weight:bold;background:#eef7ff;color:#2a6fb0;border-radius:12px;padding:4px 12px;font-variant-numeric:tabular-nums}.pc-timer.low{background:#ffe5e5;color:#d32f2f;animation:ptGlow 1s infinite}
+.pc-dots i.no{background:#ffb3b3}
+.pc-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pc-items span{background:#f3f0f8;border-radius:999px;padding:3px 10px;font-size:.92rem}.pc-items span.on{background:#e3f6e5;color:#2e7d32;font-weight:bold}
+.pc-hist{margin-top:6px}.pc-hist table,.pc-rtab{border-collapse:collapse;width:100%;margin-top:6px;font-size:.92rem}.pc-hist td,.pc-hist th,.pc-rtab td,.pc-rtab th{border-bottom:1px solid #eee;padding:5px 8px;text-align:left}
+.pc-report{background:#fff;border:2px solid #f0e6ff;border-radius:18px;padding:16px}
+.pc-rhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pc-rhead b{font-size:1.25rem}.pc-rhead small{display:block;color:#7a6a85;margin-top:4px}
+.pc-score{text-align:right}.pc-score span{font-size:3.2rem;font-weight:900;color:#d0628a;line-height:1}.pc-score small{color:#8a7a9a}
+.pc-rlevel{font-size:1.15rem;margin:8px 0 12px}.pc-gotstar{color:#c98a00}.pc-nostar{font-size:.92rem;color:#8a7a9a}
+.pc-bars{display:grid;gap:6px;margin-bottom:12px}.pc-bar{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:8px}.pc-bar i{height:14px;border-radius:999px;background:#f1ecf7;overflow:hidden}.pc-bar em{display:block;height:100%;background:linear-gradient(90deg,#ffb3d0,#d0628a);border-radius:999px}
+.pc-rtab tr.ok td:last-child{color:#2e7d32;font-weight:bold}.pc-rtab tr.no td:last-child{color:#d32f2f}.pc-rtab tr.part td:last-child{color:#c98a00}
+.pc-advice{margin-top:10px;background:#fff8e1;border-radius:12px;padding:8px 12px}
+.pc-rimg{margin-top:12px}.pc-rimg img{display:block;max-width:420px;width:100%;border:1px solid #eee;border-radius:10px;margin-top:6px}
+@media print{body.pc-printing *{visibility:hidden}body.pc-printing .pc-report,body.pc-printing .pc-report *{visibility:visible}body.pc-printing .pc-report{position:absolute;left:0;top:0;width:100%;border:none}}
+/* ── 模擬小畫家 ── */
+.pt-app [hidden]{display:none!important}
+.pt-app{position:relative;background:#f7f9fc;border:1px solid #e1e6ef;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;font-size:13px;color:#2b3445}
+.pt-ribbon{display:flex;align-items:stretch;gap:2px;padding:6px 6px 2px;background:linear-gradient(#fdfbff,#f3f0fb);border-bottom:1px solid #e4def2;flex-wrap:wrap;row-gap:6px}
+.pt-grp{display:flex;flex-direction:column;align-items:center;padding:0 8px;border-right:1px solid #ebe5f5}
+.pt-grp:last-child{border-right:none}
+.pt-row{display:flex;gap:3px;align-items:center;flex:1}
+.pt-col{display:flex;flex-direction:column;gap:3px}
+.pt-gl{font-size:11px;color:#8a7f9e;margin-top:2px;white-space:nowrap}
+.pt-b{border:1px solid transparent;background:transparent;border-radius:8px;min-width:30px;height:30px;padding:0 6px;cursor:pointer;font:inherit;color:#2b3445;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.pt-b:hover{background:#ece6fb}.pt-b.on{background:#dcd2fb;border-color:#a998e6}
+.pt-big{flex-direction:column;height:64px;min-width:50px;font-size:20px}.pt-big small{font-size:11px}
+.pt-sel-ico{width:20px;height:16px;border:2px dashed #5a6a85;border-radius:2px}
+.pt-dd:after{content:'▾';font-size:10px;color:#8a7f9e}
+.pt-shgrid{display:grid;grid-template-columns:repeat(8,26px);gap:1px;max-height:84px;overflow-y:auto;padding:2px;background:#fff;border:1px solid #e4def2;border-radius:6px}
+.pt-sh{min-width:26px;width:26px;height:26px;padding:0}.pt-sh img{width:20px;height:20px}
+.pt-slots{display:flex;gap:4px}.pt-slot{border:2px solid transparent;background:transparent;border-radius:10px;padding:3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit}
+.pt-slot i{width:30px;height:30px;border-radius:50%;border:2px solid #c9c2dc;display:block}.pt-slot small{font-size:10px;color:#6a5f80}.pt-slot.on{border-color:#a998e6;background:#efe9ff}
+.pt-pal{display:grid;grid-template-columns:repeat(10,18px);gap:3px;margin:0 4px}
+.pt-custom{display:contents}
+.pt-sw{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.18);cursor:pointer;padding:0}.pt-sw:hover{transform:scale(1.2)}
+.pt-edit{position:relative;font-size:20px;overflow:hidden}.pt-edit input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.pt-textbar{display:flex;gap:6px;align-items:center;padding:4px 8px;background:#fff6fb;border-bottom:1px solid #f4d9e6;flex-wrap:wrap}
+.pt-textbar select{height:28px;border-radius:6px;border:1px solid #ddd;font:inherit}
+.pt-body{display:flex;min-height:0}
+.pt-side{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 4px;background:#fbfaff;border-right:1px solid #ebe5f5;width:58px;flex:0 0 58px}
+.pt-sl{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px;padding:4px}
+.pt-sl input{writing-mode:vertical-lr;direction:rtl;height:130px;width:22px;accent-color:#8b6fe0}
+.pt-sl b{font-size:11px;color:#6a5f80}
+.pt-shift{flex-direction:column;height:46px;font-size:16px}.pt-shift small{font-size:10px}
+.pt-scroll{flex:1;min-width:0;height:min(64vh,580px);overflow:auto;background:#e8edf4 repeating-conic-gradient(#e3e8f0 0 25%,#edf1f6 0 50%) 0 0/24px 24px;padding:14px}
+.pt-stage{position:relative;margin:0 auto;box-shadow:0 2px 10px rgba(40,50,80,.18)}
+.pt-cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+.pt-top{touch-action:none}
+.pt-ta{position:absolute;z-index:3;min-width:140px;min-height:1.6em;border:2px dashed #8b6fe0;background:transparent;outline:none;resize:both;padding:2px 4px;line-height:1.25;overflow:hidden}
+.pt-layers{width:220px;flex:0 0 220px;background:#fbfaff;border-left:1px solid #ebe5f5;padding:8px;overflow:auto;height:min(64vh,580px)}
+.pt-lyh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pt-ly{display:flex;align-items:center;gap:6px;padding:5px;border-radius:10px;border:2px solid transparent;cursor:pointer;margin-bottom:4px;background:#fff}
+.pt-ly.on{border-color:#8b6fe0;background:#f2edff}.pt-ly canvas{border:1px solid #ddd;border-radius:4px;background:#fff}.pt-ly span{flex:1;font-size:12px}
+.pt-lybtns{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}.pt-lybtns .pt-b{font-size:12px;background:#f2edff}
+.pt-lytip{font-size:11px;color:#8a7f9e;line-height:1.5}
+.pt-status{display:flex;gap:14px;align-items:center;padding:4px 10px;border-top:1px solid #e4def2;background:#fbfaff;color:#6a5f80;font-size:12px;flex-wrap:wrap}
+.pt-grow{flex:1}.pt-gtog{display:flex;align-items:center;gap:4px;color:#d0628a}
+.pt-menu{position:absolute;z-index:20;background:#fff;border:1px solid #e0d8f4;border-radius:12px;box-shadow:0 10px 26px rgba(60,40,100,.18);padding:6px;display:flex;flex-direction:column;min-width:170px}
+.pt-mi{display:flex;align-items:center;gap:8px;border:none;background:transparent;padding:6px 10px;border-radius:8px;cursor:pointer;font:inherit;text-align:left}
+.pt-mi:hover{background:#f2edff}.pt-mi.on{background:#e6dcff;font-weight:bold}
+.pt-dlg{position:absolute;inset:0;z-index:30;background:rgba(40,30,60,.25);display:grid;place-items:center}
+.pt-dlgbox{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:10px;min-width:300px}
+.pt-dlgrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pt-dlgrow input[type=number]{width:64px;height:28px;border-radius:6px;border:1px solid #ccc;text-align:center}
+.pt-ok{background:#8b6fe0;color:#fff}
+.pt-glow{position:relative;z-index:2;box-shadow:0 0 0 3px #ff6fae,0 0 14px 2px rgba(255,111,174,.8)!important;animation:ptGlow 1.1s ease-in-out infinite;border-radius:10px}
+@keyframes ptGlow{50%{box-shadow:0 0 0 3px #ffb3d0,0 0 4px 1px rgba(255,111,174,.4)}}
+@media (max-width:760px){.pt-layers{position:absolute;right:0;top:120px;z-index:15;height:auto;max-height:60vh;box-shadow:-6px 0 18px rgba(0,0,0,.15)}.pt-scroll{height:56vh}.pc-guide .pc-dog{display:none}}
+`;
+    document.head.appendChild(st);
+  }
+
+  P.mountTab = function (el, hooks) {
+    host = el; api = hooks;
+    if (!keyBound) { document.addEventListener('keydown', onKey); keyBound = true; }
+  };
+  P.show = function () { visible = true; if (host && (!host.firstChild || view === 'hub' || view === 'map')) render(); };
+  P.hide = function () { visible = false; try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
+  P.isPlaying = () => visible && ((view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished));
+  P._t = { exam: () => X, startExam, finishExam, onExamEvent, nextTask, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next };
+})();
