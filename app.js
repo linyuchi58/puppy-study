@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.79.2';
-  const APP_BUILD = '20261220-5';
+  const APP_VERSION = 'v3.80.0';
+  const APP_BUILD = '20261220-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3428,9 +3428,10 @@
     // v3.34.0：益智挑戰、互動實驗室也要在改 activeTab 之前收起（原本寫在後面永遠不成立）
     if (window.PuppyPuzzle && activeTab === 'puzzle' && tab !== 'puzzle') window.PuppyPuzzle.hide();
     if (window.PuppyLab && activeTab === 'lab' && tab !== 'lab') window.PuppyLab.hide();
+    if (window.PuppyPaint && window.PuppyPaint.hide && activeTab === 'computer' && tab !== 'computer') window.PuppyPaint.hide();   // v3.80.0：💻 電腦教室
     if (window.PuppyMath && window.PuppyMath.hideSym && activeTab === 'math' && tab !== 'math') window.PuppyMath.hideSym();   // v3.45.0：數學教室裡的對稱魔法工坊
     activeTab = tab;
-    ['today', 'english', 'checkin', 'typing', 'math', 'puzzle', 'lab', 'dex', 'transfer'].forEach(t => {
+    ['today', 'english', 'checkin', 'typing', 'math', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
       const pane = document.getElementById('tab-' + t);
       if (pane) pane.style.display = t === tab ? 'block' : 'none';
     });
@@ -3449,6 +3450,7 @@
     if (tab === 'math' && window.PuppyMath) window.PuppyMath.show();
     if (tab === 'puzzle' && window.PuppyPuzzle) window.PuppyPuzzle.show();
     if (tab === 'lab' && window.PuppyLab) window.PuppyLab.show();
+    if (tab === 'computer' && window.PuppyPaint && window.PuppyPaint.show) window.PuppyPaint.show();
     if (window.PuppyPlaytime) window.PuppyPlaytime.refresh();   // v3.39.0：⏰ 益智挑戰上面的時間列
     if (tab !== 'english') syncFocusMode();
   }
@@ -3844,6 +3846,15 @@
       award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: msg => petSay(msg, 'happy'),
       focus: () => syncFocusMode()
+    });
+  }
+  // v3.80.0：💻 電腦教室（🎨 小畫家魔法學院）
+  if (window.PuppyPaint && window.PuppyPaint.mountTab) {
+    window.PuppyPaint.mountTab(document.getElementById('tab-computer'), {
+      getState: () => state,
+      save: () => saveState(),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
+      petSay: msg => petSay(msg, 'happy')
     });
   }
   // v3.34.0：🔬 互動實驗室（槓桿、電路、光、透鏡、對稱魔法工坊）
@@ -5484,6 +5495,22 @@
         const note = AT.rewardChal(AR.LEVELS[0], fo);
         ok(fo === 5 && state.stars === s0 + 2 && state.xp_total === x0 + 10 && AT.data().best.c1 === 5 && /\+1⭐/.test(note), '複合圖形挑戰 ★：5 題都自己答對 → 今天第一回 +6 經驗值、+1⭐，最佳紀錄 5');
         state = loadState();
+      }
+      // v3.80.0：💻 電腦教室（小畫家魔法學院）
+      if (window.PuppyPaint && window.PuppyPaint.mountTab) {
+        state = loadState();
+        const PP = window.PuppyPaint;
+        switchTab('computer'); PP._t.setView('free');
+        const S = PP._t.studio(), u = PP.util;
+        S.reset(); S.setTool('fill'); const n0 = S.inkCount();
+        const pts = u.shapePts('star5', 0, 0, 100, 100), H = PP.LESSON_HELPERS;
+        const fakeCurve = { type: 'curve', pts: u.curvePts([[150, 380], [150, 100], [650, 100], [650, 380]], 40) };
+        ok(PP.LESSONS.length >= 40 && PP.CHAPTERS.length === 10 && !!document.querySelector('.nav-tab[data-tab="computer"]') && !!document.querySelector('#tab-computer .pt-app') && n0 === 0 && pts.length === 10 && H.curveOk(fakeCurve, [[150, 380], [150, 100], [650, 100], [650, 380]], 10) && !H.curveOk(fakeCurve, [[120, 250], [300, -20], [500, 520], [680, 250]], 30),
+          `電腦教室：小畫家魔法學院 ${PP.LESSONS.length} 關、10 章；畫布、星形、曲線比對都正常`);
+        state.paintc = {}; const s0 = state.stars, x0 = state.xp_total;
+        const r1 = PP._t.reward(PP.LESSONS[0], 0), r2 = PP._t.reward(PP.LESSONS[0], 0), r3 = PP._t.reward(PP.LESSONS.find(l => l.ch === 10), 1);
+        ok(r1.stars === 1 && r2.stars === 0 && r3.stars === 0 && state.stars === s0 + 1 && state.xp_total === x0 + 4 + 2, '電腦教室：第一次過關 +4 經驗值 +1⭐、同一天重玩沒有獎勵、有跳過步驟的作品沒有星星');
+        PP._t.setView('hub'); state = loadState();
       }
       // v3.43.0：📖 汪汪冒險故事
       if (window.PuppyStory) {
