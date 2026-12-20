@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.81.0';
-  const APP_BUILD = '20261220-7';
+  const APP_VERSION = 'v3.82.0';
+  const APP_BUILD = '20261220-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5510,10 +5510,20 @@
         state.paintc = {}; const s0 = state.stars, x0 = state.xp_total;
         const r1 = PP._t.reward(PP.LESSONS[0], 0), r2 = PP._t.reward(PP.LESSONS[0], 0), r3 = PP._t.reward(PP.LESSONS.find(l => l.ch === 10), 1);
         ok(r1.stars === 1 && r2.stars === 0 && r3.stars === 0 && state.stars === s0 + 1 && state.xp_total === x0 + 4 + 2, '電腦教室：第一次過關 +4 經驗值 +1⭐、同一天重玩沒有獎勵、有跳過步驟的作品沒有星星');
-        ok(PP.EXAM && PP.EXAM.check() && PP.EXAM.tasks.length === 23 && PP.EXAM.minutes === 20, '小畫家能力檢定：23 題、20 分鐘、配分合計 100（8 類各自加總正確）');
-        state.paintc = {}; const s1 = state.stars; PP._t.startExam(); PP._t.exam().got = PP.EXAM.tasks.map(t => t.pts); PP._t.exam().i = 22; PP._t.finishExam('end');
+        ok(PP.EXAM && PP.EXAM.check() && PP.EXAM.tasks.length === 24 && PP.EXAM.minutes === 20, '小畫家能力檢定：24 題、20 分鐘、配分合計 100（8 類各自加總正確）');
+        state.paintc = {}; const s1 = state.stars; PP._t.startExam(); PP._t.exam().got = PP.EXAM.tasks.map(t => t.pts); PP._t.exam().i = PP.EXAM.tasks.length - 1; PP._t.finishExam('end');
         const ra = PP._t.exam().res; PP._t.startExam(); PP._t.finishExam('early'); const rb = PP._t.exam().res;
         ok(ra.score === 100 && ra.stars === 10 && rb.stars === 0 && state.stars === s1 + 10 && PP._t.data().exam.hist.length === 2, '能力檢定：滿分 100 給 10⭐（總分÷10）；第二次檢定只記錄分數、不加星星');
+        { // v3.82.0：一筆畫星星、曲線八成像、PDF、工具列一排
+          const sp = H.starOrd(400, 262, 210), wrong = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [400 + Math.cos(a) * 210, 262 + Math.sin(a) * 210]; });
+          const poly = pts => ({ type: 'polygon', closed: true, pts, n: pts.length });
+          const hL = [[400, 430], [150, 250], [180, 60], [400, 160]], near = { type: 'curve', pts: u.curvePts([[405, 425], [175, 240], [200, 80], [395, 170]], 40) };
+          const flat = { type: 'curve', pts: u.curvePts([[150, 380], [300, 380], [500, 380], [650, 380]], 40) };
+          const blob = PP._t.canvasToPdf(Object.assign(document.createElement('canvas'), { width: 200, height: 300 }));
+          PP._t.setView('free'); const rb = document.querySelector('#tab-computer .pt-ribbon');
+          ok(H.starOk(poly(sp.concat([sp[0]])), sp, 34) && !H.starOk(poly(wrong), sp, 34) && H.curveOk(near, hL, 32) && !H.curveOk(flat, [[150, 380], [150, 100], [650, 100], [650, 380]], 30) && blob.type === 'application/pdf' && blob.size > 500 && rb && getComputedStyle(rb).flexWrap === 'nowrap' && PP.LESSONS.some(l => l.id === 'c5e'),
+            '小畫家 v3.82.0：一筆畫星星判定順序、曲線差一點也算過（直線不算）、成績單能產生 PDF、工具列不換行');
+        }
         PP._t.setView('hub'); state = loadState();
       }
       // v3.43.0：📖 汪汪冒險故事

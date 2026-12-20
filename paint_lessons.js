@@ -18,17 +18,48 @@
   const shapeOk = (ev, kinds, b, minIou) => ev.type === 'shape' && [].concat(kinds).includes(ev.kind) && U.iou(ev, b) >= (minIou || 0.45);
   const G = (kind, x, y, w, h, o) => Object.assign({ kind, x, y, w, h }, o || {});
   const GP = (pts, o) => Object.assign({ kind: 'poly', pts }, o || {});
-  const GC = (c, o) => Object.assign({ kind: 'curve', c }, o || {});
+  const GC = (c, o) => Object.assign({ kind: 'curve', c, keys: true }, o || {});   // v3.82.0：教學關卡的曲線虛線都標出 ①起點 ②終點 ③④ 拖曳點
+  const GX = (c, o) => Object.assign({ kind: 'curve', c }, o || {});               // 檢定用：只有虛線，不標拖曳點
+  const NK = { keys: false };
   const GL = (a, b, o) => Object.assign({ kind: 'line', a, b }, o || {});
   const GT = (p, t, o) => Object.assign({ kind: 'text', p, t }, o || {});
   const GA = (x, y, w, h, o) => Object.assign({ kind: 'area', x, y, w, h }, o || {});
+  // v3.82.0：曲線判定放寬成「看起來八成像就算過」（老師 12-20：弧線要完全重疊太難）
+  //   虛線上 8 成的點離學生的曲線不遠，學生的曲線也有 8 成貼近虛線，就算通過；「不遠」＝ 曲線大小的 12%（至少 tol×1.5）。
   function curveOk(ev, c, tol) {
     if (ev.type !== 'curve') return false;
     tol = tol || 24;
-    const gp = U.curvePts(c, 24); let sum = 0, mx = 0;
-    gp.forEach(p => { const d = U.distToPath(p, ev.pts); sum += d; mx = Math.max(mx, d); });
-    return sum / gp.length <= tol && mx <= tol * 2.4;
+    const gp = U.curvePts(c, 30), bb = U.bboxPts(gp), T = Math.max(tol * 1.5, Math.hypot(bb.w, bb.h) * 0.12);
+    const ep = ev.pts && ev.pts.length > 2 ? ev.pts : U.curvePts([ev.p0, ev.c1, ev.c2, ev.p3], 30);
+    const a = gp.filter(p => U.distToPath(p, ep) <= T).length / gp.length;
+    const b = ep.filter(p => U.distToPath(p, gp) <= T).length / ep.length;
+    return a >= 0.8 && b >= 0.8;
   }
+  // 一筆畫星星：多邊形 5 個點，要照「隔一個點連」的順序（虛線上的 1→2→3→4→5 就是這個順序），最後回到起點
+  function starOk(ev, pts, tol) {
+    if (ev.type !== 'polygon' || !ev.closed) return false;
+    tol = tol || 32;
+    const seq = [];
+    for (const q of ev.pts) {
+      let bi = -1, bd = Infinity; pts.forEach((g, i) => { const d = U.dist(g, q); if (d < bd) { bd = d; bi = i; } });
+      if (bd > tol) return false;
+      if (seq[seq.length - 1] !== bi) seq.push(bi);
+    }
+    if (seq.length > 1 && seq[0] === seq[seq.length - 1]) seq.pop();
+    if (seq.length !== pts.length || new Set(seq).size !== pts.length) return false;
+    const n = pts.length, fw = seq.every((v, i) => (seq[(i + 1) % n] - v + n) % n === 1), bw = seq.every((v, i) => (v - seq[(i + 1) % n] + n) % n === 1);
+    return fw || bw;
+  }
+  // 一筆畫星星的順序圖（小圖，放在汪汪說的話裡）
+  function starOrderSvg() {
+    const C = [60, 62], R0 = 48, cw = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [C[0] + Math.cos(a) * R0, C[1] + Math.sin(a) * R0]; });
+    const ord = [0, 2, 4, 1, 3].map(i => cw[i]), col = ['#ff5c9f', '#ff9a3c', '#2fb36d', '#3d8bfd', '#9c5cf0'];
+    let h = '<svg class="pc-order" viewBox="0 0 120 120" width="124" height="124" aria-label="一筆畫星星的順序圖"><defs>' + col.map((c, i) => `<marker id="pcAr${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('') + '</defs>';
+    ord.forEach((p, i) => { const q = ord[(i + 1) % 5], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), k = 9 / L; h += `<line x1="${(p[0] + dx * k).toFixed(1)}" y1="${(p[1] + dy * k).toFixed(1)}" x2="${(q[0] - dx * k).toFixed(1)}" y2="${(q[1] - dy * k).toFixed(1)}" stroke="${col[i]}" stroke-width="2.6" marker-end="url(#pcAr${i})"/>`; });
+    ord.forEach((p, i) => { h += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="8" fill="#fff" stroke="#d0628a" stroke-width="2"/><text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold" fill="#d0628a">${i + 1}</text>`; });
+    return h + '</svg>';
+  }
+  const starOrd = (cx, cy, r) => [0, 2, 4, 1, 3].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r)]; });
   function polyOk(ev, pts, tol) {
     if (ev.type !== 'polygon' || !ev.closed) return false;
     tol = tol || 26;
@@ -234,21 +265,29 @@
       { say: '星星也可以用多邊形畫！色彩 2 換<b>金色</b>，照著 10 個點畫一顆星星。<br><small>（形狀區其實就有☆五角星形，但多邊形可以畫出任何你想要的星星！）</small>', hl: ['pal:#ffc90e'], guides: [GP(starP, { nums: true })], check: ev => polyOk(ev, starP, 26) && ev.fill === 'solid' }
     ] });
 
+  const star1P = starOrd(400, 262, 215);
+  lesson({ id: 'c5e', ch: 5, icon: '🌟', title: '一筆畫星星', goal: '5 個點「隔一個點連」，一筆畫出中間空心的星星',
+    steps: [
+      { say: '多邊形還有一個超酷的技巧：<b>一筆畫星星</b>！只要 5 個點，中間還會變成<b>空心</b>的。<br>先選<b>多邊形</b>，<b>填滿改成純色</b>，<b>色彩 2</b> 選<b>粉紅色</b>（外框想要藍色，就把色彩 1 換成藍色）。', hl: ['shape:polygon', 'fillmenu', 'slot:2', 'pal:#ffaec9'], check: (ev, A) => A.state().tool === 'shape' && A.state().shape === 'polygon' && A.state().fill === 'solid' && near(A.state().c2, PNK, 60) },
+      { say: `<div class="pc-orderbox">${starOrderSvg()}<div><b>照著順序圖畫：</b><br>① 從<b>點 1</b> 按住，<b>拖到點 2</b> 放開（第一條邊）<br>② 再<b>點一下</b>點 3、點 4、點 5<br>③ 最後<b>回到點 1</b> 點一下，星星就封閉了！<br><small>祕訣：每次都<b>跳過旁邊的點</b>，連到「隔一個」的點。</small></div></div>`, guides: [GP(star1P, { nums: true })], check: ev => starOk(ev, star1P, 34) && ev.fill === 'solid', hint: '畫歪了沒關係，按 Esc 結束後按 ↶ 復原再畫一次。點 1 在最上面，點 2 在右下，點 3 在左邊，點 4 在右邊，點 5 在左下。' },
+      { say: '看！星星的<b>中間是空心的</b>（小畫家的多邊形填滿，線交叉的地方會空出來）。<br>最後用<b>🪣 填滿</b>：先點<b>色彩 1</b>、換成<b>金色</b>，再點一下<b>中間的五邊形</b>，就變成一顆實心星星！⭐', hl: ['tool:fill', 'slot:1', 'pal:#ffc90e'], check: ev => ev.type === 'fill' && near(ev.color, GLD, 70) && U.dist([ev.x, ev.y], [400, 270]) < 80 && ev.ratio < 0.2 }
+    ] });
+
   // ══════════════ 第 6 章：曲線魔法 ══════════════
   const cC = [[150, 380], [150, 100], [650, 100], [650, 380]];
   lesson({ id: 'c6a', ch: 6, icon: '🌈', title: '曲線三步驟：C 形', goal: '先拉直線 → 拖一次彎 → 再點一下完成',
     steps: [
       { say: '曲線是小畫家最神奇的工具！點<b>∿ 曲線</b>，粗細調到 <b>8</b>。', hl: ['shape:curve', 'size'], check: ev => isTool(ev, 'shape', 'curve') },
-      { say: '<b>① 先拉直線：</b>從左邊粉紅點按住，拖到右邊粉紅點放開。', guides: [GC(cC)], check: ev => ev.type === 'curveLine' },
-      { say: '<b>② 拖一次彎：</b>在線的<b>中間上方</b>按住往上拖，線會像彩虹一樣彎起來！拖到和虛線差不多再放開。', guides: [GC(cC)], check: ev => ev.type === 'curveBend' && ev.bends === 1 },
-      { say: '<b>③ 完成：</b>在<b>同一個地方再點一下</b>（第二次彎曲），曲線就畫好了！', guides: [GC(cC)], check: ev => curveOk(ev, cC, 30), hint: '曲線要「彎兩次」才會完成。如果只想彎一次，第二次就在原地點一下。' }
+      { say: '<b>① 先拉直線：</b>從左邊粉紅點按住，拖到右邊粉紅點放開。', guides: [GC(cC, { one: true })], check: ev => ev.type === 'curveLine' },
+      { say: '<b>② 拖一次彎：</b>在線的中間按住，<b>往上拖到藍色的 ③</b> 再放開，線會像彩虹一樣彎起來！', guides: [GC(cC, { one: true })], check: ev => ev.type === 'curveBend' && ev.bends === 1 },
+      { say: '<b>③ 完成：</b>在<b>同一個地方再點一下</b>（第二次彎曲），曲線就畫好了！', guides: [GC(cC, { one: true })], check: ev => curveOk(ev, cC, 30), hint: '曲線要「彎兩次」才會完成。如果只想彎一次，第二次就在原地點一下。' }
     ] });
   const sC = [[120, 250], [300, -20], [500, 520], [680, 250]];
   lesson({ id: 'c6b', ch: 6, icon: '🐍', title: 'S 形曲線：往兩邊彎', goal: '第一次往上彎、第二次往下彎',
     steps: [
       { say: '選<b>∿ 曲線</b>，從左邊的點拉一條直線到右邊的點。', hl: ['shape:curve'], guides: [GC(sC)], check: ev => ev.type === 'curveLine' },
-      { say: '<b>第一次彎：</b>在<b>左半邊</b>往<b>上</b>拖。', guides: [GC(sC)], check: ev => ev.type === 'curveBend' && ev.bends === 1 },
-      { say: '<b>第二次彎：</b>在<b>右半邊</b>往<b>下</b>拖，就變成一條 <b>S 形</b>的蛇！🐍', guides: [GC(sC)], check: ev => curveOk(ev, sC, 34) && ev.bends === 2, hint: '第一次拖的位置管左邊的彎、第二次管右邊的彎。拖得越遠，彎得越大。' }
+      { say: '<b>第一次彎：</b>在左半邊按住，往<b>上</b>拖到藍色的 <b>③</b> 放開。', guides: [GC(sC)], check: ev => ev.type === 'curveBend' && ev.bends === 1 },
+      { say: '<b>第二次彎：</b>在右半邊按住，往<b>下</b>拖到紫色的 <b>④</b> 放開，就變成一條 <b>S 形</b>的蛇！🐍', guides: [GC(sC)], check: ev => curveOk(ev, sC, 34) && ev.bends === 2, hint: '第一次拖的位置管左邊的彎、第二次管右邊的彎。拖得越遠，彎得越大。' }
     ] });
   const dropC = [[400, 430], [180, 140], [620, 140], [400, 430]];
   const loopC = [[150, 420], [700, 60], [100, 60], [650, 420]];
@@ -261,15 +300,15 @@
   const w1 = [[80, 260], [140, 140], [220, 140], [280, 260]], w2 = [[280, 260], [340, 380], [420, 380], [480, 260]], w3 = [[480, 260], [540, 140], [620, 140], [680, 260]];
   lesson({ id: 'c6d', ch: 6, icon: '🌊', title: '波浪接龍', goal: '好幾條曲線頭尾接起來',
     steps: [
-      { say: '一條曲線最多彎兩次，那長長的波浪怎麼辦？答案：<b>一段一段接起來</b>！<br>選曲線，先畫<b>第一段</b>（往上彎），第二次彎在原地點一下。', hl: ['shape:curve', 'size'], guides: [GC(w1), GC(w2), GC(w3)], check: ev => curveOk(ev, w1, 26) },
-      { say: '第二段：從<b>上一段的終點</b>開始，這次往<b>下</b>彎。', guides: [GC(w1), GC(w2), GC(w3)], check: ev => curveOk(ev, w2, 26) },
-      { say: '第三段再往上彎，一條<b>波浪</b>就完成了！🌊 頭尾要接好，看起來才像一條線。', guides: [GC(w1), GC(w2), GC(w3)], check: ev => curveOk(ev, w3, 26) }
+      { say: '一條曲線最多彎兩次，那長長的波浪怎麼辦？答案：<b>一段一段接起來</b>！<br>選曲線，先畫<b>第一段</b>（往上彎），第二次彎在原地點一下。', hl: ['shape:curve', 'size'], guides: [GC(w1, { one: true }), GC(w2, NK), GC(w3, NK)], check: ev => curveOk(ev, w1, 26) },
+      { say: '第二段：從<b>上一段的終點</b>開始，這次往<b>下</b>彎。', guides: [GC(w1, NK), GC(w2, { one: true }), GC(w3, NK)], check: ev => curveOk(ev, w2, 26) },
+      { say: '第三段再往上彎，一條<b>波浪</b>就完成了！🌊 頭尾要接好，看起來才像一條線。', guides: [GC(w1, NK), GC(w2, NK), GC(w3, { one: true })], check: ev => curveOk(ev, w3, 26) }
     ] });
   const hL = [[400, 430], [150, 250], [180, 60], [400, 160]], hR = [[400, 160], [620, 60], [650, 250], [400, 430]];
   lesson({ id: 'c6e', ch: 6, icon: '💖', title: '兩條曲線畫愛心', goal: '左半邊＋右半邊，再用填滿上色',
     steps: [
-      { say: '用曲線畫一顆<b>愛心</b>！粗細 6、<b>紅色</b>。先畫<b>左半邊</b>：從下面的點拉到中間凹下去的點，再拖兩次彎成圓弧。', hl: ['shape:curve', 'pal:#ed1c24'], guides: [GC(hL), GC(hR)], check: ev => curveOk(ev, hL, 32) },
-      { say: '再畫<b>右半邊</b>：從中間凹下去的點拉到下面的點。兩條線要接好！', guides: [GC(hL), GC(hR)], check: ev => curveOk(ev, hR, 32) },
+      { say: '用曲線畫一顆<b>愛心</b>！粗細 6、<b>紅色</b>。先畫<b>左半邊</b>：從 <b>① 起點</b>拉到 <b>② 終點</b>，再<b>第一次拖到 ③</b>、<b>第二次拖到 ④</b>，就彎成圓弧了。<br><small>不用跟虛線完全重疊，看起來差不多就過關！</small>', hl: ['shape:curve', 'pal:#ed1c24'], guides: [GC(hL), GC(hR, NK)], check: ev => curveOk(ev, hL, 32) },
+      { say: '再畫<b>右半邊</b>：從 ① 拉到 ②，第一次拖到 ③、第二次拖到 ④。兩條線要接好！', guides: [GC(hL, NK), GC(hR)], check: ev => curveOk(ev, hR, 32) },
       { say: '用<b>🪣 填滿</b>、<b>粉紅色</b>點愛心裡面。如果漏出去了，就是線沒接好——復原後用鉛筆補一下！💖', hl: ['tool:fill', 'pal:#ffaec9'], check: ev => ev.type === 'fill' && near(ev.color, PNK, 70) && U.dist([ev.x, ev.y], [400, 260]) < 140 && ev.ratio < 0.3 && ev.area > 8000 }
     ] });
   const smile = [[300, 300], [340, 380], [460, 380], [500, 300]];
@@ -482,6 +521,7 @@
   const exSpots = [[200, 200], [400, 300], [600, 200]];
   const exWave = wave(120, 250, 560, 45);
   const exBolt = [[340, 40], [500, 40], [430, 190], [540, 190], [300, 470], [370, 270], [260, 270]];
+  const exStar = starOrd(400, 262, 210);
   const exMount = [[60, 440], [200, 220], [300, 330], [430, 130], [570, 310], [660, 220], [740, 440]];
   const exC = [[150, 390], [150, 110], [650, 110], [650, 390]], exS = [[120, 250], [300, -20], [500, 520], [680, 250]], exDrop = [[400, 440], [170, 150], [630, 150], [400, 440]];
   const EXAM = { minutes: 20, cats: EX_CATS, tasks: [
@@ -501,11 +541,12 @@
     { cat: 'shape', pts: 4, say: '畫一顆<b>沒有外框</b>、裡面是<b>金色</b>的<b>五角星形</b>。', guides: [G('star5', 290, 110, 220, 220)], check: ev => shapeOk(ev, 'star5', box(290, 110, 220, 220), 0.45) && ev.outline === 'none' && ev.fill === 'solid' && near(ev.c2, GLD, 60) },
     { cat: 'shape', pts: 3, say: '畫一顆<b>紅色外框、粉紅色裡面</b>的<b>愛心</b>。', guides: [G('heart', 280, 100, 240, 230)], check: ev => shapeOk(ev, 'heart', box(280, 100, 240, 230), 0.45) && ev.outline === 'solid' && ev.fill === 'solid' && near(ev.c1, RED, 70) && near(ev.c2, PNK, 70) },
     { cat: 'shape', pts: 4, say: '用<b>直線</b>＋<b>Shift</b>，畫一條<b>完全水平</b>的線，從左邊的點到右邊的點。', guides: [GL([150, 250], [650, 250])], check: ev => ev.type === 'line' && Math.abs(Math.sin(ev.angle * Math.PI / 180)) < 0.02 && ev.len > 380 && Math.abs(ev.p0[1] - 250) < 30 },
-    { cat: 'poly', pts: 6, say: '用<b>多邊形</b>照著 1～7 的點畫出<b>閃電</b>，最後回到點 1 封閉。', guides: [GP(exBolt, { nums: true })], check: ev => polyOk(ev, exBolt, 30) },
-    { cat: 'poly', pts: 6, say: '用<b>多邊形</b>畫出<b>沒有外框、填滿綠色</b>的一排高山（照 1～7 點）。', guides: [GP(exMount, { nums: true })], check: ev => polyOk(ev, exMount, 34) && ev.fill === 'solid' && ev.outline === 'none' && near(ev.c2, GRN, 70) },
-    { cat: 'curve', pts: 4, say: '用<b>曲線</b>畫出和虛線一樣的 <b>C 形（彩虹）</b>。', guides: [GC(exC)], check: ev => curveOk(ev, exC, 30) },
-    { cat: 'curve', pts: 5, say: '用<b>曲線</b>畫出和虛線一樣的 <b>S 形</b>。', guides: [GC(exS)], check: ev => curveOk(ev, exS, 34) && ev.bends === 2 },
-    { cat: 'curve', pts: 5, say: '用<b>曲線</b>畫出和虛線一樣的<b>水滴</b>（起點和終點在同一個地方）。', guides: [GC(exDrop)], check: ev => ev.type === 'curve' && U.dist(ev.p0, ev.p3) < 50 && curveOk(ev, exDrop, 40) },
+    { cat: 'poly', pts: 5, say: '用<b>多邊形</b>照著 1～7 的點畫出<b>閃電</b>，最後回到點 1 封閉。', guides: [GP(exBolt, { nums: true })], check: ev => polyOk(ev, exBolt, 30) },
+    { cat: 'poly', pts: 4, say: '用<b>多邊形</b>畫出<b>沒有外框、填滿綠色</b>的一排高山（照 1～7 點）。', guides: [GP(exMount, { nums: true })], check: ev => polyOk(ev, exMount, 34) && ev.fill === 'solid' && ev.outline === 'none' && near(ev.c2, GRN, 70) },
+    { cat: 'poly', pts: 3, say: '用<b>多邊形</b>「<b>一筆畫星星</b>」：照 1→2→3→4→5 的順序點，最後回到點 1（只用 5 個點，中間會是空心的）。', guides: [GP(exStar, { nums: true })], check: ev => starOk(ev, exStar, 34) },
+    { cat: 'curve', pts: 4, say: '用<b>曲線</b>畫出和虛線一樣的 <b>C 形（彩虹）</b>。', guides: [GX(exC)], check: ev => curveOk(ev, exC, 30) },
+    { cat: 'curve', pts: 5, say: '用<b>曲線</b>畫出和虛線一樣的 <b>S 形</b>。', guides: [GX(exS)], check: ev => curveOk(ev, exS, 34) && ev.bends === 2 },
+    { cat: 'curve', pts: 5, say: '用<b>曲線</b>畫出和虛線一樣的<b>水滴</b>（起點和終點在同一個地方）。', guides: [GX(exDrop)], check: ev => ev.type === 'curve' && U.dist(ev.p0, ev.p3) < 50 && curveOk(ev, exDrop, 40) },
     { cat: 'sel', pts: 4, say: '用<b>選取</b>把蘋果<b>搬到</b>右邊的盤子上，放好。', start: g => { apple(g, 170, 270, 70); g.save(); g.fillStyle = '#e8e8f0'; g.beginPath(); g.ellipse(600, 350, 130, 30, 0, 0, Math.PI * 2); g.fill(); g.restore(); },
       check: ev => ev.type === 'selCommit' && ev.moved && ev.dx > 330 },
     { cat: 'sel', pts: 4, say: '用<b>複製、貼上</b>把小魚變成 <b>3 隻</b>（貼上 2 次，各拖到不同地方）。', start: g => { g.fillStyle = '#d6f0ff'; g.fillRect(0, 0, 800, 500); fish(g, 150, 150, 1.2); },
@@ -530,5 +571,5 @@
   EXAM.check = () => { const tot = EXAM.tasks.reduce((s, t) => s + t.pts, 0); const bad = EX_CATS.filter(([k, , p]) => EXAM.tasks.filter(t => t.cat === k).reduce((s, t) => s + t.pts, 0) !== p); return tot === 100 && !bad.length && EXAM.tasks.filter(t => t.free).every(t => t.items.length * 2 === t.pts); };
   P.EXAM = EXAM;
   P.LESSONS = L; P.CHAPTERS = CH;
-  P.LESSON_HELPERS = { curveOk, polyOk, shapeOk, strokeNear, fillAt, lineOk };
+  P.LESSON_HELPERS = { curveOk, starOk, starOrd, polyOk, shapeOk, strokeNear, fillAt, lineOk };
 })();

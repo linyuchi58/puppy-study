@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// 《汪汪小精靈 學習小伙伴》網頁版 —— 💻 電腦教室分頁（v3.80.0）
+// 《汪汪小精靈 學習小伙伴》網頁版 —— 💻 電腦教室分頁（v3.80.0；v3.82.0 成績單存 PDF、工具列一排）
 // 分頁首頁 → 🎨 小畫家魔法學院（10 章地圖）→ 闖關（汪汪一步一步帶，做到就自動打勾）
 //          → 🖼️ 自由畫布（不用闖關，可以下載成圖片）
 // 獎勵：每一關第一次完成 +4 經驗值 +1⭐（綜合挑戰 +8 經驗值 +2⭐）；有跳過步驟的那一次沒有星星；之後每天第一次 +2 經驗值。
@@ -44,7 +44,7 @@
       <div class="pc-hero"><div class="pc-hero-ico">💻</div><div><h2>電腦教室</h2><p>在網頁上就能練習電腦軟體！跟著汪汪老師一步一步學，做到就自動打勾。</p></div></div>
       <div class="pc-cards">
         <button class="pc-card pc-c1" data-go="map"><span class="pc-ci">🎨</span><b>小畫家魔法學院</b><small>模擬 Windows 11 小畫家：筆刷、填色、形狀、多邊形、曲線、選取、文字、圖層……10 章闖關，最後畫出完整作品！</small><span class="pc-prog">已完成 ${done}／${P.LESSONS.length} 關</span></button>
-        <button class="pc-card pc-c3" data-go="examIntro"><span class="pc-ci">🎓</span><b>小畫家能力檢定</b><small>20 分鐘、23 題、滿分 100 分。程式依照實際操作自動評分，最後有成績單。</small><span class="pc-prog">${examBestTxt()}</span></button>
+        <button class="pc-card pc-c3" data-go="examIntro"><span class="pc-ci">🎓</span><b>小畫家能力檢定</b><small>20 分鐘、${P.EXAM ? P.EXAM.tasks.length : 24} 題、滿分 100 分。程式依照實際操作自動評分，最後有成績單。</small><span class="pc-prog">${examBestTxt()}</span></button>
         <button class="pc-card pc-c2" data-go="free"><span class="pc-ci">🖼️</span><b>自由畫布</b><small>不用闖關，想畫什麼就畫什麼，畫好可以下載成圖片。</small><span class="pc-prog">隨時都可以畫</span></button>
       </div>
       <p class="pc-note">💡 這裡的小畫家長得跟 Windows 11 的小畫家很像，在這裡學會了，到學校電腦上也會用！</p>
@@ -151,6 +151,7 @@
     if (T.start) { const g = studio.ctx(); g.save(); T.start(g); g.restore(); studio.redraw(); }
     studio.setGuides(T.guides || []); studio.highlight([]);
     paintExam();
+    layout(false);
   }
   function paintExam(flash) {
     const box = host && host.querySelector('#pcGuide'); if (!box || !X) return;
@@ -201,7 +202,7 @@
     const E = P.EXAM, r = X.res, e = data().exam;
     const lvl = r.score >= 90 ? ['🏆', '小畫家大師！'] : r.score >= 75 ? ['🥇', '非常熟練！'] : r.score >= 60 ? ['🥈', '大部分都會了！'] : r.score >= 40 ? ['🥉', '再多練習幾關！'] : ['🌱', '回魔法學院多練習吧！'];
     const miss = E.tasks.map((T, k) => [T, X.got[k]]).filter(([T, g]) => g < T.pts);
-    return `<div class="card-box pc-root"><div class="pc-top pc-noprint"><button class="btn btn-soft" data-go="map">← 魔法學院</button><h2>🎓 檢定成績單</h2><span class="pc-grow"></span><button class="btn btn-soft" id="pcPrint">🖨️ 列印／存成 PDF</button><button class="btn btn-orange" data-go="examIntro">🔁 再測一次</button></div>
+    return `<div class="card-box pc-root"><div class="pc-top pc-noprint"><button class="btn btn-soft" data-go="map">← 魔法學院</button><h2>🎓 檢定成績單</h2><span class="pc-grow"></span><button class="btn btn-soft" id="pcPdf">📄 存成 PDF</button><button class="btn btn-orange" data-go="examIntro">🔁 再測一次</button></div>
       <div class="pc-report">
         <div class="pc-rhead"><div><b>🎨 小畫家能力檢定 成績單</b><small>${esc(whoTxt() || '（未填座號姓名）')}　｜　${esc(r.d)}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${r.how === 'time' ? '（時間到自動交卷）' : r.how === 'early' ? '（提早交卷）' : ''}</small></div>
           <div class="pc-score"><span>${r.score}</span><small>／100 分</small></div></div>
@@ -215,12 +216,123 @@
       <div class="pc-noprint">${historyHtml()}</div></div>`;
   }
   const fmt = v => String(Math.round(v * 10) / 10);
-  function bindResult() { const b = host.querySelector('#pcPrint'); if (b) b.addEventListener('click', () => { document.body.classList.add('pc-printing'); window.print(); setTimeout(() => document.body.classList.remove('pc-printing'), 500); }); }
+  function bindResult() { reportCanvas.img = null; const b = host.querySelector('#pcPdf'); if (b) b.addEventListener('click', savePdf); }
+  // ── 成績單存成 PDF（v3.82.0：老師說不要列印，只要存 PDF；自己畫成圖片再包成 PDF，不跳列印視窗） ──
+  const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans TC",sans-serif';
+  function reportCanvas() {
+    const E = P.EXAM, r = X.res, e = data().exam, PW = 1240, M = 80;
+    const cv = document.createElement('canvas'), g = cv.getContext('2d');
+    const img = X.png ? reportCanvas.img : null;
+    const imgH = img ? Math.round(Math.min(560, (PW - M * 2) * img.height / img.width)) : 0;
+    cv.width = PW; cv.height = 760 + E.cats.length * 40 + E.tasks.length * 38 + 160 + (img ? imgH + 80 : 0);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.textBaseline = 'alphabetic';
+    const T = (t, x, y, size, col, bold, align) => { g.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`; g.fillStyle = col || '#2b3445'; g.textAlign = align || 'left'; g.fillText(t, x, y); };
+    const fit = (t, size, maxW, bold) => { g.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`; let s = t; while (s.length > 1 && g.measureText(s).width > maxW) s = s.slice(0, -1); return s === t ? t : s.slice(0, -1) + '…'; };
+    let y = M + 30;
+    T('🎨 小畫家能力檢定 成績單', M, y, 44, '#2b3445', true);
+    T(String(r.score), PW - M - 130, y + 30, 110, '#d0628a', true, 'right'); T('／100 分', PW - M, y + 30, 30, '#8a7a9a', false, 'right');
+    y += 52; T(whoTxt() || '（未填座號姓名）', M, y, 28, '#4a3f5a', true);
+    y += 40; T(`${r.d}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${r.how === 'time' ? '（時間到自動交卷）' : r.how === 'early' ? '（提早交卷）' : ''}`, M, y, 24, '#7a6a85');
+    const lvl = r.score >= 90 ? '🏆 小畫家大師！' : r.score >= 75 ? '🥇 非常熟練！' : r.score >= 60 ? '🥈 大部分都會了！' : r.score >= 40 ? '🥉 再多練習幾關！' : '🌱 回魔法學院多練習吧！';
+    y += 54; T(lvl, M, y, 30, '#2b3445', true);
+    T(r.stars ? `第一次檢定：獲得 ⭐×${r.stars}` : `檢定星星只有第一次會給${e.starScore != null ? `（第一次 ${e.starScore} 分）` : ''}`, M + 380, y, 24, r.stars ? '#c98a00' : '#8a7a9a', !!r.stars);
+    y += 30; g.strokeStyle = '#f0e6ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(M, y); g.lineTo(PW - M, y); g.stroke();
+    y += 44; T('各類技巧得分', M, y, 28, '#2b3445', true); y += 16;
+    E.cats.forEach(([k, n, p]) => {
+      y += 40; const v = r.cats[k] || 0, bx = M + 260, bw = PW - M * 2 - 260 - 130;
+      T(n, M, y, 24); g.fillStyle = '#f1ecf7'; g.beginPath(); g.roundRect ? g.roundRect(bx, y - 20, bw, 20, 10) : g.rect(bx, y - 20, bw, 20); g.fill();
+      if (v > 0) { g.fillStyle = '#e48ab0'; g.beginPath(); g.roundRect ? g.roundRect(bx, y - 20, Math.max(20, bw * v / p), 20, 10) : g.rect(bx, y - 20, bw * v / p, 20); g.fill(); }
+      T(`${fmt(v)}／${p}`, PW - M, y, 24, '#2b3445', true, 'right');
+    });
+    y += 64; T('每一題的得分', M, y, 28, '#2b3445', true);
+    y += 40; g.fillStyle = '#f6f2ff'; g.fillRect(M, y - 28, PW - M * 2, 38);
+    T('題', M + 12, y, 22, '#6a5f80', true); T('技巧', M + 70, y, 22, '#6a5f80', true); T('題目', M + 270, y, 22, '#6a5f80', true); T('得分', PW - M - 12, y, 22, '#6a5f80', true, 'right');
+    E.tasks.forEach((Tk, k) => {
+      y += 38; const got = X.got[k], col = got >= Tk.pts ? '#2e7d32' : got > 0 ? '#c98a00' : '#d32f2f';
+      g.strokeStyle = '#eee'; g.lineWidth = 1; g.beginPath(); g.moveTo(M, y + 12); g.lineTo(PW - M, y + 12); g.stroke();
+      T(String(k + 1), M + 12, y, 22); T(E.cats.find(c => c[0] === Tk.cat)[1], M + 70, y, 22);
+      T(fit(Tk.say.replace(/<[^>]+>/g, '').replace(/（.*?）/g, ''), 22, PW - M * 2 - 270 - 120), M + 270, y, 22, '#4a3f5a');
+      T(`${fmt(got)}／${Tk.pts}`, PW - M - 12, y, 22, col, true, 'right');
+    });
+    const miss = E.tasks.map((Tk, k) => [Tk, X.got[k]]).filter(([Tk, v]) => v < Tk.pts);
+    y += 70; g.fillStyle = '#fff8e1'; g.fillRect(M, y - 36, PW - M * 2, 56);
+    T(fit(miss.length ? `📌 建議再練習：${[...new Set(miss.map(([Tk]) => E.cats.find(c => c[0] === Tk.cat)[1]))].join('、')}` : '🎉 每一題都拿到滿分！', 24, PW - M * 2 - 30), M + 16, y, 24, '#6a4a00');
+    if (img) { y += 80; T('🎨 組合創作作品', M, y, 28, '#2b3445', true); y += 20; const w = Math.round(imgH * img.width / img.height); g.drawImage(img, M, y, w, imgH); g.strokeStyle = '#ddd'; g.strokeRect(M, y, w, imgH); y += imgH; }
+    T('汪汪小精靈 學習小伙伴・電腦教室', PW - M, cv.height - 30, 18, '#b0a6c0', false, 'right');
+    return cv;
+  }
+  // 把畫好的長圖切成 A4 頁面，每頁一張 JPEG，包成最簡單的 PDF 檔
+  function canvasToPdf(cv) {
+    const PW = cv.width, PH = Math.round(PW * 297 / 210), pages = [];
+    for (let top = 0; top < cv.height; top += PH) {
+      const pc = document.createElement('canvas'); pc.width = PW; pc.height = PH; const g = pc.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.drawImage(cv, 0, -top);
+      const b64 = pc.toDataURL('image/jpeg', 0.9).split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      pages.push({ u, w: PW, h: PH });
+    }
+    return buildPdf(pages);
+  }
+  function buildPdf(pages) {
+    const parts = [], offs = []; let len = 0;
+    const add = x => { const b = typeof x === 'string' ? new TextEncoder().encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n`); [].concat(body).forEach(add); add('\nendobj\n'); };
+    const n = pages.length, kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+    add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'.replace(/[^\x00-\x7f]/g, '#'));
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+    pages.forEach((p, i) => {
+      const pg = 3 + i * 3, ct = pg + 1, im = pg + 2, cs = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+      obj(pg, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+      obj(ct, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+      obj(im, [`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.u.length} >>\nstream\n`, p.u, '\nendstream']);
+    });
+    const total = 3 + n * 3, xref = len;
+    add(`xref\n0 ${total}\n0000000000 65535 f \n`);
+    for (let i = 1; i < total; i++) add(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+    add(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  function savePdf() {
+    const go = () => {
+      try {
+        const blob = canvasToPdf(reportCanvas()), r = X.res, who = (whoTxt() || '').replace(/[\\/:*?"<>|\s]+/g, '');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = `小畫家檢定成績單_${who ? who + '_' : ''}${r.d.slice(0, 10)}_${r.score}分.pdf`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch (err) { console.error(err); alert('存成 PDF 失敗了，請再試一次。'); }
+    };
+    if (X.png && !reportCanvas.img) { const im = new Image(); im.onload = () => { reportCanvas.img = im; go(); }; im.onerror = go; im.src = X.png; } else go();
+  }
   function makeStudio() {
     const box = host.querySelector('#pcStudio');
     studio = new P.Studio(box, { w: 800, h: 500, toast: msg => say(msg, 'tip') });
-    setTimeout(() => { try { studio.fitZoom(); } catch (e) { /* 忽略 */ } }, 30);
+    layout(true);
+    setTimeout(() => { try { layout(true, true); } catch (e) { /* 忽略 */ } }, 30);
+    if (!layout.bound) { layout.bound = true; let t = 0; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (visible && studio && host && host.isConnected) layout(true); }, 150); }); }
     return studio;
+  }
+  // v3.82.0：工具列一排＋畫布高度配合螢幕（上面的說明、工具列、畫布、下面的狀態列一次看得到，不用上下捲）
+  function layout(refit, scroll) {
+    if (!studio || !host) return;
+    try {
+      studio.fitRibbon();
+      const card = host.querySelector('.pc-play'), sc = host.querySelector('.pt-scroll'), status = host.querySelector('.pt-status');
+      if (!card || !sc || !card.offsetParent) return;
+      const tb = document.querySelector('.topbar'), bn = document.querySelector('.bottom-nav');
+      const topH = tb ? Math.max(0, tb.getBoundingClientRect().bottom) : 0;
+      const botH = bn && getComputedStyle(bn).display !== 'none' ? Math.max(0, window.innerHeight - bn.getBoundingClientRect().top) : 0;
+      const guide = host.querySelector('.pc-guide');
+      const above = sc.getBoundingClientRect().top - card.getBoundingClientRect().top + (guide ? Math.max(0, 118 - guide.offsetHeight) : 0);
+      const h = Math.max(220, Math.min(640, window.innerHeight - topH - botH - above - (status ? status.offsetHeight : 28) - 26));
+      const old = parseFloat(sc.style.height) || 0;
+      studio.setViewH(h);
+      if (refit || Math.abs(old - h) > 24) studio.fitZoom();
+      if (scroll) {
+        const d = card.getBoundingClientRect().top - topH - 6;
+        if (Math.abs(d) > 4) { let e = card.parentElement; while (e && e !== document.documentElement && !(/(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight)) e = e.parentElement; if (e && e !== document.documentElement) e.scrollTop += d; else window.scrollBy(0, d); }
+      }
+    } catch (e) { console.error(e); }
   }
   function mountFree() {
     makeStudio();
@@ -254,6 +366,7 @@
     studio.setGuides(s.guides || []);
     studio.highlight(s.hl || []);
     paintGuide();
+    layout(false);
   }
   function paintGuide(extra) {
     const box = host && host.querySelector('#pcGuide'); if (!box || !cur) return;
@@ -325,6 +438,8 @@
     const st = document.createElement('style'); st.id = 'pcStyle';
     st.textContent = `
 .pc-root{max-width:1280px;margin:0 auto}
+.pc-play .pc-guide{min-height:118px;box-sizing:border-box}
+.pc-orderbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pc-orderbox svg{flex:0 0 auto;background:#fff;border:2px solid #ffd6e6;border-radius:14px}
 .nav-tab[data-tab="computer"]{--c:#d65d93;--cl:#fdebf3}
 .pc-hero{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#ffe8f1,#e6f4ff 60%,#eafbe7);border-radius:20px;padding:18px 20px;margin-bottom:14px}
 .pc-hero h2{margin:0 0 4px}.pc-hero p{margin:0;color:#6d5c78}
@@ -376,33 +491,32 @@
 .pc-rtab tr.ok td:last-child{color:#2e7d32;font-weight:bold}.pc-rtab tr.no td:last-child{color:#d32f2f}.pc-rtab tr.part td:last-child{color:#c98a00}
 .pc-advice{margin-top:10px;background:#fff8e1;border-radius:12px;padding:8px 12px}
 .pc-rimg{margin-top:12px}.pc-rimg img{display:block;max-width:420px;width:100%;border:1px solid #eee;border-radius:10px;margin-top:6px}
-@media print{body.pc-printing *{visibility:hidden}body.pc-printing .pc-report,body.pc-printing .pc-report *{visibility:visible}body.pc-printing .pc-report{position:absolute;left:0;top:0;width:100%;border:none}}
 /* ── 模擬小畫家 ── */
 .pt-app [hidden]{display:none!important}
 .pt-app{position:relative;background:#f7f9fc;border:1px solid #e1e6ef;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;font-size:13px;color:#2b3445}
-.pt-ribbon{display:flex;align-items:stretch;gap:2px;padding:6px 6px 2px;background:linear-gradient(#fdfbff,#f3f0fb);border-bottom:1px solid #e4def2;flex-wrap:wrap;row-gap:6px}
-.pt-grp{display:flex;flex-direction:column;align-items:center;padding:0 8px;border-right:1px solid #ebe5f5}
+.pt-ribbon{display:flex;align-items:stretch;gap:0;padding:6px 4px 2px;background:linear-gradient(#fdfbff,#f3f0fb);border-bottom:1px solid #e4def2;flex-wrap:nowrap;overflow:hidden}
+.pt-grp{display:flex;flex-direction:column;align-items:center;padding:0 5px;border-right:1px solid #ebe5f5;flex:0 0 auto}
 .pt-grp:last-child{border-right:none}
 .pt-row{display:flex;gap:3px;align-items:center;flex:1}
 .pt-col{display:flex;flex-direction:column;gap:3px}
 .pt-gl{font-size:11px;color:#8a7f9e;margin-top:2px;white-space:nowrap}
-.pt-b{border:1px solid transparent;background:transparent;border-radius:8px;min-width:30px;height:30px;padding:0 6px;cursor:pointer;font:inherit;color:#2b3445;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.pt-b{border:1px solid transparent;background:transparent;border-radius:8px;min-width:28px;height:28px;padding:0 4px;cursor:pointer;font:inherit;color:#2b3445;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
 .pt-b:hover{background:#ece6fb}.pt-b.on{background:#dcd2fb;border-color:#a998e6}
-.pt-big{flex-direction:column;height:64px;min-width:50px;font-size:20px}.pt-big small{font-size:11px}
+.pt-big{flex-direction:column;height:60px;min-width:44px;font-size:20px}.pt-big small{font-size:11px}
 .pt-sel-ico{width:20px;height:16px;border:2px dashed #5a6a85;border-radius:2px}
 .pt-dd:after{content:'▾';font-size:10px;color:#8a7f9e}
-.pt-shgrid{display:grid;grid-template-columns:repeat(8,26px);gap:1px;max-height:84px;overflow-y:auto;padding:2px;background:#fff;border:1px solid #e4def2;border-radius:6px}
-.pt-sh{min-width:26px;width:26px;height:26px;padding:0}.pt-sh img{width:20px;height:20px}
+.pt-shgrid{display:grid;grid-template-columns:repeat(8,25px);gap:1px;max-height:81px;overflow-y:auto;padding:2px;background:#fff;border:1px solid #e4def2;border-radius:6px}
+.pt-sh{min-width:25px;width:25px;height:25px;padding:0}.pt-sh img{width:20px;height:20px}
 .pt-slots{display:flex;gap:4px}.pt-slot{border:2px solid transparent;background:transparent;border-radius:10px;padding:3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit}
-.pt-slot i{width:30px;height:30px;border-radius:50%;border:2px solid #c9c2dc;display:block}.pt-slot small{font-size:10px;color:#6a5f80}.pt-slot.on{border-color:#a998e6;background:#efe9ff}
-.pt-pal{display:grid;grid-template-columns:repeat(10,18px);gap:3px;margin:0 4px}
+.pt-slot i{width:28px;height:28px;border-radius:50%;border:2px solid #c9c2dc;display:block}.pt-slot small{font-size:10px;color:#6a5f80}.pt-slot.on{border-color:#a998e6;background:#efe9ff}
+.pt-pal{display:grid;grid-template-columns:repeat(10,18px);gap:3px;margin:0 3px}
 .pt-custom{display:contents}
 .pt-sw{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.18);cursor:pointer;padding:0}.pt-sw:hover{transform:scale(1.2)}
 .pt-edit{position:relative;font-size:20px;overflow:hidden}.pt-edit input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .pt-textbar{display:flex;gap:6px;align-items:center;padding:4px 8px;background:#fff6fb;border-bottom:1px solid #f4d9e6;flex-wrap:wrap}
 .pt-textbar select{height:28px;border-radius:6px;border:1px solid #ddd;font:inherit}
 .pt-body{display:flex;min-height:0}
-.pt-side{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 4px;background:#fbfaff;border-right:1px solid #ebe5f5;width:58px;flex:0 0 58px}
+.pt-side{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 4px;background:#fbfaff;border-right:1px solid #ebe5f5;width:58px;flex:0 0 58px}
 .pt-sl{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px;padding:4px}
 .pt-sl input{writing-mode:vertical-lr;direction:rtl;height:130px;width:22px;accent-color:#8b6fe0}
 .pt-sl b{font-size:11px;color:#6a5f80}
@@ -441,5 +555,5 @@
   P.show = function () { visible = true; if (host && (!host.firstChild || view === 'hub' || view === 'map')) render(); };
   P.hide = function () { visible = false; try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
   P.isPlaying = () => visible && ((view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished));
-  P._t = { exam: () => X, startExam, finishExam, onExamEvent, nextTask, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next };
+  P._t = { reportCanvas, canvasToPdf, exam: () => X, startExam, finishExam, onExamEvent, nextTask, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next };
 })();
