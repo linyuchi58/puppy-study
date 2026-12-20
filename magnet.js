@@ -115,7 +115,7 @@
     stopRun();
     g = { lv, parts: {}, undo: [], moves: 0, tries: 0, started: 0, done: false, result: null, run: null, trail: null, ghost: null, preview: null };
     sel = ['s', 'n'].find(k => inv(lv.pz, k)) || null;
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     calcPreview();
     render();
   }
@@ -146,6 +146,7 @@
         ${tb('s')}${tb('n')}
         <button class="btn btn-soft" id="mgUndo">↶ 復原</button>
         <button class="btn btn-soft" id="mgClear" title="全部收回">🗑️ 全收</button>
+        <button class="btn btn-soft" id="mgHint">💡 提示</button>
         ${window.PuppyAnswer ? window.PuppyAnswer.btn('mgAns', '📖 解答示範') : ''}
       </div>
       <p class="section-sub pz-tip">${tips.join('　｜　')}</p>
@@ -221,6 +222,11 @@
     if (go) go.textContent = g.run ? '⏹ 停止' : g.done ? '🔁 再播一次' : '🚀 發射';
     const u = ctx.pane.querySelector('#mgUndo'); if (u) u.disabled = !g.undo.length || !!g.run || g.done;
     const cl = ctx.pane.querySelector('#mgClear'); if (cl) cl.disabled = !Object.keys(g.parts).length || !!g.run || g.done;
+    if (g.hintAt0 && g.parts[g.hintAt0] && !g.done) {   // v3.78.0：提示放好的磁鐵畫黃色虛線圈
+      const [hx, hy] = g.hintAt0.split(',').map(Number);
+      c.save(); c.setLineDash([14, 9]); c.lineWidth = 6; c.strokeStyle = '#ffb300'; c.beginPath(); c.arc(hx / 2 * s, hy / 2 * s, MR * s + 12, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    if (g.done || g.run) { const hb = ctx.pane.querySelector('#mgHint'); if (hb) hb.disabled = true; } else window.PuppyHint.label('mgHint', g, HINT_MAX);
   }
   function say(m) { const el = ctx.pane.querySelector('#mgMsg'); if (el) el.textContent = m; }
   function render() {
@@ -241,6 +247,7 @@
     pane.querySelector('#mgClear').addEventListener('click', clearAll);
     pane.querySelector('#mgGo').addEventListener('click', go);
     const ans = pane.querySelector('#mgAns'); if (ans) ans.addEventListener('click', answer);
+    pane.querySelector('#mgHint').addEventListener('click', hint);
     if (g.done && g.result) showResult();
     ctx.focus();
   }
@@ -255,6 +262,25 @@
     draw();
     say('📖 答案的磁鐵擺好了，看彈珠怎麼跑！');
     run();
+  }
+  // v3.78.0（老師 12-20：卡關的學生要有協助）：💡 提示＝照參考答案幫你放好一顆磁鐵（黃色虛線圈），一局最多 HINT_MAX 次，用了少一顆星
+  const HINT_MAX = 2;
+  function hint() {
+    if (!g || g.run || g.done) return;
+    const no = window.PuppyHint.why(g, HINT_MAX);
+    if (no) { say(no); return; }
+    const pz = g.lv.pz;
+    const q = pz.sol.find(z => g.parts[key(z[0], z[1])] !== z[2]);
+    if (!q) { say('答案位置的磁鐵都放好了！把多放的磁鐵收回來，再按「🚀 發射」。'); return; }
+    push();
+    const k = key(q[0], q[1]), inSol = x => pz.sol.some(z => key(z[0], z[1]) === x && g.parts[x] === z[2]);
+    Object.keys(g.parts).forEach(x => { const [px, py] = x.split(',').map(Number); if (Math.hypot(q[0] - px, q[1] - py) < 1.9 && !inSol(x)) delete g.parts[x]; });   // 太靠近的先收回
+    if (used(q[2]) >= inv(pz, q[2])) { const extra = Object.keys(g.parts).find(x => g.parts[x] === q[2] && !inSol(x)); if (extra) delete g.parts[extra]; }
+    g.parts[k] = q[2];
+    g.hints = (g.hints || 0) + 1; g.hintAt0 = k;
+    window.PuppyHint.used(g);
+    edited(); fx('place'); draw();
+    say('💡 黃色圈圈是答案的一顆磁鐵（用了提示，這一關少一顆星）。放好其他的再按「🚀 發射」！');
   }
   function push() { g.undo.push(JSON.stringify(g.parts)); if (g.undo.length > 80) g.undo.shift(); }
   function edited() { if (!g.started) g.started = Date.now(); g.moves++; g.trail = null; calcPreview(); }
@@ -382,7 +408,8 @@
   function finish() {
     g.done = true;
     const sec = Math.max(1, Math.round((Date.now() - g.started) / 1000));
-    g.result = Object.assign({ sec }, ctx.grant(g.lv, sec, g.moves));
+    const lv = g.hints ? Object.assign({}, g.lv, { stars: Math.max(1, g.lv.stars - 1) }) : g.lv;   // v3.78.0：用了提示少一顆星
+    g.result = Object.assign({ sec, hints: g.hints || 0 }, ctx.grant(lv, sec, g.moves));
     fx('win');
     try { window.PuppyFx && window.PuppyFx.confetti(ctx.pane.querySelector('.pz-play')); } catch (e) { /* 忽略 */ }
     draw();
@@ -394,7 +421,7 @@
     const idx = LEVELS.indexOf(g.lv), next = LEVELS[idx + 1];
     box.hidden = false;
     box.innerHTML = `<div class="pz-win">🚩 進洞了！試了 ${g.tries} 次</div>
-      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
+      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星${r.hints ? '（用了提示）' : ''}</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
       <p class="section-sub" style="margin:4px 0;">想再看一次彈珠怎麼跑？按上面的「🔁 再播一次」。</p>
       <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="mgHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="mgNext">下一關 ▶</button>' : ''}</div>`;
@@ -409,7 +436,7 @@
     isPlaying() { return !!g && !g.done; },
     hide() { stopRun(); endDrag(); },
     LEVELS,
-    _t: { start, place, move, flip, removeAt, run, go, game: () => g, simulate, okSpot, RAW, partsOf,
+    _t: { start, hint, HINT_MAX, place, move, flip, removeAt, run, go, game: () => g, simulate, okSpot, RAW, partsOf,
       checkAll() {
         return RAW.every(pz => simulate(pz, partsOf(pz.sol)) === 'goal' && simulate(pz, {}) !== 'goal' &&
           ['s', 'n'].every(k => pz.sol.filter(s => s[2] === k).length <= inv(pz, k)) &&

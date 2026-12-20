@@ -68,7 +68,7 @@
     const lv = BY_ID[id];
     if (!lv) return;
     g = { lv, secret: pickDistinct(symbols(lv), lv.len), cur: [], guesses: [], notes: {}, started: 0, done: false, won: false, result: null, hint: '' };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

@@ -87,7 +87,7 @@
     clearTimers();
     const len = 2;   // 從 2 個音開始，每答對一段多 1 個
     g = { lv, full: makeSeq(lv, lv.goal + 2), len, pos: 0, phase: 'ready', lives: LIVES, misses: 0, started: 0, done: false, result: null, msg: '', best: 0 };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

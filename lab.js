@@ -277,7 +277,8 @@
     get backLabel() { return backLabel(); },
     esc, fmtTime, grant, dayLeft, wins, best, bar, bindBar, snd, svgPt, chk, triesStars, resultHtml, isFs,
     get mute() { return mute; },
-    enter(mod) {
+    enter(mod, id) {
+      if (id) { const P = PZ(); if (P && P.tryLv) P.tryLv(id); }   // v3.78.0：記這個任務開始幾次（算卡關）
       sub = mod; view = 'sub';
       document.body.classList.add('pz-playing');
       try { if (pane.getBoundingClientRect().top < 0) pane.scrollIntoView({ block: 'start' }); } catch (e) { /* 忽略 */ }

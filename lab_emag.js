@@ -396,7 +396,7 @@
     paint(); paintInfo();
   }
 
-  function startTask(k) { const t = TASKS[k]; S = newScene(t.bench, t); view = 'play'; ctx.enter(api); render(); }
+  function startTask(k) { const t = TASKS[k]; S = newScene(t.bench, t); view = 'play'; ctx.enter(api, LEVELS[k] && LEVELS[k].id); render(); }
   function startFree(bench) { S = newScene(bench, null); view = 'play'; ctx.enter(api); render(); }
   function render() { if (view === 'play' && S) renderPlay(); }
 

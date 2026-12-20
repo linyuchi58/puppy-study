@@ -56,7 +56,7 @@
     const lv = BY_ID[id];
     if (!lv) return;
     g = { lv, b: mixed(lv.n, lv.mix), moves: 0, started: 0, done: false, result: null };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

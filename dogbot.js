@@ -86,7 +86,7 @@
     if (!lv) return;
     stop();
     g = { lv, P: parse(lv), prog: { m: '', p: '' }, tab: 'm', running: false, timer: 0, view: null, done: false, result: null, started: 0, msg: '', tries: 0 };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
   function stop() { if (g && g.timer) { clearInterval(g.timer); g.timer = 0; } if (g) g.running = false; }
@@ -138,6 +138,7 @@
               <button class="btn btn-orange" id="dbRun">▶ 執行</button>
               <button class="btn btn-soft" id="dbReset">⏹ 狗狗回起點</button>
               <button class="btn btn-soft" id="dbClear">🗑 清空程式</button>
+              <button class="btn btn-soft" id="dbHint">💡 提示</button>
               ${window.PuppyAnswer ? window.PuppyAnswer.btn('dbAns') : ''}
             </div>
           </div>
@@ -168,6 +169,7 @@
     const run = pane.querySelector('#dbRun'); if (run) run.disabled = g.running || g.done || !g.prog.m.length;
     const rs = pane.querySelector('#dbReset'); if (rs) rs.disabled = g.running || g.done || !g.view;
     const cl = pane.querySelector('#dbClear'); if (cl) cl.disabled = g.running || g.done || !(g.prog.m.length || g.prog.p.length);
+    if (g.running || g.done) { const hb = pane.querySelector('#dbHint'); if (hb) hb.disabled = true; } else window.PuppyHint.label('dbHint', g, HINT_MAX);
     say(g.msg);
   }
   function say(t, cls) {
@@ -193,6 +195,7 @@
     pane.querySelector('#dbClear').addEventListener('click', () => { stop(); g.prog = { m: '', p: '' }; g.view = null; g.msg = ''; paint(); });
     pane.querySelector('#dbQuit').addEventListener('click', () => { stop(); g = null; ctx.back(); });
     const ans = pane.querySelector('#dbAns'); if (ans) ans.addEventListener('click', () => answer());
+    pane.querySelector('#dbHint').addEventListener('click', hint);
     if (g.done && g.result) showResult();
     ctx.focus();
   }
@@ -242,6 +245,29 @@
     g.msg = `📖 參考答案已經排好了（共 ${g.lv.sol.m.length + (g.lv.sol.p || '').length} 個指令${g.lv.sol.p ? '，🔁 小程式負責重複的動作' : ''}），按「▶ 執行」看狗狗怎麼走。`;
     paint();
   }
+  // v3.78.0（老師 12-20：卡關的學生要有協助）：💡 提示＝照參考答案幫你排好一部分程式，一局最多 HINT_MAX 次，用了少一顆星
+  //   有小程式的關卡：第 1 次先寫好「小程式」（最難想的部分），第 2 次再排好主程式的前一半；沒有小程式：主程式的前 1/3、前 2/3
+  const HINT_MAX = 2;
+  function hint() {
+    if (!g || g.running || g.done) return;
+    const no = window.PuppyHint.why(g, HINT_MAX);
+    if (no) { g.msg = no; paint(); return; }
+    const sol = g.lv.sol, sp = sol.p || '';
+    stop(); g.view = null;
+    g.hints = (g.hints || 0) + 1;
+    window.PuppyHint.used(g);
+    if (!g.started) g.started = Date.now();
+    if (g.lv.proc && g.prog.p !== sp && !g.hintMain) {
+      g.prog.p = sp;
+      g.msg = `💡 「🔁 小程式」幫你寫好了（用了提示，這一關少一顆星）。想想看：主程式要呼叫它幾次、中間要不要轉彎？`;
+    } else {
+      g.hintMain = (g.hintMain || 0) + 1;
+      const n = Math.max(1, Math.ceil(sol.m.length * (g.lv.proc ? 0.5 : g.hintMain / 3)));
+      g.prog = { m: sol.m.slice(0, n), p: sp };
+      g.msg = `💡 主程式的前 ${n} 個指令幫你排好了${g.hints === 1 ? '（用了提示，這一關少一顆星）' : ''}。後面接下去自己排排看！`;
+    }
+    paint();
+  }
   function outcome(r) {
     g.running = false;
     const msgs = {
@@ -257,7 +283,7 @@
     g.done = true;
     const used = g.prog.m.length + g.prog.p.length;
     const sec = Math.max(1, Math.round((Date.now() - (g.started || Date.now())) / 1000));
-    const stars = used <= g.lv.par ? g.lv.stars : Math.max(1, g.lv.stars - 1);
+    const stars = Math.max(1, (used <= g.lv.par ? g.lv.stars : g.lv.stars - 1) - (g.hints ? 1 : 0));   // v3.78.0：用了提示再少一顆星
     const r = ctx.grant(Object.assign({}, g.lv, { stars }), sec, used);
     g.result = Object.assign({ sec, used }, r);
     paint();
@@ -273,7 +299,7 @@
       <div class="ty-result-grid">
         <div><b>${r.used}</b><span>用了幾個指令（建議 ${g.lv.par}）${r.used <= g.lv.par ? '🏅' : ''}</span></div>
         <div><b>${g.tries}</b><span>執行了幾次</span></div>
-        <div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星${r.stars && r.stars < g.lv.stars ? '（指令再少一點會更多）' : ''}</span></div>
+        <div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星${g.hints ? '（用了提示）' : r.stars && r.stars < g.lv.stars ? '（指令再少一點會更多）' : ''}</span></div>
         <div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div>
       </div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
@@ -295,7 +321,7 @@
     isPlaying() { return !!g && !g.done && (g.prog.m.length > 0); },
     hide() { stop(); },
     LEVELS,
-    _t: { parse, run, start, add, execute, answer, game: () => g, BY_ID, STAGES }
+    _t: { parse, run, start, add, execute, answer, hint, HINT_MAX, game: () => g, BY_ID, STAGES }
   };
   window.PuppyBot = api;
 })();

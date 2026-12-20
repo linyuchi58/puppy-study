@@ -92,7 +92,7 @@
     if (!lv) return;
     g = { lv, round: 1, solved: 0, hints: 0, skips: 2, started: 0, done: false, result: null };
     newRound();
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

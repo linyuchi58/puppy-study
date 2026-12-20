@@ -74,7 +74,7 @@
     if (list.length > 1 && a === lastAns[id]) a = list[(list.indexOf(a) + 1) % list.length];
     lastAns[id] = a;
     g = { lv, answer: a, cur: '', rows: [], keys: {}, cn: lv.cn, started: 0, done: false, won: false, result: null, msg: '' };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

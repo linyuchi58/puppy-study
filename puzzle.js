@@ -161,7 +161,7 @@
     const st = api.getState();
     if (!st.puzzle || typeof st.puzzle !== 'object' || Array.isArray(st.puzzle)) st.puzzle = {};
     const p = st.puzzle;
-    ['best', 'bestm', 'wins', 'days'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = {}; });
+    ['best', 'bestm', 'wins', 'days', 'tries', 'tryd', 'tryt'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = {}; });
     return p;
   }
   function today() {
@@ -170,6 +170,19 @@
     if (!p.days[d].wins || typeof p.days[d].wins !== 'object') p.days[d].wins = {};
     Object.keys(p.days).sort().slice(0, -30).forEach(k => { delete p.days[k]; });
     return p.days[d];
+  }
+  // v3.78.0（老師 12-20：想知道哪些關卡學生反覆嘗試還過不了）：每開一局挑戰（含重來）記一次，存在 puzzle.tries[關卡代號]
+  //   雲端整理時跟 wins（過關次數）比：開始 ≥ 3 次還沒過＝卡住；3 天以上每天都試 2 次以上還沒過＝努力卡關。練習、自由實驗不記。
+  function tryLv(id) {
+    if (!id || typeof id !== 'string' || id.length > 40 || !api) return;
+    const p = data(), d = todayStr();
+    p.tries[id] = Math.min(9999, (+p.tries[id] || 0) + 1);
+    // 老師 12-20：同一天一直重來不算數，要在「不同的 3 天以上、每天都試好幾次」才算努力卡關
+    //   tryt＝今天每一關開始幾次（只留今天）；同一關今天第 2 次開始時，tryd[關卡]（試了好幾次的天數）+1
+    if (p.tryt.d !== d || !p.tryt.c || typeof p.tryt.c !== 'object') p.tryt = { d, c: {} };
+    p.tryt.c[id] = (+p.tryt.c[id] || 0) + 1;
+    if (p.tryt.c[id] === 2) p.tryd[id] = Math.min(999, (+p.tryd[id] || 0) + 1);
+    try { api.save(); } catch (e) { /* 忽略 */ }
   }
   // 過關：回傳這次的結果（獎勵已經算好）
   // v3.57.0（老師 12-12）：fixed＝題目固定的關卡（記住答案就能一直過）：只有第一次過關給星星，之後重玩只給經驗值
@@ -488,6 +501,7 @@
   function startLevel(id) {
     const lv = BY_ID[id];
     if (!lv) return;
+    tryLv(lv.id);
     newGame(lv, lv.n);
     scramble(lv.steps);
   }
@@ -745,7 +759,8 @@
     dayLeft(lv) { const d = today(); return Math.max(0, lv.per - ((d.wins && d.wins[lv.id]) || 0)); },
     wins(id) { return data().wins[id] || 0; },
     best(id) { return data().best[id] || 0; },
-    enter(mod) {
+    enter(mod, id) {
+      tryLv(id);              // v3.78.0：id＝關卡代號（練習、自由玩不給）
       answerPeeked = false;   // v3.74.0：每開一局重新計算有沒有看解答
       window.PuppyAnswer.close();
       // v3.39.0：時間用完還開新的一局 → 馬上回到休息卡（子遊戲會先畫出來，下一瞬間換掉）
@@ -777,6 +792,6 @@
     LEVELS,
     ctx,
     GUEST_HUBS, hubOpen, RANDOM_HUBS,
-    _t: { setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
+    _t: { tryLv, setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
   };
 })();

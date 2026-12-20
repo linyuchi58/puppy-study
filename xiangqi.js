@@ -277,7 +277,7 @@
     const b = mode === 'tut' ? lessonBoard(LESSONS[ln]) : parse(START);
     if (lv && lv.remove) lv.remove.forEach(([r, c]) => { b[at(r, c)] = ''; });
     g = { mode, lv, b, turn: 1, sel: -1, hist: [], undo: 0, over: false, started: 0, result: null, thinking: false, ln: ln || 0, used: 0, seen: {}, hintMove: null };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 

@@ -46,7 +46,7 @@
     const lv = BY_ID[id];
     if (!lv) return;
     g = { lv, pieces: lv.pz.set.split('').map(n => ({ n, c: norm(SHAPES[n]), at: null })), undo: [], moves: 0, started: 0, done: false, result: null, last: 0 };
-    ctx.enter(api);
+    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
   function homeHtml() {
@@ -68,7 +68,7 @@
       <svg class="ng-board pe-board" id="peBoard"></svg>
       <div class="ng-tools">
         <button class="btn btn-soft" id="peRot">⟳ 轉</button><button class="btn btn-soft" id="peFlip">⇋ 翻</button>
-        <button class="btn btn-soft" id="peUndo">↶ 復原</button><button class="btn btn-soft" id="peReset">🗑 全部拿出來</button>${window.PuppyAnswer ? window.PuppyAnswer.btn('peAns') : ''}
+        <button class="btn btn-soft" id="peUndo">↶ 復原</button><button class="btn btn-soft" id="peReset">🗑 全部拿出來</button><button class="btn btn-soft" id="peHint">💡 提示</button>${window.PuppyAnswer ? window.PuppyAnswer.btn('peAns') : ''}
       </div>
       <p class="section-sub pz-tip">👆 拖曳：放進框框（自動對齊）｜ 點一下：轉 ｜ 連點兩下：翻面 ｜ 拖出框外：放回</p>
       <div class="pz-result" id="peResult" hidden></div></div>`;
@@ -95,8 +95,11 @@
       if (fits(drag.i, p.c, [ax, ay])) h += pieceSvg(p, drag.i, bx + ax, ay, 1, ' shadow');
       h += pieceSvg(p, drag.i, drag.x - drag.ox, drag.y - drag.oy, 1, ' drag');
     }
+    const hp = g.hintI != null && g.pieces[g.hintI];   // v3.78.0：提示放好的那一塊畫黃色虛線框
+    if (hp && hp.at && !g.done && hp.at.join() === g.hintPos.join()) hp.c.forEach(q => { h += `<rect class="pz-hint-ring" x="${bx + hp.at[0] + q[0] + 0.03}" y="${hp.at[1] + q[1] + 0.03}" width=".94" height=".94" rx=".16" pointer-events="none"/>`; });
     svg.innerHTML = h;
     const u = ctx.pane.querySelector('#peUndo'); if (u) u.disabled = !g.undo.length || g.done;
+    if (g.done) { const hb = ctx.pane.querySelector('#peHint'); if (hb) hb.disabled = true; } else window.PuppyHint.label('peHint', g, HINT_MAX);
   }
   function say(m) { const el = ctx.pane.querySelector('#peMsg'); if (el) el.textContent = m; }
   function push() { g.undo.push(JSON.stringify(g.pieces)); if (g.undo.length > 100) g.undo.shift(); }
@@ -114,6 +117,7 @@
     pane.querySelector('#peQuit').addEventListener('click', () => { g = null; ctx.back(); });
     pane.querySelector('#peUndo').addEventListener('click', undo);
     const ans = pane.querySelector('#peAns'); if (ans) ans.addEventListener('click', answer);
+    pane.querySelector('#peHint').addEventListener('click', hint);
     pane.querySelector('#peRot').addEventListener('click', () => turn(g.last, false));
     pane.querySelector('#peFlip').addEventListener('click', () => turn(g.last, true));
     pane.querySelector('#peReset').addEventListener('click', () => { if (g.done || !g.pieces.some(p => p.at)) return; push(); g.pieces.forEach(p => { p.at = null; }); fx('remove'); paint(); });
@@ -167,6 +171,29 @@
     g.pieces.forEach(p => { p.at = null; });
     placeSol();
   }
+  // v3.78.0（老師 12-20：卡關的學生要有協助）：💡 提示＝照參考答案幫你放好一塊（擋住的骨牌先拿出來），一局最多 HINT_MAX 次，用了少一顆星
+  const HINT_MAX = 2;
+  function hint() {
+    if (!g || g.done) return;
+    const no = window.PuppyHint.why(g, HINT_MAX);
+    if (no) { say(no); return; }
+    const want = g.lv.pz.sol.map(([n, cells]) => { const c = norm(cells); return { i: g.pieces.findIndex(p => p.n === n), c, at: [Math.min(...cells.map(q => q[0])), Math.min(...cells.map(q => q[1]))] }; });
+    const same = (p, w) => p.at && p.at[0] === w.at[0] && p.at[1] === w.at[1] && JSON.stringify(p.c) === JSON.stringify(w.c);
+    const w = want.find(x => x.i >= 0 && !same(g.pieces[x.i], x));
+    if (!w) { say('骨牌都在答案的位置了！'); return; }
+    push();
+    const cells = new Set(w.c.map(q => (w.at[0] + q[0]) + ',' + (w.at[1] + q[1])));
+    g.pieces.forEach((p, i) => { if (i !== w.i && p.at && p.c.some(q => cells.has((p.at[0] + q[0]) + ',' + (p.at[1] + q[1])))) p.at = null; });   // 擋到的先拿出來
+    const p = g.pieces[w.i];
+    p.c = w.c; p.at = w.at.slice();
+    g.hints = (g.hints || 0) + 1; g.hintI = w.i; g.hintPos = w.at.slice();
+    window.PuppyHint.used(g);
+    fx('place');
+    say('💡 黃色框框是答案的一塊（用了提示，這一關少一顆星）。接下來自己拼拼看！');
+    if (!g.started) g.started = Date.now();
+    if (full()) { finish(); return; }
+    paint();
+  }
   function placeSol() { g.lv.pz.sol.forEach(([n, cells]) => { const i = g.pieces.findIndex(p => p.n === n); const c = norm(cells); const mx = Math.min(...cells.map(q => q[0])), my = Math.min(...cells.map(q => q[1])); g.pieces[i].c = c; g.pieces[i].at = null; if (!g.done) drop(i, mx, my); }); }
   function tap(i) {
     const now = Date.now();
@@ -197,7 +224,8 @@
     g.done = true;
     paint();
     const sec = Math.max(1, Math.round((Date.now() - g.started) / 1000));
-    g.result = Object.assign({ sec }, ctx.grant(g.lv, sec, g.moves));
+    const lv = g.hints ? Object.assign({}, g.lv, { stars: Math.max(1, g.lv.stars - 1) }) : g.lv;   // v3.78.0：用了提示少一顆星
+    g.result = Object.assign({ sec, hints: g.hints || 0 }, ctx.grant(lv, sec, g.moves));
     fx('win');
     try { window.PuppyFx && window.PuppyFx.confetti(ctx.pane.querySelector('.pz-play')); } catch (e) { /* 忽略 */ }
     showResult();
@@ -208,7 +236,7 @@
     const idx = LEVELS.indexOf(g.lv), next = LEVELS[idx + 1];
     box.hidden = false;
     box.innerHTML = `<div class="pz-win">🟩 拼滿了！用了 ${ctx.fmtTime(r.sec)}</div>
-      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
+      <div class="ty-result-grid"><div><b>${r.stars ? '+' + r.stars + '⭐' : '—'}</b><span>星星${r.hints ? '（用了提示）' : ''}</span></div><div><b>${r.xp ? '+' + r.xp : '—'}</b><span>經驗值</span></div></div>
       ${r.note ? `<p class="ty-note">${ctx.esc(r.note)}</p>` : ''}
       <div class="pz-result-btns"><button class="btn btn-soft pz-quit" id="peHome">🏠 回益智選單</button>${next ? '<button class="btn btn-orange" id="peNext">下一關 ▶</button>' : ''}</div>`;
     box.querySelector('#peHome').addEventListener('click', () => { g = null; ctx.back(); });
@@ -222,7 +250,7 @@
     isPlaying() { return !!g && !g.done; },
     hide() { drag = null; },
     LEVELS,
-    _t: { start, game: () => g, drop, turn, undo, RAW, rot, flip, norm, SHAPES,
+    _t: { start, hint, HINT_MAX, game: () => g, drop, turn, undo, RAW, rot, flip, norm, SHAPES,
       // 自動測試：每一關的答案都是 5 格的骨牌、剛好拼滿、不重疊，形狀跟骨牌一樣（可轉可翻）
       checkAll() {
         const key = c => JSON.stringify(norm(c));
