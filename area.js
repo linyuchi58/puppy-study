@@ -1221,6 +1221,7 @@
 .ar-src{background:#eef3ff;color:#3949ab;border-radius:999px;padding:2px 10px;font-size:.8rem}
 .ar-split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:760px){.ar-split{grid-template-columns:1fr}}
+.ar-mfig{position:static!important;max-width:760px;margin:0 auto}
 .ar-fig{background:#fbfcfe;border:1px solid #e3e8f0;border-radius:14px;padding:4px;position:sticky;top:6px}
 .ar-svg{width:100%;height:auto;display:block;touch-action:manipulation}
 .ar-svg .ar-mv{transition:transform 1.1s ease}
@@ -1298,21 +1299,21 @@
     let body = '';
     if (curM === 'cut') {
       body = `<p class="ar-mbox">聖誕樹看起來很複雜，可是拉一拉下面的滑桿，它就<b>分成三個認識的圖形</b>：三角形、梯形、長方形。<br>各自算好面積，再<b>加起來</b>就好了。</p>
-        <div class="ar-fig" id="arMFig"></div><p>✂️ 拉開看看：<input type="range" class="ar-slider" id="arMSl" min="0" max="100" value="0"></p>
+        <div class="ar-fig ar-mfig" id="arMFig"></div><p>✂️ 拉開看看：<input type="range" class="ar-slider" id="arMSl" min="0" max="100" value="0"></p>
         <div class="ar-live" id="arMLive"></div>`;
     } else if (curM === 'fill') {
       body = `<p class="ar-mbox">這個圖形是梯形中間<b>挖掉一個正方形</b>。不好直接算，就先<b>把洞補起來</b>變成完整的大梯形，算完再<b>減掉</b>洞。</p>
-        <div class="ar-fig" id="arMFig"></div>
+        <div class="ar-fig ar-mfig" id="arMFig"></div>
         <div class="ar-btnrow"><button class="btn btn-orange" id="arFill1">🧩 把洞補起來</button><button class="btn btn-purple" id="arFill2">✂️ 再挖掉</button></div>
         <div class="ar-live" id="arMLive">先按「把洞補起來」</div>`;
     } else if (curM === 'move') {
       body = `<p class="ar-mbox">道路題最常用這一招：把道路<b>剪下來</b>移到旁邊，剩下的花圃<b>拼在一起</b>，就變成一個簡單的圖形。<br>道路不管是直的還是斜的，只要寬度一樣，拼起來都剛剛好！</p>
         <div class="ar-tabs"><button class="btn btn-soft${(mState.mv || 'park') === 'park' ? ' on' : ''}" data-mv="park">梯形公園</button><button class="btn btn-soft${mState.mv === 'cross' ? ' on' : ''}" data-mv="cross">十字道路</button></div>
-        <div class="ar-fig" id="arMFig"></div><p>🚚 剪下道路、移過去：<input type="range" class="ar-slider" id="arMSl" min="0" max="100" value="0"></p>
+        <div class="ar-fig ar-mfig" id="arMFig"></div><p>🚚 剪下道路、移過去：<input type="range" class="ar-slider" id="arMSl" min="0" max="100" value="0"></p>
         <div class="ar-live" id="arMLive"></div>`;
     } else {
       body = `<p class="ar-mbox">兩條<b>平行線</b>中間，<b>底一樣長</b>的三角形（或平行四邊形），<b>高也一樣</b>。<br>拉動滑桿，頂點（或上邊）一直滑，形狀變得很斜，可是面積數字都不會變！這就是甲乙丙那一題、兩個正方形那一題的祕密。</p>
-        <div class="ar-fig" id="arMFig"></div><p>📐 三角形的頂點：<input type="range" class="ar-slider" id="arMSl" min="0" max="100" value="40"></p><p>📐 平行四邊形的上邊：<input type="range" class="ar-slider" id="arMSl2" min="0" max="100" value="30"></p>
+        <div class="ar-fig ar-mfig" id="arMFig"></div><p>📐 三角形的頂點：<input type="range" class="ar-slider" id="arMSl" min="0" max="100" value="40"></p><p>📐 平行四邊形的上邊：<input type="range" class="ar-slider" id="arMSl2" min="0" max="100" value="30"></p>
         <div class="ar-live" id="arMLive"></div>`;
     }
     const doneM = data().done['m:' + curM];
@@ -1327,34 +1328,44 @@
     const box = pane.querySelector('#arMFig'), live = pane.querySelector('#arMLive');
     if (curM === 'cut') {
       const f = treeFig();
-      f.dims = []; f.lines = [];
-      f.texts = [T([8, 12.3], '16×6÷2＝48', { id: 'la', col: '#c2185b', size: 13 }), T([8, 7], '（8＋16）×6÷2＝72', { id: 'lb', col: '#c2185b', size: 13 }), T([8, -1.3], '8×4＝32', { id: 'lc', col: '#c2185b', size: 13 })];
-      f.texts.forEach(t => { if (t.id === 'la') t.g = 'a'; if (t.id === 'lc') t.g = 'c'; });
-      const mv = { a: [0, 4], c: [0, -4] };
+      f.dims = [
+        D([0, 10], [16, 10], '底 16', 14, { g: 'a', id: 'x1' }),
+        D([12, 10], [4, 10], '上底 16－4－4＝8', 13, { id: 'x2', col: '#c2185b' }), D([0, 4], [16, 4], '下底 16', 14, { id: 'x3' }),
+        D([4, 0], [12, 0], '8', 14, { g: 'c', id: 'x4' }), D([12, 0], [12, 4], '4', 13, { g: 'c', id: 'x5' })];
+      f.lines = [L([-4, -6], [32, 23], { col: 'rgba(0,0,0,0)' })];
+      f.texts = [T([9.8, 12.2], '高 6', { g: 'a', id: 'x6', size: 13 }), T([14.6, 6.5], '高 6', { id: 'x7', size: 13 }),
+        T([25, 12.5], '16×6÷2＝48', { id: 'la', g: 'a', col: '#c2185b', size: 14 }), T([25, 7], '（8＋16）×6÷2＝72', { id: 'lb', col: '#c2185b', size: 14 }), T([25, 2], '8×4＝32', { id: 'lc', g: 'c', col: '#c2185b', size: 14 })];
+      const mv = { a: [0, 6.5], c: [0, -5] };
       const g = figSvg(f, [mv]); box.innerHTML = g.html;
       const sl = pane.querySelector('#arMSl');
       const upd = () => {
         const t = sl.value / 100;
         box.querySelectorAll('.ar-mv[data-mv]').forEach(el => { const v = mv[el.dataset.mv]; if (v) el.style.transform = `translate(${v[0] * t * g.k}px, ${-v[1] * t * g.k}px)`; });
-        box.querySelectorAll('[data-id="la"],[data-id="lb"],[data-id="lc"]').forEach(el => { el.style.opacity = t; });
+        box.querySelectorAll('[data-id="la"],[data-id="lb"],[data-id="lc"],[data-id^="x"]').forEach(el => { el.style.opacity = t; });
         live.innerHTML = t > 0.8 ? '樹的面積＝48＋72＋32＝<u>152</u> 平方公分' : '';
       };
       box.querySelectorAll('.ar-mv').forEach(el => { el.style.transition = 'none'; });
       sl.addEventListener('input', upd); upd();
     } else if (curM === 'fill') {
-      const p = BOOK_BY.w2, g = figSvg(p.fig, []); box.innerHTML = g.html;
+      const f = JSON.parse(JSON.stringify(BOOK_BY.w2.fig));
+      f.dims.push(D([8, 0], [14, 0], '6', 16, { id: 'hm', hide: 1, col: '#c2185b' }), D([0, 0], [22, 0], '下底 8＋6＋8＝22', 40, { id: 'hb', hide: 1, col: '#c2185b' }));
+      const g = figSvg(f, []); box.innerHTML = g.html;
       const hole = box.querySelector('[data-id="h"]');
-      pane.querySelector('#arFill1').addEventListener('click', () => { hole.setAttribute('fill', C.B); hole.classList.add('ar-hl'); live.innerHTML = '補起來是一個大梯形：（16＋22）×12÷2＝<u>228</u>'; });
+      pane.querySelector('#arFill1').addEventListener('click', () => { hole.setAttribute('fill', C.B); hole.classList.add('ar-hl'); box.querySelectorAll('[data-id="hm"],[data-id="hb"]').forEach(el => { el.style.display = ''; }); live.innerHTML = '補起來是一個大梯形：下底 8＋6＋8＝22，面積（16＋22）×12÷2＝<u>228</u>'; });
       pane.querySelector('#arFill2').addEventListener('click', () => { hole.setAttribute('fill', C.W); hole.classList.add('ar-hl'); live.innerHTML = '再挖掉正方形：228－6×6＝228－36＝<u>192</u> 平方公分'; });
     } else if (curM === 'move') {
       const p = (mState.mv || 'park') === 'park' ? BOOK_BY.k4 : BOOK_BY.p1;
       const f = JSON.parse(JSON.stringify(p.fig)); f.dims = f.dims.filter(d => !d.hide);
+      const RC = { col: '#e53935', size: 18 };
+      f.texts = f.texts.concat(p.id === 'k4' ? [T([24.5, 36.5], '上底 30－5＝25', Object.assign({ id: 'r1' }, RC)), T([22.5, 3.5], '下底 50－5＝45', Object.assign({ id: 'r2' }, RC))]
+        : [T([12.5, 13], '長 30－5＝25', Object.assign({ id: 'r1' }, RC)), T([17.5, 6], '寬 20－5＝15', Object.assign({ id: 'r2' }, RC))]);
       const g = figSvg(f, [p.rf.moves]); box.innerHTML = g.html;
       box.querySelectorAll('.ar-mv').forEach(el => { el.style.transition = 'none'; });
       const sl = pane.querySelector('#arMSl');
       const upd = () => {
         const t = sl.value / 100;
         box.querySelectorAll('.ar-mv[data-mv]').forEach(el => { const v = p.rf.moves[el.dataset.mv]; if (v) el.style.transform = `translate(${v[0] * t * g.k}px, ${-v[1] * t * g.k}px)`; });
+        box.querySelectorAll('[data-id="r1"],[data-id="r2"]').forEach(el => { el.style.opacity = Math.max(0, (t - 0.75) / 0.25); });
         live.innerHTML = t < 0.98 ? '' : p.id === 'k4' ? '花圃拼成新梯形：上底 30－5＝25、下底 50－5＝45，面積（25＋45）×40÷2＝<u>1400</u>' : '花圃拼成新長方形：長 30－5＝25、寬 20－5＝15，面積 25×15＝<u>375</u>';
       };
       sl.addEventListener('input', upd); upd();
