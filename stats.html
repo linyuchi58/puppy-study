@@ -60,18 +60,21 @@
     ol.rank li { margin: 3px 0; }
     .small { font-size: .85rem; color: var(--muted); }
     .hide { display: none !important; }
+    /* v3.83.0 小畫家成績：每一題的小格子 */
+    table.pt th.qc, table.pt td.qc { text-align: center; padding: 4px 2px; min-width: 26px; font-variant-numeric: tabular-nums; }
+    .qf { background: #d9f2d0; } .qp { background: #fff2c0; } .q0 { background: #f8d0d0; color: var(--red); font-weight: 800; }
     @media print { .tabs, .noprint { display: none !important; } .pane.hide { display: block !important; } .tablewrap { max-height: none; } }
   </style>
 </head>
 <body>
   <main>
     <h1>📊 學習分析（老師專用）</h1>
-    <p class="note">各功能、各任務的完成人次（每小時自動更新）、經常使用的學生名單、遊樂場哪些遊戲要加關卡。<a href="./teacher.html">← 回教師頁</a></p>
+    <p class="note">各功能、各任務的完成人次（每小時自動更新）、經常使用的學生名單、遊樂場哪些遊戲要加關卡、🎨 小畫家檢定成績（可下載、可開 Google 試算表）。<a href="./teacher.html">← 回教師頁</a></p>
     <div id="top"></div>
     <div id="app"></div>
   </main>
-  <script src="./cloud_config.js?v=20261220-8"></script>
-  <script src="./stats_catalog.js?v=20261220-8"></script>
-  <script src="./stats.js?v=20261220-8"></script>
+  <script src="./cloud_config.js?v=20261221-1"></script>
+  <script src="./stats_catalog.js?v=20261221-1"></script>
+  <script src="./stats.js?v=20261221-1"></script>
 </body>
 </html>

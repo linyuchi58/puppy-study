@@ -524,38 +524,38 @@
   const exStar = starOrd(400, 262, 210);
   const exMount = [[60, 440], [200, 220], [300, 330], [430, 130], [570, 310], [660, 220], [740, 440]];
   const exC = [[150, 390], [150, 110], [650, 110], [650, 390]], exS = [[120, 250], [300, -20], [500, 520], [680, 250]], exDrop = [[400, 440], [170, 150], [630, 150], [400, 440]];
-  const EXAM = { minutes: 20, cats: EX_CATS, tasks: [
-    { cat: 'basic', pts: 3, say: '用<b>鉛筆</b>、<b>紅色</b>，沿著虛線畫出波浪。', guides: [GP(exWave, { open: true })], check: ev => ev.type === 'stroke' && ev.tool === 'pencil' && near(ev.color, RED, 60) && strokeNear(ev, exWave, 32, 0.6) },
-    { cat: 'basic', pts: 3, say: '把<b>色彩 2</b> 設成<b>黃色</b>，用色彩 2（右鍵）在虛線框裡畫一筆。<small>（平板：色彩 1 也換黃色再畫也可以）</small>', guides: [GA(450, 120, 300, 280)], check: ev => ev.type === 'stroke' && near(ev.color, YEL, 60) && inBox(center(ev.box), box(450, 120, 300, 280), 10) },
-    { cat: 'basic', pts: 3, say: '用<b>噴槍</b>筆刷，<b>粗細 20 以上</b>，在虛線框裡噴一噴。', guides: [GA(250, 120, 300, 260)], check: ev => ev.type === 'stroke' && ev.brush === 'air' && ev.rawSize >= 20 && inBox(center(ev.box), box(250, 120, 300, 260), 20) },
-    { cat: 'basic', pts: 3, say: '用<b>橡皮擦</b>把 3 個黑點全部擦乾淨。', start: g => { g.fillStyle = '#333'; exSpots.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 14, 0, Math.PI * 2); g.fill(); }); },
+  const EXAM = { minutes: 20, ver: 2, cats: EX_CATS, tasks: [
+    { cat: 'basic', pts: 3, n: '鉛筆紅色波浪', say: '用<b>鉛筆</b>、<b>紅色</b>，沿著虛線畫出波浪。', guides: [GP(exWave, { open: true })], check: ev => ev.type === 'stroke' && ev.tool === 'pencil' && near(ev.color, RED, 60) && strokeNear(ev, exWave, 32, 0.6) },
+    { cat: 'basic', pts: 3, n: '色彩2黃色', say: '把<b>色彩 2</b> 設成<b>黃色</b>，用色彩 2（右鍵）在虛線框裡畫一筆。<small>（平板：色彩 1 也換黃色再畫也可以）</small>', guides: [GA(450, 120, 300, 280)], check: ev => ev.type === 'stroke' && near(ev.color, YEL, 60) && inBox(center(ev.box), box(450, 120, 300, 280), 10) },
+    { cat: 'basic', pts: 3, n: '噴槍粗細20', say: '用<b>噴槍</b>筆刷，<b>粗細 20 以上</b>，在虛線框裡噴一噴。', guides: [GA(250, 120, 300, 260)], check: ev => ev.type === 'stroke' && ev.brush === 'air' && ev.rawSize >= 20 && inBox(center(ev.box), box(250, 120, 300, 260), 20) },
+    { cat: 'basic', pts: 3, n: '橡皮擦擦黑點', say: '用<b>橡皮擦</b>把 3 個黑點全部擦乾淨。', start: g => { g.fillStyle = '#333'; exSpots.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 14, 0, Math.PI * 2); g.fill(); }); },
       check: (ev, A) => ev.type === 'stroke' && ev.tool === 'eraser' && exSpots.every(([x, y]) => U.colorDist(A.pixel(x, y), WHT) < 90) },
-    { cat: 'basic', pts: 3, say: '隨便畫一筆，然後用<b>復原</b>把它收回去。', check: (ev, A, C) => { if (ev.type === 'stroke') C.s = 1; return C.s && ev.type === 'undo' && !ev.empty; } },
-    { cat: 'fill', pts: 4, say: '用<b>填滿</b>把<b>屋頂塗紅色</b>、<b>牆壁塗黃色</b>。', start: g => outline(g, gg => { gg.moveTo(250, 200); gg.lineTo(400, 90); gg.lineTo(550, 200); gg.closePath(); gg.rect(280, 200, 240, 210); }),
+    { cat: 'basic', pts: 3, n: '復原', say: '隨便畫一筆，然後用<b>復原</b>把它收回去。', check: (ev, A, C) => { if (ev.type === 'stroke') C.s = 1; return C.s && ev.type === 'undo' && !ev.empty; } },
+    { cat: 'fill', pts: 4, n: '填滿屋頂牆壁', say: '用<b>填滿</b>把<b>屋頂塗紅色</b>、<b>牆壁塗黃色</b>。', start: g => outline(g, gg => { gg.moveTo(250, 200); gg.lineTo(400, 90); gg.lineTo(550, 200); gg.closePath(); gg.rect(280, 200, 240, 210); }),
       check: (ev, A, C) => { if (fillAt(ev, box(330, 140, 140, 55), RED)) C.r = 1; if (fillAt(ev, box(290, 210, 220, 190), YEL)) C.y = 1; return C.r && C.y; } },
-    { cat: 'fill', pts: 4, say: '這個圓有<b>缺口</b>（右邊）。先把缺口<b>補起來</b>，再把圓的裡面塗成<b>藍色</b>（不能漏出去）。', start: g => outline(g, gg => { gg.arc(400, 250, 130, 0.25, Math.PI * 2 - 0.05); }, 4),
+    { cat: 'fill', pts: 4, n: '補缺口再填色', say: '這個圓有<b>缺口</b>（右邊）。先把缺口<b>補起來</b>，再把圓的裡面塗成<b>藍色</b>（不能漏出去）。', start: g => outline(g, gg => { gg.arc(400, 250, 130, 0.25, Math.PI * 2 - 0.05); }, 4),
       check: ev => ev.type === 'fill' && near(ev.color, BLU, 70) && U.dist([ev.x, ev.y], [400, 250]) < 125 && ev.ratio < 0.25 && ev.area > 20000 },
-    { cat: 'fill', pts: 4, say: '用<b>色彩選擇器</b>吸出上面色塊的顏色，再把下面的圓塗成<b>一模一樣的顏色</b>。', start: g => { g.fillStyle = '#5bb8a6'; g.fillRect(320, 60, 160, 90); outline(g, gg => { gg.arc(400, 320, 80, 0, Math.PI * 2); }); },
+    { cat: 'fill', pts: 4, n: '色彩選擇器吸色', say: '用<b>色彩選擇器</b>吸出上面色塊的顏色，再把下面的圓塗成<b>一模一樣的顏色</b>。', start: g => { g.fillStyle = '#5bb8a6'; g.fillRect(320, 60, 160, 90); outline(g, gg => { gg.arc(400, 320, 80, 0, Math.PI * 2); }); },
       check: (ev, A, C) => { if (ev.type === 'pick' && near(ev.color, '#5bb8a6', 25)) C.p = 1; return C.p && fillAt(ev, box(340, 260, 120, 120), '#5bb8a6', 25); } },
-    { cat: 'shape', pts: 4, say: '按住 <b>Shift</b>，在虛線上畫一個<b>正圓</b>（記得在空白處點一下完成）。', guides: [G('oval', 290, 110, 220, 220)], check: ev => shapeOk(ev, 'oval', box(290, 110, 220, 220), 0.45) && Math.abs(ev.w - ev.h) <= 3 },
-    { cat: 'shape', pts: 4, say: '畫一顆<b>沒有外框</b>、裡面是<b>金色</b>的<b>五角星形</b>。', guides: [G('star5', 290, 110, 220, 220)], check: ev => shapeOk(ev, 'star5', box(290, 110, 220, 220), 0.45) && ev.outline === 'none' && ev.fill === 'solid' && near(ev.c2, GLD, 60) },
-    { cat: 'shape', pts: 3, say: '畫一顆<b>紅色外框、粉紅色裡面</b>的<b>愛心</b>。', guides: [G('heart', 280, 100, 240, 230)], check: ev => shapeOk(ev, 'heart', box(280, 100, 240, 230), 0.45) && ev.outline === 'solid' && ev.fill === 'solid' && near(ev.c1, RED, 70) && near(ev.c2, PNK, 70) },
-    { cat: 'shape', pts: 4, say: '用<b>直線</b>＋<b>Shift</b>，畫一條<b>完全水平</b>的線，從左邊的點到右邊的點。', guides: [GL([150, 250], [650, 250])], check: ev => ev.type === 'line' && Math.abs(Math.sin(ev.angle * Math.PI / 180)) < 0.02 && ev.len > 380 && Math.abs(ev.p0[1] - 250) < 30 },
-    { cat: 'poly', pts: 5, say: '用<b>多邊形</b>照著 1～7 的點畫出<b>閃電</b>，最後回到點 1 封閉。', guides: [GP(exBolt, { nums: true })], check: ev => polyOk(ev, exBolt, 30) },
-    { cat: 'poly', pts: 4, say: '用<b>多邊形</b>畫出<b>沒有外框、填滿綠色</b>的一排高山（照 1～7 點）。', guides: [GP(exMount, { nums: true })], check: ev => polyOk(ev, exMount, 34) && ev.fill === 'solid' && ev.outline === 'none' && near(ev.c2, GRN, 70) },
-    { cat: 'poly', pts: 3, say: '用<b>多邊形</b>「<b>一筆畫星星</b>」：照 1→2→3→4→5 的順序點，最後回到點 1（只用 5 個點，中間會是空心的）。', guides: [GP(exStar, { nums: true })], check: ev => starOk(ev, exStar, 34) },
-    { cat: 'curve', pts: 4, say: '用<b>曲線</b>畫出和虛線一樣的 <b>C 形（彩虹）</b>。', guides: [GX(exC)], check: ev => curveOk(ev, exC, 30) },
-    { cat: 'curve', pts: 5, say: '用<b>曲線</b>畫出和虛線一樣的 <b>S 形</b>。', guides: [GX(exS)], check: ev => curveOk(ev, exS, 34) && ev.bends === 2 },
-    { cat: 'curve', pts: 5, say: '用<b>曲線</b>畫出和虛線一樣的<b>水滴</b>（起點和終點在同一個地方）。', guides: [GX(exDrop)], check: ev => ev.type === 'curve' && U.dist(ev.p0, ev.p3) < 50 && curveOk(ev, exDrop, 40) },
-    { cat: 'sel', pts: 4, say: '用<b>選取</b>把蘋果<b>搬到</b>右邊的盤子上，放好。', start: g => { apple(g, 170, 270, 70); g.save(); g.fillStyle = '#e8e8f0'; g.beginPath(); g.ellipse(600, 350, 130, 30, 0, 0, Math.PI * 2); g.fill(); g.restore(); },
+    { cat: 'shape', pts: 4, n: 'Shift正圓', say: '按住 <b>Shift</b>，在虛線上畫一個<b>正圓</b>（記得在空白處點一下完成）。', guides: [G('oval', 290, 110, 220, 220)], check: ev => shapeOk(ev, 'oval', box(290, 110, 220, 220), 0.45) && Math.abs(ev.w - ev.h) <= 3 },
+    { cat: 'shape', pts: 4, n: '無外框金色星形', say: '畫一顆<b>沒有外框</b>、裡面是<b>金色</b>的<b>五角星形</b>。', guides: [G('star5', 290, 110, 220, 220)], check: ev => shapeOk(ev, 'star5', box(290, 110, 220, 220), 0.45) && ev.outline === 'none' && ev.fill === 'solid' && near(ev.c2, GLD, 60) },
+    { cat: 'shape', pts: 3, n: '紅框粉紅愛心', say: '畫一顆<b>紅色外框、粉紅色裡面</b>的<b>愛心</b>。', guides: [G('heart', 280, 100, 240, 230)], check: ev => shapeOk(ev, 'heart', box(280, 100, 240, 230), 0.45) && ev.outline === 'solid' && ev.fill === 'solid' && near(ev.c1, RED, 70) && near(ev.c2, PNK, 70) },
+    { cat: 'shape', pts: 4, n: 'Shift水平直線', say: '用<b>直線</b>＋<b>Shift</b>，畫一條<b>完全水平</b>的線，從左邊的點到右邊的點。', guides: [GL([150, 250], [650, 250])], check: ev => ev.type === 'line' && Math.abs(Math.sin(ev.angle * Math.PI / 180)) < 0.02 && ev.len > 380 && Math.abs(ev.p0[1] - 250) < 30 },
+    { cat: 'poly', pts: 5, n: '多邊形閃電', say: '用<b>多邊形</b>照著 1～7 的點畫出<b>閃電</b>，最後回到點 1 封閉。', guides: [GP(exBolt, { nums: true })], check: ev => polyOk(ev, exBolt, 30) },
+    { cat: 'poly', pts: 4, n: '多邊形綠色高山', say: '用<b>多邊形</b>畫出<b>沒有外框、填滿綠色</b>的一排高山（照 1～7 點）。', guides: [GP(exMount, { nums: true })], check: ev => polyOk(ev, exMount, 34) && ev.fill === 'solid' && ev.outline === 'none' && near(ev.c2, GRN, 70) },
+    { cat: 'poly', pts: 3, n: '一筆畫星星', say: '用<b>多邊形</b>「<b>一筆畫星星</b>」：照 1→2→3→4→5 的順序點，最後回到點 1（只用 5 個點，中間會是空心的）。', guides: [GP(exStar, { nums: true })], check: ev => starOk(ev, exStar, 34) },
+    { cat: 'curve', pts: 4, n: '曲線C形', say: '用<b>曲線</b>畫出和虛線一樣的 <b>C 形（彩虹）</b>。', guides: [GX(exC)], check: ev => curveOk(ev, exC, 30) },
+    { cat: 'curve', pts: 5, n: '曲線S形', say: '用<b>曲線</b>畫出和虛線一樣的 <b>S 形</b>。', guides: [GX(exS)], check: ev => curveOk(ev, exS, 34) && ev.bends === 2 },
+    { cat: 'curve', pts: 5, n: '曲線水滴', say: '用<b>曲線</b>畫出和虛線一樣的<b>水滴</b>（起點和終點在同一個地方）。', guides: [GX(exDrop)], check: ev => ev.type === 'curve' && U.dist(ev.p0, ev.p3) < 50 && curveOk(ev, exDrop, 40) },
+    { cat: 'sel', pts: 4, n: '選取搬蘋果', say: '用<b>選取</b>把蘋果<b>搬到</b>右邊的盤子上，放好。', start: g => { apple(g, 170, 270, 70); g.save(); g.fillStyle = '#e8e8f0'; g.beginPath(); g.ellipse(600, 350, 130, 30, 0, 0, Math.PI * 2); g.fill(); g.restore(); },
       check: ev => ev.type === 'selCommit' && ev.moved && ev.dx > 330 },
-    { cat: 'sel', pts: 4, say: '用<b>複製、貼上</b>把小魚變成 <b>3 隻</b>（貼上 2 次，各拖到不同地方）。', start: g => { g.fillStyle = '#d6f0ff'; g.fillRect(0, 0, 800, 500); fish(g, 150, 150, 1.2); },
+    { cat: 'sel', pts: 4, n: '複製貼上3隻魚', say: '用<b>複製、貼上</b>把小魚變成 <b>3 隻</b>（貼上 2 次，各拖到不同地方）。', start: g => { g.fillStyle = '#d6f0ff'; g.fillRect(0, 0, 800, 500); fish(g, 150, 150, 1.2); },
       check: (ev, A, C) => { if (ev.type === 'copy') C.c = 1; if (ev.type === 'paste' && C.c) C.p = (C.p || 0) + 1; if (ev.type === 'selMove' && C.p) C.m = (C.m || 0) + 1; return C.p >= 2 && C.m >= 2; } },
-    { cat: 'sel', pts: 4, say: '把小魚<b>選取</b>起來，用<b>翻轉</b>讓牠<b>往左游</b>（左右顛倒）。', start: g => fish(g, 400, 250, 1.8, '#a349a4'),
+    { cat: 'sel', pts: 4, n: '翻轉小魚', say: '把小魚<b>選取</b>起來，用<b>翻轉</b>讓牠<b>往左游</b>（左右顛倒）。', start: g => fish(g, 400, 250, 1.8, '#a349a4'),
       check: ev => ev.type === 'flip' && ev.op === 'flip:h' && ev.onSel },
-    { cat: 'text', pts: 4, say: '用<b>文字</b>工具，<b>大小 36 以上</b>，在畫布上寫出<b>「小畫家」</b>三個字。', check: ev => ev.type === 'text' && /小畫家/.test(ev.text) && ev.size >= 36 },
-    { cat: 'text', pts: 4, say: '打開<b>圖層</b>，<b>新增一個圖層</b>，在新圖層上畫一個<b>任何形狀</b>。', start: g => { g.fillStyle = '#e9f7e1'; g.fillRect(0, 0, 800, 500); }, check: ev => (ev.type === 'shape' || ev.type === 'polygon') && ev.layer >= 1 },
-    { cat: 'make', pts: 12, free: true, say: '🎨 <b>組合創作：我的小天地</b>（最後一題）<br>用學過的工具畫一幅畫，題目自由（例如公園、房間、海邊）。這一題看你<b>用了哪些技巧</b>，每用到一項得 2 分：<br>① 3 種以上的形狀　② 多邊形　③ 曲線　④ 填滿上色　⑤ 文字　⑥ 複製貼上或圖層<br>完成後按<b>「✅ 交卷」</b>。',
+    { cat: 'text', pts: 4, n: '文字36以上', say: '用<b>文字</b>工具，<b>大小 36 以上</b>，在畫布上寫出<b>「小畫家」</b>三個字。', check: ev => ev.type === 'text' && /小畫家/.test(ev.text) && ev.size >= 36 },
+    { cat: 'text', pts: 4, n: '新增圖層畫形狀', say: '打開<b>圖層</b>，<b>新增一個圖層</b>，在新圖層上畫一個<b>任何形狀</b>。', start: g => { g.fillStyle = '#e9f7e1'; g.fillRect(0, 0, 800, 500); }, check: ev => (ev.type === 'shape' || ev.type === 'polygon') && ev.layer >= 1 },
+    { cat: 'make', pts: 12, n: '組合創作', free: true, say: '🎨 <b>組合創作：我的小天地</b>（最後一題）<br>用學過的工具畫一幅畫，題目自由（例如公園、房間、海邊）。這一題看你<b>用了哪些技巧</b>，每用到一項得 2 分：<br>① 3 種以上的形狀　② 多邊形　③ 曲線　④ 填滿上色　⑤ 文字　⑥ 複製貼上或圖層<br>完成後按<b>「✅ 交卷」</b>。',
       items: [['3 種以上的形狀', C => (C.kinds || []).length >= 3], ['多邊形', C => !!C.poly], ['曲線', C => !!C.curve], ['填滿上色', C => !!C.fill], ['文字', C => !!C.text], ['複製貼上或圖層', C => !!C.copy]],
       collect: (ev, C) => {
         if (ev.type === 'shape') { C.kinds = C.kinds || []; if (!C.kinds.includes(ev.kind)) C.kinds.push(ev.kind); }
@@ -567,6 +567,7 @@
         if (ev.type === 'paste' || (ev.layer >= 1 && /shape|stroke|polygon|curve|line|text/.test(ev.type))) C.copy = 1;
       } }
   ] };
+  // v3.83.0：每題 n＝短名稱（雲端試算表「小畫家檢定成績」的欄位名稱，要和 雲端同步/Code.gs 的 PAINT_EXAM_Q 一樣）；ver＝題目版本（換題目時加 1）
   // 自我檢查：配分合計 100、每一類加起來等於那一類的分數
   EXAM.check = () => { const tot = EXAM.tasks.reduce((s, t) => s + t.pts, 0); const bad = EX_CATS.filter(([k, , p]) => EXAM.tasks.filter(t => t.cat === k).reduce((s, t) => s + t.pts, 0) !== p); return tot === 100 && !bad.length && EXAM.tasks.filter(t => t.free).every(t => t.items.length * 2 === t.pts); };
   P.EXAM = EXAM;
