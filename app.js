@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.78.1';
-  const APP_BUILD = '20261220-2';
+  const APP_VERSION = 'v3.79.0';
+  const APP_BUILD = '20261220-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3652,6 +3652,15 @@
       petSay: msg => petSay(msg, 'happy')
     });
   }
+  // v3.79.0：🧩 複合圖形的面積（數學教室裡的新課程）
+  if (window.PuppyArea) {
+    window.PuppyArea.mount({
+      getState: () => state,
+      save: () => saveState(),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
+      petSay: msg => petSay(msg, 'happy')
+    });
+  }
   // v3.44.0：🎁 連續登入禮物盒（連續第 2 天起，打開網站自己跳出來）
   if (window.PuppyGift) {
     window.PuppyGift.mount({
@@ -5452,6 +5461,28 @@
         ok(t1.done && state.stars === s0 + 1 && state.xp_total === x0 + 6 && K.today().pv1 === 1, '教具箱一回 5 題完成：今天第一次 +6 經驗值、+1⭐，實際 ' + (state.stars - s0) + '⭐ ' + (state.xp_total - x0));
         round(); round(); const x3 = state.xp_total; round();
         ok(state.stars === s0 + 1 && x3 === x0 + 12 && state.xp_total === x3 && K.today().pv1 === 4, '同一關再練：第 2、3 次各 +3 經驗值、沒有星星，第 4 次沒有經驗值');
+        state = loadState();
+      }
+      // v3.79.0：🧩 複合圖形的面積
+      if (window.PuppyArea) {
+        state = loadState();
+        const AR = window.PuppyArea, AT = AR._t;
+        const aerr = AT.checkAll(120);
+        ok(!aerr.length && AR.BOOK.length >= 28 && AR.LEVELS.length === 3, `複合圖形：${AR.BOOK.length} 題課本題＋${Object.keys(AR.GEN).length} 種挑戰題（各出 120 題），每一步算式、每種方法的答案、用圖形座標算的面積都對` + (aerr.length ? '：' + aerr.slice(0, 3).join('；') : ''));
+        ok(AT.parseAns('1/2') === 0.5 && AT.parseAns('１４００') === 1400 && AT.parseAns('2.5') === 2.5 && isNaN(AT.parseAns('')), '複合圖形：答案可以打分數 1/2、全形數字、小數');
+        state.areac = {};
+        const s0 = state.stars, x0 = state.xp_total;
+        AT.startProblem('k4', 'book'); AT.beginWay(1); AT.nextInfo(); AT.answerStep(24);
+        const wrongOk = AT.run().si === 1 && AT.run().wrong === 1;
+        AT.answerStep(25); AT.answerStep(45); AT.answerStep(1400);
+        ok(wrongOk && AT.run().mode === 'done' && state.stars === s0 + 1 && state.xp_total === x0 + 4 && AT.data().done['k:k4'] === 1, '複合圖形：梯形公園用「剪下道路」一步一步做完（答錯會停在原步驟），第一次完成 +4 經驗值、+1⭐');
+        AT.startProblem('k4', 'book'); AT.beginWay(0); AT.answerStep(1600); AT.answerStep(200); AT.answerStep(1400);
+        ok(AT.run().mode === 'done' && state.stars === s0 + 1 && state.xp_total === x0 + 4, '複合圖形：同一題同一天再做一次，沒有星星也沒有經驗值');
+        AT.startChal(0);
+        for (let i = 0; i < 5; i++) { const c = AT.chal(); AT.startProblem(c.list[i], 'chal'); c.i = i; AT.directAnswer(c.list[i].ans); }
+        const fo = AT.chal().firstOk;
+        const note = AT.rewardChal(AR.LEVELS[0], fo);
+        ok(fo === 5 && state.stars === s0 + 2 && state.xp_total === x0 + 10 && AT.data().best.c1 === 5 && /\+1⭐/.test(note), '複合圖形挑戰 ★：5 題都自己答對 → 今天第一回 +6 經驗值、+1⭐，最佳紀錄 5');
         state = loadState();
       }
       // v3.43.0：📖 汪汪冒險故事

@@ -713,6 +713,7 @@
         <p class="section-sub">自己挑一門課，一回 10 題。答錯會出現 <b>💡 提示</b>，再答一次。<b>一次就全對、又在時間內</b>可以拿 3 顆星。<br>
           每門課的星星最多 3 顆；同一門課每天重複練習最多 ${REPLAY_PER_DAY} 次有經驗值${mg >= 3 ? `；比你已經精熟的程度（${mg} 年級）簡單兩級以上的課，重複練習不加經驗值` : ''}。</p>
         ${window.PuppyMathKit ? window.PuppyMathKit.entryHtml() : ''}
+        ${window.PuppyArea ? window.PuppyArea.entryHtml() : ''}
         ${window.PuppyLab && window.PuppySym ? '<div class="mk-entry mk-entry-sym"><span class="mk-ei">🪞✂️</span><span><b>對稱魔法工坊</b>（約 5 年級）：剪紙、對摺、轉 180°，玩線對稱和點對稱。</span><button class="btn btn-purple" id="mcSym">打開對稱工坊</button></div>' : ''}
         <div class="mc-subhead">🧮 心算挑戰：自己挑一門課</div>
         ${rvBanner()}
@@ -791,6 +792,7 @@
   function render() {
     if (!pane) return;
     if (view === 'sym' && window.PuppyLab) { if (!window.PuppyLab.hostedIn(pane)) window.PuppyLab.openIn(pane, 'sym', () => { view = 'home'; render(); }); return; }   // v3.45.0 🪞 對稱魔法工坊（從實驗室搬來）
+    if (view === 'area' && window.PuppyArea) { if (!window.PuppyArea.isOpen()) window.PuppyArea.open(pane, () => { view = 'home'; render(); }); return; }   // v3.79.0 🧩 複合圖形的面積
     if (view === 'kit' && window.PuppyMathKit) { if (!window.PuppyMathKit.isOpen()) window.PuppyMathKit.open(pane, () => { view = 'home'; render(); }); return; }   // v3.42.0 🧱 數學教具箱
     pane.innerHTML = view === 'play' && run ? playHtml() : view === 'result' && last ? resultHtml() : homeHtml();
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
@@ -805,6 +807,7 @@
     on('#mcRvGo', () => startReview());
     on('#mcKit', () => { view = 'kit'; render(); });
     on('#mcSym', () => { view = 'sym'; render(); });
+    on('#mcArea', () => { view = 'area'; render(); });
     if (view === 'play') { paintAll(); initPad(); }
     try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ }   // 作答時狗狗到角落，不擋按鍵
   }
