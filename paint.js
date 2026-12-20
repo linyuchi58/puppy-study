@@ -846,6 +846,8 @@
     S.highlight = keys => { host.querySelectorAll('.pt-glow').forEach(e => e.classList.remove('pt-glow')); (keys || []).forEach(k => { host.querySelectorAll(`[data-k="${k}"]`).forEach(e => e.classList.add('pt-glow')); if (k === 'size') host.querySelector('#ptSize').closest('.pt-sl').classList.add('pt-glow'); if (k === 'alpha') host.querySelector('#ptAlpha').closest('.pt-sl').classList.add('pt-glow'); if (k === 'editcolor') host.querySelector('.pt-edit').classList.add('pt-glow'); }); };
     S.state = () => ({ tool: st.tool, brush: st.brush, shape: st.shape, outline: st.outline, fill: st.fill, size: st.size, alpha: st.alpha, c1: st.c1, c2: st.c2, zoom: st.zoom, layers: layers.length, active, hasSel: !!sel, act: act ? act.kind : null, actPhase: act ? act.phase : null });
     S.set = o => { Object.assign(st, o); paintUI(); };
+    // 回到預設設定（每一關、每一題開始時用，讓大家起點一樣）
+    S.defaults = () => { Object.assign(st, { tool: 'pencil', brush: 'brush', shape: 'oval', outline: 'solid', fill: 'none', size: 4, alpha: 100, c1: '#000000', c2: '#ffffff', slot: 1, shiftLock: false, transparentSel: false, fsize: 28, bold: false, italic: false, underline: false, textBg: false }); $('ptLayers').hidden = true; $('ptTextbar').hidden = true; paintUI(); };
     S.emitTest = emit;
     function toast(msg) { if (opts.toast) opts.toast(msg); }
 

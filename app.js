@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.80.0';
-  const APP_BUILD = '20261220-6';
+  const APP_VERSION = 'v3.81.0';
+  const APP_BUILD = '20261220-7';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5510,6 +5510,10 @@
         state.paintc = {}; const s0 = state.stars, x0 = state.xp_total;
         const r1 = PP._t.reward(PP.LESSONS[0], 0), r2 = PP._t.reward(PP.LESSONS[0], 0), r3 = PP._t.reward(PP.LESSONS.find(l => l.ch === 10), 1);
         ok(r1.stars === 1 && r2.stars === 0 && r3.stars === 0 && state.stars === s0 + 1 && state.xp_total === x0 + 4 + 2, '電腦教室：第一次過關 +4 經驗值 +1⭐、同一天重玩沒有獎勵、有跳過步驟的作品沒有星星');
+        ok(PP.EXAM && PP.EXAM.check() && PP.EXAM.tasks.length === 23 && PP.EXAM.minutes === 20, '小畫家能力檢定：23 題、20 分鐘、配分合計 100（8 類各自加總正確）');
+        state.paintc = {}; const s1 = state.stars; PP._t.startExam(); PP._t.exam().got = PP.EXAM.tasks.map(t => t.pts); PP._t.exam().i = 22; PP._t.finishExam('end');
+        const ra = PP._t.exam().res; PP._t.startExam(); PP._t.finishExam('early'); const rb = PP._t.exam().res;
+        ok(ra.score === 100 && ra.stars === 10 && rb.stars === 0 && state.stars === s1 + 10 && PP._t.data().exam.hist.length === 2, '能力檢定：滿分 100 給 10⭐（總分÷10）；第二次檢定只記錄分數、不加星星');
         PP._t.setView('hub'); state = loadState();
       }
       // v3.43.0：📖 汪汪冒險故事

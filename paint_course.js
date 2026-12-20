@@ -19,6 +19,8 @@
     if (!st.paintc || typeof st.paintc !== 'object' || Array.isArray(st.paintc)) st.paintc = {};
     const m = st.paintc;
     ['days', 'done', 'star'].forEach(k => { if (!m[k] || typeof m[k] !== 'object' || Array.isArray(m[k])) m[k] = {}; });
+    if (!m.exam || typeof m.exam !== 'object' || Array.isArray(m.exam)) m.exam = {};
+    if (!Array.isArray(m.exam.hist)) m.exam.hist = [];
     return m;
   }
   function today() { const m = data(), d = U.todayStr(); if (!m.days[d] || typeof m.days[d] !== 'object') m.days[d] = {}; Object.keys(m.days).sort().slice(0, -30).forEach(k => { delete m.days[k]; }); return m.days[d]; }
@@ -42,6 +44,7 @@
       <div class="pc-hero"><div class="pc-hero-ico">💻</div><div><h2>電腦教室</h2><p>在網頁上就能練習電腦軟體！跟著汪汪老師一步一步學，做到就自動打勾。</p></div></div>
       <div class="pc-cards">
         <button class="pc-card pc-c1" data-go="map"><span class="pc-ci">🎨</span><b>小畫家魔法學院</b><small>模擬 Windows 11 小畫家：筆刷、填色、形狀、多邊形、曲線、選取、文字、圖層……10 章闖關，最後畫出完整作品！</small><span class="pc-prog">已完成 ${done}／${P.LESSONS.length} 關</span></button>
+        <button class="pc-card pc-c3" data-go="examIntro"><span class="pc-ci">🎓</span><b>小畫家能力檢定</b><small>20 分鐘、23 題、滿分 100 分。程式依照實際操作自動評分，最後有成績單。</small><span class="pc-prog">${examBestTxt()}</span></button>
         <button class="pc-card pc-c2" data-go="free"><span class="pc-ci">🖼️</span><b>自由畫布</b><small>不用闖關，想畫什麼就畫什麼，畫好可以下載成圖片。</small><span class="pc-prog">隨時都可以畫</span></button>
       </div>
       <p class="pc-note">💡 這裡的小畫家長得跟 Windows 11 的小畫家很像，在這裡學會了，到學校電腦上也會用！</p>
@@ -55,8 +58,10 @@
         const ls = P.LESSONS.filter(l => l.ch === c.n), dn = ls.filter(l => m.done[l.id]).length;
         return `<section class="pc-ch" style="--chc:${c.color}"><div class="pc-chh"><span class="pc-chi">${c.icon}</span><div><b>第 ${c.n} 章　${esc(c.name)}</b><small>${esc(c.desc)}</small></div><span class="pc-chp">${dn}／${ls.length}</span></div>
           <div class="pc-ls">${ls.map(l => `<button class="pc-l${m.done[l.id] ? ' done' : ''}" data-l="${l.id}"><span class="pc-li">${l.icon}</span><span class="pc-lt">${esc(l.title)}<small>${esc(l.goal)}</small></span>${m.star[l.id] ? '<span class="pc-ls-star">⭐</span>' : m.done[l.id] ? '<span class="pc-ls-ok">✔</span>' : ''}</button>`).join('')}</div></section>`;
-      }).join('')}</div></div>`;
+      }).join('')}</div>
+      <button class="pc-examcard" data-go="examIntro"><span class="pc-ci">🎓</span><span><b>最後關卡：小畫家能力檢定</b><small>學完以後來挑戰！20 分鐘、滿分 100 分，第一次檢定可以拿到「分數÷10」顆星星。</small></span><span class="pc-prog">${examBestTxt()}</span></button></div>`;
   }
+  function examBestTxt() { const e = data().exam; return e.hist.length ? `最高 ${e.best || 0} 分・測過 ${e.hist.length} 次` : '還沒測驗過'; }
   function lessonHtml(L) {
     const ch = P.CHAPTERS.find(c => c.n === L.ch);
     return `<div class="card-box pc-root pc-play"><div class="pc-top"><button class="btn btn-soft" data-go="map">← 地圖</button><h2>${L.icon} ${esc(L.title)}</h2><span class="pc-chtag" style="background:${ch.color}">第 ${L.ch} 章　${esc(ch.name)}</span><span class="pc-dots" id="pcDots"></span></div>
@@ -73,12 +78,144 @@
     if (!host) return;
     addStyle();
     if (studio && view !== 'lesson' && view !== 'free') studio = null;
-    host.innerHTML = view === 'map' ? mapHtml() : view === 'lesson' && cur ? lessonHtml(cur.L) : view === 'free' ? freeHtml() : hubHtml();
-    host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'map' && view === 'lesson' && cur && cur.i > 0 && !cur.finished && !confirm('要離開這一關嗎？（進度不會保留）')) return; view = b.dataset.go; cur = null; render(); }));
+    if (view !== 'exam' && X && !X.finished) { clearInterval(X.timer); X = null; }
+    host.innerHTML = view === 'map' ? mapHtml() : view === 'lesson' && cur ? lessonHtml(cur.L) : view === 'free' ? freeHtml() : view === 'examIntro' ? examIntroHtml() : view === 'exam' && X ? examHtml() : view === 'examResult' && X ? examResultHtml() : hubHtml();
+    host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.go === 'map' && view === 'lesson' && cur && cur.i > 0 && !cur.finished && !confirm('要離開這一關嗎？（進度不會保留）')) return;
+      if (view === 'exam' && X && !X.finished && !confirm('檢定還沒結束！離開的話這次檢定不算成績，確定要離開嗎？')) return;
+      view = b.dataset.go; cur = null; render(); }));
     host.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.l)));
     if (view === 'free') mountFree();
     if (view === 'lesson' && cur) mountLesson();
+    if (view === 'examIntro') { const go = host.querySelector('#pcExamGo'); if (go) go.addEventListener('click', () => { const w = host.querySelector('#pcWho'); if (w) { data().exam.who = w.value.trim().slice(0, 20); api.save(); } startExam(); }); }
+    if (view === 'exam' && X) mountExam();
+    if (view === 'examResult' && X) bindResult();
   }
+
+  // ══════════════ 🎓 小畫家能力檢定 ══════════════
+  let X = null;   // { i, t0, end, got:[], C, timer, finished, res }
+  const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function whoTxt() {
+    const e = data().exam, st = api.getState(), w = st.typing && st.typing.who;
+    return e.who || (w && w.g ? `${w.g} 年 ${w.c} 班 ${w.s} 號` : '');
+  }
+  function examIntroHtml() {
+    const E = P.EXAM, e = data().exam;
+    return `<div class="card-box pc-root"><div class="pc-top"><button class="btn btn-soft" data-go="map">← 魔法學院</button><h2>🎓 小畫家能力檢定</h2></div>
+      <div class="pc-exintro">
+        <div class="pc-exrule"><b>📋 檢定規則</b><ul>
+          <li>⏰ 時間 <b>${E.minutes} 分鐘</b>，共 <b>${E.tasks.length} 題</b>，滿分 <b>100 分</b>。時間到會自動交卷。</li>
+          <li>📝 每一題都看你<b>實際的操作</b>自動判定，做到就得分（不看畫得美不美）。</li>
+          <li>🚫 檢定時<b>不會有按鈕發光提示</b>，要自己找工具。不會的題目可以按「跳過」（0 分）。</li>
+          <li>🎨 最後一題是<b>組合創作</b>，看你用了哪些技巧。</li>
+          <li>⭐ <b>第一次</b>完成檢定，可以拿到 <b>分數÷10</b> 顆星星（例如 87 分＝8 顆）。之後可以再測很多次練習，但<b>不會再加星星</b>。${e.starGiven ? `<br><span class="pc-warn">你已經用過「第一次檢定」的星星機會了（第一次 ${e.starScore || 0} 分），這次只會記錄分數。</span>` : ''}</li>
+          <li>🚪 檢定中途離開不算成績；按「提早交卷」會用目前的分數計算。</li>
+        </ul></div>
+        <div class="pc-excats">${E.cats.map(([k, n, p]) => `<div><span>${n}</span><b>${p} 分</b></div>`).join('')}</div>
+        <label class="pc-who">座號／姓名（會印在成績單上）：<input id="pcWho" maxlength="20" value="${esc(whoTxt())}" placeholder="例如 5年3班12號 王小明"></label>
+        <button class="btn btn-orange pc-exgo" id="pcExamGo">🚀 開始檢定（計時 ${E.minutes} 分鐘）</button>
+        ${historyHtml()}
+      </div></div>`;
+  }
+  function historyHtml() {
+    const h = data().exam.hist; if (!h.length) return '';
+    return `<details class="pc-hist"><summary>📚 歷次檢定紀錄（${h.length} 次）</summary><table><tr><th>日期時間</th><th>分數</th><th>用時</th><th>完成題數</th><th>星星</th></tr>
+      ${h.slice().reverse().map(r => `<tr><td>${esc(r.d)}</td><td><b>${r.score}</b></td><td>${fmtT(r.sec)}</td><td>${r.ok}／${r.n}</td><td>${r.stars ? '⭐' + r.stars : '—'}</td></tr>`).join('')}</table></details>`;
+  }
+  function startExam() {
+    const E = P.EXAM;
+    X = { i: 0, t0: Date.now(), end: Date.now() + E.minutes * 60000, got: E.tasks.map(() => null), C: {}, finished: false, taskT: [] };
+    view = 'exam'; render();
+  }
+  function examHtml() {
+    return `<div class="card-box pc-root pc-play pc-exam"><div class="pc-top"><button class="btn btn-soft" data-go="examIntro">✖ 離開</button><h2>🎓 小畫家能力檢定</h2>
+      <span class="pc-timer" id="pcTimer">⏰ --:--</span><span class="pc-dots" id="pcDots"></span><button class="btn btn-soft" id="pcEarly">📤 提早交卷</button></div>
+      <div class="pc-guide" id="pcGuide"></div><div class="pc-studio" id="pcStudio"></div></div>`;
+  }
+  function mountExam() {
+    makeStudio();
+    studio.on(ev => onExamEvent(ev));
+    host.querySelector('#pcEarly').addEventListener('click', () => { if (confirm('確定要現在交卷嗎？還沒做的題目都是 0 分。')) finishExam('early'); });
+    clearInterval(X.timer); X.timer = setInterval(tick, 500); tick();
+    loadTask(X.i);
+  }
+  function tick() {
+    if (!X || X.finished) return;
+    const left = Math.max(0, (X.end - Date.now()) / 1000), el = host && host.querySelector('#pcTimer');
+    if (el) { el.textContent = '⏰ ' + fmtT(Math.ceil(left)); el.classList.toggle('low', left <= 180); }
+    if (left <= 0) finishExam('time');
+  }
+  function loadTask(i) {
+    const T = P.EXAM.tasks[i]; X.i = i; X.C = {}; X.taskT[i] = Date.now();
+    studio.commitAll(); studio.reset(800, 500); studio.defaults();
+    if (T.start) { const g = studio.ctx(); g.save(); T.start(g); g.restore(); studio.redraw(); }
+    studio.setGuides(T.guides || []); studio.highlight([]);
+    paintExam();
+  }
+  function paintExam(flash) {
+    const box = host && host.querySelector('#pcGuide'); if (!box || !X) return;
+    const E = P.EXAM, T = E.tasks[X.i], cat = E.cats.find(c => c[0] === T.cat);
+    const dots = host.querySelector('#pcDots');
+    if (dots) dots.innerHTML = E.tasks.map((_, k) => `<i class="${X.got[k] > 0 ? 'ok' : X.got[k] === 0 ? 'no' : k === X.i ? 'now' : ''}"></i>`).join('');
+    const items = T.free ? `<div class="pc-items">${T.items.map(([n, f]) => `<span class="${f(X.C) ? 'on' : ''}">${f(X.C) ? '✅' : '⬜'} ${esc(n)}</span>`).join('')}</div>` : '';
+    box.innerHTML = `<div class="pc-dog">🎓</div><div class="pc-bubble"><div class="pc-stepn">第 ${X.i + 1}／${E.tasks.length} 題　${cat ? cat[1] : ''}　（${T.pts} 分）</div><div class="pc-say">${T.say}</div>${items}
+      ${flash ? `<div class="pc-extra ok">${flash}</div>` : ''}
+      <div class="pc-acts">${T.free ? '<button class="btn btn-orange" id="pcSubmit">✅ 交卷</button>' : '<button class="btn btn-soft" id="pcSkipQ">⏭️ 跳過這題（0 分）</button>'}</div></div>`;
+    const sk = box.querySelector('#pcSkipQ'); if (sk) sk.addEventListener('click', () => { X.got[X.i] = 0; nextTask(); });
+    const sb = box.querySelector('#pcSubmit'); if (sb) sb.addEventListener('click', () => { if (confirm('確定交卷嗎？')) finishExam('submit'); });
+  }
+  function onExamEvent(ev) {
+    if (!X || X.finished) return;
+    const T = P.EXAM.tasks[X.i]; if (!T || X.got[X.i] != null) return;
+    if (T.free) { T.collect(ev, X.C); paintExam(); return; }
+    let ok = false; try { ok = !!T.check(ev, studio, X.C); } catch (e) { console.error(e); }
+    if (ok) { X.got[X.i] = T.pts; paintExam('✔ 完成！'); const i0 = X.i; setTimeout(() => { if (X && !X.finished && X.i === i0) nextTask(); }, 700); }
+  }
+  function nextTask() { if (X.i + 1 >= P.EXAM.tasks.length) { finishExam('end'); return; } loadTask(X.i + 1); }
+  function scoreFree(T) { return T.items.filter(([, f]) => f(X.C)).length * (T.pts / T.items.length); }
+  function finishExam(how) {
+    if (!X || X.finished) return;
+    const E = P.EXAM;
+    // 創作題：交卷或時間到時，看目前用了哪些技巧
+    E.tasks.forEach((T, k) => { if (T.free && X.got[k] == null && (k === X.i || how === 'end')) X.got[k] = scoreFree(T); });
+    X.got = X.got.map(g => g == null ? 0 : g);
+    X.finished = true; clearInterval(X.timer);
+    try { X.png = studio.toDataURL(); } catch (e) { X.png = ''; }
+    const score = Math.round(X.got.reduce((s, g) => s + g, 0));
+    const cats = {}; E.cats.forEach(([k]) => { cats[k] = 0; }); E.tasks.forEach((T, k) => { cats[T.cat] += X.got[k]; });
+    const sec = Math.min(E.minutes * 60, Math.round((Date.now() - X.t0) / 1000));
+    const m = data(), e = m.exam;
+    let stars = 0;
+    if (!e.starGiven) { stars = Math.floor(score / 10); e.starGiven = Math.max(1, stars) ; e.starScore = score; }
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const rec = { d: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`, score, sec, cats, ok: X.got.filter((g, k) => g >= E.tasks[k].pts).length, n: E.tasks.length, stars, how };
+    e.hist.push(rec); e.hist = e.hist.slice(-30); e.best = Math.max(+e.best || 0, score);
+    const td = today(), first = !td.exam; td.exam = (+td.exam || 0) + 1;
+    api.save();
+    const xp = first ? Math.max(2, Math.round(score / 10)) : 0;
+    if (xp || stars) api.award(xp, stars, 'computer', `小畫家能力檢定 ${score} 分`, `電腦教室／小畫家能力檢定／${score} 分`);
+    X.res = Object.assign({ xp, firstStar: stars > 0 || (e.starGiven && e.starScore === score && e.hist.length === 1) }, rec);
+    view = 'examResult'; render();
+  }
+  function examResultHtml() {
+    const E = P.EXAM, r = X.res, e = data().exam;
+    const lvl = r.score >= 90 ? ['🏆', '小畫家大師！'] : r.score >= 75 ? ['🥇', '非常熟練！'] : r.score >= 60 ? ['🥈', '大部分都會了！'] : r.score >= 40 ? ['🥉', '再多練習幾關！'] : ['🌱', '回魔法學院多練習吧！'];
+    const miss = E.tasks.map((T, k) => [T, X.got[k]]).filter(([T, g]) => g < T.pts);
+    return `<div class="card-box pc-root"><div class="pc-top pc-noprint"><button class="btn btn-soft" data-go="map">← 魔法學院</button><h2>🎓 檢定成績單</h2><span class="pc-grow"></span><button class="btn btn-soft" id="pcPrint">🖨️ 列印／存成 PDF</button><button class="btn btn-orange" data-go="examIntro">🔁 再測一次</button></div>
+      <div class="pc-report">
+        <div class="pc-rhead"><div><b>🎨 小畫家能力檢定 成績單</b><small>${esc(whoTxt() || '（未填座號姓名）')}　｜　${esc(r.d)}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${r.how === 'time' ? '（時間到自動交卷）' : r.how === 'early' ? '（提早交卷）' : ''}</small></div>
+          <div class="pc-score"><span>${r.score}</span><small>／100 分</small></div></div>
+        <div class="pc-rlevel">${lvl[0]} ${lvl[1]}　${r.stars ? `<b class="pc-gotstar">第一次檢定：獲得 ⭐×${r.stars}</b>` : `<span class="pc-nostar">（檢定星星只有第一次會給${e.starScore != null ? `，你第一次是 ${e.starScore} 分` : ''}；這次只記錄成績）</span>`}</div>
+        <div class="pc-bars">${E.cats.map(([k, n, p]) => { const g = r.cats[k] || 0; return `<div class="pc-bar"><span>${n}</span><i><em style="width:${Math.round(g / p * 100)}%"></em></i><b>${fmt(g)}／${p}</b></div>`; }).join('')}</div>
+        <table class="pc-rtab"><tr><th>題</th><th>技巧</th><th>題目</th><th>得分</th></tr>
+          ${E.tasks.map((T, k) => `<tr class="${X.got[k] >= T.pts ? 'ok' : X.got[k] > 0 ? 'part' : 'no'}"><td>${k + 1}</td><td>${E.cats.find(c => c[0] === T.cat)[1]}</td><td>${T.say.replace(/<[^>]+>/g, '').replace(/（.*?）/g, '').slice(0, 46)}</td><td>${fmt(X.got[k])}／${T.pts}</td></tr>`).join('')}</table>
+        ${miss.length ? `<div class="pc-advice"><b>📌 建議再練習：</b>${[...new Set(miss.map(([T]) => E.cats.find(c => c[0] === T.cat)[1]))].join('、')}（可以回魔法學院找對應的章節）</div>` : '<div class="pc-advice">🎉 每一題都拿到滿分！</div>'}
+        ${X.png ? `<div class="pc-rimg"><b>🎨 組合創作作品</b><img src="${X.png}" alt="組合創作作品"></div>` : ''}
+      </div>
+      <div class="pc-noprint">${historyHtml()}</div></div>`;
+  }
+  const fmt = v => String(Math.round(v * 10) / 10);
+  function bindResult() { const b = host.querySelector('#pcPrint'); if (b) b.addEventListener('click', () => { document.body.classList.add('pc-printing'); window.print(); setTimeout(() => document.body.classList.remove('pc-printing'), 500); }); }
   function makeStudio() {
     const box = host.querySelector('#pcStudio');
     studio = new P.Studio(box, { w: 800, h: 500, toast: msg => say(msg, 'tip') });
@@ -105,7 +242,7 @@
   function mountLesson() {
     const L = cur.L;
     makeStudio();
-    studio.reset(800, 500);
+    studio.reset(800, 500); studio.defaults();
     if (L.start) { const g = studio.ctx(); g.save(); L.start(g); g.restore(); studio.redraw(); }
     studio.on(ev => onEvent(ev));
     applyStep();
@@ -218,6 +355,28 @@
 .pc-hint{margin-top:6px;background:#fff8e1;border-radius:10px;padding:6px 10px}
 .pc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .pc-fin{border-color:#a5d6a7}.pc-finbig{font-size:1.3rem;font-weight:bold;color:#2e7d32;margin-bottom:4px}
+.pc-c3{background:linear-gradient(135deg,#fff7e0,#ffeec2)}
+.pc-examcard{margin-top:16px;width:100%;display:flex;gap:14px;align-items:center;border:3px dashed #f0b840;background:linear-gradient(135deg,#fffaf0,#fff1cc);border-radius:22px;padding:16px 20px;cursor:pointer;font:inherit;color:#5a4a30;text-align:left}
+.pc-examcard small{display:block;color:#8a7a5a}.pc-examcard .pc-prog{margin-left:auto;white-space:nowrap}
+.pc-exintro{display:flex;flex-direction:column;gap:12px}
+.pc-exrule{background:#fffaf0;border:2px solid #ffe2a8;border-radius:18px;padding:12px 16px}.pc-exrule ul{margin:6px 0 0;padding-left:1.2em;line-height:1.9}
+.pc-warn{color:#c0602a;font-weight:bold}
+.pc-excats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.pc-excats div{background:#f6f2ff;border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between}
+.pc-who input{height:34px;border-radius:10px;border:2px solid #e0d6f5;padding:0 10px;font:inherit;width:min(320px,90%)}
+.pc-exgo{font-size:1.2rem;padding:12px 24px;align-self:flex-start}
+.pc-timer{font-size:1.3rem;font-weight:bold;background:#eef7ff;color:#2a6fb0;border-radius:12px;padding:4px 12px;font-variant-numeric:tabular-nums}.pc-timer.low{background:#ffe5e5;color:#d32f2f;animation:ptGlow 1s infinite}
+.pc-dots i.no{background:#ffb3b3}
+.pc-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pc-items span{background:#f3f0f8;border-radius:999px;padding:3px 10px;font-size:.92rem}.pc-items span.on{background:#e3f6e5;color:#2e7d32;font-weight:bold}
+.pc-hist{margin-top:6px}.pc-hist table,.pc-rtab{border-collapse:collapse;width:100%;margin-top:6px;font-size:.92rem}.pc-hist td,.pc-hist th,.pc-rtab td,.pc-rtab th{border-bottom:1px solid #eee;padding:5px 8px;text-align:left}
+.pc-report{background:#fff;border:2px solid #f0e6ff;border-radius:18px;padding:16px}
+.pc-rhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pc-rhead b{font-size:1.25rem}.pc-rhead small{display:block;color:#7a6a85;margin-top:4px}
+.pc-score{text-align:right}.pc-score span{font-size:3.2rem;font-weight:900;color:#d0628a;line-height:1}.pc-score small{color:#8a7a9a}
+.pc-rlevel{font-size:1.15rem;margin:8px 0 12px}.pc-gotstar{color:#c98a00}.pc-nostar{font-size:.92rem;color:#8a7a9a}
+.pc-bars{display:grid;gap:6px;margin-bottom:12px}.pc-bar{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:8px}.pc-bar i{height:14px;border-radius:999px;background:#f1ecf7;overflow:hidden}.pc-bar em{display:block;height:100%;background:linear-gradient(90deg,#ffb3d0,#d0628a);border-radius:999px}
+.pc-rtab tr.ok td:last-child{color:#2e7d32;font-weight:bold}.pc-rtab tr.no td:last-child{color:#d32f2f}.pc-rtab tr.part td:last-child{color:#c98a00}
+.pc-advice{margin-top:10px;background:#fff8e1;border-radius:12px;padding:8px 12px}
+.pc-rimg{margin-top:12px}.pc-rimg img{display:block;max-width:420px;width:100%;border:1px solid #eee;border-radius:10px;margin-top:6px}
+@media print{body.pc-printing *{visibility:hidden}body.pc-printing .pc-report,body.pc-printing .pc-report *{visibility:visible}body.pc-printing .pc-report{position:absolute;left:0;top:0;width:100%;border:none}}
 /* ── 模擬小畫家 ── */
 .pt-app [hidden]{display:none!important}
 .pt-app{position:relative;background:#f7f9fc;border:1px solid #e1e6ef;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;font-size:13px;color:#2b3445}
@@ -281,6 +440,6 @@
   };
   P.show = function () { visible = true; if (host && (!host.firstChild || view === 'hub' || view === 'map')) render(); };
   P.hide = function () { visible = false; try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
-  P.isPlaying = () => visible && view === 'lesson' && cur && !cur.finished;
-  P._t = { data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next };
+  P.isPlaying = () => visible && ((view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished));
+  P._t = { exam: () => X, startExam, finishExam, onExamEvent, nextTask, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next };
 })();
