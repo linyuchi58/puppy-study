@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.84.1';
-  const APP_BUILD = '20261221-3';
+  const APP_VERSION = 'v3.84.2';
+  const APP_BUILD = '20261221-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1976,12 +1976,12 @@
         </div>
         <div class="tile-answer" id="tileAnswerBox">
           ${q.picked.length ? q.picked.map((t, pIdx) => `
-            <button class="letter-tile" data-unpick="${pIdx}" ${currentQuiz.answered ? 'disabled' : ''}>${t.ch}</button>
+            <button class="letter-tile notranslate" translate="no" data-unpick="${pIdx}" ${currentQuiz.answered ? 'disabled' : ''}>${t.ch}</button>
           `).join('') : '<span style="color:var(--muted);line-height:44px;">點下方字母拼出單字</span>'}
         </div>
         <div class="tile-pool">
           ${q.tiles.map((t, tIdx) => `
-            <button class="letter-tile" data-pick="${tIdx}" ${t.used || currentQuiz.answered ? 'disabled style="opacity:0.25;"' : ''}>
+            <button class="letter-tile notranslate" translate="no" data-pick="${tIdx}" ${t.used || currentQuiz.answered ? 'disabled style="opacity:0.25;"' : ''}>
               ${t.ch}
             </button>
           `).join('')}
@@ -3979,6 +3979,7 @@
         }
       };
       ok(state.stars === 0 && maxBondLevel() === 1, '新存檔應該是 0 星、Lv1');
+      ok(document.documentElement.getAttribute('translate') === 'no' && document.documentElement.classList.contains('notranslate') && !!document.querySelector('meta[name="google"][content="notranslate"]'), '整頁要標記不要翻譯，免得瀏覽器把拼字題的 m 翻成「米」（v3.84.2）');
       {
         const was = activeTab;
         switchTab('math'); const hidM = document.body.classList.contains('pet-hidden');
