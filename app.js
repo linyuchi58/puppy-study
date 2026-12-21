@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.84.2';
-  const APP_BUILD = '20261221-4';
+  const APP_VERSION = 'v3.85.0';
+  const APP_BUILD = '20261221-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4985,6 +4985,11 @@
           if (!was) { SZ.remove(); okSz = okSz && !document.body.classList.contains('xmas') && !document.querySelector('.xm-snow') && !document.getElementById('xmasStyle'); }
         }
         ok(okSz, '聖誕裝飾：12/1～12/25 才出現、12/26 自動恢復；倒數文字正確；雪花不擋按鈕、在內容後面；拿掉後不留痕跡');
+      }
+      if (window.PuppyBubble) {
+        // v3.85.0：🐲 小藍龍泡泡島：100 關資料、跳躍物理、抽 7 關地形檢查（完整 100 關在 tools/check_bubble.js）、泡泡包住和連鎖、電腦自己打完第 1 關
+        const BB = window.PuppyBubble._t, okBb = BB.checkAll();
+        ok(okBb && window.PuppyBubble.LEVELS.length === 10 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('bubble') < 0, '小藍龍泡泡島：100 關、跳躍物理、地形檢查、泡泡包住和連鎖、電腦自己打完第 1 關' + (okBb ? '' : '：' + (BB.msgs || []).join('；')));
       }
       if (window.PuppyMagnet) {
         const Mg = window.PuppyMagnet._t, L = window.PuppyMagnet.LEVELS;

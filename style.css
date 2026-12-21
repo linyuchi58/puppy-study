@@ -1959,3 +1959,41 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .sm-cube.hinted .sm-f { outline: 3px dashed #ffb300; outline-offset: -3px; }
 @keyframes pzHintBlink { from { opacity: 1; } to { opacity: .35; } }
 
+
+/* v3.85.0 🐲 小藍龍泡泡島（bubble.js） */
+.bb-start { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+.bb-go { font-size: 1.1rem; padding: 12px 20px; }
+.bb-hi { color: #6b7280; font-size: .95rem; }
+.bb-grid { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.bb-world { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.bb-world b { width: 4.6em; font-size: .9rem; }
+.bb-lvbtn { min-width: 36px; height: 34px; border-radius: 8px; border: 1px solid #cfe2f3; background: #f8fbff; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; }
+.bb-lvbtn.on { background: #4dabf7; color: #fff; border-color: #339af0; }
+.bb-lvbtn.boss { border-color: #e64980; color: #c2255c; }
+.bb-lvbtn.boss.on { background: #e64980; color: #fff; }
+.bb-lvbtn.lock { opacity: .4; cursor: default; }
+.bb-help ul { margin: 6px 0 6px 1.2em; padding: 0; line-height: 1.6; }
+.bb-help summary, .bb-pick summary { cursor: pointer; font-weight: 700; margin: 6px 0; }
+.bb-ms { cursor: default; }
+.bb-play .bb-small { padding: 4px 10px; font-size: .9rem; }
+.bb-stage { position: relative; display: flex; flex-direction: column; align-items: center; background: #1f2140; border-radius: 12px; padding: 4px; }
+.bb-stage canvas { display: block; border-radius: 8px; }
+.bb-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 20, 50, .55); border-radius: 12px; padding: 10px; }
+.bb-over[hidden] { display: none; }
+.bb-over-card { background: #fff; border-radius: 16px; padding: 16px 22px; max-width: 440px; text-align: center; line-height: 1.6; }
+.bb-over-t { font-size: 1.6rem; font-weight: 800; color: #e8590c; }
+.bb-pad { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 6px; width: 100%; padding: 0 8px; box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.bb-pad[hidden] { display: none; }
+.bb-pad.side { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; pointer-events: none; align-items: flex-end; }
+.bb-pad.side .bb-grp { pointer-events: auto; }
+.bb-pad.two.side .bb-grp { display: grid; grid-template-columns: auto auto; gap: 8px; border-bottom: none; }
+.bb-grp { display: flex; gap: 12px; align-items: center; touch-action: none; }
+.bb-btn { width: 84px; height: 84px; border-radius: 50%; border: none; font-size: 1.7rem; font-weight: 800; background: #e7f5ff; color: #1c7ed6; box-shadow: 0 5px 0 #a5d8ff; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.bb-btn.on { transform: translateY(4px); box-shadow: 0 1px 0 #a5d8ff; filter: brightness(.95); }
+.bb-jump { background: #fff3bf; color: #e67700; box-shadow: 0 5px 0 #ffe066; font-size: 1.4rem; }
+.bb-blow { background: #ffdeeb; color: #d6336c; box-shadow: 0 5px 0 #fcc2d7; font-size: 1.25rem; }
+.bb-pad.two .bb-btn { width: 62px; height: 62px; font-size: 1.15rem; }
+.bb-pad.two .bb-grp { gap: 6px; }
+.bb-pad.two .bb-p1 { border-bottom: 4px solid #82c8dc; padding-bottom: 4px; }
+.bb-pad.two .bb-p2 { border-bottom: 4px solid #f8b5c8; padding-bottom: 4px; }
+@media (max-width: 600px) { .bb-btn { width: 68px; height: 68px; } .bb-pad.two .bb-btn { width: 46px; height: 46px; font-size: .95rem; } }
