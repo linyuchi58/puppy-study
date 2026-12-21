@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// 《汪汪小精靈 學習小伙伴》網頁版 —— 💻 電腦教室分頁（v3.80.0；v3.82.0 成績單存 PDF、工具列一排）
+// 《汪汪小精靈 學習小伙伴》網頁版 —— 💻 電腦教室分頁（v3.80.0；v3.82.0 成績單存 PDF、工具列一排；v3.83.0 檢定記每一題得分／秒數，雲端試算表看得到）
 // 分頁首頁 → 🎨 小畫家魔法學院（10 章地圖）→ 闖關（汪汪一步一步帶，做到就自動打勾）
 //          → 🖼️ 自由畫布（不用闖關，可以下載成圖片）
 // 獎勵：每一關第一次完成 +4 經驗值 +1⭐（綜合挑戰 +8 經驗值 +2⭐）；有跳過步驟的那一次沒有星星；之後每天第一次 +2 經驗值。
@@ -124,7 +124,7 @@
   }
   function startExam() {
     const E = P.EXAM;
-    X = { i: 0, t0: Date.now(), end: Date.now() + E.minutes * 60000, got: E.tasks.map(() => null), C: {}, finished: false, taskT: [] };
+    X = { i: 0, t0: Date.now(), end: Date.now() + E.minutes * 60000, got: E.tasks.map(() => null), C: {}, finished: false, taskT: [], qt: E.tasks.map(() => 0), qk: [] };
     view = 'exam'; render();
   }
   function examHtml() {
@@ -162,7 +162,7 @@
     box.innerHTML = `<div class="pc-dog">🎓</div><div class="pc-bubble"><div class="pc-stepn">第 ${X.i + 1}／${E.tasks.length} 題　${cat ? cat[1] : ''}　（${T.pts} 分）</div><div class="pc-say">${T.say}</div>${items}
       ${flash ? `<div class="pc-extra ok">${flash}</div>` : ''}
       <div class="pc-acts">${T.free ? '<button class="btn btn-orange" id="pcSubmit">✅ 交卷</button>' : '<button class="btn btn-soft" id="pcSkipQ">⏭️ 跳過這題（0 分）</button>'}</div></div>`;
-    const sk = box.querySelector('#pcSkipQ'); if (sk) sk.addEventListener('click', () => { X.got[X.i] = 0; nextTask(); });
+    const sk = box.querySelector('#pcSkipQ'); if (sk) sk.addEventListener('click', () => { X.got[X.i] = 0; if (!X.qk.includes(X.i)) X.qk.push(X.i); nextTask(); });
     const sb = box.querySelector('#pcSubmit'); if (sb) sb.addEventListener('click', () => { if (confirm('確定交卷嗎？')) finishExam('submit'); });
   }
   function onExamEvent(ev) {
@@ -172,11 +172,14 @@
     let ok = false; try { ok = !!T.check(ev, studio, X.C); } catch (e) { console.error(e); }
     if (ok) { X.got[X.i] = T.pts; paintExam('✔ 完成！'); const i0 = X.i; setTimeout(() => { if (X && !X.finished && X.i === i0) nextTask(); }, 700); }
   }
-  function nextTask() { if (X.i + 1 >= P.EXAM.tasks.length) { finishExam('end'); return; } loadTask(X.i + 1); }
+  // v3.83.0：每一題花了幾秒（離開這一題時加上去），給老師的雲端試算表看卡在哪一題
+  function leaveTask() { const t = X.taskT[X.i]; if (t) { X.qt[X.i] += (Date.now() - t) / 1000; X.taskT[X.i] = 0; } }
+  function nextTask() { leaveTask(); if (X.i + 1 >= P.EXAM.tasks.length) { finishExam('end'); return; } loadTask(X.i + 1); }
   function scoreFree(T) { return T.items.filter(([, f]) => f(X.C)).length * (T.pts / T.items.length); }
   function finishExam(how) {
     if (!X || X.finished) return;
     const E = P.EXAM;
+    leaveTask();
     // 創作題：交卷或時間到時，看目前用了哪些技巧
     E.tasks.forEach((T, k) => { if (T.free && X.got[k] == null && (k === X.i || how === 'end')) X.got[k] = scoreFree(T); });
     X.got = X.got.map(g => g == null ? 0 : g);
@@ -189,7 +192,9 @@
     let stars = 0;
     if (!e.starGiven) { stars = Math.floor(score / 10); e.starGiven = Math.max(1, stars) ; e.starScore = score; }
     const d = new Date(), z = n => String(n).padStart(2, '0');
-    const rec = { d: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`, score, sec, cats, ok: X.got.filter((g, k) => g >= E.tasks[k].pts).length, n: E.tasks.length, stars, how };
+    const rec = { d: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`, score, sec, cats, ok: X.got.filter((g, k) => g >= E.tasks[k].pts).length, n: E.tasks.length, stars, how,
+      // v3.83.0：每一題得幾分（q）、花幾秒（qt）、按跳過的題目（qk，從 0 算）、題目版本（qv）、座號姓名 → 雲端試算表「小畫家檢定成績」
+      q: X.got.map(g => Math.round(g * 10) / 10), qt: X.qt.map(t => Math.round(t)), qk: X.qk.slice(), qv: E.ver || 1, who: whoTxt().slice(0, 20) };
     e.hist.push(rec); e.hist = e.hist.slice(-30); e.best = Math.max(+e.best || 0, score);
     const td = today(), first = !td.exam; td.exam = (+td.exam || 0) + 1;
     api.save();

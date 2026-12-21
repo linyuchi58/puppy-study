@@ -3,6 +3,7 @@
 //   雲端只給「設定」工作表 B3 管理者、B4 列出的老師（Code.gs anAllowed_）。
 // ・雲端每小時整理一次（Code.gs anHourly）；這頁只是把整理好的結果畫出來，打開不會讓試算表重新讀全部存檔。
 // ・關卡名稱來自 stats_catalog.js（tools/make_stats_catalog.py 產生）；不認得的代號放在「其他」。
+// ・v3.83.0：⑤ 🎨 小畫家成績（雲端第 10 版）＋下載 CSV＋開啟 Google 試算表。
 // ・?apptest=1：用假資料自我測試，結果寫在 <body data-stats-selftest>。
 (function () {
   'use strict';
@@ -68,11 +69,11 @@
     return `<div class="card noprint"><div class="row">
       <span>🕐 最後整理：<b>${esc(res.at)}</b>（台灣時間）</span>
       <span class="tag ${hourly ? 'green' : hourly === false ? 'orange' : 'gray'}">${hourly ? '✅ 每小時自動更新中' : hourly === false ? '⚠️ 還沒設定每小時自動更新' : '每小時自動更新：不確定'}</span>
-      <button id="stRun">🔄 立刻更新</button><button id="stCsv">⬇️ 下載學生名單（Excel 可開）</button><button onclick="print()">🖨️ 列印</button>
+      <button id="stRun">🔄 立刻更新</button><button id="stCsv">⬇️ 下載學生名單（Excel 可開）</button>${RES.url ? `<button id="stSheet">📊 開啟 Google 試算表</button>` : ''}<button onclick="print()">🖨️ 列印</button>
     </div>${hourly === false ? '<p class="note">要每小時自動更新：在 Apps Script 編輯器上方選 <b>setupAnalysis</b>，按「執行」一次（第一次會要求授權）。沒設定也可以按「立刻更新」。</p>' : ''}
     ${res.left ? `<p class="note">這次還有 ${res.left} 位學生沒整理完（一次最多 150 位），下一小時會接著整理。</p>` : ''}
     <p class="note">資料只包含<b>有登入雲端（同步碼、信箱、Google）</b>的學生；只在自己平板玩、沒登入的學生雲端看不到。</p></div>
-    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
+    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
   }
 
   // ① 總覽
@@ -243,6 +244,53 @@
         <td>${r.stkN ? `<b class="warn">${r.stkN} 關</b><div class="small">${esc(r.stk)}</div>` : '<span class="small">—</span>'}</td></tr>`).join('') || `<tr><td colspan="${STU_COLS.length}">${stuQ ? '找不到' : '還沒有使用 3 天以上的學生'}</td></tr>`}
       </table></div></div>`;
   }
+  // 下載成 CSV（前面加 BOM，Excel 打開中文不會變亂碼）
+  function saveCsv(name, head, rows) {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [head.map(q).join(',')].concat(rows.map(r => r.map(q).join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    return lines;
+  }
+
+  // ⑤ 🎨 小畫家成績（v3.83.0，雲端第 10 版）：每位學生的檢定分數、每一題得分、題目分析、闖關進度
+  const mmss = t => t === '' || t == null ? '' : `${Math.floor(t / 60)}:${String(Math.round(t) % 60).padStart(2, '0')}`;
+  function paintCsv(res, kind) {
+    const P = res.paint, day = String(res.at).slice(0, 10);
+    if (kind === 'q') {
+      const qa = P.qa.slice().sort((a, b) => (a.cnt ? a.rate : 101) - (b.cnt ? b.rate : 101) || a.i - b.i);
+      return saveCsv('小畫家題目分析_' + day + '.csv', ['題號', '題目', '配分', '作答人數（最近一次）', '拿滿分人數', '拿滿分比例', '平均得分', '按跳過人數', '平均花幾秒', '沒拿到分的學生'],
+        qa.map(a => ['第' + (a.i + 1) + '題', a.n, a.p, a.cnt, a.full, a.cnt ? a.rate + '%' : '', a.cnt ? a.avg : '', a.skip, a.cnt ? a.avgSec : '', a.zero.join('、')]));
+    }
+    const rows = P.rows.filter(r => r.n > 0);
+    return saveCsv('小畫家檢定成績_' + day + '.csv',
+      ['座號／姓名', '信箱', '第一次分數（記成績用）', '第一次日期', '最高分', '最近一次分數', '最近一次日期', '檢定次數', '最近一次用時', '完成幾關（共 ' + P.lessons.length + ' 關）', '下一關']
+        .concat(P.cats.map(c => '最近一次・' + c[1] + '（' + c[2] + '）')).concat(P.q.map((x, i) => '第' + (i + 1) + '題 ' + x[0] + '（' + x[1] + '分）')),
+      rows.map(r => [r.w, r.em, r.f, r.fd, r.b, r.l, r.ld, r.n, mmss(r.lt), r.nd, r.nx].concat(P.cats.map(c => (r.c || {})[c[0]] || 0)).concat(P.q.map((x, i) => r.q ? (+r.q[i] || 0) : ''))));
+  }
+  function paint(res) {
+    const P = res.paint;
+    if (!P) return `<div class="card"><h2>🎨 小畫家成績</h2><p class="msg info">雲端程式還是舊版。把新的 <b>雲端同步/Code.gs（第 10 版）</b>貼到 Apps Script 並部署新版本，按「🔄 立刻更新」後這裡就會出現小畫家成績；Google 試算表也會自動多 4 個分頁。</p></div>`;
+    const tested = P.rows.filter(r => r.n > 0), withQ = tested.filter(r => r.q);
+    const qa = P.qa.slice().sort((a, b) => (a.cnt ? a.rate : 101) - (b.cnt ? b.rate : 101) || a.i - b.i);
+    const cell = (g, i) => g === '' || g == null ? '<td class="qc"></td>' : `<td class="qc ${g >= P.q[i][1] ? 'qf' : g > 0 ? 'qp' : 'q0'}">${g}</td>`;
+    const avg = tested.length ? Math.round(tested.reduce((s, r) => s + (+r.f || 0), 0) / tested.length) : 0;
+    return `<div class="card"><h2>🎨 小畫家能力檢定成績</h2>
+      <div class="row noprint"><button id="stPcCsv">⬇️ 下載小畫家成績（Excel 可開）</button><button id="stPqCsv">⬇️ 下載題目分析</button>${RES.url ? '<button id="stSheet2">📊 開啟 Google 試算表</button>' : ''}</div>
+      <p class="note">Google 試算表裡也有一樣的資料（每小時自動更新）：「小畫家檢定成績」「小畫家題目分析」「小畫家闖關進度」「小畫家每次檢定」4 個分頁。<b>第一次分數</b>就是給星星的那一次，適合拿來記成績；格子顏色：<span class="qf">　滿分　</span> <span class="qp">　部分分　</span> <span class="q0">　0 分　</span>。</p>
+      ${tested.length ? `<p>考過的學生 <b>${tested.length}</b> 位，第一次平均 <b>${avg}</b> 分。${tested.length > withQ.length ? `<span class="small">（有 ${tested.length - withQ.length} 位最近一次是舊版紀錄，沒有每一題的分數）</span>` : ''}</p>` : '<p class="msg info">還沒有學生考過小畫家能力檢定。</p>'}</div>
+      ${withQ.length ? `<div class="card"><h2>🧗 哪一題最多人卡住（最近一次）</h2><p class="note">拿滿分比例低的排在上面。「沒拿到分的學生」可以直接找來個別指導。</p>
+      <div class="tablewrap"><table><tr><th>題目</th><th class="n">配分</th><th class="n">作答</th><th style="width:16%">拿滿分比例</th><th class="n">平均分</th><th class="n">按跳過</th><th class="n">平均秒數</th><th>沒拿到分的學生</th></tr>
+      ${qa.filter(a => a.cnt).map(a => `<tr><td><b>第 ${a.i + 1} 題</b> ${esc(a.n)}</td><td class="n">${a.p}</td><td class="n">${a.cnt}</td><td>${bar(a.full, a.cnt, a.rate < 50 ? 'orange' : '')}<span class="small">${a.rate}%（${a.full} 人）</span></td><td class="n">${a.avg}</td><td class="n">${a.skip}</td><td class="n">${a.avgSec}</td><td class="small">${esc(a.zero.join('、')) || '—'}</td></tr>`).join('')}
+      </table></div></div>` : ''}
+      ${tested.length ? `<div class="card"><h2>📋 每位學生的成績</h2><p class="note">題目欄是<b>最近一次</b>的得分；把滑鼠移到題號上可以看題目名稱。</p>
+      <div class="tablewrap"><table class="pt"><tr><th>座號／姓名</th><th class="n">第一次</th><th class="n">最高</th><th class="n">最近</th><th class="n">次數</th><th class="n">闖關</th>${P.q.map((x, i) => `<th class="qc" title="第${i + 1}題 ${esc(x[0])}（${x[1]}分）">${i + 1}</th>`).join('')}</tr>
+      ${tested.map(r => `<tr><td>${esc(r.w || r.em)}${r.w ? `<div class="small">${esc(r.em)}</div>` : ''}</td><td class="n"><b>${r.f}</b></td><td class="n">${r.b}</td><td class="n">${r.l}</td><td class="n">${r.n}</td><td class="n">${r.nd}／${P.lessons.length}</td>${P.q.map((x, i) => cell(r.q ? r.q[i] : '', i)).join('')}</tr>`).join('')}
+      </table></div></div>` : ''}`;
+  }
   function csv(res) {
     const rows = res.stu.map(stuRow);
     const head = ['信箱', '年班座號', '使用天數', '登入次數', '上線天數', '最後使用', '星星', '經驗值', '親密度Lv', '解鎖夥伴', '喜歡的活動', '最常玩的遊戲', '英語（目前路線）', '英語（其他路線）', '學過單字', '數學', '數學精熟到幾年級', '最近最常練', '打字', '打字最高分', '卡住的關卡（開始3次以上還沒過）'];
@@ -280,12 +328,15 @@
   function render() {
     if (!RES) return;
     const res = RES.res;
-    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : overview(res);
+    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'paint' ? paint(res) : overview(res);
     show(header(res, RES.hourly) + `<div class="pane">${body}</div>`);
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
     document.querySelectorAll('[data-sort]').forEach(th => th.onclick = () => { const k = th.dataset.sort; stuSort = { k, desc: stuSort.k === k ? !stuSort.desc : true }; render(); });
     const q = $('stQ'); if (q) q.oninput = () => { stuQ = q.value; const pos = q.selectionStart; render(); const q2 = $('stQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
     $('stCsv').onclick = () => csv(res);
+    ['stSheet', 'stSheet2'].forEach(id => { const b = $(id); if (b) b.onclick = () => window.open(RES.url, '_blank', 'noopener'); });
+    const pc = $('stPcCsv'); if (pc) pc.onclick = () => paintCsv(res, 's');
+    const pq = $('stPqCsv'); if (pq) pq.onclick = () => paintCsv(res, 'q');
     const sb = $('stSug'); if (sb) sb.onclick = async () => { const t = sugText(res); try { await navigator.clipboard.writeText(t); sb.textContent = '✅ 複製好了，貼給 Claude 吧'; } catch (e) { window.prompt('請按 Ctrl＋C 複製：', t); } };
     $('stRun').onclick = runNow;
   }
@@ -300,7 +351,7 @@
     const b = $('stRun'); if (b) { b.disabled = true; b.textContent = '整理中…（可能要 1 分鐘）'; }
     try {
       const r = await post('anRun');
-      if (r.ok) { RES = { res: r.res, hourly: r.hourly }; topMsg(`<div class="msg ok">✅ 更新好了：這次整理了 ${r.res.done} 位有變動的學生。</div>`); render(); }
+      if (r.ok) { RES = { res: r.res, hourly: r.hourly, url: r.url || '' }; topMsg(`<div class="msg ok">✅ 更新好了：這次整理了 ${r.res.done} 位有變動的學生。</div>`); render(); }
       else { topMsg(`<div class="msg bad">${ERR[r.err] || '雲端暫時不能用，請再按一次。'}${r.wait ? `（約 ${Math.ceil(r.wait / 60)} 分鐘後）` : ''}</div>`); if (b) { b.disabled = false; b.textContent = '🔄 立刻更新'; } }
     } catch (e) { topMsg('<div class="msg bad">📶 連不上雲端，請確認網路後再按一次。</div>'); if (b) { b.disabled = false; b.textContent = '🔄 立刻更新'; } }
   }
@@ -316,7 +367,7 @@
         show('<div class="card"><button class="main" id="stRun">📊 整理第一次</button></div>'); $('stRun').onclick = runNow; return;
       }
       topMsg('');
-      RES = { res: r.res, hourly: r.hourly };
+      RES = { res: r.res, hourly: r.hourly, url: r.url || '' };
       render();
     } catch (e) { topMsg('<div class="msg bad">📶 連不上雲端，請確認網路後重新整理這一頁。</div>'); }
   }
@@ -371,12 +422,28 @@
     ok(new RegExp(esc(pz0.name) + '[\\s\\S]*?急需加關卡').test(h4) || /建議先加關卡/.test(h4), '遊樂場：大家都快破完的遊戲 → 建議加關卡');
     ok(/題目每次不一樣，不用加關卡/.test(h4), '遊樂場：隨機題目的遊戲不用加關卡');
     ok(Object.keys(IDX).length > 400 && CAT.made, '關卡名稱對照表有載入');
+    { // v3.83.0：小畫家成績
+      tab = 'paint'; render();
+      ok(/雲端程式還是舊版/.test($('app').innerHTML) && /第 10 版/.test($('app').innerHTML) && !$('stSheet'), '小畫家成績：雲端還沒第 10 版 → 提醒貼新的 Code.gs；沒有網址就不顯示「開啟試算表」');
+      const Q = Array.from({ length: 24 }, (_, i) => ['題' + i, i === 23 ? 12 : 4]), full = Q.map(q => q[1]), q1 = full.slice(); q1[12] = 0; q1[3] = 2;
+      fake.paint = { v: 2, q: Q, cats: [['basic', '基本工具', 15]], lessons: Array.from({ length: 45 }, (_, i) => ['c' + i, '關' + i]),
+        rows: [{ w: '5年3班12號 王小明', em: 'a@x.tw', f: 62, fd: '2026-12-20 10:00', b: 100, l: 93, ld: '2026-12-21 08:00', n: 3, lt: 600, c: { basic: 15 }, q: q1, qk: [12], nd: 3, nx: '關3', ls: {} },
+          { w: '', em: 'b@x.tw', f: '', b: '', l: '', n: 0, nd: 1, nx: '關1', q: null, ls: {} }],
+        qa: Q.map((x, i) => ({ i, n: x[0], p: x[1], cnt: 1, full: i === 12 ? 0 : 1, rate: i === 12 ? 0 : 100, avg: i === 12 ? 0 : x[1], skip: i === 12 ? 1 : 0, avgSec: 20, zero: i === 12 ? ['5年3班12號 王小明'] : [] })) };
+      RES.url = 'https://docs.google.com/spreadsheets/d/X/edit'; render();
+      const h5 = $('app').innerHTML;
+      ok(/考過的學生 <b>1<\/b> 位/.test(h5) && h5.indexOf('第 13 題') < h5.indexOf('第 1 題') && /王小明/.test(h5) && !h5.includes('b@x.tw'), '小畫家成績：只列考過的學生；最多人卡住的第 13 題排最上面');
+      ok(h5.includes('class="qc q0">0<') && h5.includes('class="qc qp">2<') && h5.includes('class="qc qf">4<') && $('stSheet') && $('stSheet2') && $('stPcCsv') && $('stPqCsv'), '小畫家成績：滿分／部分分／0 分不同顏色；有下載、開啟試算表的按鈕');
+      const c1 = paintCsv(fake, 's'), c2 = paintCsv(fake, 'q');
+      ok(c1.length === 2 && /第一次分數（記成績用）/.test(c1[0]) && /"62"/.test(c1[1]) && /第13題 題12（4分）/.test(c1[0]) && c2[1].startsWith('"第13題"'), '小畫家成績：下載的 CSV 有第一次分數、每一題；題目分析最難的在第一列');
+      delete fake.paint; RES.url = '';
+    }
     tab = 'overview'; stuSort = { k: 'd', desc: true }; RES = null; show(''); topMsg('');
     const bad = out.filter(x => !x[0]);
     document.body.dataset.statsSelftest = bad.length ? 'FAIL ' + bad.map(x => x[1]).join('｜') : 'PASS ' + out.length;
     return out;
   }
 
-  window.PuppyStats = { _t: { info, gameStats, verdict, stuRow, selfTest, sugText } };
+  window.PuppyStats = { _t: { info, gameStats, verdict, stuRow, selfTest, sugText, paintCsv } };
   if (TEST) selfTest(); else load();
 })();

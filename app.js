@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.82.0';
-  const APP_BUILD = '20261220-8';
+  const APP_VERSION = 'v3.83.0';
+  const APP_BUILD = '20261221-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5514,6 +5514,11 @@
         state.paintc = {}; const s1 = state.stars; PP._t.startExam(); PP._t.exam().got = PP.EXAM.tasks.map(t => t.pts); PP._t.exam().i = PP.EXAM.tasks.length - 1; PP._t.finishExam('end');
         const ra = PP._t.exam().res; PP._t.startExam(); PP._t.finishExam('early'); const rb = PP._t.exam().res;
         ok(ra.score === 100 && ra.stars === 10 && rb.stars === 0 && state.stars === s1 + 10 && PP._t.data().exam.hist.length === 2, '能力檢定：滿分 100 給 10⭐（總分÷10）；第二次檢定只記錄分數、不加星星');
+        { // v3.83.0：每題得分／秒數／跳過 → 雲端試算表
+          const h = PP._t.data().exam.hist, h0 = h[0], h1 = h[1];
+          ok(PP.EXAM.ver >= 2 && PP.EXAM.tasks.every(t => t.n) && h0.q.length === 24 && h0.q.every((g, k) => g === PP.EXAM.tasks[k].pts) && h0.qt.length === 24 && Array.isArray(h0.qk) && h0.qv === PP.EXAM.ver && h1.q.every(g => g === 0),
+            '能力檢定 v3.83.0：每次紀錄都有每一題得分、秒數、跳過題目、題目版本（給老師的雲端試算表）');
+        }
         { // v3.82.0：一筆畫星星、曲線八成像、PDF、工具列一排
           const sp = H.starOrd(400, 262, 210), wrong = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [400 + Math.cos(a) * 210, 262 + Math.sin(a) * 210]; });
           const poly = pts => ({ type: 'polygon', closed: true, pts, n: pts.length });
