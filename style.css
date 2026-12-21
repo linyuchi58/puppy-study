@@ -1997,3 +1997,40 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .bb-pad.two .bb-p1 { border-bottom: 4px solid #82c8dc; padding-bottom: 4px; }
 .bb-pad.two .bb-p2 { border-bottom: 4px solid #f8b5c8; padding-bottom: 4px; }
 @media (max-width: 600px) { .bb-btn { width: 68px; height: 68px; } .bb-pad.two .bb-btn { width: 46px; height: 46px; font-size: .95rem; } }
+
+/* v3.86.0 ⚙️ 機關工坊（mech.js） */
+.mk-wss { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.mk-ws { position: relative; display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border-radius: 18px; border: 3px solid var(--c, #4dabf7); background: #fff; color: #3b3024; font-family: inherit; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.06); transition: transform .12s; }
+.mk-ws:hover { transform: translateY(-2px); }
+.mk-ws b { font-size: 1.1rem; }
+.mk-ws small { color: #6b5b4b; line-height: 1.35; }
+.mk-ws-ico { font-size: 2rem; line-height: 1; }
+.mk-ws-bar { display: block; height: 8px; border-radius: 6px; background: #eef1f4; overflow: hidden; margin-top: 4px; }
+.mk-ws-bar i { display: block; height: 100%; background: var(--c, #4dabf7); }
+.mk-ws-n { font-size: .85rem; font-weight: 700; color: #6b5b4b; }
+.mk-ws.lock { filter: grayscale(.8); opacity: .7; }
+.mk-ws.soon { border-style: dashed; border-color: #ced4da; background: #f8f9fa; cursor: default; opacity: .75; }
+.mk-ws.soon:hover { transform: none; }
+.mk-free { background: #fff8ec; border: 2px dashed #f4c28b; border-radius: 16px; padding: 10px 12px; margin: 8px 0 12px; }
+.mk-task { cursor: default; }
+.mk-task:hover { transform: none; border-color: #f0cfc4; }
+.mk-later { opacity: .72; }
+.mk-goals { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-weight: 700; color: #5c4a36; margin: 2px 0 4px; }
+.mk-goal { background: #e7f5ff; border: 2px solid #a5d8ff; border-radius: 999px; padding: 2px 10px; font-size: .9rem; }
+.mk-stage { background: #e3f2ff; }
+.mk-cam { max-height: calc(100% - 16px); overflow-y: auto; }
+.mk-cam .btn { min-width: 42px; min-height: 36px; font-size: 1.05rem; }
+.mk-cam .btn.on, .mk-play #mkSlow.on { background: #ffe8cc; border-color: #fd7e14; box-shadow: 0 0 0 2px #fd7e14 inset; }
+.mk-tools { gap: 5px; }
+.mk-tool { position: relative; }
+.mk-cnt { position: absolute; top: 1px; right: 3px; font-style: normal; font-size: .7rem; font-weight: 800; color: #e8590c; }
+.mk-tool.mk-empty { opacity: .45; }
+.mk-selrow { background: #fff4e6; border: 2px solid #ffc078; border-radius: 14px; padding: 6px 8px; }
+.mk-selrow .btn { min-height: 38px; padding: 0 10px; }
+.mk-selname { font-weight: 800; color: #d9480f; margin-right: 4px; }
+.mk-h { font-size: .8rem; color: #868e96; }
+.mk-sub { font-size: .85rem; color: #868e96; }
+.mk-help { text-align: center; font-size: .8rem; margin: 2px 0; }
+.mk-learn { font-weight: 700; color: #2b8a3e; margin: 6px 0; }
+.mk-play [hidden] { display: none !important; }
+@media (max-width: 700px) { .mk-cam { flex-direction: row; flex-wrap: wrap; width: 92px; } .mk-help { display: none; } }
