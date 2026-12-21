@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.83.0';
-  const APP_BUILD = '20261221-1';
+  const APP_VERSION = 'v3.84.0';
+  const APP_BUILD = '20261221-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3754,7 +3754,7 @@
       },
       say: msg => petSay(msg, 'normal'),
       goEnglish: () => switchTab('english'),
-      refresh: () => { try { renderPlayground(); updatePetSidebar(); if (['today', 'english', 'checkin', 'dex'].includes(activeTab)) switchTab(activeTab); } catch (e) { /* 忽略 */ } }
+      refresh: () => { try { renderPlayground(); updatePetSidebar(); if (['today', 'english', 'checkin', 'dex', 'computer'].includes(activeTab)) switchTab(activeTab); } catch (e) { /* 忽略 */ } }   // v3.84.0：電腦教室也要更新（小畫家送的夾娃娃機）
     });
   }
   // v3.43.0：📖 汪汪冒險故事（卡片在「🌟 今天」分頁）
@@ -5510,7 +5510,25 @@
         state.paintc = {}; const s0 = state.stars, x0 = state.xp_total;
         const r1 = PP._t.reward(PP.LESSONS[0], 0), r2 = PP._t.reward(PP.LESSONS[0], 0), r3 = PP._t.reward(PP.LESSONS.find(l => l.ch === 10), 1);
         ok(r1.stars === 1 && r2.stars === 0 && r3.stars === 0 && state.stars === s0 + 1 && state.xp_total === x0 + 4 + 2, '電腦教室：第一次過關 +4 經驗值 +1⭐、同一天重玩沒有獎勵、有跳過步驟的作品沒有星星');
-        ok(PP.EXAM && PP.EXAM.check() && PP.EXAM.tasks.length === 24 && PP.EXAM.minutes === 20, '小畫家能力檢定：24 題、20 分鐘、配分合計 100（8 類各自加總正確）');
+        ok(PP.EXAM && PP.EXAM.check() && PP.EXAM.tasks.length === 24 && PP.EXAM.minutes === 30, '小畫家能力檢定：24 題、30 分鐘、配分合計 100（8 類各自加總正確）');
+        { // v3.84.0：通過超過 42 關（43 關以上）送一次夾娃娃機：不限次數、夾到為止、每人只送一次
+          const CW = window.PuppyClaw, kC = JSON.stringify(state.claw || {});
+          if (CW && CW.paintGive) {
+            state.claw = { days: { [todayStr()]: 3 } };   // 今天已經夾滿 3 個也可以夾
+            state.paintc = { done: {}, star: {}, days: {} };
+            PP.LESSONS.slice(0, 41).forEach(l => { state.paintc.done[l.id] = 1; state.paintc.star[l.id] = 1; });
+            const a42 = PP._t.reward(PP.LESSONS[41], 0).claw, off42 = CW.paintOn();
+            const a43 = PP._t.reward(PP.LESSONS[42], 0).claw, on43 = CW.paintOn() && CW.left() === 99 && /小畫家魔法學院送的/.test(CW.bannerHtml());
+            const src = CW._t.use(), src2 = CW._t.use(), still = CW.paintOn();   // 沒夾到：次數不會少
+            CW._t.win(['star', '', 1], src);
+            const done1 = !CW.paintOn() && state.claw.pd === 1;
+            const a44 = PP._t.reward(PP.LESSONS[43], 0).claw, regive = CW.paintGive();
+            const mg = window.PuppyMerge ? window.PuppyMerge.merge({ claw: { pg: 1, pd: 1 } }, { claw: { pg: 1 } }).claw : { pg: 1, pd: 1 };
+            ok(!a42 && !off42 && a43 === true && on43 && src === 'pt|1' && src2 === 'pt|1' && still && done1 && !a44 && !regive && !CW.paintOn() && mg.pd === 1,
+              '小畫家 v3.84.0：通過 42 關還沒送、第 43 關送夾娃娃機（不限次數、今天夾滿也能夾），夾到一個就用完，之後不重送，雲端合併也不會重送');
+          } else ok(false, '小畫家 v3.84.0：找不到夾娃娃機的 paintGive');
+          state.claw = JSON.parse(kC);
+        }
         state.paintc = {}; const s1 = state.stars; PP._t.startExam(); PP._t.exam().got = PP.EXAM.tasks.map(t => t.pts); PP._t.exam().i = PP.EXAM.tasks.length - 1; PP._t.finishExam('end');
         const ra = PP._t.exam().res; PP._t.startExam(); PP._t.finishExam('early'); const rb = PP._t.exam().res;
         ok(ra.score === 100 && ra.stars === 10 && rb.stars === 0 && state.stars === s1 + 10 && PP._t.data().exam.hist.length === 2, '能力檢定：滿分 100 給 10⭐（總分÷10）；第二次檢定只記錄分數、不加星星');
