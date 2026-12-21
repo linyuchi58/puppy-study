@@ -1870,8 +1870,9 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .xq-marks polyline { fill: none; stroke: #b98d62; stroke-width: 0.03; }
 .xq-rv { font-size: 0.48px; fill: #6fb7c2; text-anchor: middle; font-weight: 800; letter-spacing: 0.1px; font-family: "Kaiti TC", "DFKai-SB", "BiauKai", serif; }
 .xq-deco { font-size: 0.42px; text-anchor: middle; opacity: .8; }
-.xq-pc { transition: transform .15s; }
-.xq-disc { fill: url(#xqFace); stroke: #c9a46b; stroke-width: 0.05; }
+.xq-shadow { fill: #8a6a3a; opacity: .28; }
+.xq-disc { fill: #f8ead0; stroke: #c9a46b; stroke-width: 0.05; }
+.xq-shine { fill: #fffdf6; opacity: .75; }
 .xq-ring { fill: none; stroke-width: 0.035; }
 .xq-pc.red .xq-ring { stroke: #e2737b; }
 .xq-pc.blk .xq-ring { stroke: #5a7684; }

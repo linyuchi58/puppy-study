@@ -357,11 +357,7 @@
     const marks = [];
     const flower = (r, c) => { const q = 0.09, d = 0.26; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const x = c + sx * q, y = r + sy * q; if (c + sx * d < 0 || c + sx * d > 8) return; marks.push(`<polyline points="${x + sx * 0.16},${y} ${x},${y} ${x},${y + sy * 0.16}"/>`); }); };
     [[2, 1], [2, 7], [7, 1], [7, 7], [3, 0], [3, 2], [3, 4], [3, 6], [3, 8], [6, 0], [6, 2], [6, 4], [6, 6], [6, 8]].forEach(([r, c]) => flower(r, c));
-    return `<defs>
-        <radialGradient id="xqFace" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#f6e7c8"/></radialGradient>
-        <filter id="xqSh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0.06" stdDeviation="0.05" flood-color="#8a6a3a" flood-opacity=".35"/></filter>
-      </defs>
-      <rect class="xq-bg" x="-0.62" y="-0.62" width="9.24" height="10.24" rx="0.45"/>
+    return `<rect class="xq-bg" x="-0.62" y="-0.62" width="9.24" height="10.24" rx="0.45"/>
       <rect class="xq-river" x="0" y="4" width="8" height="1"/>
       <g class="xq-lines">${L.join('')}<rect x="0" y="0" width="8" height="9" fill="none"/></g>
       <g class="xq-marks">${marks.join('')}</g>
@@ -371,8 +367,9 @@
   }
   function pieceSvg(ch, i) {
     const [r, c] = RC(i);
-    return `<g class="xq-pc ${isRed(ch) ? 'red' : 'blk'}${i === g.sel ? ' sel' : ''}" transform="translate(${c},${r})" filter="url(#xqSh)">
-      <circle r="0.44" class="xq-disc"/><circle r="0.36" class="xq-ring"/><text class="xq-ch" y="0.015">${NAME[ch]}</text></g>`;
+    // v3.84.1：不用 SVG 濾鏡（陰影）和 url(#漸層)：iPad Safari 會整顆棋子畫不出來，改成一般圓形疊出陰影和亮面
+    return `<g class="xq-pc ${isRed(ch) ? 'red' : 'blk'}${g && i === g.sel ? ' sel' : ''}" transform="translate(${c},${r})">
+      <circle r="0.44" cy="0.06" class="xq-shadow"/><circle r="0.44" class="xq-disc"/><circle r="0.3" cx="-0.07" cy="-0.09" class="xq-shine"/><circle r="0.36" class="xq-ring"/><text class="xq-ch" y="0.015">${NAME[ch]}</text></g>`;
   }
   function paint() {
     const pane = ctx.pane, svg = pane && pane.querySelector('#xqBoard');
@@ -703,6 +700,9 @@
     const b4 = fromList([['K', 9, 3], ['R', 1, 0], ['R', 9, 8], ['k', 0, 4], ['p', 3, 2]]);
     const m4 = aiMove(b4, 1, 'normal');
     if (m4) { const c = b4.slice(); c[m4[1]] = c[m4[0]]; c[m4[0]] = ''; if (!isMate(c, 2)) errs.push('普通級沒看到一步殺'); } else errs.push('沒有走法');
+    // v3.84.1：棋子不能用濾鏡或 url(#…)（iPad Safari 會畫不出來）
+    const ps = pieceSvg('R', 0) + boardStatic();
+    if (/filter|url\(#/.test(ps)) errs.push('棋子用了 iPad 畫不出來的濾鏡');
     checkAll.errs = errs;
     return !errs.length;
   }
