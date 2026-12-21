@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.85.0';
-  const APP_BUILD = '20261221-5';
+  const APP_VERSION = 'v3.86.0';
+  const APP_BUILD = '20261221-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4967,6 +4967,11 @@
         // v3.72.0：🧱 創意骨牌：物理模擬（直線、空太遠會停、範例全倒、機關有觸發、大中小混合）、作品碼存讀、小任務條件
         const DM = window.PuppyDomino._t, okDm = DM.checkAll();
         ok(okDm && window.PuppyDomino.LEVELS.length === 3 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('domino') < 0, '創意骨牌：骨牌一顆推一顆、離太遠會停、4 個範例全倒且機關都有動、作品碼存了讀得回來' + (okDm ? '' : '：' + (DM.msgs || []).join('；')));
+      }
+      if (window.PuppyMech) {
+        // v3.86.0：⚙️ 機關工坊：零件、19 個任務關的資料、自動接軌道、作品碼；載入過物理元件（cannon.js）時再跑每一關的解法
+        const MK = window.PuppyMech._t, okMk = MK.checkAll(!!window.CANNON);
+        ok(okMk && window.PuppyMech.LEVELS.length === 21 && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('mech') < 0, '機關工坊：26 種零件、3 個工坊 19 關（照解法擺會過、不擺不會過）、軌道自動接好、作品碼存了讀得回來' + (okMk ? '' : '：' + (MK.msgs || []).join('；')));
       }
       {
         // v3.73.0：🎄 聖誕期間（12/1～12/25）自動換節慶裝飾，12/26 起恢復；裝飾不能擋到按鈕
