@@ -511,7 +511,7 @@
     ] });
 
 
-  // ══════════════ 🎓 小畫家能力檢定（老師 12-20 15:39：20 分鐘、滿分 100、星星＝總分÷10、每個帳號只給一次） ══════════════
+  // ══════════════ 🎓 小畫家能力檢定（老師 12-20 15:39：20 分鐘、滿分 100、星星＝總分÷10、每個帳號只給一次；v3.84.0 老師 12-21 改成 30 分鐘） ══════════════
   // 每一題都由程式依照學生「實際的操作」判定（不看畫得美不美），所以每次評分標準都一樣、很客觀。
   // 題目和教學關卡一樣有虛線目標，但「不會發光提示按鈕、沒有提示」，要靠自己找工具。
   const EX_CATS = [
@@ -524,7 +524,7 @@
   const exStar = starOrd(400, 262, 210);
   const exMount = [[60, 440], [200, 220], [300, 330], [430, 130], [570, 310], [660, 220], [740, 440]];
   const exC = [[150, 390], [150, 110], [650, 110], [650, 390]], exS = [[120, 250], [300, -20], [500, 520], [680, 250]], exDrop = [[400, 440], [170, 150], [630, 150], [400, 440]];
-  const EXAM = { minutes: 20, ver: 2, cats: EX_CATS, tasks: [
+  const EXAM = { minutes: 30, ver: 2, cats: EX_CATS, tasks: [
     { cat: 'basic', pts: 3, n: '鉛筆紅色波浪', say: '用<b>鉛筆</b>、<b>紅色</b>，沿著虛線畫出波浪。', guides: [GP(exWave, { open: true })], check: ev => ev.type === 'stroke' && ev.tool === 'pencil' && near(ev.color, RED, 60) && strokeNear(ev, exWave, 32, 0.6) },
     { cat: 'basic', pts: 3, n: '色彩2黃色', say: '把<b>色彩 2</b> 設成<b>黃色</b>，用色彩 2（右鍵）在虛線框裡畫一筆。<small>（平板：色彩 1 也換黃色再畫也可以）</small>', guides: [GA(450, 120, 300, 280)], check: ev => ev.type === 'stroke' && near(ev.color, YEL, 60) && inBox(center(ev.box), box(450, 120, 300, 280), 10) },
     { cat: 'basic', pts: 3, n: '噴槍粗細20', say: '用<b>噴槍</b>筆刷，<b>粗細 20 以上</b>，在虛線框裡噴一噴。', guides: [GA(250, 120, 300, 260)], check: ev => ev.type === 'stroke' && ev.brush === 'air' && ev.rawSize >= 20 && inBox(center(ev.box), box(250, 120, 300, 260), 20) },

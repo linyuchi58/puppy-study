@@ -3,6 +3,7 @@
 // 分頁首頁 → 🎨 小畫家魔法學院（10 章地圖）→ 闖關（汪汪一步一步帶，做到就自動打勾）
 //          → 🖼️ 自由畫布（不用闖關，可以下載成圖片）
 // 獎勵：每一關第一次完成 +4 經驗值 +1⭐（綜合挑戰 +8 經驗值 +2⭐）；有跳過步驟的那一次沒有星星；之後每天第一次 +2 經驗值。
+// v3.84.0：檢定改 30 分鐘；通過超過 42 關（43 關以上）送一次「不限次數、夾到為止」的夾娃娃機，每個帳號只送一次（記在 state.claw.pg）
 // 紀錄：state.paintc = { days: { 日期: { 關卡: 次數 } }, done: { 關卡: 次數 }, star: { 關卡: 1 } }
 (function () {
   'use strict';
@@ -34,7 +35,22 @@
     api.save();
     if (xp || stars) api.award(xp, stars, 'computer', `小畫家魔法學院：${L.title}`, `電腦教室／小畫家魔法學院／${L.title}`);
     try { if (window.PuppyPlaytime && !before) window.PuppyPlaytime.earn('paint:' + L.id, `小畫家：${L.title}`, { gr: 5 }); } catch (e) { /* 忽略 */ }
-    return { xp, stars, note };
+    return { xp, stars, note, claw: clawCheck() };
+  }
+  // ── v3.84.0：通過超過 42 關送夾娃娃機（只送一次；夾娃娃機那邊記著送過了，雲端同步也不會重送） ──
+  const CLAW_NEED = 43;
+  const passed = () => { const m = data(); return P.LESSONS.filter(l => m.done[l.id]).length; };
+  function clawCheck() {
+    const C = window.PuppyClaw;
+    if (!C || !C.paintGive || passed() < CLAW_NEED) return false;
+    try { return C.paintGive(); } catch (e) { return false; }
+  }
+  function clawHtml() {
+    const C = window.PuppyClaw; if (!C || !C.paintOn) return '';
+    if (C.paintOn()) return C.bannerHtml(false);
+    const n = passed(), d = (api.getState().claw || {});
+    if (+d.pg > 0) return `<p class="pc-note">🕹️ 小畫家魔法學院送的夾娃娃機已經夾到囉！（每人只送一次）</p>`;
+    return `<p class="pc-note">🕹️ 通過超過 42 關（${CLAW_NEED} 關以上），送你一次夾娃娃機，不限次數夾到中為止！目前通過 <b>${n}</b> 關${n < CLAW_NEED ? `，還差 ${CLAW_NEED - n} 關` : ''}。</p>`;
   }
 
   // ── 畫面 ──
@@ -44,9 +60,10 @@
       <div class="pc-hero"><div class="pc-hero-ico">💻</div><div><h2>電腦教室</h2><p>在網頁上就能練習電腦軟體！跟著汪汪老師一步一步學，做到就自動打勾。</p></div></div>
       <div class="pc-cards">
         <button class="pc-card pc-c1" data-go="map"><span class="pc-ci">🎨</span><b>小畫家魔法學院</b><small>模擬 Windows 11 小畫家：筆刷、填色、形狀、多邊形、曲線、選取、文字、圖層……10 章闖關，最後畫出完整作品！</small><span class="pc-prog">已完成 ${done}／${P.LESSONS.length} 關</span></button>
-        <button class="pc-card pc-c3" data-go="examIntro"><span class="pc-ci">🎓</span><b>小畫家能力檢定</b><small>20 分鐘、${P.EXAM ? P.EXAM.tasks.length : 24} 題、滿分 100 分。程式依照實際操作自動評分，最後有成績單。</small><span class="pc-prog">${examBestTxt()}</span></button>
+        <button class="pc-card pc-c3" data-go="examIntro"><span class="pc-ci">🎓</span><b>小畫家能力檢定</b><small>${P.EXAM ? P.EXAM.minutes : 30} 分鐘、${P.EXAM ? P.EXAM.tasks.length : 24} 題、滿分 100 分。程式依照實際操作自動評分，最後有成績單。</small><span class="pc-prog">${examBestTxt()}</span></button>
         <button class="pc-card pc-c2" data-go="free"><span class="pc-ci">🖼️</span><b>自由畫布</b><small>不用闖關，想畫什麼就畫什麼，畫好可以下載成圖片。</small><span class="pc-prog">隨時都可以畫</span></button>
       </div>
+      ${clawHtml()}
       <p class="pc-note">💡 這裡的小畫家長得跟 Windows 11 的小畫家很像，在這裡學會了，到學校電腦上也會用！</p>
     </div>`;
   }
@@ -54,12 +71,13 @@
     const m = data();
     return `<div class="card-box pc-root"><div class="pc-top"><button class="btn btn-soft" data-go="hub">← 電腦教室</button><h2>🎨 小畫家魔法學院</h2></div>
       <p class="section-sub">建議照順序闖關，每一章都會用到前面學過的技巧。綠色 ✔＝完成過，⭐＝拿到星星。</p>
+      ${clawHtml()}
       <div class="pc-map">${P.CHAPTERS.map(c => {
         const ls = P.LESSONS.filter(l => l.ch === c.n), dn = ls.filter(l => m.done[l.id]).length;
         return `<section class="pc-ch" style="--chc:${c.color}"><div class="pc-chh"><span class="pc-chi">${c.icon}</span><div><b>第 ${c.n} 章　${esc(c.name)}</b><small>${esc(c.desc)}</small></div><span class="pc-chp">${dn}／${ls.length}</span></div>
           <div class="pc-ls">${ls.map(l => `<button class="pc-l${m.done[l.id] ? ' done' : ''}" data-l="${l.id}"><span class="pc-li">${l.icon}</span><span class="pc-lt">${esc(l.title)}<small>${esc(l.goal)}</small></span>${m.star[l.id] ? '<span class="pc-ls-star">⭐</span>' : m.done[l.id] ? '<span class="pc-ls-ok">✔</span>' : ''}</button>`).join('')}</div></section>`;
       }).join('')}</div>
-      <button class="pc-examcard" data-go="examIntro"><span class="pc-ci">🎓</span><span><b>最後關卡：小畫家能力檢定</b><small>學完以後來挑戰！20 分鐘、滿分 100 分，第一次檢定可以拿到「分數÷10」顆星星。</small></span><span class="pc-prog">${examBestTxt()}</span></button></div>`;
+      <button class="pc-examcard" data-go="examIntro"><span class="pc-ci">🎓</span><span><b>最後關卡：小畫家能力檢定</b><small>學完以後來挑戰！${P.EXAM ? P.EXAM.minutes : 30} 分鐘、滿分 100 分，第一次檢定可以拿到「分數÷10」顆星星。</small></span><span class="pc-prog">${examBestTxt()}</span></button></div>`;
   }
   function examBestTxt() { const e = data().exam; return e.hist.length ? `最高 ${e.best || 0} 分・測過 ${e.hist.length} 次` : '還沒測驗過'; }
   function lessonHtml(L) {
@@ -79,6 +97,7 @@
     addStyle();
     if (studio && view !== 'lesson' && view !== 'free') studio = null;
     if (view !== 'exam' && X && !X.finished) { clearInterval(X.timer); X = null; }
+    if (view === 'hub' || view === 'map') clawCheck();   // v3.84.0：更新前就已經通過 43 關的學生，打開也會補送一次
     host.innerHTML = view === 'map' ? mapHtml() : view === 'lesson' && cur ? lessonHtml(cur.L) : view === 'free' ? freeHtml() : view === 'examIntro' ? examIntroHtml() : view === 'exam' && X ? examHtml() : view === 'examResult' && X ? examResultHtml() : hubHtml();
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.go === 'map' && view === 'lesson' && cur && cur.i > 0 && !cur.finished && !confirm('要離開這一關嗎？（進度不會保留）')) return;
@@ -421,7 +440,7 @@
   function finishHtml() {
     const L = cur.L, idx = P.LESSONS.indexOf(L), nx = P.LESSONS[idx + 1], r = cur.res || {};
     return `<div class="pc-dog pc-dog-happy">🐶</div><div class="pc-bubble pc-fin"><div class="pc-finbig">🎉 「${esc(L.title)}」完成！${r.stars ? '⭐'.repeat(r.stars) : ''}</div>
-      <div>${esc(r.note || '')}</div>${cur.skipped ? `<div class="pc-hint">這一關跳過了 ${cur.skipped} 步，再挑戰一次全部自己完成吧！</div>` : ''}
+      <div>${esc(r.note || '')}</div>${r.claw ? `<div class="pc-hint">🕹️ 你已經通過 ${CLAW_NEED} 關，超過 42 關了！送你一次夾娃娃機：不限次數，夾到中為止！<button class="btn btn-orange" data-claw-open>去夾！</button></div>` : ''}${cur.skipped ? `<div class="pc-hint">這一關跳過了 ${cur.skipped} 步，再挑戰一次全部自己完成吧！</div>` : ''}
       <div class="pc-acts">${nx ? `<button class="btn btn-orange" id="pcNext">下一關：${nx.icon} ${esc(nx.title)} ➜</button>` : ''}<button class="btn btn-soft" id="pcAgain2">🔁 再玩一次</button><button class="btn btn-soft" id="pcDl2">💾 下載這張圖</button><button class="btn btn-soft" id="pcMap">回地圖</button></div></div>`;
   }
   function bindFinish() {
