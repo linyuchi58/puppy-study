@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.89.0';
-  const APP_BUILD = '20261222-3';
+  const APP_VERSION = 'v3.89.1';
+  const APP_BUILD = '20261222-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5597,11 +5597,11 @@
           const st = C3.steps[1], chk = (x, y, c, before, area) => { const g = B.ctx(); g.fillStyle = c; g.fillRect(398, 168, 4, 4); B.redraw(); return !!st.check({ type: 'fill', x, y, color: c, before: before || '#ffffff', area, ratio: 0.03 }, B, {}); };
           const again = chk(400, 170, '#ed1c24', '#ed1c24', 0), corner = chk(275, 192, '#ed1c24', '', 16000), blue = chk(400, 170, '#00a2e8', '', 16000), notFill = !!st.check({ type: 'stroke', color: '#ed1c24', pts: [[400, 170]], box: { x: 380, y: 160, w: 40, h: 20 }, len: 50 }, B, {});
           const ov4 = PP.LESSONS.find(l => l.id === 'c4a').steps[1], shp = (kind, x) => !!ov4.check({ type: 'shape', kind, x, y: 120, w: 300, h: 180 }, B, {});
-          const who = T.parseWho('5年3班 王小明'), old = T.parseWho('6 年 12 班 7 號');
+          const who = T.parseWho('5年3班12號 王小明'), noSeat = T.parseWho('5年3班 王小明'), miss = (g, c, s, n) => T.whoMissing({ g, c, s, n }).map(x => x[1]).join(), old = T.parseWho('6 年 12 班 7 號');
           ok(w0 && roof1 && again && corner && !blue && !notFill && shp('oval', 80) && shp('oval', 185) && !shp('oval', 280) && !shp('rect', 80), '小畫家 v3.89.0：屋頂任何地方塗紅都過關、已經紅了再點也算、換步驟空檔塗的不漏掉；顏色或工具不對不算；形狀位置放寬');
           T.setView('examIntro'); const go = document.querySelector('#tab-computer #pcExamGo'), nm = document.querySelector('#tab-computer #pcName'), keep = T.data().exam.who;
           document.querySelector('#tab-computer #pcG').value = ''; nm.value = ''; go.click(); const blocked = !!nm && /年級/.test(document.querySelector('#tab-computer #pcWhoTip').textContent) && !!document.querySelector('#tab-computer #pcExamGo');
-          ok(blocked && T.data().exam.who === keep && who.g === 5 && who.c === 3 && who.n === '王小明' && old.g === 6 && old.c === 12 && old.n === '' && T.whoMissing(5, 3, '').join() === '姓名' && T.whoMissing(0, 0, '12').length === 3 && !T.whoMissing(1, 1, '王小明').length && T.makeWho(5, 3, '王小明') === '5年3班 王小明', '能力檢定 v3.89.0：沒選年級、班級或沒打姓名就不能開始');
+          ok(blocked && T.data().exam.who === keep && who.g === 5 && who.c === 3 && who.s === 12 && who.n === '王小明' && noSeat.s === 0 && noSeat.n === '王小明' && old.s === 7 && old.n === '' && miss(5, 3, 12, '') === '姓名' && miss(5, 3, 0, '王小明') === '座號' && miss(0, 0, 0, '12') === '年級,班級,座號,姓名' && !miss(1, 1, 1, '王小明') && T.makeWho(who) === '5年3班12號 王小明' && T.parseWho(T.makeWho({ g: 6, c: 20, s: 45, n: '一二三四五六七八九十' })).n.length === 10, '能力檢定 v3.89.1：沒選年級、班級、座號或沒打姓名就不能開始');
           T.ask('測試', null); const box = document.getElementById('pcAsk'), shown = !!box; if (box) box.querySelector('[data-a="n"]').click();
           ok(shown && !document.getElementById('pcAsk') && !/\b(confirm|alert)\(/.test(String(T.startLesson) + String(T.setView)), '小畫家 v3.89.0：確認視窗畫在網頁裡（不會讓全螢幕跳掉）');
         }
