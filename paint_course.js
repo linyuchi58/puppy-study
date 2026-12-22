@@ -158,26 +158,38 @@
     const e = data().exam, st = api.getState(), w = st.typing && st.typing.who;
     return e.who || (w && w.g ? `${w.g} 年 ${w.c} 班 ${w.s} 號` : '');
   }
-  // v3.89.0：年級、班級一定要用選的，姓名一定要打（老師 12-22）。存成一句「5年3班 王小明」，雲端試算表的「座號姓名」欄照舊，不用改 Code.gs。
-  const CLS_MAX = 20;
-  function parseWho(w) { const m = /^\s*([1-6])\s*年\s*(\d{1,2})\s*班\s*(?:\d{1,2}\s*號)?\s*(.*)$/.exec(String(w || '')); return m && +m[2] >= 1 && +m[2] <= CLS_MAX ? { g: +m[1], c: +m[2], n: m[3].trim() } : { g: 0, c: 0, n: '' }; }
-  const makeWho = (g, c, n) => `${g}年${c}班 ${n}`.slice(0, 20);
-  function whoMissing(g, c, n) { const m = []; if (!(g >= 1 && g <= 6)) m.push('年級'); if (!(c >= 1 && c <= CLS_MAX)) m.push('班級'); if (!/[^\d\s\p{P}\p{S}]/u.test(n)) m.push('姓名'); return m; }
+  // v3.89.0：年級、班級一定要用選的，姓名一定要打（老師 12-22）。v3.89.1 加座號（1～45，也要用選的）。存成一句「5年3班12號 王小明」，雲端試算表的「座號姓名」欄照舊，不用改 Code.gs。
+  const CLS_MAX = 20, SEAT_MAX = 45;
+  function parseWho(w) {
+    const m = /^\s*([1-6])\s*年\s*(\d{1,2})\s*班\s*(?:(\d{1,2})\s*號)?\s*(.*)$/.exec(String(w || ''));
+    if (!m || +m[2] < 1 || +m[2] > CLS_MAX) return { g: 0, c: 0, s: 0, n: '' };
+    return { g: +m[1], c: +m[2], s: +m[3] >= 1 && +m[3] <= SEAT_MAX ? +m[3] : 0, n: m[4].trim() };
+  }
+  const makeWho = v => `${v.g}年${v.c}班${v.s}號 ${v.n}`.slice(0, 20);
+  // 還沒填的項目：[欄位代號, 名稱]
+  function whoMissing(v) {
+    const m = [];
+    if (!(v.g >= 1 && v.g <= 6)) m.push(['pcG', '年級']);
+    if (!(v.c >= 1 && v.c <= CLS_MAX)) m.push(['pcC', '班級']);
+    if (!(v.s >= 1 && v.s <= SEAT_MAX)) m.push(['pcS', '座號']);
+    if (!/[^\d\s\p{P}\p{S}]/u.test(v.n)) m.push(['pcName', '姓名']);
+    return m;
+  }
   const selHtml = (id, label, max, val, unit) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${Array.from({ length: max }, (_, i) => `<option value="${i + 1}"${val === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select> ${unit}`;
   function bindIntro() {
     const q = id => host.querySelector('#' + id), go = q('pcExamGo'); if (!go) return;
-    const read = () => ({ g: +q('pcG').value, c: +q('pcC').value, n: q('pcName').value.replace(/\s+/g, ' ').trim() });
+    const read = () => ({ g: +q('pcG').value, c: +q('pcC').value, s: +q('pcS').value, n: q('pcName').value.replace(/\s+/g, ' ').trim() });
     const check = show => {
-      const v = read(), miss = whoMissing(v.g, v.c, v.n), t = q('pcWhoTip');
+      const v = read(), miss = whoMissing(v), t = q('pcWhoTip');
       go.classList.toggle('pc-off', miss.length > 0);
-      if (!miss.length) t.textContent = ''; else if (show) t.textContent = `還沒填：${miss.join('、')}，填好才能開始檢定喔！`;
+      if (!miss.length) t.textContent = ''; else if (show) t.textContent = `還沒填：${miss.map(x => x[1]).join('、')}，填好才能開始檢定喔！`;
       return miss.length ? null : v;
     };
-    ['pcG', 'pcC'].forEach(id => q(id).addEventListener('change', () => check(false))); q('pcName').addEventListener('input', () => check(false));
+    ['pcG', 'pcC', 'pcS'].forEach(id => q(id).addEventListener('change', () => check(false))); q('pcName').addEventListener('input', () => check(false));
     check(false);
     go.addEventListener('click', () => {
-      const v = check(true); if (!v) { const m = whoMissing(read().g, read().c, read().n); q(m[0] === '年級' ? 'pcG' : m[0] === '班級' ? 'pcC' : 'pcName').focus(); return; }
-      data().exam.who = makeWho(v.g, v.c, v.n); api.save(); FS.enter(); startExam();
+      const v = check(true); if (!v) { q(whoMissing(read())[0][0]).focus(); return; }
+      data().exam.who = makeWho(v); api.save(); FS.enter(); startExam();
     });
   }
   function examIntroHtml() {
@@ -193,7 +205,7 @@
           <li>🚪 檢定中途離開不算成績；按「提早交卷」會用目前的分數計算。</li>
         </ul></div>
         <div class="pc-excats">${E.cats.map(([k, n, p]) => `<div><span>${n}</span><b>${p} 分</b></div>`).join('')}</div>
-        <div class="pc-who"><b>✍️ 先填好才能開始（會印在成績單上）</b><div class="pc-whorow"><label>${selHtml('pcG', '選年級', 6, w.g, '年')}</label><label>${selHtml('pcC', '選班級', CLS_MAX, w.c, '班')}</label><label>姓名 <input id="pcName" maxlength="12" autocomplete="off" value="${esc(w.n)}" placeholder="輸入姓名"></label></div><div class="pc-whotip" id="pcWhoTip" role="alert"></div></div>
+        <div class="pc-who"><b>✍️ 先填好才能開始（會印在成績單上）</b><div class="pc-whorow"><label>${selHtml('pcG', '選年級', 6, w.g, '年')}</label><label>${selHtml('pcC', '選班級', CLS_MAX, w.c, '班')}</label><label>${selHtml('pcS', '選座號', SEAT_MAX, w.s, '號')}</label><label>姓名 <input id="pcName" maxlength="10" autocomplete="off" value="${esc(w.n)}" placeholder="輸入姓名"></label></div><div class="pc-whotip" id="pcWhoTip" role="alert"></div></div>
         <button class="btn btn-orange pc-exgo" id="pcExamGo">🚀 開始檢定（計時 ${E.minutes} 分鐘）</button>
         ${historyHtml()}
       </div></div>`;
