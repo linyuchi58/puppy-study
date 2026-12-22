@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.88.0';
-  const APP_BUILD = '20261222-2';
+  const APP_VERSION = 'v3.89.0';
+  const APP_BUILD = '20261222-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5586,6 +5586,24 @@
           PP._t.setView('free'); const rb = document.querySelector('#tab-computer .pt-ribbon');
           ok(H.starOk(poly(sp.concat([sp[0]])), sp, 34) && !H.starOk(poly(wrong), sp, 34) && H.curveOk(near, hL, 32) && !H.curveOk(flat, [[150, 380], [150, 100], [650, 100], [650, 380]], 30) && blob.type === 'application/pdf' && blob.size > 500 && rb && getComputedStyle(rb).flexWrap === 'nowrap' && PP.LESSONS.some(l => l.id === 'c5e'),
             '小畫家 v3.82.0：一筆畫星星判定順序、曲線差一點也算過（直線不算）、成績單能產生 PDF、工具列不換行');
+        }
+        { // v3.89.0：填色整個區域都算、換步驟空檔的動作不漏掉、標準放寬但工具要對、檢定要填年級班級姓名、不用瀏覽器內建視窗（會跳出全螢幕）
+          const T = PP._t, C3 = PP.LESSONS.find(l => l.id === 'c3a');
+          T.startLesson('c3a'); const A = T.studio();
+          const tap = (x, y) => { const g = A.ctx(); g.fillStyle = '#ed1c24'; g.fillRect(398, 168, 4, 4); A.redraw(); A.emitTest('fill', { x, y, color: '#ed1c24', before: '#ffffff', area: 16000, ratio: 0.04 }); };
+          A.setTool('fill'); A.setColor(1, '#ed1c24'); tap(400, 120);            // 選油漆桶後馬上塗屋頂尖端（以前這一下會漏掉）
+          const w0 = T.cur().wait && T.cur().i === 0; T.next(); const roof1 = T.cur().i === 1 && T.cur().wait;   // 換到第 2 步就補檢查、打勾
+          T.startLesson('c3a'); const B = T.studio(); B.setTool('fill'); T.next();
+          const st = C3.steps[1], chk = (x, y, c, before, area) => { const g = B.ctx(); g.fillStyle = c; g.fillRect(398, 168, 4, 4); B.redraw(); return !!st.check({ type: 'fill', x, y, color: c, before: before || '#ffffff', area, ratio: 0.03 }, B, {}); };
+          const again = chk(400, 170, '#ed1c24', '#ed1c24', 0), corner = chk(275, 192, '#ed1c24', '', 16000), blue = chk(400, 170, '#00a2e8', '', 16000), notFill = !!st.check({ type: 'stroke', color: '#ed1c24', pts: [[400, 170]], box: { x: 380, y: 160, w: 40, h: 20 }, len: 50 }, B, {});
+          const ov4 = PP.LESSONS.find(l => l.id === 'c4a').steps[1], shp = (kind, x) => !!ov4.check({ type: 'shape', kind, x, y: 120, w: 300, h: 180 }, B, {});
+          const who = T.parseWho('5年3班 王小明'), old = T.parseWho('6 年 12 班 7 號');
+          ok(w0 && roof1 && again && corner && !blue && !notFill && shp('oval', 80) && shp('oval', 185) && !shp('oval', 280) && !shp('rect', 80), '小畫家 v3.89.0：屋頂任何地方塗紅都過關、已經紅了再點也算、換步驟空檔塗的不漏掉；顏色或工具不對不算；形狀位置放寬');
+          T.setView('examIntro'); const go = document.querySelector('#tab-computer #pcExamGo'), nm = document.querySelector('#tab-computer #pcName'), keep = T.data().exam.who;
+          document.querySelector('#tab-computer #pcG').value = ''; nm.value = ''; go.click(); const blocked = !!nm && /年級/.test(document.querySelector('#tab-computer #pcWhoTip').textContent) && !!document.querySelector('#tab-computer #pcExamGo');
+          ok(blocked && T.data().exam.who === keep && who.g === 5 && who.c === 3 && who.n === '王小明' && old.g === 6 && old.c === 12 && old.n === '' && T.whoMissing(5, 3, '').join() === '姓名' && T.whoMissing(0, 0, '12').length === 3 && !T.whoMissing(1, 1, '王小明').length && T.makeWho(5, 3, '王小明') === '5年3班 王小明', '能力檢定 v3.89.0：沒選年級、班級或沒打姓名就不能開始');
+          T.ask('測試', null); const box = document.getElementById('pcAsk'), shown = !!box; if (box) box.querySelector('[data-a="n"]').click();
+          ok(shown && !document.getElementById('pcAsk') && !/\b(confirm|alert)\(/.test(String(T.startLesson) + String(T.setView)), '小畫家 v3.89.0：確認視窗畫在網頁裡（不會讓全螢幕跳掉）');
         }
         PP._t.setView('hub'); state = loadState();
       }
