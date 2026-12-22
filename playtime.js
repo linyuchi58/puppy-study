@@ -1,7 +1,10 @@
 // 《汪汪小精靈 學習小伙伴》⏰ 益智遊戲每日時間（v3.39.0，老師 11-30 決定）
 //   ・益智挑戰每天基本 BASE_MIN 分鐘。
 //   ・完成英語、心算、打字、實驗室的關卡：每關 +PER_LEVEL_MIN 分鐘；同一關每天只算一次；這部分每天最多 LEVEL_CAP_MIN 分鐘。
-//   ・v3.40.0：狗狗親密度等級每升一級（所有夥伴裡最高的那一級），每天多 PER_LV_MIN 分鐘（Lv1 不加）；
+//   ・v3.40.0：親密度等級每升一級（所有夥伴裡最高的那一級），每天多 PER_LV_MIN 分鐘（Lv1 不加）；
+//     v3.86.1（老師 12-21）：Lv2～Lv5 每級 +2 分，超過 Lv5 每級 +1 分；「基本＋親密度」合計最多 BOND_TOTAL_MAX 分鐘
+//     （基本 8 分：Lv5＝16 分、Lv9＝20 分到頂），
+//     避免等級高了就不想學習。時間條寫出「最高親密度 LvX（是哪一隻）」，不會以為只看狗狗。
 //     基本＋等級＋學習加時合計每天最多 DAY_MAX_MIN 分鐘。
 //   ・老師蓋章給的星星：1 顆星 ＝ STAR_MIN 分鐘，這部分可以超過每日上限。
 //   ・沒用完的時間不留到隔天，每天重算。
@@ -22,7 +25,10 @@
   const PER_LEVEL_MIN = 2;
   const LEVEL_CAP_MIN = 20;
   const STAR_MIN = 1;
-  const PER_LV_MIN = 3;       // v3.40.0：狗狗親密度每升一級，每天多 3 分鐘（Lv1 不加）
+  const PER_LV_MIN = 2;       // v3.86.1：最高親密度 Lv2～Lv5 每升一級，每天多 2 分鐘（Lv1 不加；v3.40.0 原本 3 分）
+  const SLOW_FROM_LV = 5;     // v3.86.1：超過 Lv5 之後……
+  const PER_LV_MIN_HI = 1;    //          ……每升一級只多 1 分鐘
+  const BOND_TOTAL_MAX = 20;  // v3.86.1：基本＋親密度加的時間，合計每天最多 20 分鐘（學習加時、老師星星另外算）
   const DAY_MAX_MIN = 60;     // v3.40.0：基本＋等級＋學習加時，每天最多 60 分鐘（老師星星可以超過）
   const KEEP_DAYS = 7;
   const SAVE_EVERY = 15;      // 玩的時候每 15 秒存一次
@@ -79,6 +85,19 @@
     return d;
   }
 
+  // v3.86.1：親密度 Lv 多幾分鐘（還沒套「基本＋親密度最多 20 分」）
+  function bondMin(lv) {
+    return Math.max(0, Math.min(lv, SLOW_FROM_LV) - 1) * PER_LV_MIN + Math.max(0, lv - SLOW_FROM_LV) * PER_LV_MIN_HI;
+  }
+  function nextLvMin(lv) { return lv < SLOW_FROM_LV ? PER_LV_MIN : PER_LV_MIN_HI; }
+  // v3.86.1：最高親密度是哪一隻（拿不到就只寫等級）
+  function topPetTxt() {
+    try {
+      const t = api && api.topPet ? api.topPet() : null;
+      if (t && t.name) return `（${t.icon || ''}${esc(t.name)}）`;
+    } catch (e) { /* 忽略 */ }
+    return '';
+  }
   function petLevel() {
     let lv = 1;
     try { if (api && api.level) lv = Math.max(1, Math.floor(+api.level() || 1)); } catch (e) { /* 忽略 */ }
@@ -93,11 +112,14 @@
     const lv = petLevel();
     const g = guest();
     const base = g ? GUEST_BASE_MIN : BASE_MIN;
-    const lvMin = g ? 0 : Math.max(0, lv - 1) * PER_LV_MIN;   // v3.55.0：訪客在共用電腦上，親密度不加時間
+    const lvMinRaw = g ? 0 : bondMin(lv);   // v3.55.0：訪客在共用電腦上，親密度不加時間
+    const lvCap = Math.max(0, BOND_TOTAL_MAX - base);             // v3.86.1：基本＋親密度最多 20 分
+    const lvMin = Math.min(lvCap, lvMinRaw);
+    const lvFull = !g && lvMinRaw >= lvCap;
     const capped = Math.min(DAY_MAX_MIN, base + lvMin + levelMin);
     const total = (capped + bonusMin) * 60;
     const left = Math.max(0, total - d.used);
-    return { total, used: d.used, left, levels, levelMin, levelFull: levelMin >= LEVEL_CAP_MIN, bonusMin, lv, lvMin, dayMax: capped >= DAY_MAX_MIN, guest: g, base };
+    return { total, used: d.used, left, levels, levelMin, levelFull: levelMin >= LEVEL_CAP_MIN, bonusMin, lv, lvMin, lvFull, dayMax: capped >= DAY_MAX_MIN, guest: g, base };
   }
   function fmt(sec) {
     sec = Math.max(0, Math.round(sec));
@@ -241,7 +263,7 @@
     const lvTxt = t.levelFull ? `學習加時已滿 ${LEVEL_CAP_MIN} 分` : `學習加時 ${t.levelMin}／${LEVEL_CAP_MIN} 分`;
     const lvLine = t.guest
       ? `<span class="pt-lv pt-guest">🔑 還沒輸入同步碼：每天基本 <b>${GUEST_BASE_MIN} 分鐘</b>，要完成 <b>${GUEST_MIN_GR} 年級以上</b>的關卡才會加時間（輸入同步碼就照一般規則）</span>`
-      : `<span class="pt-lv">🐶 親密度 <b>Lv${t.lv}</b>：每天多 <b>${t.lvMin} 分鐘</b>${t.lv < 10 ? `　升到 Lv${t.lv + 1} 再多 ${PER_LV_MIN} 分鐘！` : '　已經最高級了！'}</span>`;
+      : `<span class="pt-lv">💕 最高親密度 <b>Lv${t.lv}</b>${topPetTxt()}：每天多 <b>${t.lvMin} 分鐘</b>${t.lvFull ? `　已加滿（基本＋親密度最多 ${BOND_TOTAL_MAX} 分），多學習還能再賺時間！` : `　升到 Lv${t.lv + 1} 再多 ${nextLvMin(t.lv)} 分鐘！`}<small class="pt-lv-note">　看所有寵物裡最高的那隻，換帶別隻不會變少</small></span>`;
     return `<span class="pt-ico">⏰</span>
       <span class="pt-main">今天還可以玩 <b class="pt-left${t.left <= 60 ? ' low' : ''}">${t.left > 0 ? fmt(t.left) : '0:00'}</b></span>${paused ? `<span class="pt-pause">⏸ 暫停中（${IDLE_SEC} 秒沒有操作，不扣時間；點一下就繼續）</span>` : ''}
       <span class="pt-meter"><i style="width:${pct}%"></i></span>@@<span class="pt-sub">基本 ${t.base} 分｜${lvTxt}${t.bonusMin ? `｜老師星星 +${t.bonusMin} 分` : ''}${t.dayMax ? `｜已達每天最多 ${DAY_MAX_MIN} 分` : ''}</span>
@@ -283,8 +305,8 @@
           <button class="btn btn-orange" data-pt-go="lab">🔬 實驗室</button>
         </div>
         <p class="section-sub">${t.guest
-          ? `還沒輸入同步碼：每天基本 ${GUEST_BASE_MIN} 分鐘，親密度不加時間。到「搬家碼」輸入同步碼，就是每天基本 ${BASE_MIN} 分鐘，親密度每升一級多 ${PER_LV_MIN} 分鐘`
-          : `每天基本 ${BASE_MIN} 分鐘；狗狗親密度每升一級每天多 ${PER_LV_MIN} 分鐘（現在 Lv${t.lv}，多 ${t.lvMin} 分）`}；沒用完的時間不會留到明天。</p>
+          ? `還沒輸入同步碼：每天基本 ${GUEST_BASE_MIN} 分鐘，親密度不加時間。到「搬家碼」輸入同步碼，就是每天基本 ${BASE_MIN} 分鐘，最高親密度 Lv5 以前每升一級多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘（基本＋親密度最多 ${BOND_TOTAL_MAX} 分）`
+          : `每天基本 ${BASE_MIN} 分鐘；所有寵物裡最高的親密度，Lv5 以前每升一級每天多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘，基本＋親密度最多 ${BOND_TOTAL_MAX} 分（現在最高是 Lv${t.lv}${topPetTxt()}，多 ${t.lvMin} 分）`}；沒用完的時間不會留到明天。</p>
       </div>`;
   }
   function bindLock(el) {
@@ -311,6 +333,7 @@
 .pt-bar .pt-sub{font-size:.85rem;color:#8a6d1f;width:100%}
 .pt-bar .pt-lv{width:100%;font-size:.95rem;color:#b03a7a;background:#fff0f7;border-radius:10px;padding:3px 10px}
 .pt-bar .pt-lv b{color:#d6336c}
+.pt-bar .pt-lv .pt-lv-note{font-size:.8rem;color:#8a6d7d;font-weight:normal}
 .pt-bar .pt-lv.pt-guest{color:#5b4300;background:#fff3cd}
 .pt-bar .pt-lv.pt-guest b{color:#d35400}
 .pt-bar .pt-pause{font-size:.95rem;font-weight:bold;color:#1565c0;background:#e3f2fd;border-radius:10px;padding:2px 10px}
@@ -344,6 +367,6 @@
     isGrace: () => grace,
     isPaused: () => paused,
     lockHtml, bindLock,
-    _t: { setGuest: g => { guestOverride = (g === null || g === undefined) ? null : !!g; lastNo = 0; }, setLevel: f => { if (api) api.level = f; }, tick, today, data, fmt, setGrace: g => { grace = !!g; }, reset: () => { lastNo = 0; grace = false; wasPlaying = false; warned = {}; lastInput = Date.now(); paused = false; }, idleFor: sec => { lastInput = Date.now() - sec * 1000; }, poke }
+    _t: { setGuest: g => { guestOverride = (g === null || g === undefined) ? null : !!g; lastNo = 0; }, setLevel: f => { if (api) api.level = f; }, tick, today, data, fmt, barHtml, setGrace: g => { grace = !!g; }, reset: () => { lastNo = 0; grace = false; wasPlaying = false; warned = {}; lastInput = Date.now(); paused = false; }, idleFor: sec => { lastInput = Date.now() - sec * 1000; }, poke }
   };
 })();

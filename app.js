@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.86.0';
-  const APP_BUILD = '20261221-6';
+  const APP_VERSION = 'v3.86.1';
+  const APP_BUILD = '20261221-7';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -736,6 +736,19 @@
 
   function maxBondLevel() {
     return bondLevel(maxBondPts());
+  }
+
+  // v3.86.1：親密度最高的是哪一隻（一樣高時先算現在帶著的那隻）→ { pid, icon, name, lv }，給益智挑戰時間條顯示
+  function maxBondPet() {
+    const bond = state.pets.bond || {};
+    const cur = state.pets.current || PETS[0][0];
+    let best = cur, bestPts = parseInt(bond[cur], 10) || 0;
+    Object.keys(bond).forEach(pid => {
+      const pts = parseInt(bond[pid], 10) || 0;
+      if (pts > bestPts) { best = pid; bestPts = pts; }
+    });
+    const row = PETS.find(p => p[0] === best);
+    return { pid: best, icon: row ? row[1] : '🐾', name: row ? row[2] : '夥伴', lv: bondLevel(bestPts) };
   }
 
   function trickOk(cmd) {
@@ -3835,7 +3848,8 @@
       save: () => saveState(),
       petSay: msg => petSay(msg, 'happy'),
       switchTab: t => switchTab(t),
-      level: () => maxBondLevel()   // v3.40.0：狗狗親密度等級（所有夥伴裡最高的）
+      level: () => maxBondLevel(),   // v3.40.0：親密度等級（所有夥伴裡最高的）
+      topPet: () => maxBondPet()     // v3.86.1：最高親密度是哪一隻（時間條寫出名字）
     });
   }
   // v3.14.0：🧩 益智挑戰（魔術方塊）
@@ -5104,11 +5118,17 @@
           for (let i = 0; i < 15; i++) T.earn('t:x' + i, '');
           if (T.info().total !== 28 * 60) msgs.push('關卡加時沒有停在 20 分');
           if (T.addBonus(5) !== 5 || T.info().total !== 33 * 60) msgs.push('老師星星沒有超過上限加上去');
-          // v3.40.0：親密度每升一級 +3 分（Lv1 不加）；基本＋等級＋學習最多 60 分，老師星星另外加
+          // v3.86.1：最高親密度 Lv2～5 每級 +2 分、之後每級 +1 分；基本＋親密度最多 20 分；學習加時、老師星星另外算
           T._t.setLevel(() => 5);
-          if (T.info().lvMin !== 12 || T.info().total !== 45 * 60) msgs.push('Lv5 應該每天多 12 分鐘');
+          if (T.info().lvMin !== 8 || T.info().total !== 41 * 60) msgs.push('Lv5 應該每天多 8 分鐘（基本＋親密度 16 分）');
+          T._t.setLevel(() => 7);
+          if (T.info().lvMin !== 10 || T.info().lvFull) msgs.push('Lv7 應該多 10 分鐘、還沒加滿');
+          T._t.setLevel(() => 9);
+          if (T.info().lvMin !== 12 || !T.info().lvFull) msgs.push('Lv9 應該剛好加滿（基本 8＋親密度 12＝20 分）');
           T._t.setLevel(() => 20);
-          if (T.info().total !== 65 * 60 || !T.info().dayMax) msgs.push('基本＋等級＋學習加時沒有停在 60 分（老師星星應該另外加）');
+          if (T.info().lvMin !== 12 || T.info().total !== 45 * 60) msgs.push('基本＋親密度沒有停在 20 分');
+          { const bh = T._t.barHtml(), tp = maxBondPet();
+            if (!bh.includes('最高親密度') || !bh.includes(tp.name) || bh.includes('🐶 親密度')) msgs.push('時間條應該寫「最高親密度 LvX（' + tp.name + '）」'); }
           T._t.setLevel(() => 1);
           T._t.today().used = T.info().total;
           // 打字測驗的測試可能把分頁鎖在打字，所以直接把益智挑戰分頁打開（測完還原）
@@ -5135,7 +5155,7 @@
         try { if (window.PuppyPuzzle.stop) window.PuppyPuzzle.stop(); } catch (e) { /* 忽略 */ }
         if (paneDisp !== null) document.getElementById('tab-puzzle').style.display = paneDisp;
         switchTab(was);
-        ok(!msgs.length, '益智遊戲每日時間：基本 8 分、親密度每級 +3 分（最多 60）、每關 +2 分（同關一天一次、最多 20 分）、老師星星可超過上限、昨天的不留、用完這局玩完才鎖' + (msgs.length ? '：' + msgs.join('、') : ''));
+        ok(!msgs.length, '益智遊戲每日時間：基本 8 分、最高親密度 Lv5 前每級 +2、之後 +1（基本＋親密度最多 20）、每關 +2 分（同關一天一次、最多 20 分）、老師星星可超過上限、昨天的不留、用完這局玩完才鎖' + (msgs.length ? '：' + msgs.join('、') : ''));
       }
       // v3.55.0：🔑 沒輸入同步碼（訪客）：基本 5 分、親密度不加、5 年級以上才加時間；有同步碼：太簡單的數學課星星打對折、不加時間
       if (window.PuppyPlaytime && window.PuppyMath && window.PuppyMath._t) {
@@ -5152,7 +5172,7 @@
           T.refresh();
           if (!/5 年級以上/.test(T.lockHtml()) || !/同步碼/.test(T.lockHtml())) msgs.push('訪客的休息卡沒有說明 5 年級以上才加時間');
           T._t.setGuest(false);
-          if (T.guest() || T.info().total !== (8 + 12 + 2) * 60) msgs.push('有同步碼應該照原本規則（基本 8、Lv5 多 12）');
+          if (T.guest() || T.info().total !== (8 + 8 + 2) * 60) msgs.push('有同步碼應該照原本規則（基本 8、Lv5 多 8）');
           if (T.earn('r:a', '', { gr: 1, easy: true }) !== 0) msgs.push('太簡單的課不應該加時間');
           if (T.earn('r:b', '', { gr: 1 }) !== 2) msgs.push('有同步碼做 1 年級的課（不算太簡單）應該照樣 +2 分');
           // 數學教室：精熟 5 年級後做 1 年級的課
