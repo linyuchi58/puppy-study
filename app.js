@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.86.1';
-  const APP_BUILD = '20261221-7';
+  const APP_VERSION = 'v3.87.0';
+  const APP_BUILD = '20261222-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5009,6 +5009,11 @@
         // v3.85.0：🐲 小藍龍泡泡島：100 關資料、跳躍物理、抽 7 關地形檢查（完整 100 關在 tools/check_bubble.js）、泡泡包住和連鎖、電腦自己打完第 1 關
         const BB = window.PuppyBubble._t, okBb = BB.checkAll();
         ok(okBb && window.PuppyBubble.LEVELS.length === 10 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('bubble') < 0, '小藍龍泡泡島：100 關、跳躍物理、地形檢查、泡泡包住和連鎖、電腦自己打完第 1 關' + (okBb ? '' : '：' + (BB.msgs || []).join('；')));
+      }
+      if (window.PuppyPipe) {
+        // v3.87.0：💧 汪汪接水管：30 關資料、每關找得到路、放／蓋掉（扣分）、水流與漏水、十字交叉、單行道、傳送洞、花盆、快放水、電腦玩 3 關（完整 30 關×40 種順序在 tools/check_pipe.js）
+        const PP = window.PuppyPipe._t, okPp = PP.checkAll();
+        ok(okPp && window.PuppyPipe.LEVELS.length === 30 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('pipe') < 0, '汪汪接水管：30 關都找得到路、放水管和蓋掉扣分、水流漏水判斷、十字交叉、單行道、傳送洞、花盆、快放水、電腦玩過 3 關' + (okPp ? '' : '：' + (PP.msgs || []).join('；')));
       }
       if (window.PuppyMagnet) {
         const Mg = window.PuppyMagnet._t, L = window.PuppyMagnet.LEVELS;
