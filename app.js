@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.91.0';
-  const APP_BUILD = '20261224-2';
+  const APP_VERSION = 'v3.92.0';
+  const APP_BUILD = '20261225-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5213,7 +5213,7 @@
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
         const hubSym = (window.PuppyPuzzle && window.PuppyPuzzle._t) ? !document.querySelector('#tab-puzzle [data-hub="sym"]') : true;
-        ok(window.PuppyLab.LABS.length === 8 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：8 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
+        ok(window.PuppyLab.LABS.length === 9 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：9 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
         // v3.45.0：對稱魔法工坊搬到數學教室
         switchTab('lab'); window.PuppyLab._t.hall();
         const hallSym = !!document.querySelector('#tab-lab [data-lab="sym"]'), hallN = document.querySelectorAll('#tab-lab [data-lab]').length;
@@ -5227,7 +5227,7 @@
         const backOk = !window.PuppyLab.hostedIn(mp) && !!mp.querySelector('#mcSym');
         switchTab('lab'); const labOk = !!document.querySelector('#tab-lab [data-lab="lever"]');
         switchTab('today');
-        ok(!hallSym && hallN === 7 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳有 7 個（v3.87.0 加植物實驗室）');
+        ok(!hallSym && hallN === 8 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳有 8 個（v3.92.0 加岩石礦物實驗室）');
       }
       if (window.PuppyLabLever) {
         const LT = window.PuppyLabLever._t;
@@ -5256,6 +5256,10 @@
       if (window.PuppyLabPlant) {   // v3.87.0
         const PL = window.PuppyLabPlant._t;
         ok(PL.checkAll() && window.PuppyLabPlant.LEVELS.length === 8, '植物實驗室：種子要水、空氣、適當溫度才發芽（暗處也會發芽）、公平實驗只改一個條件；光合作用缺陽光、水、二氧化碳任一樣就不做養分；分類題答案都在選項裡；小農夫會照顧的玩法 100 種天氣都能結果、完全不管不會過；8 個任務' + (PL.errs && PL.errs.length ? '：' + PL.errs.join('、') : ''));
+      }
+      if (window.PuppyLabRock) {   // v3.92.0
+        const RL = window.PuppyLabRock._t;
+        ok(RL.checkAll() && window.PuppyLabRock.LEVELS.length === 10, '岩石礦物實驗室：三大岩類各 3 種、岩石循環規則和最快步數、摩氏硬度 1～10、滑石＜方解石＜硬幣＜石英；保護土壤在經費內有解、亂放不會過；題庫沒有重複；10 個任務' + (RL.errs && RL.errs.length ? '：' + RL.errs.join('、') : ''));
       }
       if (window.PuppySym) {
         ok(window.PuppySym._t.checkAll() && window.PuppySym.LEVELS.length === 4, '對稱魔法工坊：題庫答案用程式驗算都對（斜線陣列只是點對稱、長方形對角線不是對稱軸、正 n 邊形 n 條軸、剪紙選項不重複）');
