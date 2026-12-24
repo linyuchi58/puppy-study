@@ -326,17 +326,20 @@
   }
 
   // ⑥ 🕘 還原學生進度（v3.90.0，雲端第 11 版）：雲端每天自動備份，老師找到學生、選一天換回去
-  let tbQ = '', tbRes = null, tbMsg = '', tbBusy = false;
+  let tbQ = '', tbRes = null, tbMsg = '', tbAllMsg = '', tbBusy = false;
   function restore() {
     const L = tbRes && tbRes.list;
     return `<div class="card"><h2>🕘 還原學生進度</h2>
-      <p class="note">雲端每天自動備份每位學生的進度，留最近 7 份（有玩的日子才會多一份）。找到學生，選要換回哪一天就好。<br>還原前請學生<b>先關掉網頁</b>，換好後再打開。</p>
+      <p class="note">雲端每天自動備份每位學生的進度，留最近 7 份（有玩的日子才會多一份），也可以按下面的「立刻備份全部」。找到學生，選要換回哪一天就好。<br>還原前請學生<b>先關掉網頁</b>，換好後再打開。</p>
       <div class="row"><input id="tbQ" placeholder="🔍 學生的帳號或信箱（至少 2 個字）" value="${esc(tbQ)}" autocomplete="off" style="flex:1;min-width:220px"><button class="main" id="tbGo"${tbBusy ? ' disabled' : ''}>找學生</button></div>
       ${tbMsg}</div>
+      <div class="card"><h3>💾 立刻備份全部學生</h3>
+        <p class="note">把每位學生<b>現在</b>雲端上的進度都留一份（標示「手動」）。手動備份另外留最近 3 份，不會擠掉每天的自動備份。學生可以照常使用。</p>
+        <div class="row"><button class="main" id="tbAll"${tbBusy ? ' disabled' : ''}>💾 立刻備份全部</button></div>${tbAllMsg}</div>
       ${!L ? '' : !L.length ? '<div class="card"><p>找不到這位學生。只有登入過雲端的學生才有備份。</p></div>' : L.map((s, i) => `<div class="card"><h3>${esc(s.email)}</h3>
         <p>現在的進度：⭐ <b>${+s.stars}</b>　經驗值 <b>${+s.xp}</b>　<span class="small">最後存檔 ${esc(s.updated || '還沒存過')}</span></p>
         ${s.bk.length ? `<div class="tablewrap"><table><tr><th>哪一天的進度</th><th class="n">星星</th><th class="n">經驗值</th><th></th></tr>
-          ${s.bk.map((b, j) => `<tr><td><b>${esc(b.t)}</b></td><td class="n">${+b.stars}</td><td class="n">${+b.xp}</td><td><button data-tbr="${i},${j}"${tbBusy ? ' disabled' : ''}>換回這一天</button></td></tr>`).join('')}</table></div>`
+          ${s.bk.map((b, j) => `<tr><td><b>${esc(b.t)}</b>${b.man ? ' <span class="tag blue">手動</span>' : ''}</td><td class="n">${+b.stars}</td><td class="n">${+b.xp}</td><td><button data-tbr="${i},${j}"${tbBusy ? ' disabled' : ''}>換回這一天</button></td></tr>`).join('')}</table></div>`
           : '<p class="note">還沒有備份（要在備份功能開始後，不同天玩過才會有）。</p>'}</div>`).join('') + (tbRes.more ? '<p class="note">還有其他符合的學生，請打完整一點的帳號。</p>' : '')}`;
   }
   async function tbFind(keepMsg) {
@@ -361,12 +364,39 @@
     tbBusy = false;
     if (good) tbFind(true); else render();
   }
+  // 一批一批備份，直到雲端說做完；中間斷線會自動再試，還是不行就從那裡接著做
+  let tbAfter = '', tbSum = null;
+  async function tbAll() {
+    if (tbBusy) return;
+    tbBusy = true;
+    if (!tbSum) { tbSum = { saved: 0, same: 0, bad: 0 }; tbAfter = ''; }
+    let fails = 0, done = false, err = '', total = 0;
+    tbAllMsg = '<div class="msg info">備份中，請不要關掉這一頁…</div>'; render();
+    while (!done && !err) {
+      let r = null;
+      try { r = await post('tbAll', { after: tbAfter }); } catch (e) { r = null; }
+      if (r && r.ok) {
+        fails = 0; total = r.total; ['saved', 'same', 'bad'].forEach(k => { tbSum[k] += r[k]; });
+        if (r.next) { tbAfter = r.next; tbAllMsg = `<div class="msg info">備份中，請不要關掉這一頁… ${r.pos}／${total} 位</div>`; render(); } else done = true;
+      } else if (r && ERR[r.err]) err = ERR[r.err];
+      else if (++fails >= 3) err = '📶 連不上雲端，還沒備份完。請再按一次，會從剛才的地方接著做。';
+      else await new Promise(res => setTimeout(res, 3000));
+    }
+    if (done) {
+      const t = tbSum; tbSum = null;
+      tbAllMsg = !total ? '<div class="msg info">雲端還沒有學生的進度可以備份。</div>'
+        : `<div class="msg ${t.bad ? 'bad' : 'ok'}">${t.bad ? '⚠️' : '✅'} 備份完成：新備份 ${t.saved} 位${t.same ? `，${t.same} 位的進度沒有變，之前已經備份過` : ''}${t.bad ? `。有 ${t.bad} 位沒有備份成功，請再按一次` : ''}。</div>`;
+    } else tbAllMsg = `<div class="msg bad">${err}</div>`;
+    tbBusy = false;
+    if (done && tbRes) tbFind(true); else render();
+  }
   function bindRestore() {
     document.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { tbQ = b.dataset.tb; tab = 'restore'; tbFind(); });
     const i = $('tbQ'); if (!i) return;
     i.oninput = () => { tbQ = i.value; };
     i.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing) tbFind(); };
     $('tbGo').onclick = () => tbFind();
+    $('tbAll').onclick = tbAll;
     document.querySelectorAll('[data-tbr]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.tbr.split(',').map(Number), s = tbRes.list[x]; tbRestore(s, s.bk[y]); });
   }
 
