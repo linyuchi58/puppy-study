@@ -11,6 +11,7 @@
   const LABS = [
     { id: 'plant', mod: 'PuppyLabPlant', ico: '🌱', name: '植物實驗室', grade: '三～五年級・植物的身體與生長', gr: 3, sub: '根莖葉花果實種子、種子發芽、葉子做養分、水往上爬、植物的一生，還有種菜、分類、圖鑑遊戲', color: '#43a047' },   // v3.87.0
     { id: 'rock', mod: 'PuppyLabRock', ico: '🪨', name: '岩石礦物實驗室', grade: '高年級・岩石、礦物與土壤', gr: 5, sub: '岩石標本、三大岩類、刻劃比硬度、岩礦的用途、風化和土壤，還有挖化石', color: '#8d6e63', short: '岩礦' },   // v3.92.0
+    { id: 'quake', mod: 'PuppyLabQuake', ico: '🌏', name: '地震防災實驗室', grade: '高年級・地震與防災、地景保育', gr: 5, sub: '震央震源、規模和震度、趴下掩護穩住、避難包、逃生路線、抗震大樓、地層年代', color: '#d84315', short: '地震' },   // v3.93.0
     { id: 'lever', mod: 'PuppyLabLever', ico: '⚖️', name: '槓桿平衡工坊', grade: '六年級・簡單機械', gr: 6, sub: '支點、施力臂、抗力臂，砝碼數 × 格數', color: '#e07a2e' },
     { id: 'pulley', mod: 'PuppyLabPulley', ico: '⚙️', name: '滑輪齒輪工坊', grade: '六年級・簡單機械', gr: 6, sub: '定滑輪、動滑輪、滑輪組；齒輪的快慢和方向、腳踏車鏈條', color: '#6d4c41' },   // v3.58.0
     { id: 'circuit', mod: 'PuppyLabCircuit', ico: '💡', name: '小小電路實驗室', grade: '四年級・奇妙的電路', gr: 4, sub: '通路、斷路、串聯、並聯、短路', color: '#f2b705' },
