@@ -12,8 +12,9 @@
   let img = null, url = '', loadedKey = null;
   const listeners = [];
   let accountOf = () => {
-    try { const C = window.PuppyCloud; const m = C && C.signedIn() && C.meta(); return m && m.sub ? String(m.sub) : ''; } catch (e) { return ''; }
+    try { const C = window.PuppyCloud; const m = C && C.signedIn() && C.meta(); return m && m.sub && !m.limited ? String(m.sub) : ''; } catch (e) { return ''; }
   };
+  // v3.90.0：只打帳號登入的（m.limited）不算，同學猜到帳號也看不到照片
   // 這組同步碼的存放位置；沒登入＝''（不顯示、不能放照片）
   function keyNow() { const a = accountOf(); return a ? KEY + ':' + a : ''; }
   // 換了帳號（登入、登出、換人）就重新讀那個人的照片
