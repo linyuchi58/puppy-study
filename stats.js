@@ -17,9 +17,9 @@
   const TY = { en: '🔤 英打', zh: 'ㄅ 注音鍵位', cn: '中 中文打字' };
 
   function cred() { try { const x = JSON.parse(localStorage.getItem(STAMP) || 'null') || {}; return x.email && x.key ? { email: x.email, key: x.key } : null; } catch (e) { return null; } }
-  async function post(a) {
+  async function post(a, more) {
     const c = cred();
-    const r = await fetch(CFG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a, email: c.email, key: c.key }), redirect: 'follow' });
+    const r = await fetch(CFG.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ a, email: c.email, key: c.key }, more)), redirect: 'follow' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
@@ -73,7 +73,7 @@
     </div>${hourly === false ? '<p class="note">要每小時自動更新：在 Apps Script 編輯器上方選 <b>setupAnalysis</b>，按「執行」一次（第一次會要求授權）。沒設定也可以按「立刻更新」。</p>' : ''}
     ${res.left ? `<p class="note">這次還有 ${res.left} 位學生沒整理完（一次最多 150 位），下一小時會接著整理。</p>` : ''}
     <p class="note">資料只包含<b>有登入雲端（同步碼、信箱、Google）</b>的學生；只在自己平板玩、沒登入的學生雲端看不到。</p></div>
-    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
+    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績'], ['restore', '⑥ 🕘 還原學生進度']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
   }
 
   // ① 總覽
@@ -236,7 +236,7 @@
       <p class="note">「卡住的關卡」＝開始 3 次以上還沒過；前面有 🔥 的是<b>努力卡關</b>（不同的 3 天以上、每天都試好幾次），最值得個別幫忙。三種登入方式（同步碼、信箱、Google）用同一個信箱就是同一位學生。「使用天數」＝有在學習小伙伴留下紀錄的日子；「登入次數」從這一版開始記（以前的登入沒有紀錄）。年班座號是學生參加線上測驗時自己填的。<b>學生資料是個資，請不要截圖外流。</b></p>
       <div class="row noprint"><input id="stQ" placeholder="🔍 找信箱或年班座號" value="${esc(stuQ)}" style="flex:1;min-width:200px"><span class="small">點欄位標題可以排序</span></div>
       <div class="tablewrap"><table><tr>${STU_COLS.map(c => `<th class="sort${c[2] ? ' n' : ''}" data-sort="${c[0]}">${c[1]}${stuSort.k === c[0] ? (stuSort.desc ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr>
-      ${rows.map(r => `<tr><td>${esc(r.em)}</td><td>${esc(r.who)}</td><td class="n">${r.d}</td><td class="n">${r.ln}</td><td>${esc(r.last)}</td><td class="n">${r.s}</td><td class="n">${r.xp}</td><td class="n">Lv${r.b}</td>
+      ${rows.map(r => `<tr><td>${esc(r.em)}<div class="noprint"><button class="small" data-tb="${esc(r.em)}">🕘 還原進度</button></div></td><td>${esc(r.who)}</td><td class="n">${r.d}</td><td class="n">${r.ln}</td><td>${esc(r.last)}</td><td class="n">${r.s}</td><td class="n">${r.xp}</td><td class="n">Lv${r.b}</td>
         <td>${esc(r.fav)}${r.games ? `<div class="small">🎮 ${esc(r.games)}</div>` : ''}</td>
         <td>${esc(r.en)}${r.enOther ? `<div class="small">${esc(r.enOther)}</div>` : ''}<div class="small">學過 ${r.ew} 個單字</div></td>
         <td>${esc(r.math)}${r.mg ? `<div class="small">精熟到 ${r.mg} 年級</div>` : ''}${r.mtop ? `<div class="small">最近最常練：${esc(r.mtop)}</div>` : ''}</td>
@@ -325,13 +325,59 @@
       </table></div></div>`;
   }
 
+  // ⑥ 🕘 還原學生進度（v3.90.0，雲端第 11 版）：雲端每天自動備份，老師找到學生、選一天換回去
+  let tbQ = '', tbRes = null, tbMsg = '', tbBusy = false;
+  function restore() {
+    const L = tbRes && tbRes.list;
+    return `<div class="card"><h2>🕘 還原學生進度</h2>
+      <p class="note">雲端每天自動備份每位學生的進度，留最近 7 份（有玩的日子才會多一份）。找到學生，選要換回哪一天就好。<br>還原前請學生<b>先關掉網頁</b>，換好後再打開。</p>
+      <div class="row"><input id="tbQ" placeholder="🔍 學生的帳號或信箱（至少 2 個字）" value="${esc(tbQ)}" autocomplete="off" style="flex:1;min-width:220px"><button class="main" id="tbGo"${tbBusy ? ' disabled' : ''}>找學生</button></div>
+      ${tbMsg}</div>
+      ${!L ? '' : !L.length ? '<div class="card"><p>找不到這位學生。只有登入過雲端的學生才有備份。</p></div>' : L.map((s, i) => `<div class="card"><h3>${esc(s.email)}</h3>
+        <p>現在的進度：⭐ <b>${+s.stars}</b>　經驗值 <b>${+s.xp}</b>　<span class="small">最後存檔 ${esc(s.updated || '還沒存過')}</span></p>
+        ${s.bk.length ? `<div class="tablewrap"><table><tr><th>哪一天的進度</th><th class="n">星星</th><th class="n">經驗值</th><th></th></tr>
+          ${s.bk.map((b, j) => `<tr><td><b>${esc(b.t)}</b></td><td class="n">${+b.stars}</td><td class="n">${+b.xp}</td><td><button data-tbr="${i},${j}"${tbBusy ? ' disabled' : ''}>換回這一天</button></td></tr>`).join('')}</table></div>`
+          : '<p class="note">還沒有備份（要在備份功能開始後，不同天玩過才會有）。</p>'}</div>`).join('') + (tbRes.more ? '<p class="note">還有其他符合的學生，請打完整一點的帳號。</p>' : '')}`;
+  }
+  async function tbFind(keepMsg) {
+    if (tbBusy) return;
+    if (tbQ.trim().length < 2) { tbMsg = '<div class="msg bad">請至少輸入 2 個字。</div>'; render(); return; }
+    tbBusy = true; if (!keepMsg) { tbMsg = '<div class="msg info">尋找中…</div>'; tbRes = null; } render();
+    try {
+      const r = await post('tbFind', { q: tbQ.trim() });
+      if (r.ok) { tbRes = r; if (!keepMsg) tbMsg = ''; } else { tbRes = null; tbMsg = `<div class="msg bad">${ERR[r.err] || '雲端暫時不能用，請再按一次。'}</div>`; }
+    } catch (e) { tbMsg = '<div class="msg bad">📶 連不上雲端，請確認網路後再按一次。</div>'; }
+    tbBusy = false; render();
+  }
+  async function tbRestore(s, b) {
+    if (tbBusy || !window.confirm(`要把 ${s.email} 換回 ${b.t} 的進度嗎？\n\n現在：⭐ ${s.stars}、經驗值 ${s.xp}\n換回：⭐ ${b.stars}、經驗值 ${b.xp}\n\n現在的進度也會留一份，選錯了可以再換回來。`)) return;
+    tbBusy = true; tbMsg = '<div class="msg info">還原中…</div>'; render();
+    let good = false;
+    try {
+      const r = await post('tbRestore', { id: s.id, rev: b.rev });
+      good = r.ok;
+      tbMsg = r.ok ? `<div class="msg ok">✅ ${esc(s.email)} 已經換回 ${esc(b.t)} 的進度。請學生重新打開網頁。</div>` : `<div class="msg bad">${ERR[r.err] || '沒有換成功，請再按一次。'}</div>`;
+    } catch (e) { tbMsg = '<div class="msg bad">📶 連不上雲端，不確定有沒有換成功。請再找一次這位學生，看看現在的進度。</div>'; }
+    tbBusy = false;
+    if (good) tbFind(true); else render();
+  }
+  function bindRestore() {
+    document.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { tbQ = b.dataset.tb; tab = 'restore'; tbFind(); });
+    const i = $('tbQ'); if (!i) return;
+    i.oninput = () => { tbQ = i.value; };
+    i.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing) tbFind(); };
+    $('tbGo').onclick = () => tbFind();
+    document.querySelectorAll('[data-tbr]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.tbr.split(',').map(Number), s = tbRes.list[x]; tbRestore(s, s.bk[y]); });
+  }
+
   function render() {
     if (!RES) return;
     const res = RES.res;
-    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'paint' ? paint(res) : overview(res);
+    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'paint' ? paint(res) : tab === 'restore' ? restore() : overview(res);
     show(header(res, RES.hourly) + `<div class="pane">${body}</div>`);
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
     document.querySelectorAll('[data-sort]').forEach(th => th.onclick = () => { const k = th.dataset.sort; stuSort = { k, desc: stuSort.k === k ? !stuSort.desc : true }; render(); });
+    bindRestore();
     const q = $('stQ'); if (q) q.oninput = () => { stuQ = q.value; const pos = q.selectionStart; render(); const q2 = $('stQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
     $('stCsv').onclick = () => csv(res);
     ['stSheet', 'stSheet2'].forEach(id => { const b = $(id); if (b) b.onclick = () => window.open(RES.url, '_blank', 'noopener'); });
@@ -345,6 +391,7 @@
     auth: '這台的老師資料過期或還沒設定：請先到 <a href="./teacher.html">教師頁</a> 的「③ 👍 老師蓋章」用信箱驗證，再回來這一頁。',
     not_admin: '這個信箱還不能看學習分析（學生資料是個資）。請管理者在試算表「設定」工作表 <b>B4</b> 填上這個信箱（多個用逗號分開）；管理者信箱（B3）本來就可以看。',
     bad_action: '雲端程式還是舊版：請把新的 <b>雲端同步/Code.gs</b> 貼到 Apps Script，部署 → 管理部署作業 → 編輯 → 版本選「新版本」→ 部署。',
+    no_bk: '找不到這份備份，請再找一次學生。',
     wait: '剛剛才更新過，請過幾分鐘再按（避免試算表太忙）。'
   };
   async function runNow() {

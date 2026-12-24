@@ -22,6 +22,7 @@
   let changeN = 0;                // 上傳途中又有新進度時，傳完還是要再傳一次
   let box = null;                 // 「搬家碼／備份」頁裡的雲端區塊
   let gisReady = null;
+  let acctOn = null;              // v3.90.0：雲端有沒有「只打帳號登入」（老師還沒更新 Code.gs 就不顯示）
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 忽略 */ } }
@@ -185,7 +186,9 @@
   const ERR = {
     bad_token: '⚠️ Google 登入沒有成功，請再試一次',
     bad_sync: '⚠️ 找不到這組同步碼，請再檢查一次（8 個字，像 7KQM-2XPA）',
-    busy: '⚠️ 現在太多人打錯同步碼，請過幾分鐘再試',
+    busy: '⚠️ 現在太多人打錯，請過幾分鐘再試',
+    bad_acct: '⚠️ 找不到這個帳號。第一次要先用同步碼登入一次，之後才能只打帳號',
+    acct_dup: '⚠️ 這個帳號和別人重複，不能只打帳號登入，請改用同步碼',
     bad_email: '⚠️ 信箱格式不對，請再檢查一次',
     wait: '⏳ 剛剛寄過了，請等一分鐘再按',
     too_many: '⚠️ 這個信箱這一小時寄太多次了，請過一陣子再試',
@@ -205,6 +208,52 @@
   }
   function onCredential(resp) { return tryLogin({ a: 'login', idToken: resp && resp.credential }); }
   function codeLogin(code) { return tryLogin({ a: 'codeLogin', syncCode: code }); }
+  function acctLogin(acct) { return tryLogin({ a: 'acctLogin', acct }); }
+  // v3.90.0 沒登入：雲端有這個功能才顯示那一格
+  async function showAcctBox() {
+    if (acctOn === null) { try { const r = await api({ a: 'acctInfo' }); acctOn = !!(r.ok && r.on); } catch (e) { return; } }
+    const el = box && box.querySelector('#cloudAcctBox');
+    if (el && acctOn) el.style.display = 'block';
+  }
+  // 用同步碼登入的：自己的帳號、開關、還原舊進度
+  async function showAcctPanel() {
+    const m = meta;
+    if (!m || m.limited) return;
+    let r;
+    try { r = await api({ a: 'acctInfo', sub: m.sub, key: m.key }); } catch (e) { return; }
+    const el = box && box.querySelector('#cloudAcctPanel');
+    if (!r.ok || !el || meta !== m) return;
+    el.style.display = 'block';
+    const how = r.dup ? `你的帳號 <b>${esc(r.acct)}</b> 和別人重複，不能只打帳號登入，請用上面的同步碼。`
+      : r.off ? '你已經關掉「只打帳號登入」，只能用同步碼登入。'
+        : `不想記同步碼？下次只要輸入帳號 <b style="font-size:1.2rem;">${esc(r.acct)}</b>（信箱 @ 前面那一段）就能登入。<br>知道你帳號的同學也登得進來，不放心可以關掉。`;
+    el.innerHTML = `<div style="font-weight:900;margin-bottom:4px;">🙋 只打帳號登入</div>
+      <div class="section-sub" style="margin:0 0 8px;">${how}</div>
+      ${r.dup ? '' : `<button class="btn btn-soft" id="cloudAcctToggle">${r.off ? '打開' : '關掉'}只打帳號登入</button>`}
+      ${(r.bk || []).length ? `<div style="font-weight:900;margin:12px 0 4px;">🕘 進度被別人弄亂了？換回舊的進度</div>
+      ${r.bk.map((b, i) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;"><span>${esc(b.t)}：⭐ ${+b.stars}　經驗值 ${+b.xp}</span><button class="btn btn-soft" data-bk="${i}" style="min-height:38px;padding:4px 14px;">換回這份</button></div>`).join('')}` : ''}`;
+    const t = el.querySelector('#cloudAcctToggle');
+    if (t) t.onclick = async () => {
+      t.disabled = true;
+      try { const x = await api({ a: 'acctSet', sub: m.sub, key: m.key, on: !!r.off }); if (!x.ok) throw new Error(x.err); setStatus(x.off ? '✅ 關掉了，以後只能用同步碼登入' : '✅ 打開了，以後可以只打帳號登入'); } catch (e) { setStatus('⚠️ 沒有改成功，請稍後再試'); }
+      showAcctPanel();
+    };
+    el.querySelectorAll('[data-bk]').forEach(b => { b.onclick = () => restoreOld(r.bk[+b.dataset.bk]); });
+  }
+  async function restoreOld(b) {
+    if (!confirm(`要換回 ${b.t} 的進度嗎？\n\n⭐ ${b.stars}、經驗值 ${b.xp}\n\n現在的進度也會留一份，選錯了可以再換回來。`)) return;
+    if (inExam()) { setStatus('⏸ 全班測驗中，測驗結束後再換'); return; }
+    setStatus('⏳ 換回舊的進度…');
+    if (meta.dirty) await push(false);                      // 現在的先存上去，雲端才會留到
+    if (!meta) return;
+    if (meta.dirty || busy) { setStatus('⚠️ 現在的進度還沒存好，請等一下再試'); return; }
+    busy = true;
+    try {
+      const r = await api({ a: 'bkRestore', sub: meta.sub, key: meta.key, rev: b.rev });
+      if (!r.ok) { if (r.err === 'auth') lostLogin(); else setStatus('⚠️ 沒有換成功，請稍後再試'); return; }
+      if (adopt(r.data, r.cloud, '🕘 已經換回舊的進度囉！')) render(box);
+    } catch (e) { setStatus('📶 連不上網路，請稍後再試'); } finally { busy = false; }
+  }
   function verifyEmail(email, code) { return tryLogin({ a: 'verifyCode', email, code }); }
   async function sendCode(email) {
     setStatus('⏳ 寄信中…');
@@ -218,7 +267,7 @@
   }
 
   async function afterLogin(r, shared) {
-    meta = { sub: r.sub, email: r.email, sync: r.syncCode || '', key: r.key, rev: r.cloud.rev, dirty: false, shared, sess: '', last: 0 };
+    meta = { sub: r.sub, email: r.email, sync: r.syncCode || '', key: r.key, rev: r.cloud.rev, dirty: false, limited: !!r.limited, shared, sess: '', last: 0 };
     if (shared) { meta.sess = String(Date.now()) + Math.random().toString(36).slice(2); ssSet(SESS_KEY, meta.sess); }
     saveMeta();
     status = '✅ 登入成功';
@@ -303,37 +352,50 @@
             <div id="cloudSyncCode" style="font-size:1.8rem;font-weight:900;letter-spacing:.12em;font-family:monospace;">${esc(meta.sync)}</div>
             <div class="section-sub" style="margin:0;">在別的電腦、平板輸入這組就能接著玩。請抄下來或拍照留著；忘記了可以用信箱找回。</div>
           </div>` : ''}
+          ${meta.limited ? '<p class="section-sub" style="margin-bottom:6px;">你是只打帳號登入的。要看同步碼、換回舊進度、放立牌照片或刪除雲端資料，請登出後改用同步碼登入。</p>'
+          : '<div id="cloudAcctPanel" style="display:none;background:#eef6ff;border:2px solid #bcd9f5;border-radius:14px;padding:10px 14px;margin:0 0 10px;"></div>'}
           <p class="section-sub" id="cloudStatus" style="font-weight:800;margin-bottom:10px;">${esc(status || (meta.dirty ? '☁️ 有新進度，等一下會自動存到雲端' : '✅ 已同步'))}</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button class="btn btn-green" id="cloudSyncNow">🔄 立刻同步</button>
             <button class="btn btn-soft" id="cloudLogout">👋 登出</button>
           </div>
-          <p class="section-sub" style="margin-top:8px;font-size:.85rem;">登出後，這台裝置會回到你登入前的樣子；你的進度留在雲端，下次輸入同步碼就拿回來。</p>
+          <p class="section-sub" style="margin-top:8px;font-size:.85rem;">登出後，這台裝置會回到你登入前的樣子；你的進度留在雲端，下次登入就拿回來。</p>
           <p class="section-sub" style="margin-top:12px;font-size:.85rem;">
-            進度存在老師的 Google 試算表，只有帳號編號、信箱和學習進度，不存姓名、班級、座號。
-            <a href="#" id="cloudDelete" style="color:#c0392b;">刪除我的雲端資料</a>
+            進度存在老師的 Google 試算表，有帳號編號、信箱和學習進度（考過小畫家能力檢定的，也有當時填的年班、座號、姓名）。
+            ${meta.limited ? '' : '<a href="#" id="cloudDelete" style="color:#c0392b;">刪除我的雲端資料</a>'}
           </p>
         </div>`;
+      showAcctPanel();
       box.querySelector('#cloudSyncNow').onclick = async () => { setStatus('⏳ 同步中…'); if (meta.dirty) await push(false); else await pull(); };
       // v3.10.2：只有一個登出鈕，一律清掉這台裝置上這個帳號的進度（老師 11-24 決定），進度在雲端
       box.querySelector('#cloudLogout').onclick = () => {
         if (meta && meta.sync && !confirm('確定要登出嗎？\n\n你的同步碼是：' + meta.sync + '\n（信箱裡的信也有）下次輸入同步碼，就能拿回進度。')) return;
         logout(true);
       };
-      box.querySelector('#cloudDelete').onclick = ev => { ev.preventDefault(); deleteCloud(); };
+      const del = box.querySelector('#cloudDelete');
+      if (del) del.onclick = ev => { ev.preventDefault(); deleteCloud(); };
     } else {
       box.innerHTML = `
         <div class="card-box">
           <div class="section-title"><span>☁️ 在學校、家裡都玩同一份進度（自由選擇）</span></div>
           <p class="section-sub">
             登入後進度會自動存到雲端，換一台電腦或平板登入就能接著玩。<b>不登入也完全沒關係</b>，進度會照常存在這台裝置。
-            會存的只有：信箱、學習進度（星星、經驗值、練習紀錄、狗狗），不存姓名、班級、座號，隨時可以刪除。
+            會存的只有：信箱、學習進度（星星、經驗值、練習紀錄、狗狗；考過小畫家能力檢定的，還有當時填的年班、座號、姓名），隨時可以刪除。
             <a href="./privacy.html" target="_blank" rel="noopener">隱私權政策</a>
           </p>
           <label style="display:flex;align-items:center;gap:8px;font-weight:800;margin:8px 0 12px;cursor:pointer;">
             <input type="checkbox" id="cloudShared" style="width:22px;height:22px;"> 這是共用電腦（電腦教室），關掉網頁就自動登出
           </label>
           <div style="display:grid;gap:12px;">
+            <div id="cloudAcctBox" style="display:none;background:#eef6ff;border:2px solid #bcd9f5;border-radius:16px;padding:12px 14px;">
+              <div style="font-weight:900;margin-bottom:6px;">🙋 只打帳號登入（信箱 @ 前面那一段）</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="cloudAcctIn" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例如 110234"
+                  style="flex:1;min-width:160px;font-size:1.3rem;padding:8px 12px;border-radius:12px;border:2px solid #d8c8b4;">
+                <button class="btn btn-green" id="cloudAcctGo">登入</button>
+              </div>
+              <div class="section-sub" style="margin:6px 0 0;font-size:.85rem;">第一次要先用下面的同步碼登入一次。只能登入自己的帳號喔！</div>
+            </div>
             <div id="cloudSyncBox" style="background:#fffaf2;border:2px solid #e6d9c8;border-radius:16px;padding:12px 14px;">
               <div style="font-weight:900;margin-bottom:6px;">🔑 我已經有同步碼</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -371,6 +433,9 @@
           <p class="section-sub" id="cloudStatus" style="font-weight:800;margin-top:10px;">${esc(status)}</p>
         </div>`;
       const q = id => box.querySelector(id);
+      showAcctBox();
+      q('#cloudAcctGo').onclick = () => { const v = q('#cloudAcctIn').value.normalize('NFKC').trim(); if (v) acctLogin(v); else setStatus('請先輸入帳號（信箱 @ 前面那一段）'); };
+      q('#cloudAcctIn').onkeydown = ev => { if (ev.key === 'Enter') q('#cloudAcctGo').click(); };
       q('#cloudSyncGo').onclick = () => { const v = q('#cloudSyncIn').value.trim(); if (v) codeLogin(v); else setStatus('請先輸入同步碼'); };
       q('#cloudSyncIn').onkeydown = ev => { if (ev.key === 'Enter') q('#cloudSyncGo').click(); };
       q('#cloudMailGo').onclick = async () => {
@@ -453,6 +518,6 @@
   window.PuppyCloud = {
     on: ON, changed, render, start,
     signedIn: () => !!meta, meta: () => meta, status: () => status,
-    _t: { push, pull, onCredential, codeLogin, sendCode, verifyEmail, logout, deleteCloud, autoMerge, adopt }
+    _t: { push, pull, onCredential, codeLogin, acctLogin, sendCode, verifyEmail, logout, deleteCloud, autoMerge, adopt }
   };
 })();
