@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.99.0';
-  const APP_BUILD = '20261225-9';
+  const APP_VERSION = 'v3.100.0';
+  const APP_BUILD = '20261225-10';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5168,6 +5168,19 @@
           T._t.setGrace(false);
           T._t.tick();
           if (PZ.isPlaying() || !pane.querySelector('.pt-lock')) msgs.push('用完時間後開新的一局沒有被擋下');
+          { // v3.100.0：棋類小教室不扣時間；時間用完也能從休息卡進去，但比賽還是擋下
+            const n0 = pane.querySelectorAll('[data-room]').length, want = PZ.rooms().reduce((a, h) => a + h.list.length, 0);
+            if (want !== 6 || n0 !== want) msgs.push(`休息卡的小教室按鈕 ${n0} 個，應該 6 個`);
+            PZ.rooms().forEach(h => h.list.forEach((x, k) => {
+              PZ.show(); const b = pane.querySelector(`[data-room="${h.id},${k}"]`); if (b) b.click();
+              const u0 = T._t.today().used; T._t.poke(); T._t.tick(); T._t.tick();
+              if (!PZ.isFree() || PZ.isPlaying() || T._t.today().used !== u0 || !bar.classList.contains('pt-free') || !/不扣時間/.test(bar.textContent)) msgs.push(h.name + x + '時間用完進不去、扣了時間或沒有標示');
+              PZ.stop();
+            }));
+            window.PuppyChess._t.start('ai', 'cs1'); T._t.tick();
+            if (PZ.isPlaying()) msgs.push('時間用完還能開始下棋比賽');
+            PZ.stop(); T.refresh();
+          }
           T._t.today().used = 0;
           PZ.show(); T.refresh();
           if (pane.querySelector('.pt-lock') || !/33:00/.test(bar.textContent)) msgs.push('還有時間時應該看到遊戲選單和剩下時間');

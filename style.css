@@ -2127,3 +2127,8 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
   .bk-play .bk-say { font-size: .95rem; }
 }
 .rv-play .xq-dot { animation: none; opacity: .95; }
+
+/* v3.100.0：小教室不扣時間的標示 */
+.free-tag { display: inline-block; margin-left: 8px; background: #2f9e5a; color: #fff; border-radius: 999px; padding: 3px 12px; font-size: .92rem; font-weight: 800; vertical-align: middle; }
+.free-note { background: #d8f5e1; border: 3px solid #2f9e5a; border-radius: 16px; padding: 8px 14px; margin: 8px 0; color: #14532d; line-height: 1.6; font-size: 1.05rem; }
+.free-note small { color: #3f6b4f; }
