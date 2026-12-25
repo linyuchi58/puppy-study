@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.101.0';
-  const APP_BUILD = '20261225-11';
+  const APP_VERSION = 'v3.102.0';
+  const APP_BUILD = '20261226-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -920,7 +920,7 @@
   //  state.daylog = { 'YYYY-MM-DD': [{ t: 時間, p: '數學教室／減法／100 減多少（湊百）', s: 這次的星星, a: 實際加進總數的星星 }] }
   //  只留最近 3 天；兩台裝置合併時同一天的紀錄兩邊都留（cloud_merge 陣列聯集）
   // ════════════════════════════════════════════════════════════════════
-  const DAYLOG_SUBJ = { english: '英語學習', homework: '好習慣打卡', math: '數學教室', typing: '英打練習', puzzle: '益智挑戰', calm: '心情小站', duel: '雙人對戰' };
+  const DAYLOG_SUBJ = { english: '英語學習', homework: '好習慣打卡', math: '數學教室', typing: '英打練習', puzzle: '益智挑戰', calm: '心情小站', duel: '雙人對戰', flip: '翻牌挑戰' };
   function dayLogPath(subj, text) {
     const t = String(text || '').replace(/[（(]\+\d+⭐[)）]/g, '').replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, '').trim();
     return (DAYLOG_SUBJ[subj] || '其他') + (t ? '／' + t : '');
@@ -1017,6 +1017,7 @@
     if (currentQuiz && activeTab === 'english') return true;
     if (window.PuppySEL && window.PuppySEL.isOpen && window.PuppySEL.isOpen()) return true;
     if (window.PuppyDuel && window.PuppyDuel.isOpen()) return true;
+    if (window.PuppyFlip && window.PuppyFlip.isOpen()) return true;   // v3.102.0
     if (window.PuppyStory && window.PuppyStory.isOpen()) return true;
     if (window.PuppyGift && window.PuppyGift.isOpen()) return true;
     if (window.PuppyClaw && window.PuppyClaw.isOpen()) return true;
@@ -3864,6 +3865,30 @@
       }
     });
   }
+  // v3.102.0：🃏 翻牌挑戰（從「今天」分頁開始；1 人，或同一台 2～4 人同時翻）
+  if (window.PuppyFlip) {
+    window.PuppyFlip.mount({
+      getState: () => state,
+      save: () => saveState(),
+      award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
+      petSay: (msg, mood) => petSay(msg, mood || 'normal'),
+      refresh: () => { if (activeTab === 'today') switchTab('today'); },
+      // mine＝先用這位學生學過的字；用號碼的牌每台要一樣，只能用固定的前 200 個基礎單字
+      words: mine => {
+        if (!vocabDB) return [];
+        const ids = (vocabDB.tracks.kid || []).slice(0, 200), seen = new Set(), out = [];
+        const add = id => {
+          const w = vocabDB.byid[id];
+          if (!w || seen.has(w.id)) return;
+          const en = String(w.w || '').split('/')[0].trim(), zh = shortGloss(w);
+          if (en && zh) { seen.add(w.id); out.push({ w: en, z: zh }); }
+        };
+        if (mine) Object.keys(state.eng.words || {}).forEach(k => add(parseInt(k, 10)));
+        if (out.length < 40) ids.forEach(add);
+        return out;
+      }
+    });
+  }
   // v3.39.0：⏰ 益智遊戲每日時間（要在益智挑戰之前掛上）
   if (window.PuppyPlaytime) {
     window.PuppyPlaytime.mount({
@@ -5551,6 +5576,44 @@
         ok(DT.game().done && state.stars === s0 + 1, '一天最多 3 場參加獎');
         window.PuppyDuel.close();
         ok(!window.PuppyDuel.isOpen() && !document.body.classList.contains('du-on'), '結束對戰回到原本畫面');
+        state = loadState();
+      }
+      // v3.102.0：翻牌挑戰
+      if (window.PuppyFlip) {
+        state = loadState();
+        const F = window.PuppyFlip, FT = F._t;
+        const fbad = FT.check();
+        ok(!fbad.length, '翻牌：每副牌都配得完、答案不重複，同一個號碼洗出一樣的牌' + (fbad.length ? '：' + fbad.slice(0, 3).join('、') : ''));
+        ok(!FT.readCode('123') && !FT.readCode('99999') && !FT.readCode('00000') && !FT.readCode('abcde'), '翻牌：打錯的號碼不會開始');
+        const pos = (P, k) => P.cards.map((c, i) => (c.k === k ? i : -1)).filter(i => i >= 0);
+        const solve = p => { const P = FT.game().P[p]; for (let k = 0; k < FT.game().size; k++) if (!P.cards[pos(P, k)[0]].done) pos(P, k).forEach(i => FT.tap(p, i)); };
+        F.start({ deck: 'pic', size: 6, n: 2, sit: 'face' });
+        let g = FT.game();
+        ok(FT.tap(0, 0) === 'ignored', '翻牌：倒數的時候不能先翻');
+        FT.go();
+        const A = g.P[0], a0 = pos(A, 0), a1 = pos(A, 1);
+        ok(FT.tap(0, a0[0]) === 'one' && FT.tap(0, a0[0]) === 'ignored' && FT.tap(0, a1[0]) === 'no' && FT.tap(0, a1[1]) === 'wait', '翻牌：一次兩張，同一張不能按兩次，不一樣要先看一下');
+        ok(FT.tap(1, pos(g.P[1], 0)[0]) === 'one' && FT.tap(1, pos(g.P[1], 0)[1]) === 'yes' && g.P[1].pairs === 1 && A.pairs === 0, '翻牌：兩個人同時翻，互相不影響');
+        FT.cover(0);
+        ok(!A.cards[a0[0]].up && !document.querySelector(`[data-fl="0:${a0[0]}"]`).classList.contains('up'), '翻牌：不是一對就蓋回去');
+        const s0 = state.stars;
+        solve(1);
+        ok(g.P[1].fin && g.state === 'play' && g.end > Date.now(), '翻牌：有人先配完，其他人還有 30 秒');
+        FT.finish();
+        ok(g.state === 'done' && g.P[1].rank === 1 && A.rank === 2 && state.stars === s0 + 1 && FT.data().days[todayStr()].r === 1, '翻牌：先配完的第 1 名，參加獎 +1⭐');
+        const rk = [{ pairs: 6, fin: true, ms: 9000 }, { pairs: 6, fin: true, ms: 8000 }, { pairs: 3 }, { pairs: 3 }]; FT.rank(rk);
+        ok(rk.map(x => x.rank).join() === '2,1,3,3', '翻牌：名次先比配對數、再比時間，一樣就同名次');
+        F.start({ deck: 'mid', size: 6, n: 1 }); FT.go(); g = FT.game(); g.t0 -= 20000; solve(0);
+        ok(g.state === 'done' && FT.data().best['mid-6'] >= 20 && g.code > 10000, '翻牌：1 人玩記下最快紀錄，也有號碼可以給同學');
+        const b0 = FT.data().best['mid-6'], c0 = g.code;
+        F.start({ deck: 'mid', size: 6, n: 1, code: c0 }); FT.go(); g = FT.game(); solve(0);
+        ok(g.try === 2 && FT.data().best['mid-6'] === b0, '翻牌：同一副牌再玩不算新紀錄');
+        F.start({ deck: 'pic', size: 6, n: 1 }); FT.go(); solve(0);
+        ok(state.stars === s0 + 3 && FT.rewardsLeft() === 0, '翻牌：一天最多 3 場參加獎');
+        F.close();
+        ok(!F.isOpen() && !document.body.classList.contains('fl-on'), '翻牌：結束後回到原本畫面');
+        if (window.PuppyMerge && window.PuppyMerge.merge) ok(window.PuppyMerge.merge({ flip: { best: { a: 9 } } }, { flip: { best: { a: 12 } } }).flip.best.a === 9, '翻牌：兩台裝置合併，最快紀錄取比較快的');
+        try { localStorage.removeItem('puppy_flip_codes'); } catch (e) { /* 忽略 */ }
         state = loadState();
       }
       // v3.27.0：每日三任務
