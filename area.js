@@ -1214,7 +1214,7 @@
 .ar-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px}
 .ar-card{border:2px solid #e3e8f0;border-radius:16px;padding:14px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:6px;transition:transform .12s,box-shadow .12s}
 .ar-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.08)}
-.ar-card b{font-size:1.12rem}.ar-card .ar-ci{font-size:2rem}.ar-card small{color:#667;line-height:1.5}
+.ar-card b{font-size:1.12rem}.ar-card small b{font-size:inherit}.ar-card .ar-ci{font-size:2rem}.ar-card small{color:#667;line-height:1.5}
 .ar-prog{font-size:.85rem;color:#2e7d32;font-weight:bold}
 .ar-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .ar-top h3{margin:0;font-size:1.15rem;flex:1}
@@ -1279,7 +1279,7 @@
       ${topBar('🧩 複合圖形的面積（約 5 年級）', '回數學教室')}
       <p class="section-sub">複合圖形就是「好幾個圖形拼在一起」。學會四招，再難的圖都能拆開來算！<br>建議順序：<b>① 先學四招</b> → <b>② 做課本題目</b>（每題都可以一步一步學） → <b>③ 到挑戰區</b>練熟。</p>
       <div class="ar-cards">
-        <button class="ar-card" data-go="methods"><span class="ar-ci">📘</span><b>① 學方法：四招</b><small>切一切、補一補、移一移、等底等高。自己拉滑桿、按按鈕，看圖形怎麼變。</small><span class="ar-prog">已學會 ${doneM}／${METHODS.length} 招</span></button>
+        <button class="ar-card" data-go="methods"><span class="ar-ci">📘</span><b>① 學方法：四招</b><small>切一切、補一補、移一移、等底等高。自己拖頂點、推小球、拉滑桿，看圖形怎麼變。</small><span class="ar-prog">已學會 ${doneM}／${METHODS.length} 招</span></button>
         <button class="ar-card" data-go="list"><span class="ar-ci">📖</span><b>② 課本題目</b><small>課本、練習百分百、習作、綜合練習的題目。可以一步一步學，也可以自己算。</small><span class="ar-prog">已完成 ${doneBook}／${BOOK.length} 題</span></button>
         <button class="ar-card" data-go="chal"><span class="ar-ci">🏆</span><b>③ 挑戰區</b><small>電腦出的類似題，每次數字都不一樣。分 ★ 基本、★★ 進階、★★★ 挑戰。</small><span class="ar-prog">${LEVELS.map(l => `${l.name.split(' ')[0]} 最佳 ${+m.best[l.k] || 0}／${ROUND_N}`).join('　')}</span></button>
       </div>
@@ -1311,10 +1311,8 @@
         <div class="ar-tabs"><button class="btn btn-soft${(mState.mv || 'park') === 'park' ? ' on' : ''}" data-mv="park">梯形公園</button><button class="btn btn-soft${mState.mv === 'cross' ? ' on' : ''}" data-mv="cross">十字道路</button></div>
         <div class="ar-fig ar-mfig" id="arMFig"></div><p>🚚 剪下道路、移過去：<input type="range" class="ar-slider" id="arMSl" min="0" max="100" value="0"></p>
         <div class="ar-live" id="arMLive"></div>`;
-    } else {
-      body = `<p class="ar-mbox">兩條<b>平行線</b>中間，<b>底一樣長</b>的三角形（或平行四邊形），<b>高也一樣</b>。<br>拉動滑桿，頂點（或上邊）一直滑，形狀變得很斜，可是面積數字都不會變！這就是甲乙丙那一題、兩個正方形那一題的祕密。</p>
-        <div class="ar-fig ar-mfig" id="arMFig"></div><p>📐 三角形的頂點：<input type="range" class="ar-slider" id="arMSl" min="0" max="100" value="40"></p><p>📐 平行四邊形的上邊：<input type="range" class="ar-slider" id="arMSl2" min="0" max="100" value="30"></p>
-        <div class="ar-live" id="arMLive"></div>`;
+    } else {   // v3.96.0：兩條滑桿換成動手活動（tri.js）
+      body = `<p class="ar-mbox">兩條<b>平行線</b>中間，<b>底一樣長</b>的三角形，<b>高也一樣</b>，不管多斜，<b>面積都一樣</b>。真的嗎？自己動手拖拖看！<br>建議從第 1 個開始玩，玩完再回來做「小試身手」。</p>${window.PuppyTri ? window.PuppyTri.cardsHtml(data().done) : ''}`;
     }
     const doneM = data().done['m:' + curM];
     return `<div class="card-box ar-root">${topBar(`${M.icon} ${M.name}`, '回四招')}
@@ -1323,6 +1321,10 @@
         <div class="ar-q">${q.q}</div>
         <div class="ar-inrow"><input class="ar-in" id="arIn" inputmode="decimal" autocomplete="off"><button class="btn btn-orange" id="arOk">✔ 確定</button><button class="btn btn-soft" id="arHint">💡 提示</button></div>
         <div class="ar-msg" id="arMsg"></div><div class="ar-hint" id="arHintBox" hidden></div></div></div>`;
+  }
+  function openTri(id) {
+    const el = pane;
+    window.PuppyTri.open(el, id, { rewardOnce: (k, n) => rewardOnce(k, '第四招／' + n), rewardChal, back: () => { if (pane === el) { view = 'method'; curM = 'same'; render(); } } });
   }
   function mountMethod() {
     const box = pane.querySelector('#arMFig'), live = pane.querySelector('#arMLive');
@@ -1371,18 +1373,7 @@
       sl.addEventListener('input', upd); upd();
       pane.querySelectorAll('[data-mv]').forEach(b => { if (b.tagName === 'BUTTON') b.addEventListener('click', () => { mState.mv = b.dataset.mv; render(); }); });
     } else {
-      const sl = pane.querySelector('#arMSl'), sl2 = pane.querySelector('#arMSl2');
-      const upd = () => {
-        const ax = sl.value / 100 * 14 - 2, s = sl2.value / 100 * 12 - 3;
-        const f = fig([S('t', [[1, 0], [7, 0], [ax, 6]], C.Y, { stroke: '#b0a040' }), S('p', [[16, 0], [22, 0], [22 + s, 6], [16 + s, 6]], 'rgba(160,210,120,.7)', { stroke: '#5a8a3a' })], {
-          lines: [L([-4, 0], [33, 0], { col: '#777', dash: 1 }), L([-4, 6], [33, 6], { col: '#777', dash: 1 }), L([ax, 6], [ax, 0], { dash: 1, col: '#c2185b' }), L([16 + s, 6], [16 + s, 0], { dash: 1, col: '#c2185b' })],
-          dims: [D([1, 0], [7, 0], '底 6'), D([16, 0], [22, 0], '底 6')],
-          texts: [T([ax + 1.6, 3], '高 6', { col: '#c2185b', size: 13 }), T([16 + s + 1.6, 3], '高 6', { col: '#c2185b', size: 13 })]
-        });
-        box.innerHTML = figSvg(f, [], { h: 240 }).html;
-        live.innerHTML = '三角形：6×6÷2＝<u>18</u>　　平行四邊形：6×6＝<u>36</u>　（怎麼滑都不變！）';
-      };
-      sl.addEventListener('input', upd); sl2.addEventListener('input', upd); upd();
+      pane.querySelectorAll('[data-tri]').forEach(b => b.addEventListener('click', () => openTri(b.dataset.tri)));
     }
     // 小試身手
     const q = MQ[curM], inp = pane.querySelector('#arIn'), msg = pane.querySelector('#arMsg'), hb = pane.querySelector('#arHintBox');
@@ -1696,7 +1687,7 @@
     open(el, back) { pane = el; onBack = back; addStyle(); view = 'home'; run = null; setFlash(''); render(); },
     isOpen() { return !!pane && !!pane.querySelector('.ar-root'); },
     BOOK, GEN, LEVELS, METHODS,
-    _t: { checkAll, checkProblem, evalExpr, parseAns, polyArea, roadFig, genProblem, rewardOnce, rewardChal, data, today, startProblem: (id, ctx) => startProblem(typeof id === 'string' ? BOOK_BY[id] : id, ctx), run: () => run, answerStep, directAnswer, nextInfo, beginWay, startChal, chal: () => chal, setView: v => { view = v; render(); }, curM: m => { curM = m; view = 'method'; render(); } }
+    _t: { checkAll, checkProblem, evalExpr, parseAns, polyArea, roadFig, genProblem, rewardOnce, rewardChal, data, today, startProblem: (id, ctx) => startProblem(typeof id === 'string' ? BOOK_BY[id] : id, ctx), run: () => run, answerStep, directAnswer, nextInfo, beginWay, startChal, chal: () => chal, setView: v => { view = v; render(); }, openTri, curM: m => { curM = m; view = 'method'; render(); } }
   };
   try { addStyle(); } catch (e) { /* 忽略 */ }
 })();

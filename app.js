@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.95.0';
-  const APP_BUILD = '20261225-4';
+  const APP_VERSION = 'v3.96.0';
+  const APP_BUILD = '20261225-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5537,6 +5537,27 @@
         ok(t1.done && state.stars === s0 + 1 && state.xp_total === x0 + 6 && K.today().pv1 === 1, '教具箱一回 5 題完成：今天第一次 +6 經驗值、+1⭐，實際 ' + (state.stars - s0) + '⭐ ' + (state.xp_total - x0));
         round(); round(); const x3 = state.xp_total; round();
         ok(state.stars === s0 + 1 && x3 === x0 + 12 && state.xp_total === x3 && K.today().pv1 === 4, '同一關再練：第 2、3 次各 +3 經驗值、沒有星星，第 4 次沒有經驗值');
+        state = loadState();
+      }
+      // v3.96.0：📐 第四招的拖頂點活動
+      if (window.PuppyTri && window.PuppyArea) {
+        state = loadState(); state.areac = {};
+        const TR = window.PuppyTri, terr = TR._t.checkAll(200), el = document.createElement('div');
+        ok(!terr.length && TR.ACTS.length === 6, '第四招：33 種頂點位置，每排球數不變、紙條面積都是 10、剪拼都剛好蓋滿長方形；5 種闖關題各出 200 題答案都對' + (terr.length ? '：' + terr.slice(0, 3).join('；') : ''));
+        document.body.appendChild(el);
+        const s0 = state.stars, x0 = state.xp_total;
+        window.PuppyArea.open(el, () => {}); window.PuppyArea._t.curM('same');
+        const cards = el.querySelectorAll('[data-tri]').length;
+        el.querySelector('[data-tri="trap"]').click();
+        const kb = k => el.querySelector('.tr-h').dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+        const before = !!el.querySelector('[data-o]');
+        for (let i = 0; i < 12; i++) kb('ArrowLeft');
+        const asked = el.querySelectorAll('[data-o]').length; el.querySelector('[data-o="1"]').click();
+        const wrong = state.xp_total === x0; el.querySelector('[data-o="0"]').click();
+        ok(cards === 6 && !before && asked === 4 && wrong && state.xp_total === x0 + 4 && state.stars === s0 + 1, '第四招：紅點拖到紫點才出題，答錯不給分，答對第一次 +4 經驗值、+1⭐');
+        el.querySelector('#trBack').click();
+        ok(el.querySelectorAll('[data-tri]').length === 6 && !!el.querySelector('#arIn'), '第四招：按返回會回到活動清單，小試身手還在');
+        window.PuppyArea._t.setView('home'); el.querySelector('#arBack').click(); el.remove();
         state = loadState();
       }
       // v3.79.0：🧩 複合圖形的面積
