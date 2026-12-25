@@ -324,6 +324,7 @@
       <div class="td-head card-box">
         <div class="section-title"><span>🌟 今天</span><span class="td-pill">🔥 連續 ${(H.getState().streak || {}).n || 0} 天</span></div>
         <p class="section-sub">每天回來先看這一頁：今天的任務、該複習什麼、成長地圖走到哪裡，一眼就知道。</p>
+        ${window.PuppyBug ? window.PuppyBug.cardHtml() : ''}
         ${logHtml()}
       </div>
       ${window.PuppyQuiz ? window.PuppyQuiz.cardHtml() : ''}
@@ -341,6 +342,7 @@
       </div>
       ${reportHtml()}`;
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
+    if (window.PuppyBug) window.PuppyBug.bind(pane, () => { if (pane.style.display !== 'none') render(); });
     on('#tdLogBtn', () => { logOpen = !logOpen; render(); });
     on('#tdPark', e => { if (window.PuppyParkOpen) { e.preventDefault(); window.PuppyParkOpen(); } });
     on('#tdRvMath', () => H.goMathReview());

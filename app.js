@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.100.0';
-  const APP_BUILD = '20261225-10';
+  const APP_VERSION = 'v3.101.0';
+  const APP_BUILD = '20261225-11';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1021,6 +1021,7 @@
     if (window.PuppyGift && window.PuppyGift.isOpen()) return true;
     if (window.PuppyClaw && window.PuppyClaw.isOpen()) return true;
     if (window.PuppyGacha && window.PuppyGacha.isOpen()) return true;   // v3.99.0
+    if (window.PuppyBug && window.PuppyBug.isOpen()) return true;   // v3.101.0
     if (window.PuppyQuiz && window.PuppyQuiz.isOpen()) return true;
     const bd = document.getElementById('modalBackdrop');
     if (bd && bd.classList.contains('open')) return true;
@@ -3790,6 +3791,23 @@
       }
     });
   }
+  // v3.101.0：🐞 回報問題（送到雲端；確認真的有問題就領獎）
+  if (window.PuppyBug) {
+    window.PuppyBug.mount({
+      test: SELFTEST || /[?&]apptest=1/.test(location.search),
+      getState: () => state, save: () => saveState(), ver: () => `${APP_VERSION}（${APP_BUILD}）`,
+      login: () => (window.PuppyCloud && window.PuppyCloud.on && window.PuppyCloud.meta()) || null,
+      goLogin: () => { switchTab('transfer'); petSay('🔑 登入以後，回到「今天」就可以回報問題了！', 'happy'); },
+      addStars: (n, text) => {
+        state.stars = (state.stars || 0) + n;
+        state.totals.stars_earned = (state.totals.stars_earned || 0) + n;
+        ledgerAdd(n, 0); dayLogAdd('回報問題的獎勵', n, n); saveState(); updatePetSidebar(); petSay(`✨ ${text}`, 'happy');
+      },
+      busy: () => wheelBusy() || !!document.querySelector('.cloud-ask, #cloudOverlay'),
+      say: msg => petSay(msg, 'happy'),
+      refresh: () => { updatePetSidebar(); if (activeTab === 'today' && window.PuppyToday) window.PuppyToday.show(); }
+    });
+  }
   // v3.23.0：🌟 今天（錯題複習本……）
   if (window.PuppyToday) {
     window.PuppyToday.mount(document.getElementById('tab-today'), {
@@ -5337,6 +5355,18 @@
       if (window.PuppyGacha) {   // v3.99.0
         const GA = window.PuppyGacha._t;
         ok(GA.checkAll(), '國語扭蛋機：新關卡 3 格、複習有每日上限、沒能量不能轉、每顆都有獎、不連續重複、集滿送裝飾、同步不會少' + (GA.errs.length ? '：' + GA.errs.join('；') : ''));
+      }
+      if (window.PuppyBug) {   // v3.101.0：回報問題的獎勵：夾娃娃（夾到為止）、扭蛋各多一次；用掉就沒了；同步不會重複
+        const keepB = JSON.stringify([state.bug || null, state.claw || null, state.gacha || null]);
+        delete state.bug; state.claw = {}; state.gacha = {};
+        const g0 = window.PuppyGacha.left(), a0 = window.PuppyClaw.bugOn();
+        state.bug = { got: { ba: 1, bb: 1 }, sent: {} };
+        const g1 = window.PuppyGacha.left(), c1 = window.PuppyClaw.bugLeft(), l1 = window.PuppyClaw.left();
+        const src = window.PuppyClaw._t.use(), l2 = window.PuppyClaw.bugLeft(); window.PuppyClaw._t.win(['item', 'ball', 1], src);
+        const mg = window.PuppyMerge.merge({ bug: { got: { ba: 1 }, sent: { ba: 2 } }, claw: { bd: 1 } }, { bug: { got: { ba: 1, bb: 1 }, sent: { ba: 1 } }, claw: {} });
+        ok(!a0 && g1 === g0 + 2 && c1 === 2 && l1 === 99 && src === 'bg|1' && l2 === 2 && window.PuppyClaw.bugLeft() === 1 && Object.keys(mg.bug.got).length === 2 && mg.bug.sent.ba === 2 && mg.claw.bd === 1, '回報問題的獎勵：每件多 1 次扭蛋、1 張夾到為止的娃娃機，夾到才用掉，同步不會重複送');
+        const td = document.createElement('div'); window.PuppyBug._t.setOpen(false); td.innerHTML = window.PuppyBug.cardHtml(); ok(/發現問題/.test(td.textContent) && td.querySelector('#bgBtn'), '回報問題的按鈕在「今天」分頁');
+        ['bug', 'claw', 'gacha'].forEach((k, i) => { const v = JSON.parse(keepB)[i]; if (v) state[k] = v; else delete state[k]; });
       }
       // v3.98.0：西洋棋、黑白棋
       if (window.PuppyChess) {
