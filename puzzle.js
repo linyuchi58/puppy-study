@@ -393,6 +393,7 @@
         // v3.39.0：今天的益智遊戲時間用完了 → 休息卡（去學習區賺時間）
         pane.innerHTML = PT().lockHtml();
         PT().bindLock(pane);
+        pane.querySelectorAll('[data-room]').forEach(b => b.addEventListener('click', () => { const [id, k] = b.dataset.room.split(','); hub = id; subMod(id).learn(+k); }));
         try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ }
         return;
       }
@@ -497,6 +498,10 @@
   // ── 開始遊戲 ──
   // v3.39.0：⏰ 每日遊戲時間用完（而且不是「玩完這一局」的寬限）就不能開新的一局
   const PT = () => window.PuppyPlaytime || null;
+  // v3.100.0（老師 12-25）：棋類小教室不扣時間；時間用完也可以進去學
+  function isFree() { return view === 'sub' && !!sub && !!sub.isFree && sub.isFree(); }
+  const rooms = () => HUBS.filter(h => hubOpen(h.id) && subMod(h.id) && subMod(h.id).learn).map(h => ({ id: h.id, ico: h.ico, name: h.name, list: subMod(h.id).ROOMS }));
+  const ptPaint = () => { const t = PT(); if (t && t.refresh) t.refresh(); };
   function timeOut() { const t = PT(); return !!(t && t.locked() && !t.isGrace()); }
   function newGame(lv, n) {
     if (timeOut()) { view = 'home'; game = null; render(); return; }
@@ -768,17 +773,20 @@
     dayLeft(lv) { const d = today(); return Math.max(0, lv.per - ((d.wins && d.wins[lv.id]) || 0)); },
     wins(id) { return data().wins[id] || 0; },
     best(id) { return data().best[id] || 0; },
-    enter(mod, id) {
+    freeTag: '<span class="free-tag">⏰ 不扣時間</span>',
+    freeNote: '<div class="free-note">📗 <b>小教室不扣遊戲時間</b>，可以慢慢學、學很多次！今天的時間用完了也能進來。<small>（練習賽和比賽才會開始計時）</small></div>',
+    enter(mod, id, free) {
       tryLv(id);              // v3.78.0：id＝關卡代號（練習、自由玩不給）
       answerPeeked = false;   // v3.74.0：每開一局重新計算有沒有看解答
       window.PuppyAnswer.close();
       // v3.39.0：時間用完還開新的一局 → 馬上回到休息卡（子遊戲會先畫出來，下一瞬間換掉）
-      if (timeOut()) { setTimeout(() => { if (timeOut()) stopAll(); }, 0); }
+      if (!free && timeOut()) { setTimeout(() => { if (timeOut() && !isFree()) stopAll(); }, 0); }
       sub = mod; view = 'sub';
       document.body.classList.add('pz-playing');
+      ptPaint();
       try { if (pane.getBoundingClientRect().top < 0) pane.scrollIntoView({ block: 'start' }); } catch (e) { /* 忽略 */ }
     },
-    back() { sub = null; view = 'home'; render(); },
+    back() { sub = null; view = 'home'; render(); ptPaint(); },
     focus() { try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ } },
     petSay(msg) { try { if (api && api.petSay) api.petSay(msg); } catch (e) { /* 忽略 */ } }
   };
@@ -797,6 +805,7 @@
     show() { render(); },
     stop() { stopAll(); },
     atHome() { return view === 'home'; },
+    isFree, rooms,
     hide() { stopDrag(); if (sub && sub.hide) sub.hide(); document.body.classList.remove('pz-playing'); },
     LEVELS,
     ctx,

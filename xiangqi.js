@@ -277,7 +277,7 @@
     const b = mode === 'tut' ? lessonBoard(LESSONS[ln]) : parse(START);
     if (lv && lv.remove) lv.remove.forEach(([r, c]) => { b[at(r, c)] = ''; });
     g = { mode, lv, b, turn: 1, sel: -1, hist: [], undo: 0, over: false, started: 0, result: null, thinking: false, ln: ln || 0, used: 0, seen: {}, hintMove: null };
-    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
+    ctx.enter(api, lv && lv.id, mode === 'tut');   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 
@@ -296,7 +296,8 @@
     return `
       <h3 class="pz-h3">🀄 象棋</h3>
       <p class="section-sub" style="margin-top:0;">你是<b class="xq-red">紅色</b>、先走。把狗狗的<b>將「將死」</b>（逃不掉）就贏了！點一顆棋子，會出現可以走的地方。完全不會也沒關係，先上「象棋小教室」。</p>
-      <h4 class="ck-step">📘 第 1 步：從零開始學</h4>
+      <h4 class="ck-step">📘 第 1 步：從零開始學${ctx.freeTag}</h4>
+      ${ctx.freeNote}
       <div class="pz-levels">
         <button class="pz-level xq-tut-card${done >= LESSONS.length ? ' done' : ''}" data-xqt="1">
           <span class="pz-lv-top"><span class="pz-lv-name">📘 象棋小教室</span></span>
@@ -325,7 +326,7 @@
     return `
       <div class="card-box pz-play xq-play">
         <div class="pz-top">
-          <b class="pz-title">${titleText()}</b>
+          <b class="pz-title">${titleText()}</b>${g.mode === 'tut' ? ctx.freeTag : ''}
           ${L ? (L.limit ? `<span class="pz-stat">第 <span id="xqN">0</span>／${L.limit} 步</span>` : '') : '<span class="pz-stat">第 <span id="xqN">0</span> 手</span>'}
           <button class="btn btn-soft pz-quit" id="xqQuit">🏠 回益智選單</button>
         </div>
@@ -731,6 +732,9 @@
     },
     render() { if (g) render(); else ctx.back(); },
     isPlaying() { return !!g && !g.over && g.mode !== 'tut'; },
+    isFree() { return !!g && g.mode === 'tut'; },   // v3.100.0：小教室不扣時間
+    ROOMS: ['小教室'],
+    learn() { start('tut', null, Math.min(tutDone(), LESSONS.length - 1)); },
     hide() { },
     LEVELS, PRACTICE,
     _t: { start, tap, aiMove, legalAll, legalFrom, pseudo, inCheck, isMate, parse, fromList, at, LESSONS, solve, lessonBoard, checkAll, selfPlay, game: () => g, whyNot }

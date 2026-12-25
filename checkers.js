@@ -191,7 +191,7 @@
     } else b = freshBoard(lv && lv.n);
     const ids = makeIds(b);
     g = { mode, lv, b, ids, whoId: (mode === 'tut' && LESSONS[ln].who) ? ids[ix(LESSONS[ln].who[0], LESSONS[ln].who[1])] : 0, turn: 1, sel: -1, hist: [], undo: 0, over: false, started: 0, result: null, thinking: false, anim: false, ln: ln || 0, used: 0 };
-    ctx.enter(api, lv && lv.id);   // v3.78.0：記這一關開始幾次（算卡關）
+    ctx.enter(api, lv && lv.id, mode === 'tut');   // v3.78.0：記這一關開始幾次（算卡關）
     render();
   }
 
@@ -210,7 +210,8 @@
     return `
       <h3 class="pz-h3">🔴 跳棋</h3>
       <p class="section-sub" style="margin-top:0;">把你的 10 顆<b>粉紅彈珠</b>全部搬到<b>對面的三角形</b>就贏！可以走一格，也可以<b>跳過</b>旁邊的彈珠，還能<b>連續跳</b>。第一次玩？先上「跳棋小教室」。</p>
-      <h4 class="ck-step">📘 第 1 步：從零開始學</h4>
+      <h4 class="ck-step">📘 第 1 步：從零開始學${ctx.freeTag}</h4>
+      ${ctx.freeNote}
       <div class="pz-levels">
         <button class="pz-level ck-tut-card${done >= LESSONS.length ? ' done' : ''}" data-ckt="1">
           <span class="pz-lv-top"><span class="pz-lv-name">📘 跳棋小教室</span></span>
@@ -239,7 +240,7 @@
     return `
       <div class="card-box pz-play ck-play">
         <div class="pz-top">
-          <b class="pz-title">${titleText()}</b>
+          <b class="pz-title">${titleText()}</b>${g.mode === 'tut' ? ctx.freeTag : ''}
           ${L ? (L.limit ? `<span class="pz-stat">第 <span id="ckN">0</span>／${L.limit} 步</span>` : '') : '<span class="pz-stat">第 <span id="ckN">0</span> 手</span><span class="pz-stat ck-score" id="ckScore"></span>'}
           <button class="btn btn-soft pz-quit" id="ckQuit">🏠 回益智選單</button>
         </div>
@@ -618,6 +619,9 @@
     },
     render() { if (g) render(); else ctx.back(); },
     isPlaying() { return !!g && !g.over && g.mode !== 'tut'; },
+    isFree() { return !!g && g.mode === 'tut'; },   // v3.100.0：小教室不扣時間
+    ROOMS: ['小教室'],
+    learn() { start('tut', null, Math.min(tutDone(), LESSONS.length - 1)); },
     hide() { },
     LEVELS, PRACTICE,
     _t: { start, tap, aiMove, movesFrom, allMoves, won, freshBoard, ix, CELLS, HOME, LESSONS, solvable, selfPlay, checkAll, game: () => g, inGoal, total }

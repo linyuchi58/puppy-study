@@ -259,6 +259,8 @@
   }
   function barHtml() {
     const t = info();
+    const P = pz();
+    if (P && P.isFree && P.isFree()) return `<span class="pt-ico">📗</span><span class="pt-main"><b>小教室不扣時間，放心慢慢學！</b></span><span class="pt-keep">⏸ 遊戲時間停在 <b>${fmt(t.left)}</b></span>@@`;
     const pct = t.total ? Math.max(0, Math.min(100, Math.round(t.left / t.total * 100))) : 0;
     const lvTxt = t.levelFull ? `學習加時已滿 ${LEVEL_CAP_MIN} 分` : `學習加時 ${t.levelMin}／${LEVEL_CAP_MIN} 分`;
     const lvLine = t.guest
@@ -281,7 +283,9 @@
     if (h !== lastHtml) { const [top, rest] = h.split('@@'); b.innerHTML = top; if (more) more.innerHTML = rest; lastHtml = h; }
     const tb = document.querySelector('.topbar');
     b.style.top = (tb ? tb.offsetHeight : 0) + 'px';
-    b.classList.toggle('pt-out', info().left <= 0);
+    const P = pz(), free = !!(P && P.isFree && P.isFree());
+    b.classList.toggle('pt-free', free);
+    b.classList.toggle('pt-out', !free && info().left <= 0);
     b.classList.toggle('pt-paused', paused);
   }
 
@@ -304,10 +308,17 @@
           <button class="btn btn-orange" data-pt-go="typing">⌨️ 打字</button>
           <button class="btn btn-orange" data-pt-go="lab">🔬 實驗室</button>
         </div>
+        ${roomsHtml()}
         <p class="section-sub">${t.guest
           ? `還沒輸入同步碼：每天基本 ${GUEST_BASE_MIN} 分鐘，親密度不加時間。到「搬家碼」輸入同步碼，就是每天基本 ${BASE_MIN} 分鐘，最高親密度 Lv5 以前每升一級多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘（基本＋親密度最多 ${BOND_TOTAL_MAX} 分）`
           : `每天基本 ${BASE_MIN} 分鐘；所有寵物裡最高的親密度，Lv5 以前每升一級每天多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘，基本＋親密度最多 ${BOND_TOTAL_MAX} 分（現在最高是 Lv${t.lv}${topPetTxt()}，多 ${t.lvMin} 分）`}；沒用完的時間不會留到明天。</p>
       </div>`;
+  }
+  // v3.100.0：時間用完還是可以學的棋類小教室（按鈕由 puzzle.js 接）
+  function roomsHtml() {
+    const P = pz(), L = P && P.rooms ? P.rooms() : [];
+    if (!L.length) return '';
+    return `<div class="pt-rooms"><h4>📗 時間用完了也可以學：棋類小教室（不扣時間）</h4><div class="pt-lock-go">${L.map(h => h.list.map((n, k) => `<button class="btn btn-green" data-room="${h.id},${k}">${h.ico} ${h.name}${n}</button>`).join('')).join('')}</div></div>`;
   }
   function bindLock(el) {
     if (!el) return;
@@ -338,6 +349,10 @@
 .pt-bar .pt-lv.pt-guest b{color:#d35400}
 .pt-bar .pt-pause{font-size:.95rem;font-weight:bold;color:#1565c0;background:#e3f2fd;border-radius:10px;padding:2px 10px}
 .pt-bar.pt-paused{background:#eef6ff;border-color:#90caf9}
+.pt-bar.pt-free{background:#d8f5e1;border:3px solid #2f9e5a;color:#14532d}
+.pt-bar.pt-free .pt-main{font-size:1.2rem;flex:1 1 auto}
+.pt-bar .pt-keep{background:#fff;border-radius:10px;padding:2px 10px;font-weight:bold}
+.pt-rooms{background:#e9f9ee;border:3px solid #2f9e5a;border-radius:18px;padding:10px 12px;margin:12px 0}.pt-rooms h4{margin:0;color:#14532d;font-size:1.15rem}
 .pt-bar.pt-out{background:#fdecea;border-color:#f5a8a0}
 .pt-lock{text-align:center;padding:22px 16px}
 .pt-lock .pt-lock-dog{font-size:3rem;line-height:1.2}

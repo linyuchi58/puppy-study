@@ -59,7 +59,7 @@
       const st = mode === 'tut' ? S.lessonInit(pt.lessons[ln]) : S.init(lv);
       g = { mode, lv, part, ln: ln || 0, st, hist: [], sel: -1, hint: null, used: 0, undo: 0, over: false, started: 0, result: null, thinking: false, seen: {}, slips: 0 };
       g.seen[S.key(st)] = 1;
-      ctx.enter(api, lv && lv.id);
+      ctx.enter(api, lv && lv.id, mode === 'tut');
       render();
     }
     const lesson = () => (g && g.mode === 'tut' ? PARTS[g.part].lessons[g.ln] : null);
@@ -81,7 +81,7 @@
           <span class="pz-lv-sub">${w ? `✅ 贏過 ${w} 次` : '還沒贏過'}</span></button>`; };
       const room = (pt, k) => {
         const d = doneList(pt), n = pt.lessons.length, all = d.length >= n;
-        return `<h4 class="ck-step">${pt.ico} 第 ${k + 1} 步：${pt.name}</h4>
+        return `<h4 class="ck-step">${pt.ico} 第 ${k + 1} 步：${pt.name}${ctx.freeTag}</h4>
         <div class="bk-room">
           <button class="pz-level xq-tut-card${all ? ' done' : ''}" data-bkt="${k}">
             <span class="pz-lv-top"><span class="pz-lv-name">${pt.ico} ${all ? '再複習一次' : d.length ? `接著學第 ${nextOf(pt) + 1} 關` : '從這裡開始'}</span></span>
@@ -94,7 +94,7 @@
       const a = PARTS.length;
       return `<h3 class="pz-h3">${S.ico} ${S.name}</h3>
         <p class="section-sub" style="margin-top:0;">${S.intro}</p>
-        ${PARTS.map(room).join('')}
+        ${ctx.freeNote}${PARTS.map(room).join('')}
         <h4 class="ck-step">🏁 第 ${a + 1} 步：練習賽（${S.pracNote}）</h4>
         <div class="pz-levels">${S.PRACTICE.map(prac).join('')}</div>
         <h4 class="ck-step">🐶 第 ${a + 2} 步：跟狗狗正式比賽</h4>
@@ -111,7 +111,7 @@
     function playHtml() {
       const L = lesson();
       return `<div class="card-box pz-play bk-play ${P}-play">
-        <div class="pz-top"><b class="pz-title">${titleText()}</b>
+        <div class="pz-top"><b class="pz-title">${titleText()}</b>${lesson() ? ctx.freeTag : ''}
           ${L ? (L.limit ? `<span class="pz-stat">第 <span id="bkN">0</span>／${L.limit} 步</span>` : '') : '<span class="pz-stat">第 <span id="bkN">0</span> 手</span>'}
           <button class="btn btn-soft pz-quit" id="bkQuit">🏠 回益智選單</button></div>
         ${L ? `<div class="ck-lesson"><span class="ck-lesson-dog">🐶</span><div>${L.text.map(t => `<p>${t}</p>`).join('')}</div></div>` : ''}
@@ -362,6 +362,9 @@
       },
       render() { if (g) render(); else ctx.back(); },
       isPlaying() { return !!g && !g.over && g.mode !== 'tut'; },
+      isFree() { return !!g && g.mode === 'tut'; },   // v3.100.0：小教室不扣時間
+      ROOMS: PARTS.map(p => p.name),
+      learn(k) { start('tut', null, k || 0, nextOf(PARTS[k || 0])); },
       hide() { },
       LEVELS: S.LEVELS,
       PRACTICE: PARTS.map(p => p.lv).concat(S.PRACTICE),   // 給學習分析的關卡名稱用（教室也算一項）
