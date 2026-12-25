@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.102.0';
-  const APP_BUILD = '20261226-1';
+  const APP_VERSION = 'v3.103.0';
+  const APP_BUILD = '20261226-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5623,7 +5623,7 @@
         ok(last === 'win' && g.state === 'done' && state.stars === s0 + 3, '排順序：照順序點完就過關');
         F.start({ game: 'find', deck: 'h', size: 6, n: 1 }); FT.go(); g = FT.game();
         const N = g.c.N, FI = FG.find._t;
-        g.c.ws.forEach(x => { for (let a = 0; a < N * N; a++) for (let b = 0; b < N * N; b++) { const L = FI.line(N, a, b); if (g.state === 'play' && L && L.map(i => g.c.c[i]).join('') === x[0]) { last = FI.findTry(0, b, a); return; } } });
+        g.c.ws.forEach(x => { for (let a = 0; a < N * N; a++) for (let b = 0; b < N * N; b++) { const L = FI.line(N, a, b); if (g.state === 'play' && L && L.map(i => g.P[0].B.c[i]).join('') === x[0]) { last = FI.findTry(0, b, a); return; } } });
         ok(last === 'win' && g.state === 'done', '找單字：每個字都找得到，倒著拖也算對');
         F.close();
         ok(!F.isOpen() && !document.body.classList.contains('ar-on'), '遊樂場：結束後回到原本畫面');

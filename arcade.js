@@ -37,7 +37,8 @@
   const GAMES = {};
   const list = () => ORDER.filter(k => GAMES[k]).map(k => GAMES[k]);
   const deckOf = (g, id) => g.decks.find(d => d.id === id) || g.decks[0];
-  const maxN = g => Math.min(small() ? 2 : 4, g.maxN ? g.maxN() : 4);
+  // 手機：直的最多 2 人；橫的太矮，只能 1 人
+  const maxN = g => Math.min(!small() ? 4 : window.innerWidth > window.innerHeight ? 1 : 2, g.maxN ? g.maxN() : 4);
   const makeCode = (g, deck, size) => 10000 + (ORDER.indexOf(g) * PER + GAMES[g].decks.indexOf(deckOf(GAMES[g], deck)) * 3 + GAMES[g].sizes.indexOf(size)) * 1000 + Math.floor(Math.random() * 1000);
   function readCode(c) {
     if (!/^\d{5}$/.test(String(c)) || +c < 10000) return null;

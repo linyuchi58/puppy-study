@@ -182,9 +182,16 @@
     else pool = A.words(false).filter(x => /^[a-z]{3,6}$/.test(x.w)).map(x => [x.w, x.z]);
     const seen = new Set(); pool = pool.filter(x => !seen.has(x[0]) && seen.add(x[0]));
     if (pool.length < size) return null;
-    for (let t = 0; t < 60; t++) {
-      const ws = [];
-      for (const x of shuffle(pool, rnd)) { if (ws.length < size && !ws.some(y => y[0].includes(x[0]) || x[0].includes(y[0]))) ws.push(x); }
+    const ws = [];
+    for (const x of shuffle(pool, rnd)) { if (ws.length < size && !ws.some(y => y[0].includes(x[0]) || x[0].includes(y[0]))) ws.push(x); }
+    // 空格：英文只補子音，不會湊出奇怪的字；成語補其他成語裡的字
+    const fill = deck === 'i' ? [...new Set(pool.map(x => x[0]).join(''))].filter(x => !ws.some(y => y[0].includes(x))) : [...'bcdfghjklmnpqrstvwxyz'];
+    return ws.length < size ? null : { deck, N, ws, fill: fill.join('') };
+  }
+  // 每個人要找的字一樣、藏的位置不一樣，看對面的也沒有用
+  function findDeal({ deck, N, ws, fill }, rnd) {
+    const F = [...fill], o = shuffle(ws.map((_, i) => i), rnd);
+    for (let t = 0; t < 500; t++) {
       const c = Array(N * N).fill('');
       const put = ([s]) => {
         for (let k = 0; k < 120; k++) {
@@ -195,12 +202,9 @@
         }
         return false;
       };
-      if (ws.length < size || !ws.slice().sort((a, b) => b[0].length - a[0].length).every(put)) continue;
-      // 空格：英文只補子音，不會湊出奇怪的字；成語補其他成語裡的字
-      const fill = deck === 'i' ? [...new Set(pool.map(x => x[0]).join(''))].filter(x => !ws.some(y => y[0].includes(x))) : [...'bcdfghjklmnpqrstvwxyz'];
-      return { N, ws, c: c.map(x => x || fill[R(rnd, 0, fill.length - 1)]) };
+      if (ws.slice().sort((a, b) => b[0].length - a[0].length).every(put)) return { got: [], from: -1, sel: [], o, c: c.map(x => x || F[R(rnd, 0, F.length - 1)]) };
     }
-    return null;
+    return { got: [], from: -1, sel: [], o, c: [] };        // 不會發生（自我測試會檢查）
   }
   // 兩格中間的一直線（橫、直、斜），不是直線就回傳 null
   function line(N, a, b) {
@@ -214,7 +218,7 @@
     const P = A.P(p), B = P.B, c = A.G().c, L = line(c.N, a, b);
     mark(p, B, null); B.from = -1;
     if (!L || L.length < 2 || !A.live(p)) return 'ignored';
-    const s = L.map(i => c.c[i]).join(''), v = [...s].reverse().join('');
+    const s = L.map(i => B.c[i]).join(''), v = [...s].reverse().join('');
     const k = c.ws.findIndex((x, i) => !B.got.includes(i) && (x[0] === s || x[0] === v));
     if (k < 0) return A.miss(p, true);          // 拖歪了很平常，不用停
     B.got.push(k);
@@ -231,12 +235,13 @@
       { id: 'i', icon: '📚', name: '成語', desc: '四字成語' }
     ],
     sizes: [4, 6, 8],
-    maxN: () => (Math.min(window.innerWidth, window.innerHeight) >= 900 ? 4 : 2),   // 平板切成 4 塊，格子會小到按不準
+    // 格子不能小到按不準：手機 1 人、平板 2 人、大螢幕 4 人
+    maxN: () => { const m = Math.min(window.innerWidth, window.innerHeight); return m >= 900 ? 4 : m >= 560 ? 2 : 1; },
     make: findMake,
-    deal: (c, rnd) => ({ got: [], from: -1, sel: [], o: shuffle(c.ws.map((_, i) => i), rnd) }),
+    deal: findDeal,
     total: c => c.ws.length,
     html: (p, B) => { const c = A.G().c; return `<div class="fi-w">${B.o.map(k => `<span data-w="${k}">${esc(c.ws[k][0])}${c.ws[k][1] ? `<small>${esc(c.ws[k][1])}</small>` : ''}</span>`).join('')}</div>
-      <div class="fi-b" style="--n:${c.N}">${c.c.map((x, i) => `<button type="button" data-a="${i}">${esc(x)}</button>`).join('')}</div>`; },
+      <div class="fi-b" style="--n:${c.N}">${B.c.map((x, i) => `<button type="button" data-a="${i}">${esc(x)}</button>`).join('')}</div>`; },
     down(p, key, d) {
       const B = A.P(p).B, i = +key;
       if (B.from >= 0 && B.from !== i) { const f = B.from; if (line(A.G().c.N, f, i)) return findTry(p, f, i); }
@@ -259,9 +264,9 @@
       g.querySelector('.fi-b').style.setProperty('--s', s + 'px');
     },
     check(c, B, deck, size) {
-      if (c.ws.length !== size || c.c.length !== c.N * c.N || c.c.some(x => !x)) return '格子不對';
+      if (c.ws.length !== size || B.c.length !== c.N * c.N || B.c.some(x => !x)) return '格子不對';
       const all = new Set();
-      for (let a = 0; a < c.c.length; a++) for (let b = 0; b < c.c.length; b++) { const L = line(c.N, a, b); if (L && L.length > 2 && L.length < 7) all.add(L.map(i => c.c[i]).join('')); }
+      for (let a = 0; a < B.c.length; a++) for (let b = 0; b < B.c.length; b++) { const L = line(c.N, a, b); if (L && L.length > 2 && L.length < 7) all.add(L.map(i => B.c[i]).join('')); }
       const no = c.ws.find(x => !all.has(x[0]));
       return no ? '找不到 ' + no[0] : '';
     },
