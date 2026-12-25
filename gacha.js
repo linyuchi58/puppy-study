@@ -57,7 +57,9 @@
     return n;
   }
   function energy() { const G = data(); return doneCount() * NEW_E + Object.values(G.rv).reduce((a, x) => a + (+x || 0), 0); }
-  const left = () => Math.max(0, Math.floor(energy() / NEED) - data().used);
+  // v3.101.0：🐞 回報的問題是真的，每件送 1 次（和能量分開）
+  const bugN = () => { const b = H.getState().bug; return Object.keys((b && b.got) || {}).length; };
+  const left = () => Math.max(0, Math.floor(energy() / NEED) + bugN() - data().used);
   const rest = () => energy() % NEED;
   // 國語教室過關後由 lab.js 呼叫。first＝第一次過這一關；stars＝這次幾顆星。回傳要顯示的文字
   function onPass(id, first, stars) {

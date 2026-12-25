@@ -12,8 +12,8 @@
   <link rel="manifest" href="./manifest_teacher.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/teacher-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/teacher-apple-180.png">
-  <script src="./emoji.js?v=20261225-10"></script>
-  <script src="./a2hs.js?v=20261225-10"></script>
+  <script src="./emoji.js?v=20261225-11"></script>
+  <script src="./a2hs.js?v=20261225-11"></script>
   <meta name="robots" content="noindex">
   <title>教師頁｜汪汪小精靈 學習小伙伴</title>
   <style>
@@ -121,6 +121,7 @@
 </head>
 <body>
   <main>
+    <div id="bugs"></div>
     <h1>🐶 學習小伙伴｜教師頁（打字測驗、老師蓋章、線上測驗）<small id="tVer" style="font-size:.7rem;color:var(--muted);font-weight:700;"></small></h1>
     <p class="note noprint" style="margin-top:-6px;">測驗前請學生先按一次 <b>F5</b> 重新整理；學生準備畫面最下面的版本，要和這裡的建置編號一樣。</p>
     <div class="tabs noprint">
@@ -236,15 +237,16 @@
     <div id="a2hsBox" class="noprint" hidden></div>
   </main>
 
-  <script src="./stamp.js?v=20261225-10"></script>
-  <script src="./cloud_config.js?v=20261225-10"></script>
-  <script src="./teacher_stamp.js?v=20261225-10"></script>
-  <script src="./qrcode.js?v=20261225-10"></script>
-  <script src="./quiz_parse.js?v=20261225-10"></script>
-  <script src="./teacher_quiz.js?v=20261225-10"></script>
-  <script src="./typing.js?v=20261225-10"></script>
-  <script src="./jsqr.js?v=20261225-10"></script>
-  <script src="./zxing_reader.js?v=20261225-10"></script>
+  <script src="./stamp.js?v=20261225-11"></script>
+  <script src="./cloud_config.js?v=20261225-11"></script>
+  <script src="./teacher_stamp.js?v=20261225-11"></script>
+  <script src="./bugs_admin.js?v=20261225-11"></script>
+  <script src="./qrcode.js?v=20261225-11"></script>
+  <script src="./quiz_parse.js?v=20261225-11"></script>
+  <script src="./teacher_quiz.js?v=20261225-11"></script>
+  <script src="./typing.js?v=20261225-11"></script>
+  <script src="./jsqr.js?v=20261225-11"></script>
+  <script src="./zxing_reader.js?v=20261225-11"></script>
   <script>
   (function () {
     'use strict';
@@ -523,7 +525,7 @@
     try {
       if (window.ZXingWASM && window.WebAssembly) {
         window.ZXingWASM.prepareZXingModule({
-          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261225-10' : prefix + path) },
+          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261225-11' : prefix + path) },
           fireImmediately: true
         }).then(() => { zx = window.ZXingWASM; }).catch(() => { zx = null; });
       }
