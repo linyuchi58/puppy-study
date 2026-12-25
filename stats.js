@@ -50,7 +50,7 @@
   }
   const task = (res, k) => (res.task && res.task[k]) || [0, 0];
   // v3.78.0：已經有 💡 提示按鈕的遊戲（建議清單用來分「加提示」或「加強提示」）；SUGGEST＝努力卡關幾位以上就建議（和 Code.gs AN_SUGGEST 一樣；v3.78.1 老師改成 5 位）
-  const HINT_GAMES = new Set(['tangram', 'sudoku', 'jam', 'flow', 'hanoi', 'nono', 'set', 'laser', 'pento', 'geo', 'marble', 'magnet', 'soma', 'bot', 'code', 'm24', 'xiangqi']);
+  const HINT_GAMES = new Set(['tangram', 'sudoku', 'jam', 'flow', 'hanoi', 'nono', 'set', 'laser', 'pento', 'geo', 'marble', 'magnet', 'soma', 'bot', 'code', 'm24', 'xiangqi', 'chess', 'reversi']);
   const SUGGEST = 5;
   function sugText(res) {
     const list = Object.keys(res.tr || {}).filter(k => (res.tr[k][5] || 0) >= SUGGEST).sort((a, b) => res.tr[b][5] - res.tr[a][5]);

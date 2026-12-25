@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.97.1';
-  const APP_BUILD = '20261225-7';
+  const APP_VERSION = 'v3.99.0';
+  const APP_BUILD = '20261225-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1020,6 +1020,7 @@
     if (window.PuppyStory && window.PuppyStory.isOpen()) return true;
     if (window.PuppyGift && window.PuppyGift.isOpen()) return true;
     if (window.PuppyClaw && window.PuppyClaw.isOpen()) return true;
+    if (window.PuppyGacha && window.PuppyGacha.isOpen()) return true;   // v3.99.0
     if (window.PuppyQuiz && window.PuppyQuiz.isOpen()) return true;
     const bd = document.getElementById('modalBackdrop');
     if (bd && bd.classList.contains('open')) return true;
@@ -3885,6 +3886,18 @@
       focus: () => syncFocusMode()
     });
   }
+  // v3.99.0：🎰 國語扭蛋機（國語教室過關、複習集能量才能轉）
+  if (window.PuppyGacha) {
+    window.PuppyGacha.mount({
+      getState: () => state, save: () => saveState(), today: () => todayStr(), ITEMS,
+      addStars: (n, text) => {
+        state.stars = (state.stars || 0) + n;
+        state.totals.stars_earned = (state.totals.stars_earned || 0) + n;
+        ledgerAdd(n, 0); dayLogAdd('國語扭蛋機', n, n); saveState(); updatePetSidebar(); petSay(`✨ ${text}`, 'happy');
+      },
+      refresh: () => { updatePetSidebar(); if (activeTab === 'mandarin' && window.PuppyMandarin.atHome()) window.PuppyMandarin.home(); }
+    });
+  }
   if (window.PuppyMandarin) window.PuppyMandarin.mount(document.getElementById('tab-mandarin'), { go: t => switchTab(t) });   // v3.95.0
   updateTopBar();
   updatePetSidebar();
@@ -5307,6 +5320,19 @@
       if (window.PuppyXiangqi) {
         const XQ = window.PuppyXiangqi._t;
         ok(XQ.checkAll(), '象棋：開局 44 種走法、蹩馬腿、炮隔一個吃、兵過河才橫走、相不過河、王不見王；小教室每關都過得了；狗狗看得到一步殺' + (XQ.checkAll.errs && XQ.checkAll.errs.length ? '：' + XQ.checkAll.errs.join('、') : ''));
+      }
+      if (window.PuppyGacha) {   // v3.99.0
+        const GA = window.PuppyGacha._t;
+        ok(GA.checkAll(), '國語扭蛋機：新關卡 3 格、複習有每日上限、沒能量不能轉、每顆都有獎、不連續重複、集滿送裝飾、同步不會少' + (GA.errs.length ? '：' + GA.errs.join('；') : ''));
+      }
+      // v3.98.0：西洋棋、黑白棋
+      if (window.PuppyChess) {
+        const CS = window.PuppyChess._t;
+        ok(CS.checkAll(), '西洋棋：走法數和國際標準一樣（開局 8902、含易位、過路兵、升級）、逼和；兩間教室每一關都過得了；狗狗看得到一步將死' + (CS.checkAll.errs && CS.checkAll.errs.length ? '：' + CS.checkAll.errs.join('、') : ''));
+      }
+      if (window.PuppyReversi) {
+        const RV = window.PuppyReversi._t;
+        ok(RV.checkAll(), '黑白棋：走法數和國際標準一樣（第 6 層 8200）、跳過、兩間教室每一關都過得了；狗狗會搶角落' + (RV.checkAll.errs && RV.checkAll.errs.length ? '：' + RV.checkAll.errs.join('、') : ''));
       }
       // v3.9.4：不適合國小的字已從詞庫拿掉
       { const ws = new Set(((window.VOCAB_CEEC && window.VOCAB_CEEC.words) || []).map(w => String(w.s || '').toLowerCase()));

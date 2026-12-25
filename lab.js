@@ -109,6 +109,7 @@
   function grant(lv, sec, moves) {
     const P = PZ();
     if (!P) return { stars: 0, xp: 0, note: '', newBest: false };
+    const zh = LABS.find(x => x.id === sel && x.home === 'zh'), first = !wins(lv.id);   // v3.99.0：國語教室過關＝扭蛋能量
     const r = P.reward(lv, sec, moves, true);   // v3.57.0：實驗室題目固定，只有第一次過關給星星
     api.save();
     if (r.stars > 0 || r.xp > 0) {
@@ -118,6 +119,7 @@
     else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
     if (r.note) r.note = r.note.replace('益智挑戰的經驗值', '益智挑戰＋實驗室的經驗值');
     try { if (window.PuppyPlaytime) { const L2 = LABS.find(x => x.id === sel); window.PuppyPlaytime.earn('lab:' + lv.id, `${host ? host.label : '實驗室'}：${lv.name}`, { gr: L2 && L2.gr }); } } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間；v3.55.0：gr＝這個實驗室約幾年級
+    if (zh && window.PuppyGacha) { try { r.gacha = window.PuppyGacha.onPass(lv.id, first, lv.stars); } catch (e) { /* 扭蛋出錯不影響過關 */ } }
     return r;
   }
   function dayLeft(lv) {
@@ -191,7 +193,7 @@
       <div class="lb-stars">${'⭐'.repeat(o.stars)}${'☆'.repeat(3 - o.stars)}</div>
       <div>${r.stars ? `獲得 ⭐ ${r.stars}　✨ ${r.xp} XP` : esc(r.note || '今天的獎勵已經拿過了，明天再來！')}</div>
       ${r.stars && r.note ? `<div class="section-sub">${esc(r.note)}</div>` : ''}
-      ${o.learn ? `<div class="lb-learn">📘 ${o.learn}</div>` : ''}
+      ${o.learn ? `<div class="lb-learn">📘 ${o.learn}</div>` : ''}${r.gacha ? window.PuppyGacha.passHtml(r.gacha) : ''}
       <div class="pz-result-btns lb-row"><button class="btn btn-soft" id="lbAgain">🔁 再玩一次</button><button class="btn btn-soft pz-quit" id="lbMenu">${esc(backLabel())}</button>${o.next ? `<button class="btn btn-orange" id="lbNext">下一關：${esc(o.next)} ▶</button>` : ''}</div></div>`;
   }
 

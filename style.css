@@ -2066,3 +2066,64 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .pp-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0 2px; }
 .pp-fast { font-size: 1.05rem; padding: 10px 18px; }
 .pp-tip { color: #5c4b3b; font-size: .95rem; flex: 1 1 260px; }
+
+/* ── v3.98.0：西洋棋、黑白棋（boardkit.js 共用）── */
+.bk-room { display: flex; gap: 12px; align-items: stretch; margin: 8px 0 12px; }
+.bk-room > .pz-level { flex: 0 0 230px; }
+.bk-chips { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+.bk-chip { border: 2px solid #f0dcc4; background: #fffaf3; color: #5b4636; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; }
+.bk-chip.ok { background: #e9f8ee; border-color: #b5e3c4; }
+@media (max-width: 700px) { .bk-room { flex-direction: column; } .bk-room > .pz-level { flex: none; } }
+.bk-wrap { position: relative; max-width: min(540px, 66vh); margin: 6px auto 0; }
+@media (max-width: 700px), (orientation: portrait) { .bk-wrap { max-width: 560px; } }
+.bk-board { display: block; width: 100%; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.bk-play .pz-msg { min-height: 2.9em; line-height: 1.45em; }
+.bk-info { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; align-items: center; font-size: .95rem; color: #4a3b2c; margin: 4px 0; }
+.bk-lead { font-weight: 800; color: #23864f; }
+.bk-say { margin: 6px auto; max-width: 560px; line-height: 1.6; color: #4a3b2c; }
+.bk-pick { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fff; border: 3px solid #ffc83d; border-radius: 18px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); text-align: center; width: max-content; max-width: 94%; }
+.bk-pick[hidden] { display: none; }
+.bk-pick div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.cs-bg { fill: #8a6748; }
+.cs-l { fill: #fdf1dc; } .cs-d { fill: #a9cfa4; }
+.cs-co { font-size: .25px; fill: #fff3df; text-anchor: middle; dominant-baseline: central; font-weight: 800; }
+.cs-last { fill: #ffe066; opacity: .55; }
+.cs-sel { fill: #ffc21f; opacity: .85; }
+.cs-chk { fill: #ff6b6b; opacity: .75; }
+.cs-star { font-size: .62px; text-anchor: middle; dominant-baseline: central; }
+.cs-pc { stroke-linejoin: round; stroke-linecap: round; }
+.cs-pc.w { fill: #fffdf7; stroke: #6d4f35; stroke-width: 3.6; }
+.cs-pc.b { fill: #4b5876; stroke: #1f2740; stroke-width: 3.6; }
+.cs-pc .l { fill: none; stroke-width: 3; }
+.cs-pc.b .l { stroke: #c9d4ee; }
+.cs-pc.w .e { fill: #6d4f35; stroke: none; } .cs-pc.b .e { fill: #fff; stroke: none; }
+.cs-tb { stroke: none; fill: #6d4f35; } .cs-pc.b .cs-tb { fill: #1f2740; }
+.cs-tag { font-size: .21px; fill: #fff; stroke: none; text-anchor: middle; dominant-baseline: central; font-weight: 800; }
+.rv-bg { fill: #2f7d5b; }
+.rv-sq { fill: #63b98c; } .rv-sq.d { fill: #57ad80; }
+.rv-bad { stroke: #e8505b; stroke-width: .055; opacity: .75; fill: none; }
+.rv-crown { font-size: .34px; text-anchor: middle; dominant-baseline: central; opacity: .85; }
+.rv-sh { fill: #123c29; opacity: .3; }
+.rv-pc.k .rv-disc { fill: #2d3348; stroke: #171b2b; stroke-width: .035; }
+.rv-pc.w .rv-disc { fill: #fffef9; stroke: #cdbfa8; stroke-width: .035; }
+.rv-pc.k .rv-e { fill: #fff; } .rv-pc.w .rv-e { fill: #4a3b32; }
+.rv-m { fill: none; stroke-width: .035; stroke-linecap: round; } .rv-pc.k .rv-m { stroke: #fff; } .rv-pc.w .rv-m { stroke: #4a3b32; }
+.rv-pc.fl { animation: rvFlip .45s ease-out; }
+@keyframes rvFlip { from { transform: scaleX(.05); } to { transform: scaleX(1); } }
+.rv-last { fill: none; stroke: #ffd43b; stroke-width: .06; }
+.rv-num { font-size: .27px; fill: #fff; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+.rv-play .xq-dot { fill: #ffe27a; }
+.rv-play .xq-hint { stroke: #ff5d8f; stroke-width: .09; }
+.cs-play .xq-dot { fill: #2f9e5a; }
+.rv-sc { font-weight: 800; font-size: 1.1rem; } .rv-sc b { font-size: 1.4rem; }
+.rv-bar { flex: 0 1 190px; min-width: 90px; height: 14px; border-radius: 99px; background: #fff; border: 2px solid #4a3b2c; overflow: hidden; }
+.rv-bar i { display: block; height: 100%; background: #2d3348; transition: width .3s; }
+/* 橫的螢幕：說明放左邊、棋盤放右邊，不用一直捲 */
+@media (min-width: 900px) and (orientation: landscape) {
+  .bk-play { display: grid; grid-template-columns: minmax(0, 1fr) clamp(350px, calc(100vh - 300px), 600px); grid-template-rows: auto auto auto auto auto 1fr; column-gap: 18px; align-items: start; }
+  .bk-play > * { grid-column: 1; }
+  .bk-play > .pz-top { grid-column: 1 / -1; }
+  .bk-play > .bk-wrap { grid-column: 2; grid-row: 2 / span 5; width: 100%; max-width: none; margin: 8px 0 0; }
+  .bk-play .bk-say { font-size: .95rem; }
+}
+.rv-play .xq-dot { animation: none; opacity: .95; }
