@@ -70,3 +70,7 @@ SOFTWARE.
 
 ## 注音打字小教室的字詞資料（v3.69.0）
 - `zhuyin_data.js` 的候選字順序、詞的注音，參考 **新酷音詞庫 libchewing-data**（https://github.com/chewing/libchewing-data），授權 LGPL-2.1-or-later，Copyright (c) libchewing Core Team。只取一、二年級常用字詞用到的部分，產生的程式在 `tools/make_zhuyin_data.py`。
+
+## 注音符號的真人發音（v3.97.0）
+單獨注音符號的聲音，直接播放教育部《國字標準字體筆順學習網》（https://stroke-order.learningweb.moe.edu.tw/ ）的女聲。
+只在播放時連到教育部網站，沒有下載存放在本網站，也沒有修改。版權屬教育部。

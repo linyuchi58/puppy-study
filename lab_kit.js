@@ -65,6 +65,7 @@
   function zhVoice() { try { const v = window.speechSynthesis.getVoices().filter(x => /^zh[-_](TW|Hant)/i.test(x.lang)); return v.find(x => /Google|Microsoft|Natural/.test(x.name)) || v[0] || null; } catch (e) { return null; } }
   function talk(t, rate) {
     try {
+      if (window.PuppyZySound) { window.PuppyZySound.speak(t, { rate }); return; }   // v3.97.0：「#ㄅ」播教育部真人發音
       if (!('speechSynthesis' in window) || window.PUPPY_SOUND_OFF) return;
       const sy = window.speechSynthesis; sy.cancel();
       [].concat(t).forEach(x => { const u = new SpeechSynthesisUtterance(x); u.lang = 'zh-TW'; u.rate = rate || .8; u.pitch = 1.08; const v = zhVoice(); if (v) u.voice = v; sy.speak(u); });
@@ -76,7 +77,7 @@
     let ctx = null, G = null;
     const $ = s => ctx.pane.querySelector(s);
 
-    function stop(g) { if (!g) return; g.dead = true; if (cfg.voice) { try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } } if (g.timer) clearInterval(g.timer); g.timer = 0; g.tos.forEach(clearTimeout); g.tos = []; g.offs.forEach(f => { try { f(); } catch (e) { /* 忽略 */ } }); g.offs = []; document.querySelectorAll('.lk-ghost').forEach(x => x.remove()); }
+    function stop(g) { if (!g) return; g.dead = true; if (cfg.voice) { try { if (window.PuppyZySound) window.PuppyZySound.stop(); window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } } if (g.timer) clearInterval(g.timer); g.timer = 0; g.tos.forEach(clearTimeout); g.tos = []; g.offs.forEach(f => { try { f(); } catch (e) { /* 忽略 */ } }); g.offs = []; document.querySelectorAll('.lk-ghost').forEach(x => x.remove()); }
 
     function newGame(task, free) {
       const g = {

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.96.0';
-  const APP_BUILD = '20261225-5';
+  const APP_VERSION = 'v3.97.0';
+  const APP_BUILD = '20261225-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5269,6 +5269,11 @@
       if (window.PuppyLabQuake) {   // v3.93.0
         const QL = window.PuppyLabQuake._t;
         ok(QL.checkAll() && window.PuppyLabQuake.LEVELS.length === 13, '地震防災實驗室：震度 10 級、近大遠小、和課本地震報告的各地震度接近；抗震大樓在經費內有解、什麼都不做不會過；3 張逃生地圖都走得到操場；避難包必需品背得動；題目答案不重複；13 個任務' + (QL.errs && QL.errs.length ? '：' + QL.errs.join('、') : ''));
+      }
+      if (window.PuppyZySound) {   // v3.97.0：單獨的注音播教育部真人發音
+        const Z = window.PuppyZySound, p = Z.plan('這是#ㄅ。#ㄆ，在哪裡？');
+        ok(Z.ORDER.length === 37 && new Set(Z.ORDER).size === 37 && /\/F1\.WAV$/.test(Z.url('ㄅ')) && /\/F21\.WAV$/.test(Z.url('ㄙ')) && /\/F34\.WAV$/.test(Z.url('ㄦ')) && /\/F37\.WAV$/.test(Z.url('ㄩ')) && Z.ORDER.split('').every(s => Z.FB[s]) && JSON.stringify(p) === JSON.stringify([{ s: 'ㄅ' }, { s: 'ㄆ' }].reduce((a, x, i) => a.concat(i ? [x] : [{ t: '這是' }, x]), []).concat([{ t: '在哪裡？' }])) && Object.keys(window.PuppyZhuyin._t.PX).length === 37 && Object.values(window.PuppyZhuyin._t.PX).every(v => v[0] === '#'),
+          '注音發音：37 個符號都對到教育部真人女聲（F1～F37），句子會拆成真人發音＋電腦語音，連不上時有例子可以唸，不再用「玻、坡」代替');
       }
       if (window.PuppyZhBpmf && window.PuppyZhIdiom) {   // v3.95.0：📚 國語教室
         const ZB = window.PuppyZhBpmf._t, ZI = window.PuppyZhIdiom._t;

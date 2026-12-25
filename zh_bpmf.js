@@ -1,7 +1,7 @@
 // 《汪汪小精靈 學習小伙伴》📚 國語教室：ㄅ 注音王國（v3.95.0）
 // 📖 學一學 7 個：點讀板、筆順小畫家、拼音機、聲調滑梯、結合韻工廠、注音小書、我的弱點複習
 // 🏆 闖關 21 關：聽音抓泡泡 ×3、首音配對、小火車排序、分類、翻翻樂、筆順 ×2、二拼、結合韻、三拼、聽聲調、聲調放哪裡、相似形、易混音、讀注音、抓錯、打地鼠、讀句子、大冒險
-// 聲音是電腦語音（zh-TW），單一符號用「代表字」唸，所以每個符號都附教育部筆順網（真人發音）的連結；每一題聽力都有「聽不到？看提示」。
+// v3.97.0：單獨的符號播教育部筆順網真人女聲（zh_sound.js，文字寫「#ㄅ」），字詞、句子用電腦語音；每一題聽力都有「聽不到？看提示」。
 // 筆順照教育部《國字標準字體筆順學習網》（預設寫法），筆畫路線是自己描的。哪些音國語裡有，借用 zhuyin_data.js 的音節表。畫面框架在 lab_kit.js。
 (function () {
   'use strict';
@@ -113,7 +113,8 @@
   const sayB = (t, lab) => `<button class="lk-b zb-say" data-say="${esc(t)}">${lab || '🔊 再聽一次'}</button>`;
   const tipB = t => `<button class="lk-b zb-tip" data-tip="${esc(t)}">🙉 聽不到？看提示</button>`;
   const ex = (x, k) => x.w[k == null ? 0 : k];
-  const sayOf = s => BY[s].c + '，' + ex(BY[s]).w + '的' + ex(BY[s]).w[ex(BY[s]).at];
+  const sayOf = s => '#' + s;   // 教育部真人發音（zh_sound.js）
+  const sayEx = s => '#' + s + '|' + ex(BY[s]).w;
   const C = () => (window.PUPPY_ZY && window.PUPPY_ZY.C) || {};
   const CH = () => (window.PUPPY_ZY && window.PUPPY_ZY.CH) || {};
   const chars = z => { const l = (C()[z] || []).slice(), h = CH(); return l.sort((a, b) => (h[b] === z) - (h[a] === z)); };
@@ -193,11 +194,11 @@
       g.q('#zbB').innerHTML = sec('i') + sec('m') + sec('f') + '<p class="lk-note">右下角的小燈：⚪ 還沒練　🔴 要加油　🟡 練習中　🟢 很熟了（闖關時會自動記錄）</p>';
       const x = BY[cur];
       g.side(`<div style="text-align:center">${big(cur, 6)}<div style="font-weight:900;color:${col(cur)}">${KN[x.k][0]}</div></div>
-        <div class="lk-btns">${sayB(x.c, '🔊 唸一次')}<a class="lk-b" style="text-align:center;text-decoration:none" href="${MOE + x.moe}" target="_blank" rel="noopener">👩‍🏫 教育部真人發音</a></div>
+        <div class="lk-btns">${sayB('#' + cur, '🔊 唸一次')}<a class="lk-b" style="text-align:center;text-decoration:none" href="${MOE + x.moe}" target="_blank" rel="noopener">🎬 教育部筆順動畫</a></div>
         <p style="font-weight:800;line-height:1.6">👄 ${x.tip}</p>
         <div class="zb-ex">${x.w.map(w => `<button class="lk-p" data-say="${w.w}"><span style="font-size:2.6rem">${w.p}</span><br>${zw(w.w, w.z)}</button>`).join('')}</div>`);
     };
-    g.on(g.q('#zbB'), 'click', '[data-k]', t => { cur = t.dataset.k; draw(); g.talk(sayOf(cur)); });
+    g.on(g.q('#zbB'), 'click', '[data-k]', t => { cur = t.dataset.k; draw(); g.talk(sayEx(cur)); });
     draw();
   }
   function fWrite(g) {
@@ -205,8 +206,8 @@
     let cur = 'ㄅ', svg = g.q('#zbW');
     const fresh = () => { const n = svg.cloneNode(false); svg.replaceWith(n); svg = n; };
     const play = () => { fresh(); g.qa('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === cur)); g.say(`「${cur}」一共 ${ST[cur].length} 筆，注意看紅點從哪裡開始。`); g.q('#zbMoe').innerHTML = `<a class="lk-b" style="display:block;text-align:center;text-decoration:none" href="${MOE + BY[cur].moe}" target="_blank" rel="noopener">🎬 教育部筆順動畫</a><p class="lk-note">${cur === 'ㄓ' || cur === 'ㄖ' ? '教育部筆順網另外收了一種少一筆的寫法，兩種都對。' : ''}</p>`; playStroke(g, svg, cur, () => g.say('換你寫寫看！按「✏️ 換我寫」', 'good')); };
-    const tr = () => { g.unloop(); fresh(); g.say('從紅點開始，跟著箭頭寫。'); trace(g, svg, cur, { help: true, done: b => { g.good(b ? `寫完「${cur}」了！再寫一次會更順。` : `太棒了！「${cur}」的筆順完全正確！`); g.talk(BY[cur].c); } }); };
-    g.on(g.body, 'click', '[data-k]', t => { cur = t.dataset.k; g.talk(BY[cur].c); play(); });
+    const tr = () => { g.unloop(); fresh(); g.say('從紅點開始，跟著箭頭寫。'); trace(g, svg, cur, { help: true, done: b => { g.good(b ? `寫完「${cur}」了！再寫一次會更順。` : `太棒了！「${cur}」的筆順完全正確！`); g.talk(sayOf(cur)); } }); };
+    g.on(g.body, 'click', '[data-k]', t => { cur = t.dataset.k; g.talk(sayOf(cur)); play(); });
     g.q('#zbPlay').onclick = play; g.q('#zbTry').onclick = tr; play();
   }
   function fPin(g) {
@@ -267,7 +268,6 @@
     shuffle(SY).forEach(x => { const v = wEx(x.s); if (ot.length < 3 && !v.z.join('').includes(s) && !used.includes(v.p)) { used.push(v.p); ot.push(v); } });
     return { q: '哪一張圖的名字裡，有這個注音符號？', pic: big(s, 5), ch: [w].concat(ot).map(v => `<span style="font-size:2.6rem">${v.p}</span><br>${v.w}`), why: `「${w.w}」是 ${w.z.join(' ')}，裡面有 ${s}。`, sy: s };
   }
-  const HEAR = s => !'ㄝㄟㄥㄤ'.includes(s);   // 這幾個單獨唸，電腦語音不夠清楚，不拿來考聽力（改用圖卡考）
   function qTone(i) { const a = T4[i], t = rint(0, 3), c = a[1][t]; return { q: qHear(`${c}|${T4W[c]}的${c}`, `「${T4W[c]}」的「${c}」`, '這個音是第幾聲？'), ch: [t].concat(shuffle([0, 1, 2, 3].filter(x => x !== t))).map(x => `<div style="max-width:120px;margin:0 auto">${tsvg(TS[x], '#1c7ed6')}</div>${TN[TS[x]]}`), why: `「${c}」是 ${a[0] + TS[t]}，${TN[TS[t]]}。`, say: [c, T4W[c] + '的' + c] }; }
   function qEar(e) { const A = Math.random() < .5, c = A ? e[1] : e[4], z = A ? e[2] : e[5], w = A ? e[3] : e[6], z2 = A ? e[5] : e[2]; const alt = MIX[parse(z).i || parse(z).m] ? (() => { const p = parse(z), k = p.i ? 'i' : 'm'; const m = others(p[k], k === 'i' ? I : M, 6).map(x => z.replace(p[k], x)).filter(x => x !== z2 && x !== z); return m[0]; })() : 'ㄇㄚ'; return { q: qHear(`${c}|${w}的${c}`, `「${w}」的「${c}」`, '你聽到的是哪一個？'), ch: [z, z2, alt].map(x => `<span style="font-size:1.7rem">${zv(x)}</span>`), why: `「${w}」的「${c}」是 ${z}。${EAR_TIP[e[0]]}`, say: [c, w + '的' + c], sy: A ? e[0][0] : e[0][1] }; }
   const WORDS = () => { const o = [], s = {}; SY.forEach(x => x.w.forEach(w => { if (!s[w.w] && !s[w.p]) { s[w.w] = s[w.p] = 1; o.push(w); } })); return o; };
@@ -284,7 +284,7 @@
         const s = qs[n], x = BY[s], w = ex(x); let first = true;
         g.q('#zbH').innerHTML = `<div class="lk-prog">第 ${n + 1}／${qs.length} 個</div>${qHear(sayOf(s), `「${w.w}」的「${w.w[w.at]}」裡面有它 ${w.p}`, '聽一聽，點破正確的泡泡！')}`;
         g.after(200, () => g.talk(sayOf(s)));
-        const set = shuffle([s].concat(others(s, pool, 5))); air.innerHTML = '';
+        const set = shuffle([s].concat(others(s, pool, 99).filter(c => !w.z[w.at].includes(c)).slice(0, 5))); air.innerHTML = '';
         const W = air.clientWidth, H = air.clientHeight;
         B = set.map((c, i) => { const e = document.createElement('button'); e.className = 'zb-bub'; e.textContent = c; e.dataset.c = c; e.dataset.ok = c === s ? 1 : 0; e.style.setProperty('--h', i * 61); air.appendChild(e); const b = { e, x: (i + .5) * W / 6, y: H * (.25 + .5 * ((i * 5) % 6) / 5), v: 16 + rint(0, 16), p: i }; e.addEventListener('click', () => { if (e.dataset.off) return; if (c === s) { mark(s, first); set.length = 0; g.good(`對了！這是 ${s}。`); air.querySelectorAll('.zb-bub').forEach(q => { q.dataset.off = 1; if (q !== e) q.style.opacity = .25; }); e.classList.add('pop'); n++; g.after(800, ask); } else { first = false; e.dataset.off = 1; e.style.opacity = .3; g.miss(`這是 ${c}（${ex(BY[c]).w}），再聽一次！`); g.after(500, () => g.talk(sayOf(s))); } }); return b; });
       };
@@ -299,7 +299,7 @@
       const S = seg[k].split(''); let n = 0;
       init2(`<div class="lk-prog">第 ${k + 1}／5 列火車：照順序點，讓符號坐上車</div><div class="zb-train"><span>🚂</span>${S.map((s, i) => `<i data-c="${i}">${i + 1}</i>`).join('')}</div><div class="lk-items">${shuffle(S).map(s => `<button class="zb-key" style="--kc:${col(s)}" data-t="${s}">${s}</button>`).join('')}</div>`);
       g.qa('[data-t]').forEach(b => b.addEventListener('click', () => {
-        if (b.dataset.t === S[n]) { const c = g.q(`[data-c="${n}"]`); c.textContent = S[n]; c.className = 'in'; b.remove(); g.talk(BY[S[n]].c); g.good(''); n++; if (n >= S.length) { k++; g.say('🚂 嗚～這列火車出發囉！', 'good'); g.next(k < seg.length ? '下一列火車 ▶' : '看成績 ▶', go); } }
+        if (b.dataset.t === S[n]) { const c = g.q(`[data-c="${n}"]`); c.textContent = S[n]; c.className = 'in'; b.remove(); g.talk(sayOf(S[n])); g.good(''); n++; if (n >= S.length) { k++; g.say('🚂 嗚～這列火車出發囉！', 'good'); g.next(k < seg.length ? '下一列火車 ▶' : '看成績 ▶', go); } }
         else { g.miss(n ? `${S[n - 1]} 的後面不是 ${b.dataset.t}，在心裡唸一次：${S.slice(0, n).join('')}…` : `這一列從 ${S[0]} 開始。`); b.classList.add('lk-shake'); setTimeout(() => b.classList.remove('lk-shake'), 420); }
       }));
     };
@@ -316,7 +316,7 @@
     g.on(g.body, 'click', '.zb-card', t => {
       if (lock || t.classList.contains('up')) return; t.classList.add('up'); g.snd('tap'); op.push(t); if (op.length < 2) return; tr++; g.q('#zbN').textContent = `翻了 ${tr} 次`;
       const [a, b] = op; op = [];
-      if (a.dataset.p === b.dataset.p) { ok++; [a, b].forEach(x => x.classList.add('ok')); mark(a.dataset.p, true); g.good(`${a.dataset.p} 配對成功！`); g.talk(sayOf(a.dataset.p)); if (ok === 6) { g.misses = Math.max(0, tr - 6); g.after(900, () => g.finish(tr <= 14 ? 3 : tr <= 20 ? 2 : 1)); } }
+      if (a.dataset.p === b.dataset.p) { ok++; [a, b].forEach(x => x.classList.add('ok')); mark(a.dataset.p, true); g.good(`${a.dataset.p} 配對成功！`); g.talk(sayEx(a.dataset.p)); if (ok === 6) { g.misses = Math.max(0, tr - 6); g.after(900, () => g.finish(tr <= 14 ? 3 : tr <= 20 ? 2 : 1)); } }
       else { lock = true; g.say('不是一對，記住它們的位置喔！', 'warn'); g.after(1000, () => { a.classList.remove('up'); b.classList.remove('up'); lock = false; }); }
     });
   }
@@ -402,7 +402,7 @@
   // 大魔王
   const boss = (hp, hurt) => `<svg viewBox="0 0 240 180" style="width:210px"><ellipse cx="120" cy="166" rx="74" ry="10" fill="#0002"/><path d="M40 150 Q20 60 78 42 L70 14 L102 34 Q120 28 138 34 L170 14 L162 42 Q220 60 200 150 Q184 168 170 150 Q154 170 138 152 Q120 172 102 152 Q86 170 70 150 Q56 168 40 150Z" fill="${hurt ? '#ff8787' : '#845ef7'}" stroke="#4c2f92" stroke-width="5" stroke-linejoin="round"/><circle cx="92" cy="86" r="19" fill="#fff"/><circle cx="148" cy="86" r="19" fill="#fff"/><circle cx="95" cy="${hurt ? 92 : 88}" r="8" fill="#212529"/><circle cx="145" cy="${hurt ? 92 : 88}" r="8" fill="#212529"/><path d="${hp > 4 ? 'M84 122 Q120 150 156 122' : 'M88 138 Q120 112 152 138'}" fill="none" stroke="#4c2f92" stroke-width="7" stroke-linecap="round"/></svg>`;
   function pBoss(g) {
-    const all = WORDS(), N = 12, s = shuffle(SY.map(x => x.s)), hs = shuffle(I.concat(M).filter(HEAR));
+    const all = WORDS(), N = 12, s = shuffle(SY.map(x => x.s)), hs = shuffle(I.concat(M));
     const none = { q: '哪一個聲符，不用接別人，自己加上聲調就能變成一個音？', ch: shuffle(['ㄕ', 'ㄗ', 'ㄔ', 'ㄙ', 'ㄓ']).slice(0, 1).concat(['ㄅ', 'ㄎ', 'ㄌ']).map(c => big(c, 2.4)), why: 'ㄓㄔㄕㄖㄗㄘㄙ 七個聲符可以自己成為一個音，像「詩」是 ㄕ、「字」是 ㄗˋ。' };
     const p3 = shuffle(P3)[0], c3 = parse(p3[2]);
     const pin = { q: `哪一個是「${p3[1]}」的注音？<br>${sayB(p3[1], '🔊 ' + p3[1])}`, pic: pic({ p: p3[0] }), ch: [p3[2], p3[2].replace(c3.f, others(c3.f, F, 1)[0]), p3[2].replace(c3.i, others(c3.i, I, 1)[0])].map(z => `<span style="font-size:1.6rem">${zv(z)}</span>`), why: `「${p3[1]}」是 ${p3[2]}。`, sy: c3.b };
@@ -418,7 +418,7 @@
   const TASKS = [
     T('zbB1', '🫧', '抓泡泡①聲符', '聽聲音，點破 ㄅ～ㄏ 的泡泡', 'ㄅㄆㄇㄈ、ㄉㄊㄋㄌ、ㄍㄎㄏ：聽清楚，每一個聲音都不一樣。', bubble(I.slice(0, 11))),
     T('zbB2', '🫧', '抓泡泡②聲符', '聽聲音，點破 ㄐ～ㄙ 的泡泡', 'ㄓㄔㄕㄖ 要翹舌，ㄗㄘㄙ 不翹舌。', bubble(I.slice(11))),
-    T('zbB3', '🫧', '抓泡泡③介符韻符', '聽聲音，點破 ㄧㄨㄩ 和韻符的泡泡', '介符 ㄧㄨㄩ、韻符 ㄚㄛㄜ…，唸的時候注意嘴巴的形狀。', bubble(M.concat(F).filter(HEAR))),
+    T('zbB3', '🫧', '抓泡泡③介符韻符', '聽聲音，點破 ㄧㄨㄩ 和韻符的泡泡', '介符 ㄧㄨㄩ、韻符 ㄚㄛㄜ…，唸的時候注意嘴巴的形狀。', bubble(M.concat(F))),
     T('zbHd', '🖼️', '圖卡找符號', '看圖，找出名字裡的注音符號', '唸慢一點，就能聽出一個字是由哪些符號組成的。', g => { init(g); run(g, mix4().slice(0, 10).map((s, i) => i % 3 === 2 ? qPic(s) : qHead(s)), () => g.finish(starsBy(g.misses, 1, 4))); }),
     T('zbTr', '🚂', '注音小火車', '照順序排好 37 個注音符號', '會背注音順序，查字典就會很快！', pTrain, 10),
     T('zbSt', '🧺', '三個家族', '聲符、介符、韻符分一分', '聲符 21 個站前面、介符 3 個（ㄧㄨㄩ）、韻符 13 個站後面，一共 37 個。', pSort),
@@ -444,7 +444,7 @@
   const okZ = z => { const p = parse(z); return p.i + p.m + p.f === p.b && (!!C()[z] || (p.t === '˙' && TS.some(t => C()[p.b + t]))); };
   const api = K.make({
     pre: '注音王國', voice: true, freeH: '📖 學一學（沒有分數，老師上課示範也好用）', groups: G, tasks: TASKS,
-    intro: '跟著四站慢慢走：<b>認識符號 → 寫正確 → 拼音和聲調 → 會聽會讀</b>。聲音是電腦語音，每個符號旁邊也有<b>教育部真人發音</b>的連結。',
+    intro: '跟著四站慢慢走：<b>認識符號 → 寫正確 → 拼音和聲調 → 會聽會讀</b>。注音符號的聲音是<b>教育部筆順學習網的真人女聲</b>（要連網路），字詞和句子是電腦語音。',
     frees: [
       { id: 'board', name: '🔤 注音點讀板', desc: '37 個符號點一點：聲音、嘴型、例子，還有熟不熟的小燈', tip: '點一個符號，聽聲音、看嘴型小撇步。', play: fBoard },
       { id: 'write', name: '✏️ 筆順小畫家', desc: '看筆順示範，再用手指寫寫看', tip: '先看示範，再按「✏️ 換我寫」。', play: fWrite },

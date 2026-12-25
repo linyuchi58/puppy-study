@@ -27,7 +27,8 @@
   const bodyOf = z => TONE.includes(z.slice(-1)) ? z.slice(0, -1) : z;
   const slotsOf = z => { const r = ['', '', '']; for (const s of bodyOf(z)) r[slot(s)] = s; return r; };
   // 電腦語音不太會唸單獨的注音，用一個字代替（老師同意）
-  const PX = { ㄅ: '玻', ㄆ: '坡', ㄇ: '摸', ㄈ: '佛', ㄉ: '得', ㄊ: '特', ㄋ: '訥', ㄌ: '勒', ㄍ: '哥', ㄎ: '科', ㄏ: '喝', ㄐ: '雞', ㄑ: '七', ㄒ: '西', ㄓ: '知', ㄔ: '吃', ㄕ: '詩', ㄖ: '日', ㄗ: '資', ㄘ: '雌', ㄙ: '思', ㄧ: '衣', ㄨ: '烏', ㄩ: '迂', ㄚ: '啊', ㄛ: '喔', ㄜ: '鵝', ㄝ: '欸', ㄞ: '哀', ㄟ: '誒', ㄠ: '熬', ㄡ: '歐', ㄢ: '安', ㄣ: '恩', ㄤ: '昂', ㄥ: '鞥', ㄦ: '兒' };
+  // v3.97.0：單獨的注音寫成「#ㄅ」，由 zh_sound.js 播教育部真人發音（以前用「玻、坡」代替，聽起來怪怪的）
+  const PX = {}; 'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ'.split('').forEach(c => { PX[c] = '#' + c; });
   const TN = { '': '一聲', 'ˊ': '二聲', 'ˇ': '三聲', 'ˋ': '四聲', '˙': '輕聲' };
   const TMARK = { '': '', 'ˊ': 'ˊ', 'ˇ': 'ˇ', 'ˋ': 'ˋ', '˙': '˙' };
   const ORD = SYMS.slice(0, 2).join('') + 'ㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ';   // 照注音歌
@@ -275,7 +276,9 @@
       if (typeof list === 'string') list = [[list]];
       if (!keep) lastTalk = list;
       list.forEach(x => { said.push(x[0]); if (said.length > 60) said.shift(); });
-      if (!O.voice() || !('speechSynthesis' in window)) return;
+      if (!O.voice()) return;
+      if (window.PuppyZySound) { window.PuppyZySound.speak(list.map(x => x[0]), { rate: .85, pitch: 1.1 }); return; }   // v3.97.0：注音播教育部真人發音
+      if (!('speechSynthesis' in window)) return;
       try {
         const sy = window.speechSynthesis, vs = sy.getVoices(); sy.cancel();
         list.forEach(([t]) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = 0.85; u.pitch = 1.1; const v = vs.filter(x => /^zh[-_]TW/i.test(x.lang)); if (v.length) u.voice = v.find(x => /Google|Microsoft/.test(x.name)) || v[0]; sy.speak(u); });
@@ -550,7 +553,7 @@
     }
     const winKey = e => { if (onEvent(e, e.type)) { e.preventDefault(); } };
     if (O.mode === 'app') { window.addEventListener('keydown', winKey); window.addEventListener('keyup', winKey); }
-    function destroy() { clearT(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', winKey); window.removeEventListener('keyup', winKey); try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } R = null; view = 'gone'; }
+    function destroy() { clearT(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', winKey); window.removeEventListener('keyup', winKey); try { if (window.PuppyZySound) window.PuppyZySound.stop(); window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } R = null; view = 'gone'; }
     menu();
     const inst = { destroy, key: onEvent, menu, start, get R() { return R; }, get P() { return P; }, said, view: () => view, plan: () => R && R.goal && plan(R.E, R.goal) };
     return inst;
