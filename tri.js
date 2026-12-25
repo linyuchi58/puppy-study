@@ -6,7 +6,8 @@
 //   4 find  頂點可以往上往下拖：高變了球數就變；找出面積一樣的位置
 //   5 trap  梯形題：紅點拖到紫點，兩塊藍色合成一個大三角形
 //   6 chal  闖關（5 題）
-// 小球：每排高 0.5、每顆占寬 0.5。拖頂點時整排平移（剪切變形），所以每排的顆數和疏密都不變。
+// 小球：直徑 BALL＝0.25，每排高 0.25、同一排球碰球（v3.97.1 老師指定：小一點、多一點、不要留空白）。
+//   拖頂點時整排平移（剪切變形），所以每排的顆數和疏密都不變。面積 1 平方公分＝16 顆。
 (function () {
   'use strict';
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -16,14 +17,16 @@
   const half = v => Math.round(v * 2) / 2;
   const f1 = v => String(Math.round(v * 10) / 10);
   const f2 = v => String(Math.round(v * 100) / 100);
-  const COL = ['#fdf0b8', '#cfe8a9', '#f9d0c4'], DOT = ['#e69a00', '#4c9a2a', '#d9534f'];
+  const COL = ['#fdf0b8', '#cfe8a9', '#f9d0c4'], DOT = { o: ['#ffb733', '#ffcb66', '#c98200'], b: ['#2f86dc', '#5aa5ea', '#155a9c'], g: ['#9fdcff', '#c2eaff', '#4fa3d1'] };   // 單排、雙排、外框
 
   // ══════════ 幾何 ══════════
   // 底從 (bx,by) 起、寬 b；頂點 (ax, by＋h)，h 可以是負的（頂點在下面）
-  function rows(bx, b, ax, h, by, ks) {   // ks：指定每排幾顆（梯形題用，兩塊合起來剛好等於大三角形的球數）
-    const n = Math.round(Math.abs(h) / 0.5), out = [];
+  const BALL = 0.25;
+  const evenRound = v => { const f = Math.floor(v + 1e-9); return Math.abs(v - f - 0.5) < 1e-6 ? f + f % 2 : Math.round(v); };   // 剛好一半時往偶數靠，總數才不會越加越多
+  function rows(bx, b, ax, h, by, ks, sz) {   // ks：指定每排幾顆（梯形題用，兩塊合起來剛好等於大三角形的球數）
+    const d = sz || BALL, n = Math.round(Math.abs(h) / d), out = [];
     for (let i = 0; i < n; i++) {
-      const f = (i + 0.5) / n, w = b * (1 - f), k = ks ? ks[i] : w < 0.3 ? 0 : Math.max(1, Math.round(w / 0.5 + 1e-6)), x0 = bx + (ax - bx) * f, r = [];
+      const f = (i + 0.5) / n, w = b * (1 - f), k = ks ? ks[i] : w < d * 0.5 + 1e-9 ? 0 : Math.max(1, evenRound(w / d)), x0 = bx + (ax - bx) * f, r = [];
       for (let j = 0; j < k; j++) r.push([x0 + w * (j + 0.5) / k, by + h * f]);
       out.push({ x0, w, f, y: by + h * f, balls: r });
     }
@@ -63,7 +66,7 @@
       poly: (p, fill, extra) => `<polygon points="${p.map(q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join(' ')}" fill="${fill}" ${extra || 'stroke="#333" stroke-width="2.5" stroke-linejoin="round"'}/>`,
       line: (a, b, col, w, dash) => `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="${col}" stroke-width="${w || 2}" ${dash ? 'stroke-dasharray="9 7"' : ''}/>`,
       text: (x, y, s, size, col) => `<text class="ar-tx" x="${X(x)}" y="${Y(y)}" style="font-size:${size || 26}px" fill="${col || '#333'}">${s}</text>`,
-      balls: (rs, col) => rs.map((r, i) => r.balls.map(b => `<circle cx="${X(b[0]).toFixed(1)}" cy="${Y(b[1]).toFixed(1)}" r="7.6" fill="${col}" fill-opacity="${i % 2 ? 0.62 : 1}" stroke="#fff" stroke-width="1"/>`).join('')).join(''),
+      balls: (rs, col) => rs.map((r, i) => `<g fill="${col[i % 2]}" stroke="${col[2]}" stroke-width="0.9">${r.balls.map(b => `<circle cx="${X(b[0]).toFixed(1)}" cy="${Y(b[1]).toFixed(1)}" r="${BALL * U / 2 - 0.45}"/>`).join('')}</g>`).join(''),
       right: (x, y, dx, dy) => `<path d="M${X(x + dx)} ${Y(y)}V${Y(y + dy)}H${X(x)}" fill="none" stroke="#c2185b" stroke-width="2"/>`,
       grid: (x0, y0, x1, y1) => { let s = ''; for (let x = x0; x <= x1 + 0.01; x++) s += S.line([x, y0], [x, y1], '#dfe6ee', 1.2); for (let y = y0; y <= y1 + 0.01; y++) s += S.line([x0, y], [x1, y], '#dfe6ee', 1.2); return s; }
     };
@@ -139,7 +142,7 @@
   // 選擇題：opts 第一個是正確答案，畫面會打亂
   const QS = {
     drag: { q: '說說看：這三個三角形的面積都相等嗎？為什麼？', opts: ['相等，因為底都是 4 公分、高都是 5 公分', '不相等，越斜的越大', '不相等，旁邊的邊比較長，面積就比較大', '相等，因為三個形狀一模一樣'], why: '底 4、高 5 都沒有變，面積都是 4×5÷2＝10 平方公分。旁邊的邊變長、形狀變斜，都不影響面積！' },
-    push: { q: '頂點往旁邊拖的時候，小球的總數為什麼不變？', opts: ['每一排只是往旁邊滑，每排的球數都沒變', '球偷偷變小了，所以還裝得下', '球擠得更緊了', '剛好碰巧一樣'], why: '每一排的球數、疏密都一樣，只是整排往旁邊滑。佔的地方一樣大，面積就一樣大！' },
+    push: { q: '頂點往旁邊拖的時候，小球的總數為什麼不變？', opts: ['每一排只是往旁邊滑，每排的球數都沒變', '球偷偷變小了，所以還裝得下', '球擠得更緊了', '剛好碰巧一樣'], why: '每一排的球數一樣多，球和球之間的小縫也一樣，只是整排往旁邊滑。佔的地方一樣大，面積就一樣大！' },
     cut: { q: '三角形面積為什麼可以用「底×高÷2」？', opts: ['剪開後拼成長方形：長和底一樣，寬是高的一半', '因為三角形有兩條斜邊', '因為剪了兩刀', '因為長方形比三角形大 2 倍'], why: '每個三角形都拼成 4×2.5 的長方形，2.5 就是高 5 的一半，所以是 4×5÷2＝10。' },
     find: { q: '面積一樣的頂點，排成什麼樣子？', opts: ['一條和底平行的直線，因為高都一樣', '一個圓形', '一條越來越高的斜線', '沒有規則，到處都有'], why: '頂點在這條平行線上，高都是 5，面積就都是 10。離開這條線，高變了，面積也變了。' },
     trap: { q: '藍色部分的面積是多少平方公分？', opts: ['12×5÷2＝30', '（12＋6）×5÷2＝45', '6×5÷2＝15', '12×5＝60'], why: '兩塊藍色合成粉紅框的大三角形：底 12、高 5，12×5÷2＝30。用梯形減白色三角形檢查：45－15＝30，一樣！' }
@@ -205,17 +208,17 @@
       btn(); ui();
     },
     push() {
-      shell('🔵 推推看：球會變多嗎？', '三角形裡鋪了一排一排的小球。把頂點拖到<b>最左邊</b>、再拖到<b>最右邊</b>，注意看<b>每一排</b>怎麼動。');
+      shell('🔵 推推看：球會變多嗎？', '三角形裡鋪滿一排一排的小球，球碰球。把頂點拖到<b>最左邊</b>、再拖到<b>最右邊</b>，注意看<b>每一排</b>怎麼動。');
       A = { p: 1.5, l: 0, r: 0, paper: false, seen: 0 };
       const N = count(4, 5);
       A.b = board($('#trFig'), {
         w: 18, h: 7.4, top: 6, hit: 54,
         handles: [{ at: () => [7 + A.p, 5], move(x) { A.p = clamp(x, 0.6, 17.4) - 7; if (A.p <= -4) A.l = 1; if (A.p >= 8) A.r = 1; } }],
         draw(S) {
-          const rs = rows(7, 4, 7 + A.p, 5, 0), t = [7 + A.p, 5];
+          const rs = rows(7, 4, 7 + A.p, 5, 0, null, A.paper ? 0.5 : BALL), t = [7 + A.p, 5];
           let s = S.line([0, 5], [18, 5], '#888', 2, 1) + S.line([0, 0], [18, 0], '#888', 2, 1);
           if (A.paper) s += rs.map((r, i) => `<rect x="${S.X(r.x0)}" y="${S.Y(r.y + 0.25)}" width="${r.w * U}" height="${U / 2}" fill="${i % 2 ? '#ffe08a' : '#ffb74d'}" stroke="#a86b00" stroke-width="1"/>`).join('') + S.poly([[7, 0], [11, 0], t], 'none', 'stroke="#777" stroke-width="1.5" stroke-dasharray="5 4"');
-          else s += S.poly([[7, 0], [11, 0], t], '#fff8e1') + S.balls(rs, DOT[0]);
+          else s += S.poly([[7, 0], [11, 0], t], '#ffd98a') + S.balls(rs, DOT.o);
           return s + S.text(9, -0.8, '底 4', 26);
         },
         after: ui
@@ -274,7 +277,7 @@
         draw(S) {
           let s = S.grid(0, 0, 18, 8);
           if (A.s.length >= 5) s += S.line([0, 5], [18, 5], '#c2185b', 5);
-          s += S.poly([[7, 0], [11, 0], [A.x, A.y]], '#eaf7ff') + S.balls(rows(7, 4, A.x, A.y, 0), '#1e88e5') + S.line([A.x, A.y], [A.x, 0], '#d32f2f', 2.5, 1);
+          s += S.poly([[7, 0], [11, 0], [A.x, A.y]], '#a9d3f5') + S.balls(rows(7, 4, A.x, A.y, 0), DOT.b) + S.line([A.x, A.y], [A.x, 0], '#d32f2f', 2.5, 1);
           A.s.forEach(x => { s += `<text x="${S.X(x)}" y="${S.Y(5)}" text-anchor="middle" dominant-baseline="central" style="font-size:38px" fill="#ffb300" stroke="#a86b00">★</text>`; });
           return s + S.text(9, -0.7, '底 4', 26);
         },
@@ -283,7 +286,7 @@
       function ui() {
         const n = count(4, A.y), d = n - N0;
         $('#trLive').innerHTML = cell('底', '4') + cell('高', f1(A.y), 1) + cell(`面積 4×${f1(A.y)}÷2`, f1(2 * A.y), A.y !== 5) + cell('小球', n + ' 顆', A.y !== 5);
-        $('#trBtns').innerHTML = `<div class="ar-msg ${d ? 'bad' : 'ok'}" style="margin:0">${d > 0 ? `往上拉，高變大：要多放 ${d} 顆球才鋪得滿！` : d < 0 ? `往下壓，高變小：${-d} 顆球放不下了！` : '面積剛好是 10，球也剛好 40 顆！'}</div>`;
+        $('#trBtns').innerHTML = `<div class="ar-msg ${d ? 'bad' : 'ok'}" style="margin:0">${d > 0 ? `往上拉，高變大：要多放 ${d} 顆球才鋪得滿！` : d < 0 ? `往下壓，高變小：${-d} 顆球放不下了！` : `面積剛好是 10，球也剛好 ${N0} 顆！`}</div>`;
         steps([[A.up, '把頂點拉到比 5 高，看看球數'], [A.dn, '把頂點壓到比 5 低，看看球數'], [A.s.length >= 5, `找出 5 個面積是 10 的位置（${A.s.length}／5）`]]);
       }
       ui();
@@ -299,8 +302,8 @@
           const m = A.x === 3, L = [[0, 5], [AP, 5], [3, 0]], R = [[AP, 5], [12, 5], [A.x, 0]];
           let s = S.poly([[0, 5], [12, 5], [9, 0], [3, 0]], '#fff');
           if (!m) s += S.poly([[AP, 5], [12, 5], [9, 0]], 'none', 'stroke="#aaa" stroke-width="2" stroke-dasharray="6 6"');
-          s += S.poly(L, '#cfe6f7', m ? 'stroke="none"' : '') + S.poly(R, '#cfe6f7', m ? 'stroke="none"' : '');
-          s += S.balls(rows(0, AP, 3, -5, 5, K[0]), '#1e88e5') + S.balls(rows(AP, 12 - AP, A.x, -5, 5, K[1]), '#26a69a');
+          s += S.poly(L, '#a9d3f5', m ? 'stroke="none"' : '') + S.poly(R, '#b5e4ff', m ? 'stroke="none"' : '');
+          s += S.balls(rows(0, AP, 3, -5, 5, K[0]), DOT.b) + S.balls(rows(AP, 12 - AP, A.x, -5, 5, K[1]), DOT.g);
           if (m) s += S.poly([[0, 5], [12, 5], [3, 0]], 'none', 'stroke="#d63fc4" stroke-width="7" stroke-linejoin="round"');
           s += S.line([A.x, 0], [A.x, 5], '#d32f2f', 3, 1) + S.right(A.x, 5, 0.45, -0.45) + S.text(A.x + 0.65, 2.1, '5', 32, '#d32f2f');
           s += `<circle cx="${S.X(3)}" cy="${S.Y(0)}" r="27" fill="none" stroke="#6a3fc9" stroke-width="6"/>`;
@@ -310,7 +313,7 @@
       });
       function ui() {
         const m = A.x === 3;
-        $('#trLive').innerHTML = m ? cell('大三角形的底', '12') + cell('高', '5') + cell('小球合起來', n1 + n2 + ' 顆') : cell('右邊藍色的底', '沒變') + cell('高', '5') + cell('左邊的球', n1 + ' 顆') + cell('右邊的球', n2 + ' 顆');
+        $('#trLive').innerHTML = m ? cell('大三角形的底', '12') + cell('高', '5') + cell('小球合起來', n1 + n2 + ' 顆') : cell('右邊藍色的底', '沒變') + cell('高', '5') + cell('深藍的球', n1 + ' 顆') + cell('淺藍的球', n2 + ' 顆');
         steps([[A.hit, '把紅點拖到紫點']]);
       }
       ui();
@@ -383,13 +386,14 @@
   function checkAll(n) {
     const err = [];
     const base = rows(0, 4, 0, 5, 0).map(r => r.balls.length).join();
-    if (count(4, 5) !== 40) err.push('小球不是 40 顆');
+    if (count(4, 5) !== 160) err.push('小球不是 160 顆');
+    for (let h = 1; h <= 7.5; h += 0.5) if (Math.abs(count(4, h) - 32 * h) > 0) err.push(`高 ${h}：球數 ${count(4, h)} 和面積不成比例`);
 const tk = trapKs(5.5, 6.5, 5), ts = tk[0].concat(tk[1]).reduce((x, y) => x + y, 0);
     if (ts !== count(12, 5) || tk[1].some(v => v < 0)) err.push(`梯形球數 ${ts}≠${count(12, 5)}`);
     for (let p = -6; p <= 10; p += 0.5) {
       const rs = rows(0, 4, p, 5, 0);
       if (rs.map(r => r.balls.length).join() !== base) err.push('頂點 ' + p + '：每排球數變了');
-      if (Math.abs(rs.reduce((s, r) => s + r.w * 0.5, 0) - 10) > 1e-9) err.push('頂點 ' + p + '：紙條面積不是 10');
+      if (Math.abs(rows(0, 4, p, 5, 0, null, 0.5).reduce((s, r) => s + r.w * 0.5, 0) - 10) > 1e-9) err.push('頂點 ' + p + '：紙條面積不是 10');
       const c = cutPieces(p), put = c.parts.map(q => q.poly.map(v => [v[0] - 4 * q.k, v[1]]));
       if (Math.abs(put.reduce((s, q) => s + area(q), 0) - 10) > 1e-6) err.push('頂點 ' + p + '：剪拼面積不是 10');
       const inP = (q, x, y) => { let r = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) r = !r; return r; };
