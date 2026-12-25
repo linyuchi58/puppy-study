@@ -61,13 +61,22 @@
     document.head.appendChild(st);
   }
 
+  // v3.95.0：電腦語音（臺灣國語）；連按會先停掉上一句
+  function zhVoice() { try { const v = window.speechSynthesis.getVoices().filter(x => /^zh[-_](TW|Hant)/i.test(x.lang)); return v.find(x => /Google|Microsoft|Natural/.test(x.name)) || v[0] || null; } catch (e) { return null; } }
+  function talk(t, rate) {
+    try {
+      if (!('speechSynthesis' in window) || window.PUPPY_SOUND_OFF) return;
+      const sy = window.speechSynthesis; sy.cancel();
+      [].concat(t).forEach(x => { const u = new SpeechSynthesisUtterance(x); u.lang = 'zh-TW'; u.rate = rate || .8; u.pitch = 1.08; const v = zhVoice(); if (v) u.voice = v; sy.speak(u); });
+    } catch (e) { /* 忽略 */ }
+  }
   function make(cfg) {
     const TASKS = cfg.tasks, FREES = cfg.frees;
     const LEVELS = TASKS.map(t => ({ id: t.id, name: `${cfg.pre}・${t.short}`, short: t.short, desc: t.desc, stars: 3, xp: t.xp || 8, per: 1 }));
     let ctx = null, G = null;
     const $ = s => ctx.pane.querySelector(s);
 
-    function stop(g) { if (!g) return; g.dead = true; if (g.timer) clearInterval(g.timer); g.timer = 0; g.tos.forEach(clearTimeout); g.tos = []; g.offs.forEach(f => { try { f(); } catch (e) { /* 忽略 */ } }); g.offs = []; document.querySelectorAll('.lk-ghost').forEach(x => x.remove()); }
+    function stop(g) { if (!g) return; g.dead = true; if (cfg.voice) { try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } } if (g.timer) clearInterval(g.timer); g.timer = 0; g.tos.forEach(clearTimeout); g.tos = []; g.offs.forEach(f => { try { f(); } catch (e) { /* 忽略 */ } }); g.offs = []; document.querySelectorAll('.lk-ghost').forEach(x => x.remove()); }
 
     function newGame(task, free) {
       const g = {
@@ -77,6 +86,7 @@
         q: s => g.body.querySelector(s),
         qa: s => Array.from(g.body.querySelectorAll(s)),
         snd: k => ctx.snd(k),
+        talk: (t, rate) => { if (!ctx.mute) talk(t, rate); },   // v3.95.0：國語教室用，唸出來（音效關掉就不唸）
         say(m, c) { const e = $('#lbMsg'); if (e && !g.dead) { e.innerHTML = m || ''; e.className = 'lb-msg ' + (c || ''); } },
         miss(m) { g.misses++; ctx.snd('bad'); if (m) g.say('❌ ' + m, 'bad'); },
         good(m) { ctx.snd('hit'); if (m) g.say('✅ ' + m, 'good'); },
@@ -119,7 +129,7 @@
           const qs = pickQuiz(bank, n); g.body.innerHTML = '<div id="lkQ"></div>';
           g.asks(qs, right => {
             if (right >= pass) g.finish(right >= n ? 3 : right >= n - 1 ? 2 : 1);
-            else { g.q('#lkQ').innerHTML = `<div class="lb-result"><div class="lb-big">答對 ${right}／${n} 題</div><p>差一點點！答對 ${pass} 題才過關，回實驗室複習一下再來挑戰吧！</p><div class="lb-row"><button class="btn btn-orange" id="lkRe">🔁 再挑戰</button></div></div>`; $('#lkRe').addEventListener('click', () => again()); }
+            else { g.q('#lkQ').innerHTML = `<div class="lb-result"><div class="lb-big">答對 ${right}／${n} 題</div><p>差一點點！答對 ${pass} 題才過關，回選單複習一下再來挑戰吧！</p><div class="lb-row"><button class="btn btn-orange" id="lkRe">🔁 再挑戰</button></div></div>`; $('#lkRe').addEventListener('click', () => again()); }
           }, { el: g.q('#lkQ'), once: true });
         },
         // 分類：把東西點一下（或拖）到正確的籃子
@@ -186,7 +196,7 @@
         },
         finish(stars) {
           if (g.done || g.dead) return;
-          if (!g.task) { g.say('🎉 完成了！（自由實驗沒有星星，想拿星星請到任務挑戰）', 'good'); return; }
+          if (!g.task) { g.say('🎉 完成了！（這裡沒有星星，想拿星星請到任務挑戰）', 'good'); return; }
           g.done = true; g.unloop();
           stars = Math.max(1, Math.min(3, stars || 1));
           const k = TASKS.indexOf(g.task), lv = LEVELS[k], next = TASKS[k + 1];
@@ -209,7 +219,7 @@
       injectCss(); if (cfg.css && !document.getElementById(cfg.css.id)) { const s = document.createElement('style'); s.id = cfg.css.id; s.textContent = cfg.css.text; document.head.appendChild(s); }
       const t = G.task, k = t ? TASKS.indexOf(t) : -1;
       ctx.pane.innerHTML = `<div class="card-box">${ctx.bar(t ? `${t.ico} ${t.short}` : G.free.name, { reset: true })}
-        ${t ? `<div class="lb-task"><span class="lb-tno">任務 ${k + 1}</span>${t.goal || t.desc}</div>` : (G.free.tip ? `<div class="lb-task">🧪 ${G.free.tip}</div>` : '')}
+        ${t ? `<div class="lb-task"><span class="lb-tno">任務 ${k + 1}</span>${t.goal || t.desc}</div>` : (G.free.tip ? `<div class="lb-task">💡 ${G.free.tip}</div>` : '')}
         <div id="lkBody"></div><div class="lb-msg" id="lbMsg" aria-live="polite"></div><div id="lbQuiz"></div></div>`;
       ctx.bindBar({ reset: again });
       (t || G.free).play(G);
@@ -219,7 +229,7 @@
     function homeHtml() {
       const b = bests();
       const card = t => { const k = TASKS.indexOf(t), lv = LEVELS[k], best = b[t.id] || 0; return `<button class="pz-level${best ? ' done' : ''}" data-go="task:${k}"><span class="pz-lv-name">${t.ico} ${k + 1}. ${t.short}</span><span class="pz-lv-sub">${t.desc}</span><span class="pz-lv-prize">${best ? '最佳 ' + '⭐'.repeat(best) : '還沒挑戰'}　✨ ${lv.xp} XP</span><span class="pz-lv-sub">${ctx.dayLeft(lv) ? '今天可以領星星（最多 3 ⭐）' : '今天的獎勵領完了'}</span></button>`; };
-      return `<p class="section-sub" style="margin-top:0;">${cfg.intro}</p><h4>🧪 自由實驗（沒有分數，老師上課示範也好用）</h4>
+      return `<p class="section-sub" style="margin-top:0;">${cfg.intro}</p><h4>${cfg.freeH || '🧪 自由實驗（沒有分數，老師上課示範也好用）'}</h4>
         <div class="pz-levels">${FREES.map(f => `<button class="pz-level" data-go="free:${f.id}"><span class="pz-lv-name">${f.name}</span><span class="pz-lv-sub">${f.desc}</span></button>`).join('')}</div>
         ${cfg.groups.map(gr => `<h4>${gr.h}</h4><div class="pz-levels">${gr.ids.map(id => card(TASKS.find(t => t.id === id))).join('')}</div>`).join('')}`;
     }
@@ -257,5 +267,5 @@
     const seen = {};
     bank.forEach((q, i) => { if (!q.q || !q.why || q.ch.length < 3 || new Set(q.ch).size !== q.ch.length) e.push(`${name} 第 ${i + 1} 題`); if (seen[q.q]) e.push(`${name} 題目重複：${q.q}`); seen[q.q] = 1; });
   }
-  window.PuppyLabKit = { make, rint, shuffle, rng, starsBy, pickQuiz, checkBank };
+  window.PuppyLabKit = { make, talk, zhVoice, rint, shuffle, rng, starsBy, pickQuiz, checkBank };
 })();

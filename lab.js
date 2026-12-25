@@ -19,7 +19,10 @@
     { id: 'optics', mod: 'PuppyLabOptics', ico: '🔦', name: '光線魔法師', grade: '中高年級・光的反射與折射', gr: 5, sub: '平面鏡反射、光進入水和玻璃會偏折', color: '#e0533a' },
     { id: 'lens', mod: 'PuppyLabLens', ico: '🔍', name: '透鏡放大鏡工坊', grade: '國小～國中・凸透鏡與凹透鏡', gr: 6, sub: '聚光點火、放大鏡、倒立的像', color: '#3d8fd6' },
     // v3.45.0：對稱魔法工坊搬到「🧮 數學教室」（home: 'math'），大廳不再顯示；畫面借用實驗室的框架，畫在數學教室分頁裡
-    { id: 'sym', mod: 'PuppySym', ico: '🪞', name: '對稱魔法工坊', grade: '五年級・線對稱與點對稱', gr: 5, sub: '剪紙、對摺、轉 180°', color: '#7e57c2', short: '對稱', home: 'math' }
+    { id: 'sym', mod: 'PuppySym', ico: '🪞', name: '對稱魔法工坊', grade: '五年級・線對稱與點對稱', gr: 5, sub: '剪紙、對摺、轉 180°', color: '#7e57c2', short: '對稱', home: 'math' },
+    // v3.95.0：📚 國語教室（home: 'zh'），借用實驗室的框架，畫在國語教室分頁裡（不算實驗室）
+    { id: 'bpmf', mod: 'PuppyZhBpmf', ico: 'ㄅ', name: '注音王國', grade: '一～二年級・補救教學也適合', gr: 1, sub: '37 個符號、筆順、二拼三拼、結合韻、聲調、分辨易混淆的音', color: '#d6336c', short: '注音王國', home: 'zh' },
+    { id: 'idiom', mod: 'PuppyZhIdiom', ico: '🐉', name: '成語學堂', grade: '三～六年級', gr: 3, sub: '成語圖鑑、故事劇場、看圖猜成語、接龍、消消樂、填字', color: '#c2700a', short: '成語學堂', home: 'zh' }
   ];
   // v3.69.2：大廳最後一張卡片連到老師做的「月亮與太陽實驗室」（另一個網站，新分頁打開，不給星星）
   const EXT = [{ url: 'https://linyuchi58.github.io/moon-lab/', ico: '🌙', name: '月亮與太陽實驗室', grade: '🔗 另開新分頁', sub: '連到另一個網站，自由操作看看（這裡沒有星星）', color: '#5c6bc0' }];
@@ -110,11 +113,11 @@
     api.save();
     if (r.stars > 0 || r.xp > 0) {
       const L = LABS.find(x => x.id === sel);   // v3.52.0：今天紀錄用的完整路徑
-      api.award(r.xp, r.stars, 'puzzle', `互動實驗室：${lv.name}`, `${host ? '數學教室' : '互動實驗室'}／${L ? L.name : '實驗室'}／${lv.name}`);
+      api.award(r.xp, r.stars, 'puzzle', `${host ? host.label : '互動實驗室'}：${lv.name}`, `${host ? host.label : '互動實驗室'}／${L ? L.name : '實驗室'}／${lv.name}`);
     }
     else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
     if (r.note) r.note = r.note.replace('益智挑戰的經驗值', '益智挑戰＋實驗室的經驗值');
-    try { if (window.PuppyPlaytime) { const L2 = LABS.find(x => x.id === sel); window.PuppyPlaytime.earn('lab:' + lv.id, `實驗室：${lv.name}`, { gr: L2 && L2.gr }); } } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間；v3.55.0：gr＝這個實驗室約幾年級
+    try { if (window.PuppyPlaytime) { const L2 = LABS.find(x => x.id === sel); window.PuppyPlaytime.earn('lab:' + lv.id, `${host ? host.label : '實驗室'}：${lv.name}`, { gr: L2 && L2.gr }); } } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間；v3.55.0：gr＝這個實驗室約幾年級
     return r;
   }
   function dayLeft(lv) {
@@ -217,7 +220,7 @@
   function menuHtml() {
     const l = BY[sel];
     return `<div class="card-box lb-menu">
-      <div class="lb-bar"><button class="btn btn-soft pz-quit" id="lbHall">${host ? '🏠 回數學教室' : '🏠 回實驗室大廳'}</button><b class="lb-title">${l.ico} ${esc(l.name)}</b>${switcherHtml()}</div>
+      <div class="lb-bar"><button class="btn btn-soft pz-quit" id="lbHall">${host ? '🏠 回' + host.label : '🏠 回實驗室大廳'}</button><b class="lb-title">${l.ico} ${esc(l.name)}</b>${switcherHtml()}</div>
       <div id="lbSubHome"></div></div>`;
   }
   function render() {
@@ -256,10 +259,10 @@
     ctx.back();
   }
   // v3.45.0：在別的分頁（例如數學教室）打開某個實驗室；back：按「回數學教室」時呼叫
-  function openIn(el, id, back) {
+  function openIn(el, id, back, label) {
     if (!el || !modOf(id)) return false;
     if (sub && sub.leave) { try { sub.leave(); } catch (e) { /* 忽略 */ } }
-    host = { el, back };
+    host = { el, back, label: label || '數學教室' };
     pane = el; sel = id; view = 'menu'; sub = null;
     render();
     return true;
@@ -307,7 +310,7 @@
       document.addEventListener('webkitfullscreenchange', onFsChange);
     },
     show() { if (host) leaveHost(false); render(); },
-    openIn, leaveHost,
+    openIn, leaveHost, resume: render,
     hostedIn: el => !!host && host.el === el,
     hide() { if (sub && sub.hide) sub.hide(); document.body.classList.remove('pz-playing'); },
     EXT,

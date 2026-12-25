@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.94.0';
-  const APP_BUILD = '20261225-3';
+  const APP_VERSION = 'v3.95.0';
+  const APP_BUILD = '20261225-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -191,7 +191,8 @@
   function labTaskCounts() {
     const L = window.PuppyLab, wins = (state.puzzle && state.puzzle.wins) || {};
     if (!L || !L.LABS) return [];
-    return L.LABS.map(l => { const m = window[l.mod]; return { id: l.id, name: l.name, ico: l.ico, done: m && m.LEVELS ? m.LEVELS.filter(lv => (+wins[lv.id] || 0) > 0).length : 0, total: m && m.LEVELS ? m.LEVELS.length : 0 }; });
+    return L.LABS.filter(l => l.home !== 'zh').map(l => { const m = window[l.mod];   // v3.95.0：國語教室不算實驗室
+      return { id: l.id, name: l.name, ico: l.ico, done: m && m.LEVELS ? m.LEVELS.filter(lv => (+wins[lv.id] || 0) > 0).length : 0, total: m && m.LEVELS ? m.LEVELS.length : 0 }; });
   }
 
   // v3.47.1：拿手科目可以是一科（字串）或好幾科（陣列，例如 QQ龍的英語＋數學）
@@ -1011,6 +1012,7 @@
     if (document.body.classList.contains('ty-exam') || document.body.classList.contains('ty-playing')) return true;
     if (window.PuppyTyping && window.PuppyTyping.isPlaying && window.PuppyTyping.isPlaying()) return true;
     if (window.PuppyMath && window.PuppyMath.isPlaying && window.PuppyMath.isPlaying()) return true;
+    if (window.PuppyMandarin && window.PuppyMandarin.isPlaying()) return true;   // v3.95.0
     if (window.PuppyPuzzle && window.PuppyPuzzle.isPlaying && window.PuppyPuzzle.isPlaying()) return true;
     if (currentQuiz && activeTab === 'english') return true;
     if (window.PuppySEL && window.PuppySEL.isOpen && window.PuppySEL.isOpen()) return true;
@@ -3443,8 +3445,9 @@
     if (window.PuppyLab && activeTab === 'lab' && tab !== 'lab') window.PuppyLab.hide();
     if (window.PuppyPaint && window.PuppyPaint.hide && activeTab === 'computer' && tab !== 'computer') window.PuppyPaint.hide();   // v3.80.0：💻 電腦教室
     if (window.PuppyMath && window.PuppyMath.hideSym && activeTab === 'math' && tab !== 'math') window.PuppyMath.hideSym();   // v3.45.0：數學教室裡的對稱魔法工坊
+    if (window.PuppyMandarin && activeTab === 'mandarin' && tab !== 'mandarin') window.PuppyMandarin.hide();   // v3.95.0：📚 國語教室
     activeTab = tab;
-    ['today', 'english', 'checkin', 'typing', 'math', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
+    ['today', 'english', 'checkin', 'typing', 'math', 'mandarin', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
       const pane = document.getElementById('tab-' + t);
       if (pane) pane.style.display = t === tab ? 'block' : 'none';
     });
@@ -3461,6 +3464,7 @@
     if (tab === 'transfer') renderTransferTab();
     if (tab === 'typing' && window.PuppyTyping) window.PuppyTyping.show();
     if (tab === 'math' && window.PuppyMath) window.PuppyMath.show();
+    if (tab === 'mandarin' && window.PuppyMandarin) window.PuppyMandarin.show();
     if (tab === 'puzzle' && window.PuppyPuzzle) window.PuppyPuzzle.show();
     if (tab === 'lab' && window.PuppyLab) window.PuppyLab.show();
     if (tab === 'computer' && window.PuppyPaint && window.PuppyPaint.show) window.PuppyPaint.show();
@@ -3881,6 +3885,7 @@
       focus: () => syncFocusMode()
     });
   }
+  if (window.PuppyMandarin) window.PuppyMandarin.mount(document.getElementById('tab-mandarin'), { go: t => switchTab(t) });   // v3.95.0
   updateTopBar();
   updatePetSidebar();
   greetWithMemory();
@@ -4417,7 +4422,7 @@
           if (!state.puzzle) state.puzzle = {};
           state.puzzle.wins = {};
           delete state.pets.unlocked[RP];
-          const labs = window.PuppyLab.LABS.map(l => window[l.mod]).filter(m => m && m.LEVELS && m.LEVELS.length >= 3);
+          const labs = window.PuppyLab.LABS.filter(l => l.home !== 'zh').map(l => window[l.mod]).filter(m => m && m.LEVELS && m.LEVELS.length >= 3);
           labs.slice(0, 4).forEach(m => m.LEVELS.slice(0, 3).forEach(lv => { state.puzzle.wins[lv.id] = 1; }));
           labs[4].LEVELS.slice(0, 2).forEach(lv => { state.puzzle.wins[lv.id] = 1; });
           const p4 = condProgress('lab5x3')[0], u4 = isPetUnlocked(RP);
@@ -5213,7 +5218,7 @@
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
         const hubSym = (window.PuppyPuzzle && window.PuppyPuzzle._t) ? !document.querySelector('#tab-puzzle [data-hub="sym"]') : true;
-        ok(window.PuppyLab.LABS.length === 10 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：10 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
+        ok(window.PuppyLab.LABS.filter(l => l.home !== 'zh').length === 10 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：10 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
         // v3.45.0：對稱魔法工坊搬到數學教室
         switchTab('lab'); window.PuppyLab._t.hall();
         const hallSym = !!document.querySelector('#tab-lab [data-lab="sym"]'), hallN = document.querySelectorAll('#tab-lab [data-lab]').length;
@@ -5264,6 +5269,18 @@
       if (window.PuppyLabQuake) {   // v3.93.0
         const QL = window.PuppyLabQuake._t;
         ok(QL.checkAll() && window.PuppyLabQuake.LEVELS.length === 13, '地震防災實驗室：震度 10 級、近大遠小、和課本地震報告的各地震度接近；抗震大樓在經費內有解、什麼都不做不會過；3 張逃生地圖都走得到操場；避難包必需品背得動；題目答案不重複；13 個任務' + (QL.errs && QL.errs.length ? '：' + QL.errs.join('、') : ''));
+      }
+      if (window.PuppyZhBpmf && window.PuppyZhIdiom) {   // v3.95.0：📚 國語教室
+        const ZB = window.PuppyZhBpmf._t, ZI = window.PuppyZhIdiom._t;
+        ok(ZB.checkAll() && window.PuppyZhBpmf.LEVELS.length === 21, '國語教室・注音王國：37 個符號（聲 21、介 3、韻 13）、筆畫數和教育部一樣、每個例子真的有那個符號、22 個結合韻、二拼三拼、四個聲調和易混音的音都在國語音節表裡、題目選項不重複；21 關' + (ZB.errs.length ? '：' + ZB.errs.join('、') : ''));
+        ok(ZI.checkAll() && window.PuppyZhIdiom.LEVELS.length === 13 && ZI.STY.length === 10, '國語教室・成語學堂：成語不重複、都是四個字、注音正確對應、例句沒有洩漏答案、10 個故事都有四幕和「這個故事告訴我們」、接龍首尾相接、填字題夠用、題目選項不重複；13 關' + (ZI.errs.length ? '：' + ZI.errs.join('、') : ''));
+        window.PuppyMandarin.show();
+        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 2;
+        md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
+        md.querySelector('[data-go="task:0"]').click(); const md3 = window.PuppyMandarin.isPlaying();
+        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 2 && !window.PuppyMandarin.isPlaying();
+        window.PuppyLab._t.hall(); const md5 = !document.querySelector('#tab-lab [data-lab="bpmf"]') && !labTaskCounts().some(x => x.id === 'bpmf');
+        ok(md1 && md2 && md3 && md4 && md5, '國語教室分頁：有 2 門課、進得去、玩的時候算「正在玩」、可以回國語教室；沒有混進互動實驗室，也不算嗶波的解鎖條件');
       }
       if (window.PuppySym) {
         ok(window.PuppySym._t.checkAll() && window.PuppySym.LEVELS.length === 4, '對稱魔法工坊：題庫答案用程式驗算都對（斜線陣列只是點對稱、長方形對角線不是對稱軸、正 n 邊形 n 條軸、剪紙選項不重複）');
