@@ -277,6 +277,9 @@
     // v3.71.0（老師 12-18）：跳棋、象棋（有小教室、跟狗狗下、兩人下）
     { id: 'checkers', ico: '🔴', name: '跳棋', sub: '彈珠跳到對面（有小教室）' },
     { id: 'xiangqi', ico: '🀄', name: '象棋', sub: '將死對方（有小教室）' },
+    // v3.98.0（老師 12-25）：西洋棋、黑白棋（規則教室 → 技巧教室 → 練習賽 → 跟狗狗下）
+    { id: 'chess', ico: '♞', name: '西洋棋', sub: '從零學會，將死國王' },
+    { id: 'reversi', ico: '⚪', name: '黑白棋', sub: '夾住就翻面（有小教室）' },
     { id: 'sudoku', ico: '🔢', name: '數獨', sub: '數字不重複' },
     { id: 'slide', ico: '🔲', name: '數字華容道', sub: '滑回 1、2、3' },
     // v3.37.1：⚖️ 槓桿天平拿掉（和 🔬 實驗室的槓桿平衡工坊重複）
@@ -313,7 +316,7 @@
     { id: 'quickdraw', ico: '✏️', name: '猜畫小遊戲', sub: 'Quick, Draw!（新分頁、不計獎勵）', url: 'https://quickdraw.withgoogle.com/?locale=zh_TW' }
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
-  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', checkers: 'PuppyCheckers', xiangqi: 'PuppyXiangqi', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet', domino: 'PuppyDomino', bubble: 'PuppyBubble', mech: 'PuppyMech', pipe: 'PuppyPipe' };
+  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', checkers: 'PuppyCheckers', xiangqi: 'PuppyXiangqi', chess: 'PuppyChess', reversi: 'PuppyReversi', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet', domino: 'PuppyDomino', bubble: 'PuppyBubble', mech: 'PuppyMech', pipe: 'PuppyPipe' };
   // v3.52.0：正在玩的遊戲叫什麼（今天紀錄用）
   function hubName() {
     const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);
@@ -321,7 +324,7 @@
     return h ? h.name : '小遊戲';
   }
   // v3.57.0（老師 12-12）：每次題目都不一樣的遊戲（重玩一樣要動腦）：照舊每天可以領星星；其他（題目固定）只有第一次過關給星星
-  const RANDOM_HUBS = ['sudoku', 'slide', 'm24', 'code', 'set', 'word', 'gomoku', 'melody', 'checkers', 'xiangqi'];
+  const RANDOM_HUBS = ['sudoku', 'slide', 'm24', 'code', 'set', 'word', 'gomoku', 'melody', 'checkers', 'xiangqi', 'chess', 'reversi'];
   // v3.55.0（老師 12-11）：沒輸入同步碼（訪客）只開放這幾款動腦遊戲，其他的要輸入同步碼才能玩
   const GUEST_HUBS = ['m24', 'sudoku', 'bot', 'code'];
   function isGuest() { try { const T = window.PuppyPlaytime; return !!(T && T.guest && T.guest()); } catch (e) { return false; } }
