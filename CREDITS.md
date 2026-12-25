@@ -65,7 +65,7 @@ SOFTWARE.
 
 ## 圖示字型 emoji.woff2
 
-取自 Google [Noto Color Emoji](https://github.com/googlefonts/noto-emoji)（Copyright 2021 Google Inc.，SIL Open Font License 1.1，http://scripts.sil.org/OFL ），只留下本網站用到的圖示。
+取自 Google [Noto Color Emoji](https://github.com/googlefonts/noto-emoji)（Copyright 2021 Google Inc.，SIL Open Font License 1.1，http://scripts.sil.org/OFL ），只留下本網站用到的圖示（v3.95.0 用 v2.051 重新產生，補上新圖示，共 584 個）。
 只有系統缺新圖示的電腦才會下載。字型本身沿用 SIL OFL 1.1 授權。
 
 ## 注音打字小教室的字詞資料（v3.69.0）
