@@ -2,7 +2,7 @@
 // v3.8.1：改成「先上網拿最新版，連不上才用快取」。
 //   以前是「先用快取」，學生打開時會拿到之前存的舊版（全班測驗時有人是舊版，沒有測驗模式）。
 //   新版啟用時，會把已經打開的頁面自動重新整理一次，確保全班都是同一版。
-const CACHE_NAME = 'puppy-study-web-v3.96.0-20261225-5';
+const CACHE_NAME = 'puppy-study-web-v3.97.0-20261225-6';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const ASSETS = [
   './qrcode.js',
   './stamp.js',
   './zh_texts.js',
-  './typing.js', './zhuyin.js', './zhuyin_data.js',
+  './typing.js', './zh_sound.js', './zhuyin.js', './zhuyin_data.js',
   './parent.html', './park.html', './park.js', './teacher.html', './jsqr.js', './zxing_reader.js', './zxing_reader.wasm', './counter.js', './cloud.js', './math.js', './mathkit.js', './tri.js', './area.js', './paint.js', './paint_lessons.js', './paint_course.js', './today.js', './story.js', './duel.js', './playtime.js', './puzzle.js', './tangram.js', './gomoku.js', './checkers.js', './xiangqi.js', './sudoku.js', './slide.js', './codebreak.js', './make24.js', './jam.js', './flow.js', './dogbot.js', './wordle.js', './setgame.js', './hanoi.js', './melody.js', './nonogram.js', './toss.js', './soma.js', './marble.js', './domino.js', './bubble_levels.js', './bubble.js', './mech.js', './pipe.js', './magnet.js', './geo.js', './pento.js', './fx.js', './laser.js', './sym.js', './lab.js', './lab_lever.js', './lab_pulley.js', './lab_circuit.js', './lab_emag.js', './lab_optics.js', './lab_lens.js', './lab_plant.js', './lab_kit.js', './lab_rock.js', './lab_quake.js', './zh_bpmf.js', './zh_idiom.js', './mandarin.js', './sel.js', './wheel.js', './giftbox.js', './claw.js', './quiz.js', './quiz_parse.js', './teacher_quiz.js', './three.min.js', './cannon.min.js', './petplay.js', './pet_wear.js', './pet3d.js', './qq_dragon.js', './pet_fusion.js', './pet_quad.js', './pet_robot.js', './pet_extra.js', './standee.js', './vip.js', './teacher_stamp.js', './cloud_merge.js', './cloud_config.js',
   './manifest.json', './manifest_teacher.json', './a2hs.js',
   './icons/student-192.png', './icons/student-512.png', './icons/student-maskable-192.png', './icons/student-maskable-512.png', './icons/student-apple-180.png',

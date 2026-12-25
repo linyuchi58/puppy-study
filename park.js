@@ -447,7 +447,7 @@
   $('#xSet').addEventListener('click', () => { xShow(false); gate(); });
   function leave() {
     locked = false; adultOpen = true; save();
-    try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
+    try { if (window.PuppyZySound) window.PuppyZySound.stop(); window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
     try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* 忽略 */ }
     try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (e) { /* 忽略 */ }
     window.close();
@@ -456,7 +456,7 @@
   function panel(h) { let p = $('.panel'); if (p) p.remove(); p = document.createElement('div'); p.className = 'panel'; p.innerHTML = '<div class="in">' + h + '</div>'; document.body.appendChild(p); adultOpen = true; return p; }
   function closePanel() { const p = $('.panel'); if (p) p.remove(); adultOpen = false; document.body.classList.toggle('calm', !!S.set.calm); if (locked && document.documentElement.requestFullscreen && !document.fullscreenElement) start(true); }
   function gate() {
-    try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
+    try { if (window.PuppyZySound) window.PuppyZySound.stop(); window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
     const a = 6 + Math.floor(Math.random() * 4), b = 5 + Math.floor(Math.random() * 5), r = shuf([a + b, a + b + 2, a + b - 3, a + b + 5]);
     const p = panel(`<h2>請大人回答</h2><p style="font-size:26px">${a} ＋ ${b} ＝ ？</p>${r.map(x => `<button data-v="${x}" style="font-size:24px">${x}</button>`).join('')}<p><button id="gx">回去玩</button></p>`);
     p.dataset.ans = a + b; const t = setTimeout(() => { if ($('#gx')) closePanel(); }, 15000);   // 沒回答就自己回到遊戲
