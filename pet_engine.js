@@ -1712,8 +1712,12 @@
       world.W = window.innerWidth;
       world.H = window.innerHeight;
       world.floor = window.innerHeight - (document.body.classList.contains('nav-top') ? 14 : 64);      // v3.105.0：主按鈕在上面時，站在畫面最下面
-      cv.width = world.W;
-      cv.height = world.H;
+      // 照螢幕的細緻度畫（iPad 一格＝2×2 個點），不然走動的狗狗邊緣一格一格；座標還是用畫面大小。
+      // 超大螢幕限制總點數，避免變慢
+      const k = Math.min(2, Math.max(1, window.devicePixelRatio || 1), Math.max(1, Math.sqrt(6e6 / Math.max(1, world.W * world.H))));
+      cv.width = Math.round(world.W * k);
+      cv.height = Math.round(world.H * k);
+      ctx.setTransform(cv.width / Math.max(1, world.W), 0, 0, cv.height / Math.max(1, world.H), 0, 0);
       if (world.dog && !world.dog.busy()) {
         world.dog.y = world.floor;
         world.dog.x = clamp(world.dog.x, 70, world.W - 70);
@@ -1749,7 +1753,7 @@
       if (document.body.classList.contains('pet-hidden')) return;   // v3.21.0：學習分頁時狗狗收起來
       const tg = ev.target;
       // 對話框、輸入框裡面不抓狗狗
-      if (tg && tg.closest && tg.closest('input, select, textarea, .modal-backdrop.open, #cloudOverlay, #whoToast, #puppyAsk')) return;
+      if (tg && tg.closest && tg.closest('input, select, textarea, .modal-backdrop.open, #cloudOverlay, #whoToast, #puppyAsk, .bg-ov, .bg-here')) return;
       const pt = getPt(ev);
       // v3.21.1：狗狗畫在最上層，所以先看有沒有按到狗狗或玩具；都沒有才讓底下的按鈕正常運作
       const onPet = world.toys.some(t => Math.hypot(pt.x - t.x, pt.y - t.y) <= 30 * world.S) || world.dog.hitLoose(pt.x, pt.y);
