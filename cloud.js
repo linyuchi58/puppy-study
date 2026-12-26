@@ -517,6 +517,7 @@
 
   window.PuppyCloud = {
     on: ON, changed, render, start,
+    login: codeLogin,                                   // v3.106.0：從 iPad 主畫面圖示第一次打開時自動登入
     signedIn: () => !!meta, meta: () => meta, status: () => status,
     _t: { push, pull, onCredential, codeLogin, acctLogin, sendCode, verifyEmail, logout, deleteCloud, autoMerge, adopt }
   };

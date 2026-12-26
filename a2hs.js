@@ -58,6 +58,13 @@
       .a2hs-sub{color:#7d6e62;font-size:.92rem;margin-top:2px;}
       .a2hs-go{display:inline-flex;align-items:center;gap:8px;margin-top:12px;border:none;border-radius:14px;padding:12px 20px;font-size:1.05rem;font-weight:800;color:#fff;background:linear-gradient(#ff9b3d,#f07a22);cursor:pointer;min-height:48px;}
       .a2hs-go.t{background:linear-gradient(#6c8cff,#3e4fd6);}
+      .a2hs-card.stu{border:3px solid #f0a35a;background:#fffaf2;margin-top:0;}
+      .a2hs-picks{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;}
+      .a2hs-pick{flex:1 1 280px;display:flex;align-items:center;gap:12px;text-align:left;border:3px solid #cdbfae;border-radius:18px;padding:12px 16px;min-height:72px;background:#fff;color:#4a3b32;font-family:inherit;cursor:pointer;}
+      .a2hs-pick .i{font-size:2rem;}
+      .a2hs-pick b{display:block;font-size:1.15rem;} .a2hs-pick small{font-size:.92rem;font-weight:700;}
+      .a2hs-pick.ios.me{background:#1f6fc4;border-color:#1f6fc4;color:#fff;} .a2hs-pick.android.me{background:#1f7a4f;border-color:#1f7a4f;color:#fff;}
+      .a2hs-steps.big .a2hs-step{font-size:1.1rem;border-style:solid;background:#fff;}
       .a2hs-steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;}
       .a2hs-step{flex:1 1 150px;background:#fffaf4;border:2px dashed #f0d9c4;border-radius:14px;padding:10px 12px;font-size:.95rem;line-height:1.5;}
       .a2hs-step b.n{display:inline-block;width:24px;height:24px;border-radius:50%;background:#2fa86b;color:#fff;text-align:center;line-height:24px;margin-right:6px;font-size:.85rem;}
@@ -76,7 +83,7 @@
         step(3, `打開後，回到這裡照著做就可以了。`);
     }
     if (p.ios) {
-      return step(1, `按 Safari 網址列旁邊（或畫面下方）的「分享」<span class="a2hs-key">${SVG_SHARE}</span>`) +
+      return step(1, `按畫面最上面、網址旁邊的「<b>分享</b>」<span class="a2hs-key">${SVG_SHARE}</span>（iPhone 在最下面；找不到就先按「⋯」）`) +
         step(2, `往下滑，按「<b>加入主畫面</b>」<span class="a2hs-key">${SVG_ADD}</span>`) +
         step(3, `名字會是「<b>${name}</b>」，按右上角「<b>新增</b>」就完成了。`);
     }
@@ -90,8 +97,52 @@
       step(3, `電腦桌面和開始功能表就會出現「<b>${name}</b>」。`);
   }
 
+  // v3.106.0：學生頁放在「搬家碼」最上方，iPad 和 Android 各一個大按鈕
+  //   Android（Chrome）：瀏覽器准許時，按一下就跳出安裝視窗。iPad：Safari 不讓網頁自己加，按下去顯示圖解，同時把紀錄準備好（見 app.js 的 handoff）
+  let open = '';                 // 現在打開哪一種步驟：'ios'、'android'
+  let ready = '';                // iPad：紀錄準備好了的說明
+  function studentHtml() {
+    const p = platform(), mine = p.ios ? 'ios' : p.android ? 'android' : '', name = INFO.student.name;
+    const btn = (k, ico, t, sub) => `<button type="button" class="a2hs-pick ${k}${mine === k ? ' me' : ''}" data-a2hs-pick="${k}" aria-expanded="${open === k}"><span class="i" aria-hidden="true">${ico}</span><span><b>${t}</b><small>${mine === k ? '👈 你用的是這一種。' : ''}${sub}</small></span></button>`;
+    const bs = [btn('ios', '🍎', 'iPad／iPhone 加到主畫面', '照著 3 個步驟做'), btn('android', '🤖', 'Android 平板／手機 加到主畫面', deferred && p.android ? '按一下就好' : '照著步驟做')];
+    if (mine === 'android') bs.reverse();
+    const steps = !open ? '' : `<div class="a2hs-steps big">${stepsHtml({ ios: open === 'ios', android: open === 'android', inApp: p.inApp }, name)}</div>
+      ${open === 'ios' && mine === 'ios' && !p.inApp && ready ? `<p class="a2hs-ok">${ready}</p>` : ''}
+      ${open !== mine ? `<p class="a2hs-note">請在${open === 'ios' ? ' iPad 或 iPhone ' : ' Android 平板或手機'}上打開這個網站，再照著做。</p>` : ''}`;
+    return `<div class="a2hs-card stu" data-a2hs-card="student">
+      <div class="a2hs-head"><img src="${INFO.student.icon}" alt="${name} 圖示">
+        <div><div class="a2hs-title">📲 把「${name}」加到主畫面</div>
+        <div class="a2hs-sub">從圖示打開就是大畫面，手指往下滑也不會跳掉。</div></div></div>
+      ${installed ? `<div class="a2hs-ok">✅ 已經加好了！以後請從主畫面的「${name}」圖示打開。</div>` : `<div class="a2hs-picks">${bs.join('')}</div>${steps}`}
+      ${!mine && deferred && !installed ? '<button type="button" class="a2hs-go" data-a2hs-go>💻 加到這台電腦</button>' : ''}
+    </div>`;
+  }
+  async function pick(k) {
+    const p = platform();
+    if (k === 'android' && p.android && deferred) { await install(); if (installed) return; }
+    open = open === k && !(k === 'ios' && p.ios) ? '' : k;
+    if (k === 'ios' && p.ios && !p.inApp) {
+      const S = window.PuppyShell, fs = document.fullscreenElement || document.webkitFullscreenElement;
+      try { ready = window.PuppyApp.handoff(); } catch (e) { ready = ''; }
+      if (fs) { if (S) S.want = false; try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* 忽略 */ } }   // 全螢幕時看不到分享按鈕
+    }
+    redraw();
+  }
+  async function install() {
+    const ev = deferred;
+    if (!ev) return;
+    try {
+      ev.prompt();
+      const r = await ev.userChoice;
+      deferred = null;                       // 一個事件只能用一次
+      if (r && r.outcome === 'accepted') installed = true;
+    } catch (e) { deferred = null; }
+    redraw();
+  }
+
   function cardHtml(kind) {
-    const info = INFO[kind] || INFO.student;
+    if (kind !== 'teacher') return studentHtml();
+    const info = INFO[kind];
     const p = platform();
     let body;
     if (installed) {
@@ -109,7 +160,7 @@
         <div class="a2hs-sub">加好後，從主畫面點圖示打開就是全螢幕，不會有網址列，${p.ios ? '手指往下滑也不會跳掉，' : ''}${info.who}找起來也比較快。</div></div>
       </div>
       ${body}
-      ${p.ios && !p.inApp ? `<p class="a2hs-note"><b>${kind === 'teacher' ? '' : '🏠 這是給家裡的 iPad 用的，學校的 iPad 不用做。'}主畫面圖示和 Safari 的紀錄是分開的。</b>${kind === 'teacher' ? '第一次從圖示打開時，要重新登入。' : '第一次從圖示打開時，請到「搬家碼」用同步碼登入，進度就會回來；沒有同步碼的話，先在這裡複製搬家碼，再到圖示裡貼上。'}</p>` : ''}
+      ${p.ios && !p.inApp ? '<p class="a2hs-note"><b>主畫面圖示和 Safari 的紀錄是分開的</b>，第一次從圖示打開時，要重新登入。</p>' : ''}
       <p class="a2hs-note">如果主畫面上已經有舊的捷徑（圖示角落有 Chrome 小圓圈），加好新的之後可以把舊的刪掉${p.ios ? '' : '；學習紀錄不會不見'}。</p>
     </div>`;
   }
@@ -122,18 +173,9 @@
     el.innerHTML = cardHtml(kind);
     const go = el.querySelector('[data-a2hs-go]');
     if (go) {
-      go.addEventListener('click', async () => {
-        const ev = deferred;
-        if (!ev) return;
-        try {
-          ev.prompt();
-          const r = await ev.userChoice;
-          deferred = null;                       // 一個事件只能用一次
-          if (r && r.outcome === 'accepted') installed = true;
-        } catch (e) { deferred = null; }
-        redraw();
-      });
+      go.addEventListener('click', install);
     }
+    el.querySelectorAll('[data-a2hs-pick]').forEach(b => b.addEventListener('click', () => pick(b.dataset.a2hsPick)));
   }
 
   function redraw() {
@@ -154,6 +196,7 @@
   window.PuppyA2HS = {
     render,
     isStandalone,
+    isIconIOS: () => platform().ios && isStandalone(),
     canOneClick: () => !!deferred,
     _t: { platform, cardHtml, stepsHtml, setDeferred: v => { deferred = v; redraw(); } }
   };

@@ -105,7 +105,7 @@ body {
   padding: 16px;
   box-shadow: 0 6px 18px rgba(74, 59, 50, 0.05);
   position: sticky;
-  top: 68px;
+  top: 92px;
 }
 
 @media (max-width: 820px) {
@@ -649,7 +649,7 @@ body {
 .layout { grid-template-columns: 320px minmax(0, 1fr); }
 #mainContent, .pet-stage { min-width: 0; }
 /* 側欄比螢幕高時，下面的按鈕要能捲得到 */
-.pet-stage { max-height: calc(100vh - 68px - 96px); overflow-y: auto; overscroll-behavior: contain; }
+.pet-stage { max-height: calc(100vh - 92px - 96px); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-width: 820px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .pet-stage { max-height: none; overflow: visible; }
@@ -2128,7 +2128,7 @@ body.nav-top { padding-bottom: 20px; }
 .nav-top .topbar { flex-wrap: nowrap; padding: 6px 10px; gap: 8px; }
 .nav-top .brand { flex: 0 0 auto; }
 .nav-top .brand-name, .nav-top .nav-more { display: none; }
-.nav-top #gradeSelect { width: 112px; min-height: 44px; padding: 4px 2px 4px 5px !important; font-size: .82rem; }
+.nav-top #gradeSelect { width: 112px; min-height: 32px; padding: 2px 2px 4px 5px !important; font-size: .82rem; }
 .nav-top .bottom-nav { position: static; flex: 1 1 0; min-width: 0; padding: 0; gap: 2px; justify-content: center; background: none; box-shadow: none; border-radius: 0; backdrop-filter: none; }
 .nav-top .bottom-nav::before { display: none; }
 .nav-top .nav-tab { flex: 1 1 0; min-width: 0; max-width: 128px; min-height: 58px; padding: 2px 0; flex-direction: column; gap: 1px; border-radius: 14px; }
@@ -2137,17 +2137,22 @@ body.nav-top { padding-bottom: 20px; }
 .nav-top .nav-lbl { font-size: .84rem; letter-spacing: 0; }
 .nav-top .stats-pills { flex: 0 1 auto; justify-content: flex-end; gap: 3px 4px; }
 .nav-top .stat-badge { padding: 2px 8px; font-size: .8rem; white-space: nowrap; }
-.nav-top .pet-stage { max-height: calc(100vh - 72px - 34px); }
+.nav-top .pet-stage { max-height: calc(100vh - 92px - 24px); }
 @media (max-width: 1500px) { .nav-top .stats-pills { max-width: 158px; } }
 @media (min-width: 1501px) { .nav-top .nav-lbl { font-size: .95rem; } .nav-top .stat-badge { font-size: .92rem; } }
+/* v3.106.0 年級選單下面的「回阿集電腦教室」 */
+.grade-box { display: inline-flex; flex-direction: column; gap: 4px; }
+.aji-link { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 2px 8px; border-radius: 10px; background: #c8372f; color: #fff; font-size: .88rem; font-weight: 900; text-decoration: none; white-space: nowrap; }
+.aji-link:hover { background: #a92b24; } .aji-link:focus-visible { outline: 3px solid #1d5f9e; outline-offset: 2px; }
+.nav-top .aji-link { padding: 2px 3px; font-size: .82rem; }
 /* iPad 全螢幕時，系統的時間列和 ✕ 會蓋在左上角（v3.105.1 照老師的照片量：✕ 大約到 82×80，時間列高約 24） */
 .fs-ios .topbar { padding-top: 30px; padding-left: 96px; }
 @media (max-width: 1079px) { .fs-ios.nav-top .nav-lbl { font-size: .72rem; } .fs-ios.nav-top .topbar { gap: 5px; } .fs-ios.nav-top .bottom-nav { gap: 0; } .fs-ios.nav-top #gradeSelect { width: 96px; font-size: .74rem; } }
-.fs-ios.nav-top .pet-stage { top: 98px; max-height: calc(100vh - 98px - 34px); }
+.fs-ios.nav-top .pet-stage { top: 116px; max-height: calc(100vh - 116px - 24px); }
 .fs-ios .ar-box, .fs-ios .du-box, .fs-ios .cl-ov, .fs-ios .qz-ov, body.fs-ios.ty-exam #tab-typing, .fs-ios .lb-fs, .fs-ios .sy-fs { padding-top: 84px !important; }
 
 /* 橫放又比較矮的畫面（iPad 沒有全螢幕時）：棋盤縮到一次看得完 */
-@media (min-width: 1000px) and (max-height: 700px) { .gk-board { max-width: min(560px, calc(100vh - 124px)); } .xq-wrap { max-width: min(520px, calc((100vh - 124px) * .9)); } }
+@media (min-width: 1000px) and (max-height: 710px) { .gk-board { max-width: min(560px, calc(100vh - 136px)); } .xq-wrap { max-width: min(520px, calc((100vh - 136px) * .9)); } }
 
 /* ── v3.105.0 網頁裡的確認視窗（PuppyAsk） ── */
 .ask-bg { position: fixed; inset: 0; z-index: 9600; background: rgba(40, 30, 60, .45); display: grid; place-items: center; padding: 16px; }

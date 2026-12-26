@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.105.2';
-  const APP_BUILD = '20261226-6';
+  const APP_VERSION = 'v3.106.0';
+  const APP_BUILD = '20261226-7';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3132,12 +3132,13 @@
     const lastExport = state.settings.last_export || '';
 
     wrap.innerHTML = `
+      <div id="a2hsBox" hidden></div>
       <div id="cloudBox" hidden></div>
       <div class="card-box">
         <div class="section-title"><span>📦 跨裝置搬家碼與備份</span></div>
         <p class="section-sub">
           學習紀錄只存在你自己的平板或電腦裡，不會上傳到任何伺服器。換平板或想備份時，可以複製下方的「搬家碼」或下載存檔！
-          （iPad 久未開啟可能會被系統清除快取，建議點瀏覽器分享按鈕「加到主畫面」並定期備份喔！）
+          （iPad 久未開啟可能會被系統清除快取，建議按上面的「加到主畫面」並定期備份喔！）
         </p>
 
         <div style="margin-bottom:14px;">
@@ -3182,11 +3183,10 @@
           學習紀錄只存在你自己的裝置，沒有上傳到任何地方，所以紀錄遺失時，作者也沒有辦法幫忙找回。
         </p>
       </div>
-      <div id="a2hsBox" hidden></div>
       <p class="section-sub" style="text-align:center;">《汪汪小精靈 學習小伙伴》網頁版 ${APP_VERSION}（建置 ${APP_BUILD}）</p>
     `;
 
-    // v3.38.0：不是從主畫面圖示打開時，最下面建議「加到主畫面」（a2hs.js）
+    // v3.38.0：不是從主畫面圖示打開時，建議「加到主畫面」（a2hs.js）；v3.106.0 移到最上方
     if (window.PuppyA2HS) { try { window.PuppyA2HS.render(document.getElementById('a2hsBox'), 'student'); } catch (e) { /* 忽略 */ } }
 
     if (window.PuppyCloud) { try { window.PuppyCloud.render(document.getElementById('cloudBox')); } catch (e) { /* 忽略 */ } }
@@ -3250,7 +3250,7 @@
     });
   }
 
-  async function applyImportedData(imported) {
+  async function applyImportedData(imported, noAsk) {
     if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
       PuppyAsk.tell('這不是學習小伙伴的紀錄，沒有匯入。');
       return;
@@ -3262,11 +3262,12 @@
     }
     const mine = (state.xp_total || 0) > 0
       ? `這台裝置現在的紀錄（⭐ ${state.stars}、經驗值 ${state.xp_total}）會被換掉。\n` : '';
-    if (!await PuppyAsk(`${mine}要匯入的紀錄：⭐ ${imported.stars || 0}、經驗值 ${imported.xp_total || 0}。\n\n確定要匯入嗎？`)) return;
+    if (!noAsk && !await PuppyAsk(`${mine}要匯入的紀錄：⭐ ${imported.stars || 0}、經驗值 ${imported.xp_total || 0}。\n\n確定要匯入嗎？`)) return;
     state = mergeData(imported);
     saveState();
     petSay('🎉 學習紀錄已經成功搬過來囉！', 'happy');
     renderTransferTab();
+    return true;
   }
 
   // ════════════════════════════════════════════════════════════════════
@@ -3980,10 +3981,62 @@
     c.sig = sigOf(c);
     return JSON.stringify(c);
   }
+  // ── v3.106.0：iPad 加到主畫面時，把紀錄帶過去 ──
+  // 圖示和 Safari 的 localStorage 是分開的，只有 cookie 會在「加入主畫面」那一刻複製一次（iPadOS 17.2 起）。
+  //   有登入雲端：把同步碼放進只活一天的 cookie，圖示第一次打開就自動登入（用完就刪）。
+  //   沒登入：紀錄太大放不進 cookie，先複製搬家碼，圖示第一次打開時按一下「把進度拿過來」。
+  const GO = 'puppy_go', FIRST_KEY = STORAGE_KEY + '.iconfirst';
+  const setGo = (v, age) => { document.cookie = `${GO}=${encodeURIComponent(v)}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${age}; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`; };
+  const getGo = () => { const m = document.cookie.match(new RegExp('(?:^|; )' + GO + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };
+  const copyText = t => { try { const r = navigator.clipboard && navigator.clipboard.writeText(t); if (r && r.catch) r.catch(() => {}); } catch (e) { /* 忽略 */ } };
+  function handoff() {
+    const m = window.PuppyCloud && window.PuppyCloud.meta();
+    setGo('', 0);
+    if (m && m.shared) return '⚠️ 這台是共用的，加好以後要自己再登入一次。';
+    if (m && m.sync && !m.limited) { setGo(m.sync, 86400); copyText('PUPPYGO:' + m.sync); return '✅ 你的進度準備好了！加好以後，從圖示打開就會自動登入。'; }
+    if (m) return '加好以後，第一次從圖示打開時，要再輸入一次帳號登入。';
+    if (!(state.xp_total > 0 || state.stars > 0)) return '';
+    copyText(encodeTransferCode());
+    return '✅ 你的進度準備好了！加好以後<b>馬上</b>從圖示打開，按「把進度拿過來」。';
+  }
+  async function takeOver(text) {
+    const t = String(text || '').trim();
+    if (/^PUPPYGO:/.test(t)) return !!(window.PuppyCloud && await window.PuppyCloud.login(t.slice(8)));
+    if (!/^PUPPY3:/.test(t)) return false;
+    try { return !!await applyImportedData(decodeTransferCode(t), true); } catch (e) { return false; }
+  }
+  async function firstFromIcon() {
+    const A = window.PuppyA2HS, C = window.PuppyCloud;
+    if (!A || !A.isIconIOS() || lsGet(FIRST_KEY)) return;
+    const done = () => lsSet(FIRST_KEY, '1');
+    if ((C && C.signedIn()) || state.xp_total > 0 || state.stars > 0) { done(); return; }
+    const go = getGo();
+    if (go) {
+      petSay('☁️ 正在把你的進度拿過來…', 'happy');
+      if (await takeOver('PUPPYGO:' + go)) { setGo('', 0); done(); return; }
+    }
+    openModal(`<div class="section-title"><span>👋 第一次從圖示打開</span></div>
+      <p style="font-size:1.15rem;line-height:1.7;">在 Safari 玩過嗎？按一下，把進度拿過來！<br><small>如果跳出「<b>貼上</b>」，也按一下。</small></p>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <button class="btn btn-orange" id="goTake" style="min-height:60px;font-size:1.2rem;">📥 把進度拿過來</button>
+        <button class="btn btn-soft" id="goSync" style="min-height:52px;">🔑 我要登入（同步碼或帳號）</button>
+        <button class="btn btn-soft" id="goNew" style="min-height:52px;">🌱 我是第一次玩</button>
+      </div><p id="goMsg" role="status" style="font-weight:800;color:#b3421f;"></p>`);
+    const q = id => document.getElementById(id);
+    q('goTake').addEventListener('click', async () => {
+      let t = '';
+      try { t = await navigator.clipboard.readText(); } catch (e) { /* 沒有按「貼上」 */ }
+      if (await takeOver(t)) { done(); closeModal(); return; }
+      if (q('goMsg')) q('goMsg').textContent = '還沒有拿到。請回 Safari，在「搬家碼」最上面再按一次「iPad／iPhone 加到主畫面」，然後回來這裡再按。';
+    });
+    q('goSync').addEventListener('click', () => { closeModal(); switchTab('transfer'); });
+    q('goNew').addEventListener('click', () => { done(); closeModal(); });
+  }
   function refreshView() { try { switchTab(activeTab); } catch (e) { /* 忽略 */ } }
   window.PuppyApp = {
     getState: () => state,
     saveNow: () => saveState(),
+    handoff,
     earn: (xp, stars) => { award(xp, stars, '', '測試'); },
     cloudCopy,
     say: m => petSay(m, 'happy'),
@@ -4031,6 +4084,7 @@
     }
   };
   if (window.PuppyCloud) { try { window.PuppyCloud.start(); } catch (e) { /* 忽略 */ } }
+  if (!SELFTEST) firstFromIcon();
 
   if (!SELFTEST && navigator.storage && navigator.storage.persist) {
     try { navigator.storage.persist().catch(() => {}); } catch (e) { /* 忽略 */ }
@@ -5184,7 +5238,7 @@
         const oneBtn = !!(bx && bx.querySelector('[data-a2hs-go]'));
         A._t.setDeferred(null);
         switchTab(was);
-        ok(shown && !A.isStandalone() && /加入主畫面/.test(ios) && /新增/.test(ios) && /安裝/.test(andr) && oneBtn, '搬家碼頁最下面有「加到主畫面」卡片（汪汪學習圖示）；iPad 是圖解步驟、Chrome 有一鍵按鈕');
+        ok(shown && !A.isStandalone() && /加入主畫面/.test(ios) && /新增/.test(ios) && /安裝/.test(andr) && oneBtn && !!bx && bx === document.getElementById('tab-transfer').firstElementChild && bx.querySelectorAll('[data-a2hs-pick]').length === 2, '搬家碼頁最上方有「加到主畫面」卡片（iPad、Android 各一個按鈕）；iPad 是圖解步驟、Chrome 有一鍵按鈕');
       }
       // v3.39.0：⏰ 益智遊戲每日時間（基本 8 分、每關 +2 分最多 20 分、老師星星可超過上限、不留到隔天、用完這一局玩完才鎖）
       if (window.PuppyPlaytime && window.PuppyPuzzle) {
@@ -5933,7 +5987,7 @@
         const f0 = PuppyShell.off; PuppyShell.off = true;
         ok(PuppyShell.auto() === false && PuppyShell.layer() === document.body, '學生自己縮小後，不再自動全螢幕');
         PuppyShell.off = f0;
-        ok(PuppyShell.again() === false && /紀錄是分開的/.test((() => { const d = Object.getOwnPropertyDescriptor(navigator, 'userAgent'); try { Object.defineProperty(navigator, 'userAgent', { value: 'iPad', configurable: true }); return PuppyA2HS._t.cardHtml('student'); } finally { if (d) Object.defineProperty(navigator, 'userAgent', d); else delete navigator.userAgent; } })()), '電腦不會走 iPad 的「滑掉後放回去」；iPad 的加到主畫面卡片有提醒紀錄是分開的');
+        ok(PuppyShell.again() === false && /iPad[^]*你用的是這一種[^]*Android/.test((() => { const d = Object.getOwnPropertyDescriptor(navigator, 'userAgent'); try { Object.defineProperty(navigator, 'userAgent', { value: 'iPad', configurable: true }); return PuppyA2HS._t.cardHtml('student'); } finally { if (d) Object.defineProperty(navigator, 'userAgent', d); else delete navigator.userAgent; } })()), '電腦不會走 iPad 的「滑掉後放回去」；iPad 上「加到主畫面」有兩個按鈕，標出 iPad 是你用的這一種');
         ok(!/[^.\w](confirm|alert)\(/.test([wearAction, applyImportedData, bindParentCard, renderTransferTab].map(String).join('')) && typeof askReal === 'function' && typeof askReal.tell === 'function', '確認視窗畫在網頁裡（不會讓全螢幕跳掉）');
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);
