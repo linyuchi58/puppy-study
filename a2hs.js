@@ -104,9 +104,13 @@
   function studentHtml() {
     const p = platform(), mine = p.ios ? 'ios' : p.android ? 'android' : '', name = INFO.student.name;
     const btn = (k, ico, t, sub) => `<button type="button" class="a2hs-pick ${k}${mine === k ? ' me' : ''}" data-a2hs-pick="${k}" aria-expanded="${open === k}"><span class="i" aria-hidden="true">${ico}</span><span><b>${t}</b><small>${mine === k ? '👈 你用的是這一種。' : ''}${sub}</small></span></button>`;
-    const bs = [btn('ios', '🍎', 'iPad／iPhone 加到主畫面', '照著 3 個步驟做'), btn('android', '🤖', 'Android 平板／手機 加到主畫面', deferred && p.android ? '按一下就好' : '照著步驟做')];
-    if (mine === 'android') bs.reverse();
-    const steps = !open ? '' : `<div class="a2hs-steps big">${stepsHtml({ ios: open === 'ios', android: open === 'android', inApp: p.inApp }, name)}</div>
+    // v3.107.0：圖示和 Safari 的紀錄是分開的，先登入才加，兩邊才會自動合在一起
+    const C = window.PuppyCloud, need = !!(C && C.on && !C.signedIn());
+    const bs = need ? [btn('android', '🤖', 'Android 平板／手機 加到主畫面', deferred && p.android ? '按一下就好' : '照著步驟做'),
+      '<button type="button" class="a2hs-pick ios" data-a2hs-login><span class="i" aria-hidden="true">🍎</span><span><b>iPad／iPhone：請先登入</b><small>登入以後才能加到主畫面，進度才會跟過去。按這裡登入</small></span></button>']
+      : [btn('ios', '🍎', 'iPad／iPhone 加到主畫面', '照著 3 個步驟做'), btn('android', '🤖', 'Android 平板／手機 加到主畫面', deferred && p.android ? '按一下就好' : '照著步驟做')];
+    if (mine === 'android' !== need) bs.reverse();
+    const steps = !open || (need && open === 'ios') ? '' : `<div class="a2hs-steps big">${stepsHtml({ ios: open === 'ios', android: open === 'android', inApp: p.inApp }, name)}</div>
       ${open === 'ios' && mine === 'ios' && !p.inApp && ready ? `<p class="a2hs-ok">${ready}</p>` : ''}
       ${open !== mine ? `<p class="a2hs-note">請在${open === 'ios' ? ' iPad 或 iPhone ' : ' Android 平板或手機'}上打開這個網站，再照著做。</p>` : ''}`;
     return `<div class="a2hs-card stu" data-a2hs-card="student">
@@ -175,6 +179,8 @@
     if (go) {
       go.addEventListener('click', install);
     }
+    const li = el.querySelector('[data-a2hs-login]');
+    if (li) li.addEventListener('click', () => window.PuppyCloud.gate(true));
     el.querySelectorAll('[data-a2hs-pick]').forEach(b => b.addEventListener('click', () => pick(b.dataset.a2hsPick)));
   }
 
@@ -195,6 +201,7 @@
 
   window.PuppyA2HS = {
     render,
+    refresh: redraw,
     isStandalone,
     isIconIOS: () => platform().ios && isStandalone(),
     canOneClick: () => !!deferred,

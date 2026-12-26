@@ -22,6 +22,8 @@
   let changeN = 0;                // 上傳途中又有新進度時，傳完還是要再傳一次
   let box = null;                 // 「搬家碼／備份」頁裡的雲端區塊
   let gisReady = null;
+  const SKIP_KEY = META_KEY + '.skip';   // v3.107.0：這個分頁今天按過「先玩」，不再問
+  const AWAY = 30 * 60000;        // 離開超過 30 分鐘再回來，再顯示一次現在是誰
   let acctOn = null;              // v3.90.0：雲端有沒有「只打帳號登入」（老師還沒更新 Code.gs 就不顯示）
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -49,11 +51,14 @@
   }
 
   function setStatus(s) { status = s; paintStatus(); }
-  function paintStatus() { const el = box && box.querySelector('#cloudStatus'); if (el) el.textContent = status; }
+  function paintStatus() {
+    const el = box && box.querySelector('#cloudStatus'); if (el) el.textContent = status;
+    const g = document.getElementById('gateMsg'); if (g) g.textContent = status;
+  }
 
   // ── 有新進度（app.js 的 saveState 每次存檔都會呼叫）──
   function changed() {
-    if (!ON || !meta || suppress) return;
+    if (!ON || !meta || suppress || meta.hold) return;
     changeN++;
     if (!meta.dirty) { meta.dirty = true; saveMeta(); }
     if (!firstDirtyAt) firstDirtyAt = Date.now();
@@ -66,13 +71,14 @@
   function summaryOf(obj) { return { stars: (obj && obj.stars) || 0, xp: (obj && obj.xp_total) || 0 }; }
 
   async function push(keepalive, force) {
-    if (!meta || busy) return;
+    if (!meta || busy || meta.hold) return;
     if (!meta.dirty && !force) return;
     clearTimeout(timer);
     busy = true;
-    const n0 = changeN;
+    const n0 = changeN, m = meta;
     try {
       const r = await api({ a: 'push', sub: meta.sub, key: meta.key, baseRev: meta.rev, data: app().cloudCopy(), force: !!force }, keepalive);
+      if (meta !== m) return;                                 // 等雲端回應時換人登入了：這個回應是上一位的
       if (r.ok) {
         meta.rev = r.cloud.rev; meta.last = Date.now();
         if (changeN === n0) { meta.dirty = false; firstDirtyAt = 0; }
@@ -81,7 +87,7 @@
         if (meta.dirty) timer = setTimeout(() => push(false), PUSH_DELAY);
       } else if (r.err === 'conflict') {
         busy = false;
-        autoMerge(r.cloud, r.data);
+        return autoMerge(r.cloud, r.data);                    // true＝合併好了，要再存一次
       } else if (r.err === 'auth') {
         lostLogin();
       } else {
@@ -89,19 +95,25 @@
         retryLater();
       }
     } catch (e) {
+      if (meta !== m) return;
       setStatus('📶 連不上網路，進度先存在這台裝置，等一下會再試');
       retryLater();
-    } finally { busy = false; }
+    } finally {
+      busy = false;
+      if (meta && meta !== m && meta.dirty && !meta.hold) { clearTimeout(timer); timer = setTimeout(() => push(false), 1000); }   // 換人登入時被擋下的那一次補傳
+    }
   }
   function retryLater() { clearTimeout(timer); timer = setTimeout(() => push(false), retryMs); retryMs = Math.min(retryMs * 2, 10 * 60000); }
 
   // 打開網頁、或離開一陣子回來：看雲端有沒有比較新的（例如在家裡玩過）
   async function pull() {
-    if (!meta || busy) return;
+    if (!meta || busy || meta.hold) return;
     busy = true;
+    const m = meta;
     try {
-      const r = await api({ a: 'pull', sub: meta.sub, key: meta.key, ifRev: meta.rev });
+      const r = await api({ a: 'pull', sub: m.sub, key: m.key, ifRev: m.rev });
       busy = false;
+      if (meta !== m) return;
       if (!r.ok) { if (r.err === 'auth') lostLogin(); else setStatus('⚠️ 雲端暫時讀不到，等一下會再試'); return; }
       if (r.same) { setStatus(meta.dirty ? '☁️ 有新進度，等一下會自動存到雲端' : `✅ 已同步（${hhmm(new Date())}）`); if (meta.dirty) push(false); return; }
       if (!meta.dirty) adopt(r.data, r.cloud, '🔄 已經換成雲端上最新的進度囉！');
@@ -127,17 +139,18 @@
   }
 
   // ── 兩邊都有新進度：自動合併（對學生最有利，東西只會變多），再把合併後的存上去 ──
-  function autoMerge(cloud, dataText) {
+  // guest＝這台的是「忘了登入時玩的」：年級、夥伴這些設定用帳號原本的，不要被全新的預設值蓋掉（v3.107.0）
+  function autoMerge(cloud, dataText, guest) {
     if (inExam()) { setStatus('⏸ 全班測驗中，測驗結束後再同步'); return false; }
     let obj = null;
     try { obj = JSON.parse(dataText); } catch (e) { obj = null; }
     suppress++;
     let okk = false;
-    try { okk = app().mergeCloud(obj); } finally { suppress--; }
+    try { okk = app().mergeCloud(obj, !!guest); } finally { suppress--; }
     if (!okk) { setStatus('⚠️ 雲端的進度沒有通過檢查，先保留這台裝置的進度'); return false; }
     meta.rev = cloud.rev; meta.dirty = true; firstDirtyAt = Date.now(); saveMeta();
     setStatus('🔄 已經把兩邊的進度合在一起，正在存到雲端…');
-    app().say('🔄 已經把你在別的地方玩的進度合在一起囉！');
+    app().say(guest ? '🔄 剛剛玩的進度，已經加進你的帳號囉！' : '🔄 已經把你在別的地方玩的進度合在一起囉！');
     setTimeout(() => push(false), 50);
     return true;
   }
@@ -196,19 +209,23 @@
     bad_code: '⚠️ 驗證碼不對，請再看一次信裡的 6 個數字',
     expired: '⚠️ 驗證碼過期或試太多次了，請重新寄一封'
   };
+  let logging = false;                                 // 登入中：連按兩下不會登入兩次
   function sharedChecked() { return !!(box && box.querySelector('#cloudShared') && box.querySelector('#cloudShared').checked); }
-  async function tryLogin(body) {
-    const shared = sharedChecked();
+  async function tryLogin(body, sh) {
+    if (logging || meta) return false;
+    const shared = sh === undefined ? sharedChecked() : sh;
     setStatus('⏳ 登入中…');
     let r;
-    try { r = await api(body); } catch (e) { setStatus('📶 連不上雲端，請確認網路後再試一次'); return false; }
+    logging = true;
+    try { r = await api(body); } catch (e) { setStatus('📶 連不上雲端，請確認網路後再試一次'); return false; } finally { logging = false; }
     if (!r.ok) { setStatus(ERR[r.err] || '⚠️ 雲端暫時不能用，請稍後再試'); return false; }
-    await afterLogin(r, shared);
+    hideOverlay();
+    await afterLogin(r, shared, body.acct);
     return true;
   }
   function onCredential(resp) { return tryLogin({ a: 'login', idToken: resp && resp.credential }); }
-  function codeLogin(code) { return tryLogin({ a: 'codeLogin', syncCode: code }); }
-  function acctLogin(acct) { return tryLogin({ a: 'acctLogin', acct }); }
+  function codeLogin(code, sh) { return tryLogin({ a: 'codeLogin', syncCode: code }, sh); }
+  function acctLogin(acct, sh) { return tryLogin({ a: 'acctLogin', acct }, sh); }
   // v3.90.0 沒登入：雲端有這個功能才顯示那一格
   async function showAcctBox() {
     if (acctOn === null) { try { const r = await api({ a: 'acctInfo' }); acctOn = !!(r.ok && r.on); } catch (e) { return; } }
@@ -266,52 +283,67 @@
     return 'code';
   }
 
-  async function afterLogin(r, shared) {
-    meta = { sub: r.sub, email: r.email, sync: r.syncCode || '', key: r.key, rev: r.cloud.rev, dirty: false, limited: !!r.limited, shared, sess: '', last: 0 };
+  async function afterLogin(r, shared, acct) {
+    // hold：還沒決定這台原本的進度是誰的。決定以前不上傳、不下載，才不會蓋掉帳號裡的進度（v3.107.0）
+    meta = { hold: true, has: !!r.hasData, acct: String(acct || r.email || '').normalize('NFKC').trim().toLowerCase().split('@')[0], sub: r.sub, email: r.email, sync: r.syncCode || '', key: r.key, rev: r.cloud.rev, dirty: false, limited: !!r.limited, shared, sess: '', last: 0 };
     if (shared) { meta.sess = String(Date.now()) + Math.random().toString(36).slice(2); ssSet(SESS_KEY, meta.sess); }
     saveMeta();
     status = '✅ 登入成功';
     render(box);
-    const here = app().getState();
-    const hereHas = (here.xp_total || 0) > 0 || (here.stars || 0) > 0;
-    if (r.hasData) {
-      if (!hereHas) {
-        const p = await api({ a: 'pull', sub: meta.sub, key: meta.key });
-        if (p.ok) adopt(p.data, p.cloud, '☁️ 登入成功，已經拿回雲端上的進度囉！');
-      } else {
-        const p = await api({ a: 'pull', sub: meta.sub, key: meta.key });
-        if (p.ok) askOwner(here, () => autoMerge(p.cloud, p.data), () => adopt(p.data, p.cloud, '☁️ 登入成功！這台原本的進度先收起來，登出後會放回去。', true));
-      }
-    } else if (hereHas) {
-      // 雲端還沒有進度：問這台上的進度是不是自己的（共用電腦上可能是別的同學的）
-      askOwner(here,
-        () => { meta.dirty = true; saveMeta(); push(false); app().say('☁️ 登入成功！之後的進度會自動存到雲端。'); },
-        () => { suppress++; try { app().resetLocal(true); } finally { suppress--; } meta.dirty = true; saveMeta(); push(false); app().say('☁️ 登入成功！這台原本的進度先收起來，登出後會放回去。'); });
-    } else {
-      meta.dirty = true; saveMeta(); push(false);
-      app().say('☁️ 登入成功！之後的進度會自動存到雲端。');
-    }
+    await settle();
     render(box);
     if (window.PuppyQuiz) window.PuppyQuiz.onLogin();   // v3.63.0：有等著的測驗號碼就打開；看有沒有老師發的星星
+  }
+
+  // 登入後決定這台原本的進度怎麼辦。還沒選就關掉網頁、或剛好斷網：下次打開再從這裡接著問
+  async function settle() {
+    const m = meta;
+    if (!m || !m.hold) return;
+    clearTimeout(timer);
+    const again = () => { if (meta === m) { clearTimeout(timer); timer = setTimeout(settle, 20000); } };
+    if (inExam()) { setStatus('⏸ 全班測驗中，測驗結束後再同步'); again(); return; }
+    let p = null;
+    if (m.has) {
+      try { p = await api({ a: 'pull', sub: m.sub, key: m.key }); } catch (e) { p = null; }
+      if (meta !== m) return;
+      if (p && p.err === 'auth') { lostLogin(); return; }
+      if (!p || !p.ok) { setStatus('📶 還沒拿到雲端上的進度，等一下會再試'); again(); return; }
+    }
+    const here = app().getState();
+    const hereHas = (here.xp_total || 0) > 0 || (here.stars || 0) > 0;
+    // 做完才放開；沒成功（例如雲端那一份沒通過檢查）就繼續不上傳，不會蓋掉雲端
+    const fin = f => () => { if (meta !== m) return; if (f() === false) return again(); delete m.hold; delete m.has; saveMeta(); badge(); if (m.dirty) push(false); };
+    const fresh = say => () => { m.dirty = true; app().say(say); };
+    if (m.has) {
+      if (!hereHas) fin(() => adopt(p.data, p.cloud, '☁️ 登入成功，已經拿回雲端上的進度囉！'))();
+      else askOwner(here, fin(() => autoMerge(p.cloud, p.data, true)), fin(() => adopt(p.data, p.cloud, '☁️ 登入成功！這台原本的進度先收起來，登出後會放回去。', true)));
+    } else if (hereHas) {
+      // 雲端還沒有進度：問這台上的進度是不是自己的（共用電腦上可能是別的同學的）
+      askOwner(here, fin(fresh('☁️ 登入成功！之後的進度會自動存到雲端。')),
+        fin(() => { suppress++; try { app().resetLocal(true); } finally { suppress--; } fresh('☁️ 登入成功！這台原本的進度先收起來，登出後會放回去。')(); }));
+    } else fin(fresh('☁️ 登入成功！之後的進度會自動存到雲端。'))();
   }
 
   function lostLogin() {
     meta = null; saveMeta();
     setStatus('');
-    app().say('☁️ 雲端登入已經失效（可能在別的地方刪除了資料，或登入太多台裝置），需要的話請重新登入。');
+    app().say('☁️ 雲端登入已經失效（可能在別的地方刪除了資料，或登入太多台裝置），請重新登入。');
     render(box);
+    gate();
   }
 
   async function logout(clearLocal) {
     if (!meta) return;
     if (meta.dirty) {
       setStatus('⏳ 先把最新進度存到雲端…');
-      await push(false);
+      for (let i = 0; i < 3 && meta && meta.dirty; i++) if (await push(false) !== true) break;   // 兩邊都有新進度時：合併後再存一次
+      if (!meta) return;
       // 沒存上去時不清掉，避免進度不見（對學生最有利）
       if (meta && meta.dirty && !await PuppyAsk('最新的進度還沒存到雲端（可能沒有網路）。\n\n建議先不要登出，等有網路再按一次「登出」。\n\n一定要現在登出嗎？還沒存上去的進度會留在這台裝置。')) return;
       if (meta && meta.dirty) clearLocal = false;
     }
     const m = meta;
+    if (m.hold) clearLocal = false;                  // 還沒決定這台的進度是誰的：留著，不要清掉
     try { await api({ a: 'logout', sub: m.sub, key: m.key }); } catch (e) { /* 沒網路也照樣登出 */ }
     meta = null; saveMeta(); clearTimeout(timer); firstDirtyAt = 0;
     if (clearLocal) {
@@ -336,8 +368,98 @@
     render(box);
   }
 
+  // ── v3.107.0 打開先問帳號（可以先玩）、上方名牌（老師 12-26：學生會忘記登入，當天的進度就漏掉）──
+  // 同一班的帳號開頭常常一樣，所以名牌顯示第一個字和最後三個字
+  function who() {
+    const a = meta && meta.acct || '';
+    if (a && !a.includes('*')) return a.length <= 4 ? a : a[0] + '…' + a.slice(-3);
+    return maskEmail(meta && meta.email).split('@')[0];
+  }
+  function badge() {
+    const b = document.getElementById('whoBadge');
+    if (!b) return;
+    b.hidden = !ON;
+    b.classList.toggle('off', !meta);
+    b.textContent = meta ? '👤 ' + who() : '🔑 還沒登入';
+    b.title = meta ? '現在記在這個帳號。按一下可以登出、換人' : '按一下登入，進度才會記在你的帳號';
+    b.onclick = () => { if (inExam()) return; if (meta) { if (meta.hold) settle(); else whoMenu(); } else gate(true); };
+    const A = window.PuppyA2HS;
+    if (A && A.refresh) A.refresh();                 // iPad「加到主畫面」登入後才出現
+  }
+  const today = () => new Date().toDateString();
+  // force＝學生自己按的；不然今天按過「先玩」、沒網路、測驗中都不問
+  function gate(force) {
+    if (!ON || meta || inExam() || document.getElementById('cloudOverlay')) return;
+    if (!force && (ssGet(SKIP_KEY) === today() || navigator.onLine === false || document.querySelector('#modalBackdrop.open'))) return;
+    status = '';
+    showOverlay(`
+      <div style="font-weight:900;font-size:1.5rem;margin-bottom:6px;">👋 你是誰？</div>
+      <p style="margin:0 0 10px;font-size:1.1rem;">輸入<b>帳號</b>（信箱 @ 前面那一段），今天的進度才會記在你的帳號。</p>
+      <form id="gateForm" style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input id="gateIn" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="帳號或同步碼" placeholder="例如 110234"
+          style="flex:1;min-width:180px;font-size:1.5rem;padding:10px 14px;border-radius:14px;border:3px solid #2fa86b;">
+        <button class="btn btn-green" id="gateGo" style="min-height:58px;font-size:1.2rem;">登入</button>
+      </form>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:10px 0 0;cursor:pointer;"><input type="checkbox" id="gateShared" style="width:22px;height:22px;"> 這是電腦教室的電腦，關掉網頁就自動登出</label>
+      <p id="gateMsg" role="status" style="min-height:1.6em;margin:8px 0;font-weight:800;color:#b3421f;"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-soft" id="gateSkip" style="min-height:48px;">🎮 先玩，等一下再登入</button>
+        <button class="btn btn-soft" id="gateHelp" style="min-height:48px;">🔑 第一次用，或忘記了</button>
+      </div>`, el => {
+      const q = i => el.querySelector(i);
+      const leave = () => { ssSet(SKIP_KEY, today()); hideOverlay(); };
+      q('#gateForm').onsubmit = async ev => {
+        ev.preventDefault();
+        const v = q('#gateIn').value.normalize('NFKC').trim(), go = q('#gateGo');
+        if (!v) { setStatus('請先輸入帳號'); q('#gateIn').focus(); return; }
+        if (go.disabled) return;
+        go.disabled = true;
+        // 也可以直接打同步碼：有「-」的一定是；8 個英文數字的先當帳號，找不到再當同步碼
+        const sh = q('#gateShared').checked, code = /^[a-z0-9]{4}[-\s]?[a-z0-9]{4}$/i.test(v);
+        if (/^[a-z0-9]{4}[-\s][a-z0-9]{4}$/i.test(v)) await codeLogin(v, sh);
+        else if (!await acctLogin(v, sh) && code && !meta && status === ERR.bad_acct) await codeLogin(v, sh);
+        if (!meta && /^⚠️ 找不到/.test(status)) setStatus('⚠️ 找不到這個帳號。請再檢查一次；第一次用請按下面的「🔑 第一次用，或忘記了」');
+        go.disabled = false;
+      };
+      q('#gateSkip').onclick = leave;
+      q('#gateHelp').onclick = () => { leave(); app().openLogin(); };
+      setTimeout(() => { if (q('#gateIn').isConnected && !/iP(hone|ad|od)|Android/.test(navigator.userAgent)) q('#gateIn').focus(); }, 50);
+    });
+  }
+  // 登入中按名牌：看是誰、換人
+  function whoMenu() {
+    showOverlay(`
+      <div style="font-weight:900;font-size:1.4rem;margin-bottom:6px;">👤 現在是 ${esc(who())} 的進度</div>
+      <p style="margin:0 0 14px;font-size:1.1rem;">不是你嗎？先換人，才不會記到別人的帳號。</p>
+      <p id="gateMsg" role="status" style="margin:0 0 8px;font-weight:800;"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-green" id="whoOk" style="min-height:52px;">✅ 是我，繼續</button>
+        <button class="btn btn-soft" id="whoSwap" style="min-height:52px;">👋 不是我，換人</button>
+      </div>`, el => {
+      el.querySelector('#whoOk').onclick = hideOverlay;
+      el.querySelector('#whoSwap').onclick = async ev => {
+        ev.currentTarget.disabled = true;
+        await logout(true);                          // 先把上一位的進度存好，再從這台清掉
+        hideOverlay();
+        if (!meta) gate(true);
+      };
+    });
+  }
+  // 打開時顯示幾秒「現在是誰的進度」，不用按
+  function greet() {
+    const old = document.getElementById('whoToast'); if (old) old.remove();
+    if (!meta || meta.hold || inExam() || document.getElementById('cloudOverlay')) return;
+    const d = document.createElement('div');
+    d.id = 'whoToast'; d.className = 'who-toast'; d.setAttribute('role', 'status');
+    d.innerHTML = `<span>👤 現在是 <b>${esc(who())}</b> 的進度</span><button type="button" class="btn btn-soft">不是我，換人</button>`;
+    d.querySelector('button').onclick = () => { d.remove(); if (meta && !inExam()) whoMenu(); };
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 8000);
+  }
+
   // ── 「搬家碼／備份」頁裡的區塊 ──
   function render(el) {
+    badge();
     box = el || box;
     if (!box) return;
     if (!ON) { box.innerHTML = ''; box.hidden = true; return; }
@@ -497,6 +619,8 @@
   async function start() {
     if (!ON) return;
     answerSessionPings();
+    listen();
+    badge();
     if (meta && meta.shared && !(await sameSessionAlive())) {
       // 上一位同學的共用電腦登入：先存上去（他最後玩的就在這台），再登出、清掉
       const m = meta;
@@ -506,19 +630,24 @@
       suppress++; try { app().resetLocal(false); } finally { suppress--; }
       return;
     }
-    if (meta) pull();
+    if (meta && meta.hold) await settle(); else if (meta) pull();
+  }
+  function listen() {
     document.addEventListener('visibilitychange', () => {
-      if (!meta) return;
-      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (meta.dirty) push(true); }
-      else if (hiddenAt && Date.now() - hiddenAt > PULL_GAP) pull();
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (meta && meta.dirty) push(true); return; }
+      const away = hiddenAt ? Date.now() - hiddenAt : 0;
+      if (!meta) { gate(); return; }                 // 隔天再打開同一個分頁：再問一次
+      if (away > PULL_GAP) pull();
+      if (away > AWAY) greet();
     });
     window.addEventListener('pagehide', () => { if (meta && meta.dirty) push(true); });
   }
 
   window.PuppyCloud = {
     on: ON, changed, render, start,
-    login: codeLogin,                                   // v3.106.0：從 iPad 主畫面圖示第一次打開時自動登入
+    login: v => (/^A:/.test(v) ? acctLogin(v.slice(2)) : codeLogin(v)),   // v3.106.0：從 iPad 主畫面圖示第一次打開時自動登入；A:＝只打帳號登入的
+    gate, greet, hello: () => { if (meta) greet(); else gate(); },
     signedIn: () => !!meta, meta: () => meta, status: () => status,
-    _t: { push, pull, onCredential, codeLogin, acctLogin, sendCode, verifyEmail, logout, deleteCloud, autoMerge, adopt }
+    _t: { push, pull, onCredential, codeLogin, acctLogin, sendCode, verifyEmail, logout, deleteCloud, autoMerge, adopt, settle, who, whoMenu }
   };
 })();

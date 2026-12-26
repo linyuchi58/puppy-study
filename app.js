@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.106.0';
-  const APP_BUILD = '20261226-7';
+  const APP_VERSION = 'v3.107.0';
+  const APP_BUILD = '20261226-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -593,10 +593,17 @@
     if (!id) { id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); lsSet('puppy_study_device', id); }
     return id;
   }
+  // v3.107.0：沒登入時賺的也要記，不然第二次忘記登入，合併後總數不會增加。
+  //   每一段「沒登入的進度」用自己的名字（guest_key，跟著進度走），同一段合併兩次也不會重複加。
   function ledgerAdd(stars, xp) {
-    if (!(window.PuppyCloud && window.PuppyCloud.signedIn && window.PuppyCloud.signedIn())) return;
+    const C = window.PuppyCloud;
+    if (!C || !C.on && !SELFTEST) return;
+    const on = !!(C.signedIn && C.signedIn() && !(C.meta() || {}).hold);
+    if (on) delete state.guest_key;
+    else if (!state.guest_key) state.guest_key = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const id = on ? deviceId() : state.guest_key;
     if (!state.cloud_ledger || typeof state.cloud_ledger !== 'object' || Array.isArray(state.cloud_ledger)) state.cloud_ledger = {};
-    const me = state.cloud_ledger[deviceId()] || (state.cloud_ledger[deviceId()] = { s: 0, x: 0 });
+    const me = state.cloud_ledger[id] || (state.cloud_ledger[id] = { s: 0, x: 0 });
     me.s += Math.max(0, +stars || 0); me.x += Math.max(0, +xp || 0);
   }
 
@@ -3978,6 +3985,7 @@
   function cloudCopy() {
     const c = JSON.parse(JSON.stringify(state));
     if (c.typing && typeof c.typing === 'object') { delete c.typing.lock; delete c.typing.who; }   // 測驗鎖定和年班座號只留在這台
+    delete c.guest_key;
     c.sig = sigOf(c);
     return JSON.stringify(c);
   }
@@ -3994,6 +4002,7 @@
     setGo('', 0);
     if (m && m.shared) return '⚠️ 這台是共用的，加好以後要自己再登入一次。';
     if (m && m.sync && !m.limited) { setGo(m.sync, 86400); copyText('PUPPYGO:' + m.sync); return '✅ 你的進度準備好了！加好以後，從圖示打開就會自動登入。'; }
+    if (m && m.acct && !m.acct.includes('*')) { setGo('A:' + m.acct, 86400); copyText('PUPPYGO:A:' + m.acct); return '✅ 你的進度準備好了！加好以後，從圖示打開就會自動登入。'; }
     if (m) return '加好以後，第一次從圖示打開時，要再輸入一次帳號登入。';
     if (!(state.xp_total > 0 || state.stars > 0)) return '';
     copyText(encodeTransferCode());
@@ -4007,13 +4016,13 @@
   }
   async function firstFromIcon() {
     const A = window.PuppyA2HS, C = window.PuppyCloud;
-    if (!A || !A.isIconIOS() || lsGet(FIRST_KEY)) return;
+    if (!A || !A.isIconIOS() || lsGet(FIRST_KEY)) return false;
     const done = () => lsSet(FIRST_KEY, '1');
-    if ((C && C.signedIn()) || state.xp_total > 0 || state.stars > 0) { done(); return; }
+    if ((C && C.signedIn()) || state.xp_total > 0 || state.stars > 0) { done(); return false; }
     const go = getGo();
     if (go) {
       petSay('☁️ 正在把你的進度拿過來…', 'happy');
-      if (await takeOver('PUPPYGO:' + go)) { setGo('', 0); done(); return; }
+      if (await takeOver('PUPPYGO:' + go)) { setGo('', 0); done(); return true; }
     }
     openModal(`<div class="section-title"><span>👋 第一次從圖示打開</span></div>
       <p style="font-size:1.15rem;line-height:1.7;">在 Safari 玩過嗎？按一下，把進度拿過來！<br><small>如果跳出「<b>貼上</b>」，也按一下。</small></p>
@@ -4029,13 +4038,22 @@
       if (await takeOver(t)) { done(); closeModal(); return; }
       if (q('goMsg')) q('goMsg').textContent = '還沒有拿到。請回 Safari，在「搬家碼」最上面再按一次「iPad／iPhone 加到主畫面」，然後回來這裡再按。';
     });
-    q('goSync').addEventListener('click', () => { closeModal(); switchTab('transfer'); });
+    q('goSync').addEventListener('click', () => { closeModal(); if (C && C.on) C.gate(true); else switchTab('transfer'); });
     q('goNew').addEventListener('click', () => { done(); closeModal(); });
+    return true;
+  }
+  // 更新到 v3.107.0 以前，沒登入就玩的進度沒有記「賺了多少」：第一次打開時補記一次
+  function seedGuest() {
+    if (lsGet(STORAGE_KEY + '.seed')) return;
+    lsSet(STORAGE_KEY + '.seed', '1');
+    if (window.PuppyCloud.signedIn() || state.cloud_ledger || !(state.stars > 0 || state.xp_total > 0)) return;
+    ledgerAdd(state.stars, state.xp_total); saveState();
   }
   function refreshView() { try { switchTab(activeTab); } catch (e) { /* 忽略 */ } }
   window.PuppyApp = {
     getState: () => state,
     saveNow: () => saveState(),
+    openLogin: () => { switchTab('transfer'); const b = document.getElementById('cloudBox'); if (b) b.scrollIntoView({ block: 'start' }); },
     handoff,
     earn: (xp, stars) => { award(xp, stars, '', '測試'); },
     cloudCopy,
@@ -4054,11 +4072,13 @@
       return true;
     },
     // 兩份自動合併（對學生最有利，東西只會變多）；雲端那一份被改過就不合併
-    mergeCloud(obj) {
+    // guest＝這台的是沒登入時玩的：設定（年級、夥伴…）用帳號原本的
+    mergeCloud(obj, guest) {
       if (checkSig(obj) !== 'ok' || !window.PuppyMerge) return false;
       const cur = lsGet(STORAGE_KEY);
       if (cur) lsSet(STORAGE_KEY + '.before_cloud', cur);
-      state = mergeData(window.PuppyMerge.merge(state, obj));
+      state = mergeData(window.PuppyMerge.merge(guest ? Object.assign({}, state, { saved_at: 0 }) : state, obj));
+      delete state.guest_key;
       saveState();
       refreshView();
       return true;
@@ -4083,8 +4103,12 @@
       refreshView();
     }
   };
-  if (window.PuppyCloud) { try { window.PuppyCloud.start(); } catch (e) { /* 忽略 */ } }
-  if (!SELFTEST) firstFromIcon();
+  // v3.107.0：打開時，登入了就顯示幾秒「現在是誰」，沒登入就先問帳號（可以先玩）
+  if (!SELFTEST && window.PuppyCloud && window.PuppyCloud.on) {
+    const C = window.PuppyCloud;
+    seedGuest();
+    Promise.resolve(C.start()).catch(() => {}).then(() => firstFromIcon()).then(asked => { if (!asked) C.hello(); }).catch(() => {});
+  } else if (!SELFTEST) firstFromIcon();
 
   if (!SELFTEST && navigator.storage && navigator.storage.persist) {
     try { navigator.storage.persist().catch(() => {}); } catch (e) { /* 忽略 */ }
@@ -5516,6 +5540,16 @@
       ok(window.PuppyApp.adoptCloud(cc) && state.stars === 3 && JSON.stringify(state.typing.who) === whoBefore && !!state.typing.lock, '換成雲端那一份：保留這台的測驗鎖定和年班座號');
       cc.stars = 9999;
       ok(window.PuppyApp.adoptCloud(cc) === false && state.stars === 3, '雲端那一份被改過（簽章不對）就不換');
+      // v3.107.0：忘記登入兩次，兩次賺的都要加進帳號；同一段合併兩次不會重複；設定用帳號的
+      {
+        const M = window.PuppyMerge.merge, keep = state;
+        const guest = s => { state = normalizeData(defaultData()); state.grade = 'low'; award(0, s, '', '測試'); return JSON.parse(JSON.stringify(state)); };
+        const g1 = guest(30), g2 = guest(20);
+        state = keep;
+        let c = { stars: 100, xp_total: 0, grade: 'jh', saved_at: 5, cloud_ledger: { d1: { s: 100, x: 0 } } };
+        [g1, g2, g2].forEach(g => { c = M(Object.assign({}, g, { saved_at: 0 }), c); });
+        ok(g1.guest_key !== g2.guest_key && c.stars === 150 && c.grade === 'jh', '忘記登入兩次：星星都加進帳號（150），同一段不重複加，年級用帳號原本的' + (c.stars === 150 ? '' : '：' + c.stars));
+      }
       try { localStorage.removeItem(STORAGE_KEY + '.before_cloud'); } catch (e) { /* 忽略 */ }
       dailyKeys().forEach(k => localStorage.removeItem(k));
       // v3.27.1：一打開先停在「🌟 今天」
