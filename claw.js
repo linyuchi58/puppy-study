@@ -7,6 +7,7 @@
 // v3.94.0 老師 2026-12-24 23:59（學生反應）：禮物已經進到出口卻彈回擺放區 → 只要掉進出口就算夾到（滑掉、撞下去的都算）；
 //   參考 PuppySprite 的夾娃娃機（claw_machine.py）：搖桿中間是精準區、🐢 慢速開關（Z）、在機台上拖曳換角度、看上面、
 //   夾子的影子落在最上層的盒子、夾著時看得到落點（在出口上面會變綠色）、天花板燈板、跑馬燈、取物口；成功率也提高一些。
+// v3.107.2（學生回報 12-26）：搬到出口時盒子碰到框就滑進去、算夾到，不會再彈回來；爪子下降中還夾不到盒子時，多按一下不會提早收爪；電腦慢時爪子照正常速度下降。
 // 規則：
 //   ‧ 次數是「一輪一輪」的：英語新關卡一輪 3 次、舊關卡一輪 1 次、老師蓋章一輪 10 次；每一輪夾到一個盒子就結束。先用老師送的，再用最早賺到的。14 天沒用完就過期。
 //   ‧ 每天（不管哪種來源）最多夾到 DAY_MAX 個盒子，沒用完的次數留到明天。
@@ -280,7 +281,7 @@ function home(o){const b=o.b;for(let i=0;i<40;i++){const x=-.6+Math.random()*2.8
 function clearHole(dt){for(const o of B.slice()){if((hold&&hold.o===o)||o===fall||o.late)continue;const b=o.b.position;   // 壓在洞口上超過 0.6 秒就搬走
   if(b.x<CH.x1+.1&&b.z>CH.z0-.1&&b.y>=.42){o.on=(o.on||0)+dt;if(o.on>.45){if(src&&!fall&&!hold&&!won){o.on=0;toFall(o);if(phase=='aim')setPhase('open')}else if(!src)home(o)}}else o.on=0}}
 function restock(){for(const o of B)if(o.late){o.late=0;o.g.visible=true;o.b.type=C.Body.DYNAMIC;o.b.updateMassProperties();home(o)}}
-function fill(){B.slice().forEach(drop);hold=null;fall=null;src='';const list=['l','l','m',goldOk()?'g':'m','m','l','m','s','m','s','s','m','s','s','s','m','s','s'],pos=[];
+function fill(){B.slice().forEach(drop);hold=null;fall=null;rim=null;src='';const list=['l','l','m',goldOk()?'g':'m','m','l','m','s','m','s','s','m','s','s','s','m','s','s'],pos=[];
  for(let y=0;y<3;y++)for(const[x,z]of[[-2.2,-1.6],[-.8,-1.7],[.6,-1.7],[2.1,-1.6],[-2.2,-.1],[-.5,0],[.9,-.1],[2.2,0],[.1,1.5],[1.4,1.5],[2.4,1.6]])pos.push([x,.7+y*1.15,z]);
  list.forEach((k,i)=>{const[x,y,z]=pos[i];addBox(k,x+(Math.random()-.5)*.15,y,z+(Math.random()-.5)*.15)});for(let i=0;i<180;i++)W.step(1/60)}
 /* ── 判斷夾得好不好：三根爪子往內收，各自碰到盒子哪裡 ── */
@@ -297,23 +298,28 @@ function judge(){const ax=tipW(0,0,-FL),pl=tipW(0,0,-.34);let best=null;
  return best}
 /* ── 流程 ── */
 let hgt=0,hgtT=0;
-let phase='aim',tm=40,wt=0,fallT=0,hold=null,fall=null,lastB=null,closeR=null,inp={x:0,z:0},won=null,side=0,sideT=0,src='';
+let phase='aim',tm=40,wt=0,fallT=0,hold=null,fall=null,lastB=null,closeR=null,inp={x:0,z:0},won=null,rim=null,side=0,sideT=0,src='';
 const say=t=>{$('say').textContent=t};
 const wait=()=>wt<4&&lastB&&B.includes(lastB)&&!lastB.late&&lastB.b.position.y>-1&&inHole(lastB,.5)&&lastB.b.sleepState!==2;   // 剛剛夾的盒子還在出口旁邊滾，等它停好再換下一次
 const BUSY=()=>phase!='aim'&&phase!='show';
-function setPhase(n){phase=n;wt=0;const b=$('go');b.textContent={drop:'收爪',aim:'下爪',carry:'放開'}[n]||'…';b.disabled=!(n=='drop'||n=='carry'||(n=='aim'&&left()>0));$('x').disabled=BUSY()}
+function setPhase(n){phase=n;wt=0;const b=$('go');b.textContent={drop:'下降中',aim:'下爪',carry:'放開'}[n]||'…';b.disabled=!(n=='drop'||n=='carry'||(n=='aim'&&left()>0));$('x').disabled=BUSY()}
 function ready(){tm=40;fin.forEach(f=>f.want=RO);setPhase('aim');count();const t=teacherLeft();$('eng').hidden=left()>0;
  if(full())$('eng').hidden=true;
  say(bugOn()&&!roboOn()&&!paintOn()?'🐞 回報問題的獎勵：不限次數，一直夾到夾中一個盒子為止！移到盒子上面按「下爪」':roboOn()?'🤖 嗶波的保證夾娃娃機：不限次數，夾到一個為止！移到盒子上面按「下爪」':paintOn()?'🎨 小畫家魔法學院送的：不限次數，一直夾到夾中為止！對準紅圈按「下爪」':full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡答對 7 成以上，可以再夾 ${ENG_PLAYS} 次`)}
 function count(){$('plays').textContent=freeOn()?'∞':left()}
-function press(){if(phase=='aim'&&left()>0){tone(0);src=use();count();fin.forEach(f=>f.want=RO);solid(false);setPhase('drop');say('下降中… 再按一次可以提早收爪')}
- else if(phase=='drop'&&wt>.15)shut();
+function press(){if(phase=='aim'&&left()>0){tone(0);src=use();rim=null;count();fin.forEach(f=>f.want=RO);solid(false);setPhase('drop');say('爪子下降中…')}
+ else if(phase=='drop'){if(judge())shut();else say('爪子還在下降，等一下喔！')}   // 學生回報「按了沒有動，再按一次卻說沒抓到」：還夾不到盒子的時候，多按不會提早收爪
  else if(phase=='carry'&&wt>.25)letGo()}
-const overExit=()=>hold&&hold.o.b.position.x<CH.x1+.38&&hold.o.b.position.z>CH.z0-.38;
+const overExit=()=>hold&&touchExit(hold.o);
+/* 學生回報「掉到洞口會彈出來」：v3.107.2：以前盒子的中心要進到出口才算，壓到框的盒子會彈回去。
+   現在搬過來的盒子（rim）只要有一部分在出口上面，就會滑進去、算夾到。 */
+const touchExit=o=>inHole(o,Math.max(.38,Math.min(o.w,o.d)/2));
+function rimFall(){if(!rim||fall||hold||won||!src)return;if(!B.includes(rim)||rim.late){rim=null;return}
+ if(rim.b.position.y>cw&&touchExit(rim)){const o=rim;rim=null;toFall(o);say('碰到出口，滑進去了！')}}
 /* v3.94.0：盒子的中心在出口範圍裡（e＝放寬多少） */
 const inHole=(o,e)=>o.b.position.x<CH.x1+e&&o.b.position.z>CH.z0-e;
 function toFall(o){fall=o;ghost(o,true);o.b.collisionResponse=false;o.b.allowSleep=false;o.b.wakeUp()}   // 開始往洞裡掉：不會再卡到或彈開
-function letGo(){const ok=overExit();if(ok)toFall(hold.o);say(ok?'放開！':'放開了，可是不在出口上面…');rel();setPhase('open')}
+function letGo(){const ok=overExit();if(ok)toFall(hold.o);else rim=hold.o;say(ok?'放開！':'放開了，可是不在出口上面…');rel();setPhase('open')}
 /* v3.75.0 嗶波的保證夾：沒夾到任何盒子時，用「磁力」把最近的盒子吸到爪子中間 */
 function magnet(){let o=null,bd=1e9;for(const q of B){if(q===fall)continue;const d=Math.hypot(q.b.position.x-p.x,q.b.position.z-p.z);if(d<bd){bd=d;o=q}}if(!o)return null;
  const pl=tipW(0,0,-.34),b=o.b;b.position.set(pl.x,pl.y-o.h/2+.08,pl.z);b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.quaternion.set(0,0,0,1);const r=o.w*.5+.05;return{o,Q:0,R:[r,r,r],off:0,mag:true}}
@@ -328,12 +334,12 @@ function rel(){if(!hold)return;if(hold.o!==fall)hold.o.b.allowSleep=true;hold=nu
 const CARRY=25;
 function strain(dt,base){if(!hold)return;const a2=((p.x-T.x)**2+(p.z-T.z)**2)/(L*L),sw=Math.max(0,a2-.012);const add=phase=='lift'?0:Math.min(DROP.cap-hold.sh,DROP.swing*sw/(1+18*sw)*dt);hold.sh+=add;hold.dmg+=(base*dt+add)*hold.w;   // 甩動最多加到 cap，再怎麼晃也還有機會
  $('gbar').style.width=100*clamp(1-hold.dmg/hold.can,0,1)+'%';
- if(hold.dmg>=hold.can){const o=hold.o,b=o.b,lucky=overExit();if(lucky)toFall(o);say(lucky?'滑掉了…剛好掉進出口！':Math.sqrt(a2)>.22?'晃太大，掉下去了！':'滑掉了…');rel();b.velocity.set(lucky?0:v.x*.8,Math.min(0,v.y),lucky?0:v.z*.8);setPhase('open')}}
+ if(hold.dmg>=hold.can){const o=hold.o,b=o.b,lucky=overExit();if(lucky)toFall(o);else if(phase!='lift')rim=o;say(lucky?'滑掉了…剛好掉進出口！':Math.sqrt(a2)>.22?'晃太大，掉下去了！':'滑掉了…');rel();b.velocity.set(lucky?0:v.x*.8,Math.min(0,v.y),lucky?0:v.z*.8);setPhase('open')}}
 function step(dt){wt+=dt;let x=0,z=0,s=2.3;
  if(phase=='aim'){x=inp.x;z=inp.z;if(left()>0&&(x||z||tm<40))tm-=dt;if(tm<=0){tm=0;press()}}
  if(phase=='drop'){L+=2.3*dt;let hit=false;flex();const pl=tipW(0,0,-.3);
   if(ANG.some((_,i)=>tipW(i,fin[i].r,-FL).y<.09))hit=true;if(B.some(o=>inBox(o,pl,.04)))hit=true;
-  if(p.x<CH.x1+.6&&p.z>CH.z0-.6&&p.y-FL<cw+.1)hit=true;if(hit)shut()}
+  if(p.x<CH.x1+.6&&p.z>CH.z0-.6&&p.y-FL<cw+.1)hit=true;if(hit)shut();else $('go').textContent=judge()?'收爪':'下降中'}
  if(phase=='close'&&wt>.75)setPhase('lift');
  if(phase=='lift'){L=Math.max(L0,L-1.9*dt);if(hold)strain(dt,DROP.lift*(1+.5*hold.off)/2);if(phase=='lift'&&L==L0){if(hold){tm=CARRY;setPhase('carry');say('搖到出口上面，圈圈變綠色就按「放開」。慢慢移，晃太大會掉喔！')}else setPhase('open')}}
  if(phase=='carry'){x=inp.x;z=inp.z;tm-=dt;strain(dt,DROP.time);if(tm<=0&&hold){tm=0;setPhase('return');say('時間到！自動送到出口…')}}
@@ -360,7 +366,7 @@ if(wt>.8&&!fall)solid(true);
    if(b.y<-.9){if(o===fall){fall=null;o.text=win(o.prize,src);src='';won=o;drop(o);count();{const e=$('box');e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}if(phase=='aim'||phase=='drop'||(phase=='close'&&!hold))setPhase('open')}
     else{o.late=1;o.g.visible=false;o.b.type=C.Body.STATIC;o.b.velocity.set(0,0,0);o.b.position.set(CC.x,-20,CC.z)}}}   // 同時多掉的那個先收起來，等一下補貨，不會當場彈回去
   else if(b.y<-3||Math.abs(b.x)>WX+1||Math.abs(b.z)>WZ+1)home(o)}
- unghost();clearHole(dt);
+ unghost();rimFall();clearHole(dt);
 }
 function draw(){for(const o of B){o.g.position.copy(o.b.position);o.g.quaternion.copy(o.b.quaternion)}
  beam.position.x=T.x;cart.position.set(T.x,TOP,T.z);hub.position.copy(p);hub.quaternion.copy(q);link(rope,new V(T.x,TOP,T.z),p);
@@ -398,7 +404,7 @@ function tone(k){if(!A||muted||window.PUPPY_SOUND_OFF)return;(k==2?[523,659,784,
 /* ── 主迴圈 ── */
 const size=()=>{const c=$('cv').parentElement,w=c.clientWidth,h=c.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};const ro=new ResizeObserver(size);ro.observe($('cv').parentElement);size();
 fill();ready();let last=0,ac=0,run=true,dead=false;
-function loop(t){if(dead)return;if(run&&!PuppyAsk.open){ac+=Math.min(.1,(t-last)/1000||0);last=t;let n=0;while(ac>=1/60&&n++<5){step(1/60);ac-=1/60}if(hum)hum.gain.setTargetAtTime(!muted&&!window.PUPPY_SOUND_OFF&&(Math.hypot(T.vx,T.vz)>.15||phase=='drop'||phase=='lift')?.035:0,A.currentTime,.05);draw()}requestAnimationFrame(loop)}
+function loop(t){if(dead)return;if(run&&!PuppyAsk.open){ac+=Math.min(.25,(t-last)/1000||0);last=t;let n=0;while(ac>=1/60&&n++<15)   /* 電腦很慢時一次多算幾步，爪子才不會像沒有動 */{step(1/60);ac-=1/60}if(hum)hum.gain.setTargetAtTime(!muted&&!window.PUPPY_SOUND_OFF&&(Math.hypot(T.vx,T.vz)>.15||phase=='drop'||phase=='lift')?.035:0,A.currentTime,.05);draw()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
   function stop(){dead=true;ro.disconnect();removeEventListener('keydown',kd);removeEventListener('keyup',ku);removeEventListener('blur',bl);if(A)try{A.close()}catch(e){/* 忽略 */}
     S.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.dispose();try{R.forceContextLoss()}catch(e){/* 忽略 */}}

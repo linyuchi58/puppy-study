@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.107.0';
-  const APP_BUILD = '20261226-8';
+  const APP_VERSION = 'v3.107.2';
+  const APP_BUILD = '20261226-10';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5524,6 +5524,19 @@
         delete c.treat; }
       // v3.9.3：從打出來的字猜輸入法
       ok(!!window.PuppyZhuyin && window.PuppyZhuyin._t.checkAll() && !!document.querySelector('#tab-typing') , '注音打字小教室：照提示一路按，一、二年級的字、要選字的字、詞、句子都打得出來；Esc、倒退鍵、Shift、Caps Lock、↓ 選字都對' + (window.PuppyZhuyin && window.PuppyZhuyin._t.checkAll.errs && window.PuppyZhuyin._t.checkAll.errs.length ? '：' + window.PuppyZhuyin._t.checkAll.errs.slice(0, 5).join('、') : ''));
+      { // 用手指按畫面上的鍵盤（沒有實體鍵盤的手機、平板）
+        const TY = window.PuppyTyping._t, tp = document.getElementById('tab-typing');
+        if (TY.isExam()) TY.releaseLock();
+        TY.quit(); TY.startLesson('L01');
+        const w = TY.run().text[0], bad = w === 'f' ? 'j' : 'f';
+        const r1 = TY.tapKey(bad), p1 = TY.run().pos, r2 = TY.tapKey(w), p2 = TY.run().pos, r3 = TY.tapKey('Tab');
+        TY.startLesson('Z01');
+        const r4 = TY.tapKey(TY.KEY_OF_ZH[TY.run().text[0]]);
+        TY.startLesson('L01'); TY.setRun({ test: { info: {}, self: false, startAt: 0, endAt: Date.now() + 60000 } });
+        const r5 = TY.tapKey(TY.run().text[0]), p5 = TY.run().pos, said = /真的鍵盤/.test((tp.querySelector('#tyBanner') || {}).textContent || '');
+        TY.quit();
+        ok(r1 === 'miss' && p1 === 0 && r2 === 'ok' && p2 === 1 && r3 === 'ignored' && r4 === 'ok' && r5 === 'ignored' && p5 === 0 && said, '打字練習：用手指按畫面上的鍵可以打字，全班測驗不算');
+      }
       const gf = window.PuppyTyping._t.guessFrom;
       ok(gf('a') === 'en' && gf('我') === 'zh' && gf('Ａ') === 'full' && gf('ㄅ') === 'zh' && gf(',') === 'halfp' && gf('') === '', '從打出來的字猜輸入法（英文、中文、全形、半形符號）');
       // v3.9.2：全班測驗鎖定 20 分鐘後自動解除
