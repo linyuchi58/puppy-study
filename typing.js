@@ -1124,12 +1124,7 @@
       : '看到注音符號，就按鍵盤上對應的那個鍵。鍵盤上大大的字是注音，小小的字是英文字母。<strong>開著微軟注音或英文模式都可以練</strong>。正確率 95% 以上三顆星。';
     return `
       <div class="card-box">
-        <div class="ty-modes" role="tablist">
-          ${Object.values(MODES).map(m => `<button class="ty-mode ${m.id === mode ? 'on' : ''}" data-mode="${m.id}" role="tab" aria-selected="${m.id === mode}">${m.label}</button>`).join('')}
-        </div>
-        <button class="ty-test-btn" id="tyTestBtn">🏁 全班測驗／自己挑戰</button>
-        <button class="ty-test-btn ty-zy-btn" id="tyZyBtn">🐶 注音打字小教室：一步一步學會微軟注音（v3.69.0）</button>
-        ${(() => { const lt = common().lastTest; return lt && lt.at && Date.now() - lt.at < 7 * 86400000 && !common().lock ? `<button class="ty-last-test" id="tyLastTest">📋 上一次全班測驗成績 QR（${lt.res.g}年${lt.res.c}班${lt.res.s}號・${lt.res.score} 分）</button>` : ''; })()}
+        <button class="btn btn-soft" id="tyHub">← 電腦教室</button>
         <div class="section-title" style="margin-top:12px;"><span>${{ en: '⌨️ 英打練習', zh: 'ㄅ 注音鍵位練習', cn: '中 中文打字練習' }[mode]}</span><span class="ty-today-pill">今天有效練習 ${min} 分 ${sec} 秒</span></div>
         <div style="margin:4px 0 8px;">${treatPill()}</div>
         ${coarse ? '<p class="ty-warn">這台裝置看起來沒有接實體鍵盤。打字練習要用真的鍵盤，請接上鍵盤或改用電腦。</p>' : ''}
@@ -1186,7 +1181,7 @@
     return `
       <div class="card-box ty-setup">
         <div class="section-title"><span>🏁 全班測驗／自己挑戰</span>
-          <button class="btn btn-soft" id="tyBack" style="min-height:36px;padding:4px 12px;">← 回到練習</button></div>
+          <button class="btn btn-soft" id="tyBack" style="min-height:36px;padding:4px 12px;">← 電腦教室</button></div>
         <div class="ty-who">
           <span>我是</span>
           ${sel('tyG', '年級', 12, who.g, i => i + ' 年級')}
@@ -1365,7 +1360,7 @@
         ${treatLine(r.treat)}
         ${r.xp ? `<p class="section-sub">獲得 +${r.xp} 經驗值</p>` : ''}
         ${r.review ? `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px;">
-          <button class="btn btn-soft" id="tyDone">回到打字練習</button>
+          <button class="btn btn-soft" id="tyDone">回到電腦教室</button>
         </div>` : r.self ? `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px;">
           <button class="btn btn-soft" id="tyDone">完成</button>
           <button class="btn btn-orange" id="tyAgainSelf">🔁 再挑戰一次</button>
@@ -1380,6 +1375,32 @@
       </div>`;
   }
 
+  // ── v3.104.0（老師 12-26）：打字練習的按鈕全部放在 💻 電腦教室首頁的「⌨️ 打字練習」分類 ──
+  // 電腦教室用 cards() 畫按鈕，按下去呼叫 open(代號)；這個分頁只剩關卡、練習、測驗的畫面
+  function toHub() { render(); if (api.hub) api.hub(); }
+  function cards() {
+    const prog = m => { const t = storeOf(m).prog, ls = MODES[m].lessons; return `已完成 ${ls.filter(l => (t[l.id] || 0) > 0).length}／${ls.length} 關`; };
+    const lt = common().lastTest;
+    const list = [
+      { k: 'en', ico: '🔤', name: '英文打字', desc: '手指放在基準鍵，從 26 個字母開始練。', prog: prog('en') },
+      { k: 'zh', ico: 'ㄅ', name: '注音鍵位', desc: '看到注音符號，按鍵盤上對應的鍵。', prog: prog('zh') },
+      { k: 'cn', ico: '中', name: '中文打字', desc: '用微軟注音打出詞語、句子和短文。', prog: prog('cn') },
+      { k: 'zy', ico: '🐶', name: '注音打字小教室', desc: '還不會用注音打字？狗狗一步一步教你微軟注音。', prog: '從第一步開始學' },
+      { k: 'test', ico: '🏁', name: '全班測驗／自己挑戰', desc: '輸入老師給的 6 位數測驗碼，或自己挑戰最高分。', prog: '計時測驗' }
+    ];
+    if (lt && lt.at && lt.res && Date.now() - lt.at < 7 * 86400000 && !common().lock) list.push({ k: 'last', ico: '📋', name: '上一次全班測驗成績 QR', desc: `${lt.res.g} 年 ${lt.res.c} 班 ${lt.res.s} 號`, prog: `${lt.res.score} 分` });
+    return list;
+  }
+  // 只換畫面，切到打字分頁由 app.js 做；同一種練習打到一半就接著打
+  function open(k) {
+    if (exam) return;
+    if (k === 'last') { run = null; showLastTest(); return; }
+    if (MODES[k]) { if (view === 'play' && run && !run.test && mode === k) return; mode = k; }
+    run = null; banner = ''; pendingTest = null; setupMsg = '';
+    view = k === 'test' ? 'testsetup' : k === 'zy' ? 'zy' : 'home';
+    render();
+  }
+
   let handsResize = false;
   function render() {
     if (!pane) return;
@@ -1391,20 +1412,17 @@
     const html = { play: playHtml, result: resultHtml, testsetup: setupHtml, ready: readyHtml, testresult: testResultHtml }[view];
     pane.innerHTML = html ? html() : homeHtml();
     pane.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.lesson)));
-    pane.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; render(); }));
     const on = (id, fn) => { const el = pane.querySelector('#' + id); if (el) el.addEventListener('click', fn); };
     on('tyQuit', quit);
     on('tyHome', () => { view = 'home'; render(); });
-    on('tyBack', () => { view = 'home'; pendingTest = null; setupMsg = ''; leaveExam(); if (api.focus) api.focus(false); render(); });
-    on('tyTestBtn', () => { view = 'testsetup'; setupMsg = ''; render(); });
-    on('tyZyBtn', () => { view = 'zy'; render(); });
+    on('tyBack', () => { view = 'home'; pendingTest = null; setupMsg = ''; leaveExam(); if (api.focus) api.focus(false); toHub(); });
+    on('tyHub', toHub);
     on('tyStart', startTest);
     on('tyFsBar', goFullscreen);
-    on('tyDone', () => { leaveExam(); view = 'home'; render(); });
+    on('tyDone', () => { leaveExam(); view = 'home'; toHub(); });
     on('tyExitEarly', () => {
-      if (window.confirm('⚠️ 老師已經收完你的成績，而且同意你離開了嗎？\n\n還沒等老師同意就離開，老師可能收不到你的成績。\n（離開後，在打字練習頁可以按「上一次測驗成績 QR」再叫出來）\n\n確定要離開嗎？')) releaseLock();
+      if (window.confirm('⚠️ 老師已經收完你的成績，而且同意你離開了嗎？\n\n還沒等老師同意就離開，老師可能收不到你的成績。\n（離開後，在電腦教室的「打字練習」可以按「上一次全班測驗成績 QR」再叫出來）\n\n確定要離開嗎？')) releaseLock();
     });
-    on('tyLastTest', showLastTest);
     const tryBox = pane.querySelector('#tyTry');
     if (tryBox) {
       let tc = false;
@@ -1598,7 +1616,7 @@
     if (!window.PuppyZhuyin) { view = 'home'; render(); return; }
     zyInst = window.PuppyZhuyin.mount(pane.querySelector('#tyZyRoot'), {
       mode: 'app', store: 'puppy_zy_app_v1', fit: () => 54,
-      onHome: () => { zyInst = null; view = 'home'; render(); },
+      onHome: () => { zyInst = null; view = 'home'; toHub(); },
       // 老師 12-18：「避免讓一般學生做為賺星星的方式…除了答對七成以上才給外，還要加上練習的時間夠久」
       //   → 自己做對七成以上的那幾輪，認真練習的時間累積滿 10 分鐘，才給 2 顆星；一天最多 2 次。已經會注音的學生要練 20 輪左右才 2 顆星，不划算。
       note: `⭐ 星星規則：每一輪自己做對七成以上，練習時間才會累積；累積滿 ${ZY_MIN} 分鐘得到 2 顆星，一天最多 ${ZY_MAX} 次。`,
@@ -1658,6 +1676,7 @@
     hide() { document.body.classList.remove('ty-playing'); if (view === 'play' && api.focus) api.focus(false); },
     isPlaying() { return view === 'play' || view === 'ready' || view === 'zy'; },   // v3.7.5：準備畫面也算，狗狗會躲到角落
     isExam() { return exam; },
+    cards, open,
     unlockCode,
     // 給 teacher.html 用（同一套測驗碼）
     parseCode, makeCode, ZH_SCOPES, CN_SCOPES, TIMES, timeLabel, DEFAULT_SECS, LETTER_LESSONS, QR_KEY,

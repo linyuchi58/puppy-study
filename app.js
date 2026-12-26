@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.103.0';
-  const APP_BUILD = '20261226-2';
+  const APP_VERSION = 'v3.104.0';
+  const APP_BUILD = '20261226-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3438,6 +3438,14 @@
 
   // ── 切換分頁與事件綁定 ──
   const PET_TABS = ['today', 'checkin', 'dex', 'transfer'];
+  // v3.104.0：打字練習的按鈕都在 💻 電腦教室首頁。捷徑（今天任務、故事、賺時間）先到那一區；
+  // 小畫家畫到一半時不打斷，直接開打字的關卡畫面。goTyping('zy') 之類可以直接開某一種
+  function goTyping(k) {
+    if (k) { window.PuppyTyping.open(k); switchTab('typing'); }
+    else if (window.PuppyPaint && window.PuppyPaint.home && window.PuppyPaint.home('pcCatType')) switchTab('computer');
+    else switchTab('typing');
+  }
+  const goTab = t => (t === 'typing' ? goTyping() : switchTab(t));
   function switchTab(tab) {
     // v3.7.6：打字測驗模式中（含測驗結束等老師解除），不能切到別的分頁
     if (tab !== 'typing' && window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) tab = 'typing';
@@ -3455,7 +3463,7 @@
       if (pane) pane.style.display = t === tab ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-tab').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === tab);
+      btn.classList.toggle('active', btn.dataset.tab === (tab === 'typing' ? 'computer' : tab));   // v3.104.0：打字在電腦教室裡
     });
     // v3.21.0：學習活動時（英語、打字、心算、益智）收起左邊狗狗區和走動的狗狗，只在打卡、圖鑑、搬家碼顯示
     document.body.classList.toggle('pet-hidden', PET_TABS.indexOf(tab) < 0);
@@ -3650,6 +3658,7 @@
         if (!announceBond(res, name)) petSay(`🦴 謝謝你認真練習打字！${name} 吃到骨頭餅乾了，好好吃～（今天 ${todayN}／3）`, 'happy');
       },
       focus: () => syncFocusMode(),
+      hub: () => { if (activeTab !== 'typing') return; if (window.PuppyPaint && window.PuppyPaint.home) window.PuppyPaint.home('pcCatType'); switchTab('computer'); },   // v3.104.0
       dayStreak: (key) => { if (key === 'zhty') dayStreak(key); }   // v3.77.0：練中文打字（樹懶慢慢）
     });
   }
@@ -3788,7 +3797,7 @@
       go: t => {
         if (String(t).startsWith('kit:')) { switchTab('math'); if (window.PuppyMath && window.PuppyMath.openKit) window.PuppyMath.openKit(t.slice(4)); }
         else if (t === 'mood') { if (window.PuppySEL) window.PuppySEL.station(); }
-        else switchTab(t);
+        else goTab(t);
       }
     });
   }
@@ -3837,7 +3846,7 @@
       petName: () => (PETS.find(r => r[0] === state.pets.current) || PETS[0])[2],
       goEnglishReview: () => { switchTab('english'); startReviewSession(); },
       goMathReview: () => { switchTab('math'); if (window.PuppyMath && !window.PuppyMath.startReview()) window.PuppyMath.show(); },
-      switchTab: t => switchTab(t)
+      switchTab: t => goTab(t)
     });
   }
   // v3.26.0：⚔️ 雙人同機對戰（從「今天」分頁開始）
@@ -3895,7 +3904,7 @@
       getState: () => state,
       save: () => saveState(),
       petSay: msg => petSay(msg, 'happy'),
-      switchTab: t => switchTab(t),
+      switchTab: t => goTab(t),
       level: () => maxBondLevel(),   // v3.40.0：親密度等級（所有夥伴裡最高的）
       topPet: () => maxBondPet()     // v3.86.1：最高親密度是哪一隻（時間條寫出名字）
     });
@@ -3913,6 +3922,7 @@
   // v3.80.0：💻 電腦教室（🎨 小畫家魔法學院）
   if (window.PuppyPaint && window.PuppyPaint.mountTab) {
     window.PuppyPaint.mountTab(document.getElementById('tab-computer'), {
+      goTyping: k => goTyping(k),
       getState: () => state,
       save: () => saveState(),
       award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
@@ -3941,13 +3951,14 @@
       refresh: () => { updatePetSidebar(); if (activeTab === 'mandarin' && window.PuppyMandarin.atHome()) window.PuppyMandarin.home(); }
     });
   }
-  if (window.PuppyMandarin) window.PuppyMandarin.mount(document.getElementById('tab-mandarin'), { go: t => switchTab(t) });   // v3.95.0
+  if (window.PuppyMandarin) window.PuppyMandarin.mount(document.getElementById('tab-mandarin'), { goZy: () => goTyping('zy') });   // v3.95.0
   updateTopBar();
   updatePetSidebar();
   greetWithMemory();
   if (saveWarning) petSay(saveWarning, 'normal');
   // v3.27.1：老師決定一打開先停在「🌟 今天」（原本是英語闖關）
-  switchTab(location.hash === '#typing' || (window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) ? 'typing' : (window.PuppyToday ? 'today' : 'english'));
+  if (window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) switchTab('typing');
+  else goTab(location.hash === '#typing' ? 'typing' : (window.PuppyToday ? 'today' : 'english'));
   const START_TAB = activeTab;
   setInterval(() => { tickFullness(); updatePetSidebar(); }, 60000);
   // v3.3.2：離開頁面時把今天的自動備份更新成最新；並請瀏覽器不要自動清掉這個網站的資料
@@ -5802,6 +5813,27 @@
           ok(blocked && T.data().exam.who === keep && who.g === 5 && who.c === 3 && who.s === 12 && who.n === '王小明' && noSeat.s === 0 && noSeat.n === '王小明' && old.s === 7 && old.n === '' && miss(5, 3, 12, '') === '姓名' && miss(5, 3, 0, '王小明') === '座號' && miss(0, 0, 0, '12') === '年級,班級,座號,姓名' && !miss(1, 1, 1, '王小明') && T.makeWho(who) === '5年3班12號 王小明' && T.parseWho(T.makeWho({ g: 6, c: 20, s: 45, n: '一二三四五六七八九十' })).n.length === 10, '能力檢定 v3.89.1：沒選年級、班級、座號或沒打姓名就不能開始');
           T.ask('測試', null); const box = document.getElementById('pcAsk'), shown = !!box; if (box) box.querySelector('[data-a="n"]').click();
           ok(shown && !document.getElementById('pcAsk') && !/\b(confirm|alert)\(/.test(String(T.startLesson) + String(T.setView)), '小畫家 v3.89.0：確認視窗畫在網頁裡（不會讓全螢幕跳掉）');
+        }
+        { // v3.104.0：電腦教室分成小畫家、打字練習兩類；打字的按鈕都在這裡
+          const TY = window.PuppyTyping, cp = document.getElementById('tab-computer'), tp = document.getElementById('tab-typing'), keepL = TY._t.common().lastTest;
+          const onNav = () => (document.querySelector('.nav-tab.active') || { dataset: {} }).dataset.tab;
+          if (TY.isExam()) TY._t.releaseLock();   // 前面的測驗檢查可能還鎖著
+          delete TY._t.common().lastTest;
+          PP._t.setView('free'); const busy = PP.home() === false;
+          PP._t.setView('hub');
+          const c1 = [...cp.querySelectorAll('#pcCatPaint [data-go]')].map(b => b.dataset.go).join(), c2 = [...cp.querySelectorAll('#pcCatType [data-ty]')].map(b => b.dataset.ty).join();
+          ok(c1 === 'map,examIntro,free' && c2 === 'en,zh,cn,zy,test' && busy, '電腦教室：小畫家 3 個、打字練習 5 個按鈕；畫到一半不會被打斷 ' + c1 + '／' + c2);
+          ok(!document.querySelector('.nav-tab[data-tab="typing"]') && !tp.querySelector('[data-mode],#tyTestBtn,#tyZyBtn'), '底部沒有打字練習分頁，打字畫面不再重複放那些按鈕');
+          const tap = k => { switchTab('computer'); cp.querySelector(`[data-ty="${k}"]`).click(); return activeTab === 'typing' && onNav() === 'computer'; };
+          const back = sel => { const b = tp.querySelector(sel); if (b) b.click(); return !!b && activeTab === 'computer' && !!cp.querySelector('#pcCatType'); };
+          const m3 = [['en', 'L01'], ['zh', 'Z01'], ['cn', 'C02']].every(([k, l]) => tap(k) && !!tp.querySelector(`[data-lesson="${l}"]`) && back('#tyHub'));
+          const zy = tap('zy') && !!tp.querySelector('#tyZyRoot') && !!TY._t.zyInst() && back('#tyZyRoot [data-act=home]');
+          const ts = tap('test') && !!tp.querySelector('#tyCode') && back('#tyBack');
+          ok(m3 && zy && ts, '打字的 5 個按鈕都打得開，也都回得到電腦教室 ' + [m3, zy, ts].join());
+          switchTab('today'); goTab('typing'); const sc = activeTab === 'computer';
+          PP._t.setView('free'); switchTab('today'); goTab('typing'); const sc2 = activeTab === 'typing' && !!cp.querySelector('.pt-app');
+          ok(sc && sc2, '打字捷徑：到電腦教室的打字練習；畫圖畫到一半就直接開打字關卡，圖留著');
+          if (keepL) TY._t.common().lastTest = keepL;
         }
         PP._t.setView('hub'); state = loadState();
       }

@@ -1,5 +1,6 @@
 // -*- coding: utf-8 -*-
 // 《汪汪小精靈 學習小伙伴》網頁版 —— 💻 電腦教室分頁（v3.80.0；v3.82.0 成績單存 PDF、工具列一排；v3.83.0 檢定記每一題得分／秒數，雲端試算表看得到）
+// v3.104.0（老師 12-26）：首頁分成 🎨 小畫家、⌨️ 打字練習 兩類；打字的按鈕由 typing.js 的 cards() 提供，按下去走 api.goTyping()
 // 分頁首頁 → 🎨 小畫家魔法學院（10 章地圖）→ 闖關（汪汪一步一步帶，做到就自動打勾）
 //          → 🖼️ 自由畫布（不用闖關，可以下載成圖片）
 // 獎勵：每一關第一次完成 +4 經驗值 +1⭐（綜合挑戰 +8 經驗值 +2⭐）；有跳過步驟的那一次沒有星星；之後每天第一次 +2 經驗值。
@@ -93,17 +94,23 @@
   }
 
   // ── 畫面 ──
+  function typingHtml() {
+    const T = window.PuppyTyping; if (!T || !T.cards || !api.goTyping) return '';
+    return `<section class="pc-cat pc-cat-ty" id="pcCatType"><h3 class="pc-cath">⌨️ 打字練習</h3><div class="pc-cards">${T.cards().map(c => `<button class="pc-card pc-ty" data-ty="${c.k}"><span class="pc-ci">${c.ico}</span><b>${esc(c.name)}</b><small>${esc(c.desc)}</small><span class="pc-prog">${esc(c.prog)}</span></button>`).join('')}</div>
+      <p class="pc-note">💡 打字練習要用真的鍵盤。用平板的話，請先接上鍵盤。</p></section>`;
+  }
   function hubHtml() {
     const m = data(), done = P.LESSONS.filter(l => m.done[l.id]).length;
     return `<div class="card-box pc-root">
       <div class="pc-hero"><div class="pc-hero-ico">💻</div><div><h2>電腦教室</h2><p>在網頁上就能練習電腦軟體！跟著汪汪老師一步一步學，做到就自動打勾。</p></div></div>
-      <div class="pc-cards">
+      <section class="pc-cat" id="pcCatPaint"><h3 class="pc-cath">🎨 小畫家</h3><div class="pc-cards">
         <button class="pc-card pc-c1" data-go="map"><span class="pc-ci">🎨</span><b>小畫家魔法學院</b><small>模擬 Windows 11 小畫家：筆刷、填色、形狀、多邊形、曲線、選取、文字、圖層……10 章闖關，最後畫出完整作品！</small><span class="pc-prog">已完成 ${done}／${P.LESSONS.length} 關</span></button>
         <button class="pc-card pc-c3" data-go="examIntro"><span class="pc-ci">🎓</span><b>小畫家能力檢定</b><small>${P.EXAM ? P.EXAM.minutes : 30} 分鐘、${P.EXAM ? P.EXAM.tasks.length : 24} 題、滿分 100 分。程式依照實際操作自動評分，最後有成績單。</small><span class="pc-prog">${examBestTxt()}</span></button>
         <button class="pc-card pc-c2" data-go="free"><span class="pc-ci">🖼️</span><b>自由畫布</b><small>不用闖關，想畫什麼就畫什麼，畫好可以下載成圖片。</small><span class="pc-prog">隨時都可以畫</span></button>
       </div>
-      ${clawHtml()}
-      <p class="pc-note">💡 這裡的小畫家長得跟 Windows 11 的小畫家很像，在這裡學會了，到學校電腦上也會用！<br>🖥️ 進去以後會自動變成全螢幕；想變回來，按左上角的「⤡ 縮小」。</p>
+      ${clawHtml()}</section>
+      ${typingHtml()}
+      <p class="pc-note">🎨 這裡的小畫家長得跟 Windows 11 的小畫家很像，在這裡學會了，到學校電腦上也會用！<br>🖥️ 進去以後會自動變成全螢幕；想變回來，按左上角的「⤡ 縮小」。</p>
     </div>`;
   }
   function mapHtml() {
@@ -144,6 +151,7 @@
       if (view === 'exam' && X && !X.finished) { const x0 = X; ask('檢定還沒結束！離開的話這次檢定不算成績，確定要離開嗎？', () => { if (X === x0 && !X.finished) go(); }, { ok: '離開', no: '繼續檢定' }); return; }
       go(); }));
     host.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { FS.enter(); startLesson(b.dataset.l); }));
+    host.querySelectorAll('[data-ty]').forEach(b => b.addEventListener('click', () => api.goTyping(b.dataset.ty)));
     if (view === 'free') mountFree();
     if (view === 'lesson' && cur) mountLesson();
     if (view === 'examIntro') bindIntro();
@@ -553,6 +561,8 @@
 .pc-card{border:none;border-radius:22px;padding:18px;text-align:left;cursor:pointer;font:inherit;color:#4a3a55;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 18px rgba(120,90,160,.12);transition:transform .15s}
 .pc-card:hover{transform:translateY(-3px)}.pc-c1{background:linear-gradient(135deg,#fff0f6,#ffe3f0)}.pc-c2{background:linear-gradient(135deg,#eef9ff,#dff1ff)}
 .pc-card b{font-size:1.25rem}.pc-card small{line-height:1.6;color:#7a6a85}.pc-ci{font-size:2.6rem}.pc-prog{font-weight:bold;color:#d0628a}
+.pc-cat{margin-top:18px}.pc-cat .pc-card{display:grid;grid-template-columns:auto 1fr;align-items:center;align-content:start;column-gap:12px;padding:14px 16px}.pc-cat .pc-card small,.pc-cat .pc-card .pc-prog{grid-column:1/-1}.pc-cath{margin:0 0 10px;font-size:1.3rem;color:#b8487a;border-left:7px solid #ff9cc2;padding-left:10px}.pc-cat-ty .pc-cath{color:#2b6cab;border-color:#7cbcf2}
+.pc-ty{background:linear-gradient(135deg,#eef7ff,#dcedfd)}.pc-ty .pc-ci{font-weight:900;color:#2b6cab;line-height:1.25}.pc-ty .pc-prog{color:#2b6cab}.pc-cat-ty .pc-cards{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .pc-note{margin-top:14px;color:#8a7a9a;font-size:.92rem}
 .pc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.pc-top h2{margin:0;font-size:1.3rem}.pc-grow{flex:1}
 .pc-chtag{border-radius:999px;padding:3px 12px;font-size:.85rem;color:#5a4a65}
@@ -668,7 +678,15 @@
       if (fb) fb.addEventListener('click', () => { if (visible) FS.off = FS.on(); }, true);
     }
   };
-  P.show = function () { visible = true; syncFull(); if (view !== 'hub') FS.lock(); if (host && (!host.firstChild || view === 'hub' || view === 'map')) render(); };
+  P.show = function () { visible = true; syncFull(); if (view !== 'hub') FS.lock(); if (host && (!host.firstChild || view === 'hub' || view === 'map')) render();
+    if (jump && view === 'hub') { const el = document.getElementById(jump); if (el) el.scrollIntoView({ block: 'start' }); }
+    jump = ''; };
+  // v3.104.0：回到電腦教室首頁，捲到指定的分類。畫圖、闖關、檢定做到一半時不動它（回傳 false）
+  let jump = '';
+  P.home = function (id) {
+    if (view === 'free' || (view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished)) return false;
+    view = 'hub'; cur = null; jump = id || ''; return true;
+  };
   P.hide = function () { visible = false; FS.off = false; FS.unlock(); syncFull(); const a = document.getElementById('pcAsk'); if (a) a.remove(); try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
   P.isPlaying = () => visible && ((view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished));
   P._t = { reportCanvas, canvasToPdf, exam: () => X, startExam, finishExam, onExamEvent, nextTask, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next, parseWho, makeWho, whoMissing, ask, FS };
