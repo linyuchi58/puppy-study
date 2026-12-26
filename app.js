@@ -1588,11 +1588,24 @@
     wear2D: qqWear2D
   };
 
+  // 狗狗的小畫布照螢幕的細緻度畫（iPad 一格＝2×2 個點），不然邊緣會一格一格、模糊。
+  // 畫的時候座標還是用原本的大小；回傳 { c, w, h }（w、h＝原本的大小），畫面已經清空
+  function sharpCanvas(cv) {
+    if (!cv.dataset.w) { cv.dataset.w = cv.width; cv.dataset.h = cv.height; }
+    const w = +cv.dataset.w, h = +cv.dataset.h;
+    const k = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const pw = Math.round(w * k), ph = Math.round(h * k);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    const c = cv.getContext('2d');
+    c.setTransform(pw / w, 0, 0, ph / h, 0, 0);
+    c.clearRect(0, 0, w, h);
+    return { c, w, h };
+  }
+
   function drawPetStage() {
     const cv = document.getElementById('petCanvas');
     if (!cv) return;
-    const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, cv.width, cv.height);
+    const ctx = sharpCanvas(cv).c;
 
     // 柔和底圈
     ctx.beginPath();
@@ -2726,6 +2739,25 @@
     };
   }
 
+  // 3D 夥伴在造型室戴了頭上／臉上的造型時，衣櫃同一個位置的裝飾會被藏起來（見 qqWear2D），
+  // 學生按了只看到按鈕變粉紅色。covering：現在蓋住它的造型 { q, key, name }，沒有就是 null
+  const WEAR_3D = { head: 'head_top', face: 'face' };
+  function covering(slot) {
+    const pid = state.pets.current, cf = C3D_PETS[pid], key = WEAR_3D[slot];
+    if (!key || !c3dReady(pid)) return null;
+    const id = c3dLook(pid).outfits[key];
+    if (!id) return null;
+    const o = window.Puppy3D.outfitsOf(cf.model).find(x => x.id === id);
+    return { q: state.pets[cf.save], key, name: o ? o.name : '造型' };
+  }
+  // 戴上衣櫃的裝飾前，先把蓋住它的造型收起來；回傳要接在小狗話後面的說明
+  function uncover(slot) {
+    const cov = covering(slot);
+    if (!cov) return '';
+    delete cov.q.wear[cov.key];
+    return `（先把造型「${cov.name}」收起來，才看得到）`;
+  }
+
   // 按一下某個裝飾（或 'none:head' 拿掉那個位置）。回傳 true＝有改變
   // after：要用星星買時會先問，學生按「確定」買好後才呼叫（重畫畫面用）；bought：已經問過了
   function wearAction(id, after, bought) {
@@ -2784,28 +2816,31 @@
       state.pets.closet[id] = todayStr();
       state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), 'wear:' + id]]);
       w[slot] = id;
+      const note = uncover(slot);
       W.syncAcc(state.pets);
       saveState();
-      petSay(`🎉 買到「${name}」了！${icon} 謝謝你用努力換來的禮物！`, 'happy');
+      petSay(`🎉 買到「${name}」了！${icon} 謝謝你用努力換來的禮物！${note}`, 'happy');
       if (window.PuppyInteractive && window.PuppyInteractive.react) window.PuppyInteractive.react('pat');
       return true;
     }
     if (st[0] === 'claim') {
       state.pets.closet[id] = todayStr();
       w[slot] = id;
+      const note = uncover(slot);
       W.syncAcc(state.pets);
       saveState();
-      petSay(`🎁 ${sea.name}快樂！領到「${name}」${icon}，這個永遠是你的喔！`, 'happy');
+      petSay(`🎁 ${sea.name}快樂！領到「${name}」${icon}，這個永遠是你的喔！${note}`, 'happy');
       if (window.PuppyInteractive && window.PuppyInteractive.react) window.PuppyInteractive.react('pat');
       return true;
     }
     if (st[0] !== 'ok') return false;
-    if (w[slot] === id) {
+    if (w[slot] === id && !covering(slot)) {
       w[slot] = 'none';
       petSay(`✨ 把「${name}」拿下來了。`, 'normal');
     } else {
       w[slot] = id;
-      petSay(`${icon} 換上「${name}」了！好看嗎？`, 'happy');
+      const note = uncover(slot);
+      petSay(`${icon} 換上「${name}」了！好看嗎？${note}`, 'happy');
     }
     W.syncAcc(state.pets);
     saveState();
@@ -2818,7 +2853,7 @@
     const r = W.BY_ID[id];
     const st = W.status(id, info);
     const sea = W.SEASONS[st[1]] || {};
-    if (st[0] === 'ok') return [true, w[r[3]] === id ? '✓ 戴著' : ''];
+    if (st[0] === 'ok') return [true, w[r[3]] === id ? (covering(r[3]) ? '被造型蓋住' : '✓ 戴著') : ''];
     if (st[0] === 'lv') return [false, `🔒 Lv${st[1]}`];
     if (st[0] === 'star') return [false, `⭐ ${st[1]}`];
     if (st[0] === 'map') return [false, `🗺️ 第 ${st[1]} 天`];
@@ -2882,8 +2917,7 @@
   function drawWardrobePic() {
     const cv = document.getElementById('wardrobePic');
     if (!cv) return;
-    const c = cv.getContext('2d');
-    c.clearRect(0, 0, cv.width, cv.height);
+    const { c } = sharpCanvas(cv);
     c.beginPath();
     c.arc(100, 102, 80, 0, Math.PI * 2);
     c.fillStyle = '#fff5e8';
@@ -2936,8 +2970,7 @@
     const cf = C3D_PETS[pid];
     const cv = cf && document.getElementById(cf.save === 'qq' ? 'qqRoomPic' : 'c3dRoomPic-' + cf.save);
     if (!cv || !window.Puppy3D) return;
-    const c = cv.getContext('2d');
-    c.clearRect(0, 0, cv.width, cv.height);
+    const { c } = sharpCanvas(cv);
     c.beginPath();
     c.arc(100, 112, 84, 0, Math.PI * 2);
     c.fillStyle = cf.bg || '#eefaf4';
@@ -3064,11 +3097,10 @@
     // v3.15.1：每一張卡片畫出那一隻的樣子（沒解鎖的是剪影）
     wrap.querySelectorAll('canvas[data-pic]').forEach(cv => {
       try {
-        const c = cv.getContext('2d');
-        c.clearRect(0, 0, cv.width, cv.height);
+        const { c, w, h } = sharpCanvas(cv);
         // v3.22.0：目前陪伴中的那一隻戴著衣櫃裡的裝飾
         const wearHere = cv.dataset.pic === curPet && isPetUnlocked(curPet) ? curWear() : 'none';
-        drawDogOnCanvas(c, cv.width / 2, cv.height / 2 + 14, 44, cv.dataset.pic, wearHere, 'normal', 0);
+        drawDogOnCanvas(c, w / 2, h / 2 + 14, 44, cv.dataset.pic, wearHere, 'normal', 0);
       } catch (e) { /* 忽略 */ }
     });
     // v3.53.0：🖼 我的立牌：📷 拍照、🖼️ 上傳圖片
@@ -4405,6 +4437,25 @@
             ok(checkSig(back) !== 'ok', '衣櫃：搬家碼裡的裝飾被改過就不能匯入');
             const m = mergeData(decodeTransferCode(encodeTransferCode()));
             ok(m.pets.wear.face === 'round_glasses' && !!m.pets.closet.bow, '衣櫃：匯入後裝飾還在');
+            {   // 3D 夥伴戴著造型室的帽子時，按衣櫃的帽子要真的戴上，不能只有按鈕變粉紅
+              const keep = { cur: state.pets.current, bow: state.pets.closet.cap, head: state.pets.wear.head, vip: state.vip, qq: JSON.stringify(state.pets.qq) };
+              state.pets.current = QQ_PID; state.vip = { on: true }; state.pets.closet.cap = todayStr(); state.pets.wear.head = 'none';
+              const hat = window.Puppy3D.outfitsOf(QQ_MODEL).find(o => o.slot === 'head_top');
+              ok(c3dAction(QQ_PID, 'wear:head_top:' + hat.id) && covering('head') && wearAction('cap') && !covering('head') && state.pets.wear.head === 'cap'
+                && qqWear2D(curWear(), qqLook().outfits).head === 'cap', '衣櫃：3D 夥伴戴著造型時，按棒球帽會換成棒球帽，看得到');
+              c3dAction(QQ_PID, 'wear:head_top:' + hat.id);
+              ok(wearLabel('cap', wearInfo(), state.pets.wear)[1] === '被造型蓋住' && wearAction('cap') && state.pets.wear.head === 'cap' && !covering('head'), '衣櫃：帽子被造型蓋住時，再按一次會露出來，不是拿掉');
+              state.pets.current = keep.cur; state.pets.wear.head = keep.head; state.pets.qq = JSON.parse(keep.qq);
+              if (keep.vip) state.vip = keep.vip; else delete state.vip;
+              if (keep.bow) state.pets.closet.cap = keep.bow; else delete state.pets.closet.cap;
+              W.syncAcc(state.pets);
+            }
+            {
+              const cv = document.createElement('canvas'); cv.width = 220; cv.height = 190;
+              const s = sharpCanvas(cv), k = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+              sharpCanvas(cv);
+              ok(s.w === 220 && s.h === 190 && cv.width === Math.round(220 * k) && cv.height === Math.round(190 * k), '狗狗畫布照螢幕的細緻度畫（重畫不會越來越大）');
+            }
             state.stars = 8;   // 後面 VIP 的檢查用 8 顆星
           }
           PP.click('coat:dog:柴犬');

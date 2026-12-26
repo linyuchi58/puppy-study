@@ -137,6 +137,9 @@ body {
   position: relative;
 }
 
+/* 畫布裡面的點數會跟著螢幕細緻度變多，畫面上的大小固定 */
+#petCanvas { width: 220px; height: 190px; }
+
 .pet-info-bar {
   text-align: center;
   margin-top: 6px;
