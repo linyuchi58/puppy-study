@@ -2146,6 +2146,9 @@ body.nav-top { padding-bottom: 20px; }
 .fs-ios.nav-top .pet-stage { top: 98px; max-height: calc(100vh - 98px - 34px); }
 .fs-ios .ar-box, .fs-ios .du-box, .fs-ios .cl-ov, .fs-ios .qz-ov, body.fs-ios.ty-exam #tab-typing, .fs-ios .lb-fs, .fs-ios .sy-fs { padding-top: 84px !important; }
 
+/* 橫放又比較矮的畫面（iPad 沒有全螢幕時）：棋盤縮到一次看得完 */
+@media (min-width: 1000px) and (max-height: 700px) { .gk-board { max-width: min(560px, calc(100vh - 124px)); } .xq-wrap { max-width: min(520px, calc((100vh - 124px) * .9)); } }
+
 /* ── v3.105.0 網頁裡的確認視窗（PuppyAsk） ── */
 .ask-bg { position: fixed; inset: 0; z-index: 9600; background: rgba(40, 30, 60, .45); display: grid; place-items: center; padding: 16px; }
 .ask-box { background: #fff; border-radius: 22px; padding: 18px 22px; max-width: 440px; max-height: 90vh; overflow-y: auto; text-align: center; box-shadow: 0 14px 40px rgba(0, 0, 0, .3); }
