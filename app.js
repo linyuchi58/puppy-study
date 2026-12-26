@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.105.0';
-  const APP_BUILD = '20261226-4';
+  const APP_VERSION = 'v3.105.1';
+  const APP_BUILD = '20261226-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3568,7 +3568,7 @@
         }
         try {
           if (isFs()) { PuppyShell.off = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); }   // 學生自己縮小：不再自動全螢幕
-          else { PuppyShell.off = false; (de.requestFullscreen || de.webkitRequestFullscreen).call(de); }
+          else { PuppyShell.off = false; PuppyShell.want = true; (de.requestFullscreen || de.webkitRequestFullscreen).call(de); }
         } catch (e) { /* 瀏覽器不讓：就不動 */ }
       });
       document.addEventListener('fullscreenchange', paint);
@@ -5933,6 +5933,7 @@
         const f0 = PuppyShell.off; PuppyShell.off = true;
         ok(PuppyShell.auto() === false && PuppyShell.layer() === document.body, '學生自己縮小後，不再自動全螢幕');
         PuppyShell.off = f0;
+        ok(PuppyShell.again() === false && /紀錄是分開的/.test((() => { const d = Object.getOwnPropertyDescriptor(navigator, 'userAgent'); try { Object.defineProperty(navigator, 'userAgent', { value: 'iPad', configurable: true }); return PuppyA2HS._t.cardHtml('student'); } finally { if (d) Object.defineProperty(navigator, 'userAgent', d); else delete navigator.userAgent; } })()), '電腦不會走 iPad 的「滑掉後放回去」；iPad 的加到主畫面卡片有提醒紀錄是分開的');
         ok(!/[^.\w](confirm|alert)\(/.test([wearAction, applyImportedData, bindParentCard, renderTransferTab].map(String).join('')) && typeof askReal === 'function' && typeof askReal.tell === 'function', '確認視窗畫在網頁裡（不會讓全螢幕跳掉）');
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);
