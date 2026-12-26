@@ -771,6 +771,44 @@
     return { phys: k, ch: k };
   }
 
+  // 沒有滑鼠、只有觸控的裝置（手機、平板）：多半沒接實體鍵盤
+  function noKeyboard() {
+    return !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches;
+  }
+  // 用手指按畫面上的鍵盤（手機、平板沒有實體鍵盤也能練）。
+  // 用 touchstart 不用 click：連續快打不會漏、兩指輪流也可以，而且最後一個字打完換畫面時，不會誤按到結果頁的按鈕。
+  // 滑鼠不算（有滑鼠的電腦就有鍵盤）；全班測驗也不算（成績要和用鍵盤的同學比）。
+  function onKbTouch(ev) {
+    const kb = view === 'play' && ev.target.closest && ev.target.closest('.ty-play .ty-kb');
+    if (!kb) return;
+    if (ev.cancelable) ev.preventDefault();
+    Array.from(ev.changedTouches).forEach(t => { if (kb.isConnected) tapKey(keyAt(kb, t.clientX, t.clientY)); });
+  }
+  // 手指按在兩個鍵中間的縫：算最近的那一個鍵
+  function keyAt(kb, x, y) {
+    let best = null;
+    let bd = 12;
+    kb.querySelectorAll('.ty-key').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      if (d < bd) { bd = d; best = el; }
+    });
+    return best && best.dataset.k;
+  }
+  function tapKey(k) {
+    if (!k || !run) return 'ignored';
+    if (run.test && !run.test.self) { kbNote('全班測驗要用真的鍵盤打，按畫面上的鍵不算。'); return 'ignored'; }
+    return handleKey({ key: k });
+  }
+  let noteTimer = 0;
+  function kbNote(msg) {
+    banner = msg;
+    renderBanner();
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { if (banner === msg) { banner = ''; renderBanner(); } }, 4000);
+  }
+
   // 回傳 'ok'／'miss'／'ignored'／'mash'／'ime'／'start'（給自動測試用）
   function handleKey(ev) {
     if (view === 'ready' && ev.key === 'Enter') {
@@ -983,7 +1021,7 @@
   function keyboardHtml(opt) {
     const heat = opt && opt.heat;
     const zh = mode === 'zh';
-    return '<div class="ty-kb' + (zh ? ' zh' : '') + '" aria-hidden="true">' + ROWS.map(row => '<div class="ty-row">' + row.map(k => {
+    return '<div class="ty-kb' + (zh ? ' zh' : ' en') + '" aria-hidden="true">' + ROWS.map(row => '<div class="ty-row">' + row.map(k => {
       const w = WIDE[k] || 1;
       const sym = zh ? ZH_OF_KEY[k] : '';
       const f = FINGER_OF[k];
@@ -1117,7 +1155,7 @@
     const firstTodo = lessons.findIndex(l => !(t.prog[l.id] || 0));
     const pickI = mode === 'cn' ? (firstTodo < 0 ? 0 : firstTodo) : lessons.length - 1;
     const weak = doneN >= 2 ? weakKeys(upToSymbols(), 3) : [];
-    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches;
+    const coarse = noKeyboard();
     const intro = mode === 'cn'
       ? '請把輸入法切到<strong>微軟注音（中文）</strong>，把上面的字打進輸入框。打錯可以繼續往下打，最後一起算；標點符號要用<strong>全形</strong>（，。？），半形算錯。不能貼上。'
       : mode === 'en'
@@ -1128,7 +1166,9 @@
         <button class="btn btn-soft" id="tyHub">← 電腦教室</button>
         <div class="section-title" style="margin-top:12px;"><span>${{ en: '⌨️ 英打練習', zh: 'ㄅ 注音鍵位練習', cn: '中 中文打字練習' }[mode]}</span><span class="ty-today-pill">今天有效練習 ${min} 分 ${sec} 秒</span></div>
         <div style="margin:4px 0 8px;">${treatPill()}</div>
-        ${coarse ? '<p class="ty-warn">這台裝置看起來沒有接實體鍵盤。打字練習要用真的鍵盤，請接上鍵盤或改用電腦。</p>' : ''}
+        ${coarse ? `<p class="ty-warn">${mode === 'cn'
+          ? '這台裝置看起來沒有接實體鍵盤。中文打字最好用真的鍵盤；沒有的話，點一下輸入框，用螢幕鍵盤也可以打。'
+          : '沒有接鍵盤也可以練：<b>用手指直接按畫面上發亮的鍵</b>。想練十根手指打字，再接上鍵盤或改用電腦。'}</p>` : ''}
         <p class="section-sub">${intro}</p>
         ${mode === 'en' ? `<div class="ty-tracks">
           <div class="ty-track on">🔤 26 個字母</div>
@@ -1250,6 +1290,7 @@
           <div class="ty-ime-try-row"><input id="tyTry" autocomplete="off" spellcheck="false" placeholder="試打：例如「我」">${imeChipHtml()}</div>
           ${IME_KEYS_HTML}
         </div>` : ''}
+        ${!self && info.mode !== 'cn' && noKeyboard() ? '<p class="ty-warn">全班測驗要用真的鍵盤打，按畫面上的鍵不算。沒有鍵盤請先告訴老師。</p>' : ''}
         ${self ? '' : `<div class="ty-wait-teacher" role="alert">✋ 準備好了！等候老師說開始之後，才能按鈕開始挑戰！</div>`}
         <button class="ty-start-big${self ? ' self' : ''}" id="tyStart">${self ? '▶ 準備好了！開始挑戰' : '🏁 老師說開始了！開始挑戰'}<small>（也可以按 Enter）</small></button>
         <button class="btn btn-soft" id="tyBack" style="margin-top:10px;">← 取消</button>
@@ -1659,6 +1700,10 @@
         document.body.classList.add('ty-exam');
       }
       window.addEventListener('keydown', onKeyDown);
+      pane.addEventListener('touchstart', onKbTouch, { passive: false });
+      pane.addEventListener('pointerdown', ev => {
+        if (ev.pointerType === 'mouse' && view === 'play' && ev.target.closest('.ty-play .ty-kb')) kbNote('請用真的鍵盤打，用滑鼠點畫面上的鍵不算。');
+      });
       // 鎖在 QR 畫面時，每 15 秒看一次是不是已經超過 20 分鐘
       setInterval(() => {
         const l = common().lock;
@@ -1686,7 +1731,7 @@
       LETTER_LESSONS, ZH_LESSONS, FINGER_OF, LETTERS_BEFORE, ZH_OF_KEY, KEY_OF_ZH, CODE_KEY, MODES,
       CN_LESSONS, cnText, cnCompare, cnEvaluate, TIMES,
       layoutHands, pointFinger, get handGeo() { return handGeo; },
-      makeText, makeRun, startLesson, handleKey, starsFor, unlockedIndex, parseCode, makeCode, testText, scoreOf, qrPayload,
+      makeText, makeRun, startLesson, handleKey, tapKey, keyAt, starsFor, unlockedIndex, parseCode, makeCode, testText, scoreOf, qrPayload,
       zyInst: () => zyInst,
       prepareTest, startTest, finishTest, common, unlockCode, creditSerious, treatBox, TREAT_MS, isExam: () => exam, releaseLock, showLastTest, lockExpired, LOCK_MAX_MS, guessFrom, setIme, imeGuess: () => imeGuess, checkUnsent, cnEvaluate,
       _comp: (on, data, since) => { composing = on; compData = data || ''; compSince = since || 0; },
