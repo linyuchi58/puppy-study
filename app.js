@@ -1955,6 +1955,9 @@
     const pct = Math.round(((currentQuiz.idx) / currentQuiz.questions.length) * 100);
     const w = q.word;
     const headWord = w.w.split('/')[0];
+    // v3.108.0：🐞 回報問題時帶入的位置（bug_report.js）
+    const trk = (TRACKS.find(t => t[0] === currentQuiz.track) || [])[2] || '';
+    const bugAt = `${trk} ${currentQuiz.mode === 'review' ? '錯題複習' : `第 ${currentQuiz.unitIdx + 1} 單元${currentQuiz.lessonIdx < 2 ? `第 ${currentQuiz.lessonIdx + 1} 課` : '總複習'}`} 第 ${currentQuiz.idx + 1} 題（${headWord}・${q.type}）`.replace(/"/g, '&quot;');
 
     let bodyHtml = '';
     if (q.type === 'intro') {
@@ -2021,7 +2024,7 @@
 
     wrap.innerHTML = `
       <div class="card-box">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div class="eq-top" data-bug="${bugAt}" style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
           <button class="btn btn-soft" id="btnQuitQuiz" style="min-height:38px;padding:6px 12px;">✕ 離開</button>
           <div class="bar-track" style="flex:1;margin:0;">
             <div class="bar-fill" style="width:${pct}%;background:var(--green);"></div>
@@ -5487,6 +5490,15 @@
         const mg = window.PuppyMerge.merge({ bug: { got: { ba: 1 }, sent: { ba: 2 } }, claw: { bd: 1 } }, { bug: { got: { ba: 1, bb: 1 }, sent: { ba: 1 } }, claw: {} });
         ok(!a0 && g1 === g0 + 2 && c1 === 2 && l1 === 99 && src === 'bg|1' && l2 === 2 && window.PuppyClaw.bugLeft() === 1 && Object.keys(mg.bug.got).length === 2 && mg.bug.sent.ba === 2 && mg.claw.bd === 1, '回報問題的獎勵：每件多 1 次扭蛋、1 張夾到為止的娃娃機，夾到才用掉，同步不會重複送');
         const td = document.createElement('div'); window.PuppyBug._t.setOpen(false); td.innerHTML = window.PuppyBug.cardHtml(); ok(/發現問題/.test(td.textContent) && td.querySelector('#bgBtn'), '回報問題的按鈕在「今天」分頁');
+        {   // v3.108.0：關卡標題列自動有「🐞 回報」，考試沒有；按了帶入功能和關卡
+          const B = window.PuppyBug._t, bx = document.createElement('div');
+          bx.innerHTML = '<div class="card-box"><div class="pz-top"><b class="pz-title">測試關</b><button class="pz-quit">回</button></div><div class="pz-msg">畫面上的字</div></div><div class="card-box ty-play testing"><div class="ty-head"></div></div><div class="card-box pc-play pc-exam"><div class="pc-top"></div></div>';
+          document.body.appendChild(bx); B.scan(); B.scan();
+          const hs = bx.querySelectorAll('.bg-here'), o = B.look(bx.querySelector('.pz-top'));
+          ok(hs.length === 1 && hs[0].nextElementSibling.className === 'pz-quit' && /測試關$/.test(o.level) && /畫面上的字/.test(o.auto), '關卡裡的回報按鈕：每個標題列一個、考試沒有、帶入關卡和畫面上的字');
+          ok(B.BARS.every(r => B.WHERE.includes(r.info(document.createElement('div')).where)), '關卡回報帶入的「功能」都在選單裡');
+          bx.remove();
+        }
         ['bug', 'claw', 'gacha'].forEach((k, i) => { const v = JSON.parse(keepB)[i]; if (v) state[k] = v; else delete state[k]; });
       }
       // v3.98.0：西洋棋、黑白棋

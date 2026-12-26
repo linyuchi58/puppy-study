@@ -398,7 +398,7 @@ function tone(k){if(!A||muted||window.PUPPY_SOUND_OFF)return;(k==2?[523,659,784,
 /* ── 主迴圈 ── */
 const size=()=>{const c=$('cv').parentElement,w=c.clientWidth,h=c.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};const ro=new ResizeObserver(size);ro.observe($('cv').parentElement);size();
 fill();ready();let last=0,ac=0,run=true,dead=false;
-function loop(t){if(dead)return;if(run){ac+=Math.min(.1,(t-last)/1000||0);last=t;let n=0;while(ac>=1/60&&n++<5){step(1/60);ac-=1/60}if(hum)hum.gain.setTargetAtTime(!muted&&!window.PUPPY_SOUND_OFF&&(Math.hypot(T.vx,T.vz)>.15||phase=='drop'||phase=='lift')?.035:0,A.currentTime,.05);draw()}requestAnimationFrame(loop)}
+function loop(t){if(dead)return;if(run&&!PuppyAsk.open){ac+=Math.min(.1,(t-last)/1000||0);last=t;let n=0;while(ac>=1/60&&n++<5){step(1/60);ac-=1/60}if(hum)hum.gain.setTargetAtTime(!muted&&!window.PUPPY_SOUND_OFF&&(Math.hypot(T.vx,T.vz)>.15||phase=='drop'||phase=='lift')?.035:0,A.currentTime,.05);draw()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
   function stop(){dead=true;ro.disconnect();removeEventListener('keydown',kd);removeEventListener('keyup',ku);removeEventListener('blur',bl);if(A)try{A.close()}catch(e){/* 忽略 */}
     S.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.dispose();try{R.forceContextLoss()}catch(e){/* 忽略 */}}

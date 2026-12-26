@@ -301,7 +301,7 @@
     window.addEventListener('resize', onResize);
     const stages = () => ST.filter(s => O.mode === 'app' || !s.app);
     function top(n, done) {
-      return `<div class="zy-top" style="padding-left:${O.padLeft}px"><button class="zy-ib" data-act="home" aria-label="回去">${view === 'menu' ? '🏠' : '⬅'}</button>${n ? `<div class="zy-dots">${Array.from({ length: n }, (_, i) => `<b class="${i < done ? 'on' : ''}">${i < done ? '⭐' : ''}</b>`).join('')}</div>` : `<div class="zy-dots"><span class="zy-title">ㄅ 注音打字小教室</span></div>`}<button class="zy-ib" data-act="say" aria-label="再聽一次">🔊</button></div>`;
+      return `<div class="zy-top" data-bug="${R ? esc(R.s.name) : ''}" style="padding-left:${O.padLeft}px"><button class="zy-ib" data-act="home" aria-label="回去">${view === 'menu' ? '🏠' : '⬅'}</button>${n ? `<div class="zy-dots">${Array.from({ length: n }, (_, i) => `<b class="${i < done ? 'on' : ''}">${i < done ? '⭐' : ''}</b>`).join('')}</div>` : `<div class="zy-dots"><span class="zy-title">ㄅ 注音打字小教室</span></div>`}<button class="zy-ib" data-act="say" aria-label="再聽一次">🔊</button></div>`;
     }
     function bindTop() {
       root.querySelectorAll('[data-act=home]').forEach(b => b.addEventListener('click', () => { snd.soft(); if (view === 'menu') { destroy(); O.onHome(); } else menu(); }));

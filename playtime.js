@@ -202,7 +202,8 @@
     // v3.46.0：剛開始玩的那一刻算一次操作（從選單點進去）
     if (playing && !wasPlaying) lastInput = Math.max(lastInput, Date.now() - 1000);
     paused = !!(playing && shown && !document.hidden && idle());
-    if (playing && shown && !document.hidden && !paused) {
+    const writing = !!(window.PuppyBug && window.PuppyBug.writing());   // v3.108.0：正在寫問題回報，不扣遊戲時間
+    if (playing && shown && !document.hidden && !paused && !writing) {
       const before = info().left;
       const d = today();
       d.used += 1;
