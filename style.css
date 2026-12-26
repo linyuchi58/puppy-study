@@ -2162,3 +2162,14 @@ body.nav-top { padding-bottom: 20px; }
 .ask-btns { display: flex; gap: 12px; justify-content: center; }
 .ask-btns .btn { min-width: 110px; min-height: 52px; font-size: 1.1rem; }
 .ask-btns .btn:focus-visible { outline: 4px solid #3d8fd6; outline-offset: 2px; }
+/* v3.107.0 上方名牌：現在登入的是誰；打開時顯示幾秒 */
+.who-badge { font-family: inherit; color: #14532d; background: #e3f6ea; border-color: #2fa86b; cursor: pointer; min-height: 34px; white-space: nowrap; }
+.who-badge.off { color: #fff; background: #b3421f; border-color: #b3421f; }
+.who-badge[hidden] { display: none; }
+.who-badge:focus-visible { outline: 3px solid #1d5f9e; outline-offset: 2px; }
+.nav-top .who-badge { min-height: 32px; font-size: .86rem; font-weight: 900; }
+.who-toast { position: fixed; left: 50%; top: 104px; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); padding: 12px 18px; border: 3px solid #2fa86b; border-radius: 20px; background: #fff; color: #14532d; font-size: 1.3rem; font-weight: 800; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+.who-toast .btn { min-height: 44px; font-size: 1rem; white-space: nowrap; }
+body.ty-exam .who-toast { display: none; }
+@media (max-width: 600px) { .who-toast { width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; font-size: 1.1rem; } }
+.ask-bg { z-index: 10050; }
