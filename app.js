@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.104.0';
-  const APP_BUILD = '20261226-3';
+  const APP_VERSION = 'v3.105.0';
+  const APP_BUILD = '20261226-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -2401,8 +2401,8 @@
     const ask = document.getElementById('btnAskStamp');
     if (ask) ask.addEventListener('click', () => openStampModal('stamp'));
     const re = document.getElementById('btnRepair');
-    if (re) re.addEventListener('click', () => {
-      if (confirm(`確定要換一支手機配對嗎？\n\n換了之後，原本那支手機就不能蓋章了，而且要等 ${REPAIR_WAIT_DAYS} 天之後才能再蓋章。`)) openStampModal('pair');
+    if (re) re.addEventListener('click', async () => {
+      if (await PuppyAsk(`確定要換一支手機配對嗎？\n\n換了之後，原本那支手機就不能蓋章了，而且要等 ${REPAIR_WAIT_DAYS} 天之後才能再蓋章。`)) openStampModal('pair');
     });
   }
 
@@ -2562,9 +2562,9 @@
     const a = document.getElementById('btnTsAsk');
     if (a) a.addEventListener('click', openTeacherStampModal);
     const re = document.getElementById('tsRejoin');
-    if (re) re.addEventListener('click', ev => {
+    if (re) re.addEventListener('click', async ev => {
       ev.preventDefault();
-      if (!confirm('要換成別的老師代碼嗎？（老師換了代碼，或換了老師才需要）')) return;
+      if (!await PuppyAsk('要換成別的老師代碼嗎？（老師換了代碼，或換了老師才需要）')) return;
       state.tstamp.invalid = true; saveState(); tsMsg = ''; renderCheckinTab();
     });
     tsCheck();
@@ -2717,7 +2717,8 @@
   }
 
   // 按一下某個裝飾（或 'none:head' 拿掉那個位置）。回傳 true＝有改變
-  function wearAction(id) {
+  // after：要用星星買時會先問，學生按「確定」買好後才呼叫（重畫畫面用）；bought：已經問過了
+  function wearAction(id, after, bought) {
     const W = window.PuppyWear;
     if (!W || !id) return false;
     const w = W.worn(state.pets);
@@ -2764,7 +2765,10 @@
         petSay(`⭐ 「${name}」要 ${val} 顆星星，你現在有 ${state.stars || 0} 顆。繼續學習就能賺到喔！`, 'normal');
         return false;
       }
-      if (!confirm(`要用 ⭐ ${val} 顆星星買「${icon} ${name}」嗎？\n\n買了就永遠是你的，換夥伴也能戴。`)) return false;
+      if (!bought) {
+        PuppyAsk(`要用 ⭐ ${val} 顆星星買「${icon} ${name}」嗎？\n\n買了就永遠是你的，換夥伴也能戴。`).then(y => { if (y && wearAction(id, null, true) && after) after(); });
+        return false;
+      }
       state.stars -= val;
       dayLogPlay(`狗狗衣櫃／買裝飾：${icon} ${name}`, val);
       state.pets.closet[id] = todayStr();
@@ -2977,7 +2981,7 @@
     drawWardrobePic();
     box.querySelectorAll('[data-wear]').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (wearAction(btn.dataset.wear)) rerender();
+        if (wearAction(btn.dataset.wear, rerender)) rerender();
       });
     });
   }
@@ -3058,12 +3062,12 @@
       } catch (e) { /* 忽略 */ }
     });
     // v3.53.0：🖼 我的立牌：📷 拍照、🖼️ 上傳圖片
-    wrap.querySelectorAll('[data-standee]').forEach(btn => btn.addEventListener('click', ev => {
+    wrap.querySelectorAll('[data-standee]').forEach(btn => btn.addEventListener('click', async ev => {
       ev.stopPropagation();
       const mode = btn.dataset.standee;
       if (mode === 'login') { switchTab('transfer'); petSay('🔑 在這裡輸入同步碼登入以後，就可以幫立牌拍照、上傳圖片囉！', 'happy'); return; }
       if (mode === 'clear') {
-        if (!confirm('要拿掉立牌裡的圖片，換回空的相框嗎？')) return;
+        if (!await PuppyAsk('要拿掉立牌裡的圖片，換回空的相框嗎？')) return;
         window.PuppyStandee.clear();
         petSay('🖼 立牌換回空的相框了。', 'normal');
         return;
@@ -3188,14 +3192,14 @@
     if (window.PuppyCloud) { try { window.PuppyCloud.render(document.getElementById('cloudBox')); } catch (e) { /* 忽略 */ } }
     if (window.PuppyVIP) { try { window.PuppyVIP.render(wrap); } catch (e) { /* 忽略 */ } }   // v3.15.0：版本號下面的淡色 🔑
     wrap.querySelectorAll('[data-restore-day]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const day = btn.dataset.restoreDay;
-        if (!confirm(`要把學習紀錄換成 ${day} 的備份嗎？\n\n現在的紀錄會被換掉。`)) return;
+        if (!await PuppyAsk(`要把學習紀錄換成 ${day} 的備份嗎？\n\n現在的紀錄會被換掉。`)) return;
         if (restoreDaily(day)) {
           petSay(`🗂 已經還原成 ${day} 的紀錄了！`, 'normal');
           renderTransferTab();
         } else {
-          alert('這份備份讀不出來，沒有還原。');
+          PuppyAsk.tell('這份備份讀不出來，沒有還原。');
         }
       });
     });
@@ -3219,14 +3223,14 @@
       petSay('💾 備份檔已經下載好囉！這個檔案也可以直接放進電腦版使用！', 'happy');
     });
 
-    document.getElementById('btnImportCode').addEventListener('click', () => {
+    document.getElementById('btnImportCode').addEventListener('click', async () => {
       const val = document.getElementById('transferInBox').value.trim();
       if (!val) return;
       try {
         const imported = decodeTransferCode(val);
-        applyImportedData(imported);
+        await applyImportedData(imported);
       } catch (e) {
-        alert('搬家碼格式不正確，請確認是否完整複製喔！');
+        PuppyAsk.tell('搬家碼格式不正確，請確認是否完整複製喔！');
       }
     });
 
@@ -3234,31 +3238,31 @@
       const f = ev.target.files && ev.target.files[0];
       if (!f) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const imported = JSON.parse(reader.result);
-          applyImportedData(imported);
+          await applyImportedData(imported);
         } catch (e) {
-          alert('檔案格式不正確，請選擇有效的 study_save.json！');
+          PuppyAsk.tell('檔案格式不正確，請選擇有效的 study_save.json！');
         }
       };
       reader.readAsText(f, 'utf-8');
     });
   }
 
-  function applyImportedData(imported) {
+  async function applyImportedData(imported) {
     if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
-      alert('這不是學習小伙伴的紀錄，沒有匯入。');
+      PuppyAsk.tell('這不是學習小伙伴的紀錄，沒有匯入。');
       return;
     }
     // 只接受簽章正確的紀錄（桌面版 v3.2.0 以後的 study_save.json、網頁版 v3.3.0 以後的搬家碼和備份檔）
     if (checkSig(imported) !== 'ok') {
-      alert('這份紀錄沒有通過檢查（可能是舊版產生的、沒有複製完整，或內容被改過），所以沒有匯入。\n\n請在原本的裝置上更新到最新版，重新產生搬家碼或備份檔再試一次。');
+      PuppyAsk.tell('這份紀錄沒有通過檢查（可能是舊版產生的、沒有複製完整，或內容被改過），所以沒有匯入。\n\n請在原本的裝置上更新到最新版，重新產生搬家碼或備份檔再試一次。');
       return;
     }
     const mine = (state.xp_total || 0) > 0
       ? `這台裝置現在的紀錄（⭐ ${state.stars}、經驗值 ${state.xp_total}）會被換掉。\n` : '';
-    if (!confirm(`${mine}要匯入的紀錄：⭐ ${imported.stars || 0}、經驗值 ${imported.xp_total || 0}。\n\n確定要匯入嗎？`)) return;
+    if (!await PuppyAsk(`${mine}要匯入的紀錄：⭐ ${imported.stars || 0}、經驗值 ${imported.xp_total || 0}。\n\n確定要匯入嗎？`)) return;
     state = mergeData(imported);
     saveState();
     petSay('🎉 學習紀錄已經成功搬過來囉！', 'happy');
@@ -3316,7 +3320,7 @@
         }
 
         if (id === 'freeze' && (state.streak.freeze || 0) >= 2) {
-          alert('連續天數保護卡最多可以存 2 張喔！');
+          PuppyAsk.tell('連續天數保護卡最多可以存 2 張喔！');
           return;
         }
 
@@ -3563,8 +3567,8 @@
           return;
         }
         try {
-          if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-          else (de.requestFullscreen || de.webkitRequestFullscreen).call(de);
+          if (isFs()) { PuppyShell.off = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); }   // 學生自己縮小：不再自動全螢幕
+          else { PuppyShell.off = false; (de.requestFullscreen || de.webkitRequestFullscreen).call(de); }
         } catch (e) { /* 瀏覽器不讓：就不動 */ }
       });
       document.addEventListener('fullscreenchange', paint);
@@ -3621,7 +3625,7 @@
       petSay: (msg, mood) => petSay(msg, mood || 'normal'),
       maxDogLevel: () => maxDogLevel(),
       isPetUnlocked: pid => isPetUnlocked(pid),
-      wearAction: id => wearAction(id),          // v3.22.0：衣櫃
+      wearAction: (id, after) => wearAction(id, () => { after(); renderPlayground(); }),          // v3.22.0：衣櫃
       wearButtons: (slot, attr, cls, pre) => wearButtons(slot, attr, cls, pre),
       ITEMS, DOG_ACC, DOG_COAT, PETS, QQ_PID,
       qqColor: () => window.Puppy3D && (window.Puppy3D.paletteOf(QQ_MODEL, qqLook().variant) || {}).main,   // v3.47.0
@@ -4053,6 +4057,8 @@
     try {
       window.alert = () => {};
       window.confirm = () => true;
+      const askReal = window.PuppyAsk;      // 測試時當作學生馬上按「確定」
+      window.PuppyAsk = Object.assign(() => ({ then(f) { f(true); return this; } }), { tell() {}, open: false });
       keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* 忽略 */ } });
       state = loadState();
       const play = (u, l) => {
@@ -5168,6 +5174,7 @@
       }
       // v3.38.0：加到主畫面（自動測試的瀏覽器不是 App 模式，搬家碼頁最下面要出現卡片；iPad 顯示圖解步驟、有一鍵事件時顯示按鈕）
       if (window.PuppyA2HS) {
+        if (window.PuppyTyping && window.PuppyTyping.isExam()) window.PuppyTyping._t.releaseLock();   // 前面的測驗檢查可能還鎖著，切不了分頁
         const A = window.PuppyA2HS, was = activeTab;
         switchTab('transfer');
         const bx = document.getElementById('a2hsBox');
@@ -5919,6 +5926,14 @@
         saveState();
         ok(state.login.last === td && state.login.n === 3 && G.due(), '禮物盒：用同步碼／雲端換成另一台的資料後，馬上重新算（連續第 3 天）並出現');
         state = loadState();
+      }
+      { // v3.105.0：主按鈕在最上方、縮小後不再自動全螢幕、學生頁面不用瀏覽器內建視窗
+        const nv = document.querySelector('.bottom-nav'), up = document.body.classList.contains('nav-top');
+        ok(nv.querySelectorAll('.nav-tab').length === 10 && !!nv.closest('.topbar') === up && up === window.matchMedia('(min-width: 1000px) and (orientation: landscape)').matches, '主按鈕：電腦和平板橫放在最上方，其他在下方，10 個都在');
+        const f0 = PuppyShell.off; PuppyShell.off = true;
+        ok(PuppyShell.auto() === false && PuppyShell.layer() === document.body, '學生自己縮小後，不再自動全螢幕');
+        PuppyShell.off = f0;
+        ok(!/[^.\w](confirm|alert)\(/.test([wearAction, applyImportedData, bindParentCard, renderTransferTab].map(String).join('')) && typeof askReal === 'function' && typeof askReal.tell === 'function', '確認視窗畫在網頁裡（不會讓全螢幕跳掉）');
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);
     } catch (e) {

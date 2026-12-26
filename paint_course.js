@@ -56,7 +56,7 @@
 
   // ── v3.89.0：全螢幕 ──
   // 瀏覽器內建的確認視窗（confirm／alert）一跳出來就會離開全螢幕，所以電腦教室一律用自己畫的 ask()。
-  // 進入魔法學院、關卡、檢定、自由畫布時自動變全螢幕；學生自己按左上角「⤡ 縮小」就尊重他，離開電腦教室再回來才重新自動。
+  // 進入魔法學院、關卡、檢定、自由畫布時自動變全螢幕；學生自己按左上角「⤡ 縮小」就尊重他，v3.105.0 起重新打開網頁才恢復（PuppyShell.off）。
   // iPad／iPhone 不自動（iPad 的 Safari 全螢幕時手指往下滑會離開，畫圖常常往下畫）；從主畫面打開的本來就是全螢幕。
   const FS = {
     off: false,
@@ -72,7 +72,7 @@
     unlock() { try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) { /* 忽略 */ } },
     enter() {   // 一定要在按按鈕的時候呼叫，瀏覽器才會答應
       if (FS.on()) { FS.lock(); return; }
-      if (FS.off || !FS.can()) return;
+      if (FS.off || window.PuppyShell.off || !FS.can()) return;
       const de = document.documentElement;
       try { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de); if (r && r.then) r.then(FS.lock).catch(() => {}); } catch (e) { /* 瀏覽器不讓：就不動 */ }
     }
@@ -425,7 +425,7 @@
       studio.fitRibbon();
       const card = host.querySelector('.pc-play'), sc = host.querySelector('.pt-scroll'), status = host.querySelector('.pt-status');
       if (!card || !sc || !card.offsetParent) return;
-      const tb = document.querySelector('.topbar'), bn = document.querySelector('.bottom-nav');
+      const tb = document.querySelector('.topbar'), bn = document.querySelector('body:not(.nav-top) .bottom-nav');
       const topH = tb ? Math.max(0, tb.getBoundingClientRect().bottom) : 0;
       const botH = bn && getComputedStyle(bn).display !== 'none' ? Math.max(0, window.innerHeight - bn.getBoundingClientRect().top) : 0;
       const guide = host.querySelector('.pc-guide');
@@ -583,7 +583,7 @@
 .pc-stepn{font-size:.8rem;color:#d0628a;font-weight:bold}.pc-say{font-size:1.08rem;line-height:1.7}
 .pc-extra{margin-top:6px;font-weight:bold;border-radius:10px;padding:6px 10px;background:#fff8e1}.pc-extra.ok{background:#e7f8e9;color:#2e7d32}.pc-extra.warn{background:#ffeef0;color:#c62828}
 .pc-hint{margin-top:6px;background:#fff8e1;border-radius:10px;padding:6px 10px}
-.pc-full .bottom-nav{display:none!important}
+body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
 .pc-acts .pc-extra{margin-top:0;flex:1 1 260px;align-self:center}
 .pc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .pc-fin{border-color:#a5d6a7}.pc-finbig{font-size:1.3rem;font-weight:bold;color:#2e7d32;margin-bottom:4px}

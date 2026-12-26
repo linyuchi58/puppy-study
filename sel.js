@@ -824,8 +824,8 @@
     b.appendChild(list);
     const r = row(b, 'sel-row-end');
     btn(r, '🌈 回心情小站', station, 'purple');
-    btn(r, '🗑 全部刪除', () => {
-      if (!confirm('確定要刪除全部的心情紀錄嗎？')) return;
+    btn(r, '🗑 全部刪除', async () => {
+      if (!await PuppyAsk('確定要刪除全部的心情紀錄嗎？')) return;
       const d = load(); d.entries = []; save(d); diary();
     }, 'danger');
   }

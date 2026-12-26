@@ -241,7 +241,7 @@
     el.querySelectorAll('[data-bk]').forEach(b => { b.onclick = () => restoreOld(r.bk[+b.dataset.bk]); });
   }
   async function restoreOld(b) {
-    if (!confirm(`要換回 ${b.t} 的進度嗎？\n\n⭐ ${b.stars}、經驗值 ${b.xp}\n\n現在的進度也會留一份，選錯了可以再換回來。`)) return;
+    if (!await PuppyAsk(`要換回 ${b.t} 的進度嗎？\n\n⭐ ${b.stars}、經驗值 ${b.xp}\n\n現在的進度也會留一份，選錯了可以再換回來。`) || !meta) return;
     if (inExam()) { setStatus('⏸ 全班測驗中，測驗結束後再換'); return; }
     setStatus('⏳ 換回舊的進度…');
     if (meta.dirty) await push(false);                      // 現在的先存上去，雲端才會留到
@@ -308,7 +308,7 @@
       setStatus('⏳ 先把最新進度存到雲端…');
       await push(false);
       // 沒存上去時不清掉，避免進度不見（對學生最有利）
-      if (meta && meta.dirty && !confirm('最新的進度還沒存到雲端（可能沒有網路）。\n\n建議先不要登出，等有網路再按一次「登出」。\n\n一定要現在登出嗎？還沒存上去的進度會留在這台裝置。')) return;
+      if (meta && meta.dirty && !await PuppyAsk('最新的進度還沒存到雲端（可能沒有網路）。\n\n建議先不要登出，等有網路再按一次「登出」。\n\n一定要現在登出嗎？還沒存上去的進度會留在這台裝置。')) return;
       if (meta && meta.dirty) clearLocal = false;
     }
     const m = meta;
@@ -325,11 +325,11 @@
 
   async function deleteCloud() {
     if (!meta) return;
-    if (!confirm('確定要刪除你在雲端上的進度嗎？\n\n刪除後沒辦法復原。這台裝置上的進度會保留。')) return;
+    if (!await PuppyAsk('確定要刪除你在雲端上的進度嗎？\n\n刪除後沒辦法復原。這台裝置上的進度會保留。') || !meta) return;
     try {
       const r = await api({ a: 'delete', sub: meta.sub, key: meta.key });
-      if (!r.ok && r.err !== 'auth') { alert('現在刪不了，請稍後再試。'); return; }
-    } catch (e) { alert('連不上網路，現在刪不了，請稍後再試。'); return; }
+      if (!r.ok && r.err !== 'auth') { PuppyAsk.tell('現在刪不了，請稍後再試。'); return; }
+    } catch (e) { PuppyAsk.tell('連不上網路，現在刪不了，請稍後再試。'); return; }
     meta = null; saveMeta(); clearTimeout(timer);
     setStatus('');
     app().say('🗑 雲端上的進度已經刪除了。');
@@ -368,8 +368,8 @@
       showAcctPanel();
       box.querySelector('#cloudSyncNow').onclick = async () => { setStatus('⏳ 同步中…'); if (meta.dirty) await push(false); else await pull(); };
       // v3.10.2：只有一個登出鈕，一律清掉這台裝置上這個帳號的進度（老師 11-24 決定），進度在雲端
-      box.querySelector('#cloudLogout').onclick = () => {
-        if (meta && meta.sync && !confirm('確定要登出嗎？\n\n你的同步碼是：' + meta.sync + '\n（信箱裡的信也有）下次輸入同步碼，就能拿回進度。')) return;
+      box.querySelector('#cloudLogout').onclick = async () => {
+        if (meta && meta.sync && !await PuppyAsk('確定要登出嗎？\n\n你的同步碼是：' + meta.sync + '\n（信箱裡的信也有）下次輸入同步碼，就能拿回進度。')) return;
         logout(true);
       };
       const del = box.querySelector('#cloudDelete');

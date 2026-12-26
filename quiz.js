@@ -64,8 +64,8 @@
     msg = ''; render();
     if (view === 'code') loadList();
   }
-  function close() {
-    if (view === 'do' && !confirm('還沒交卷，要先離開嗎？答案會留著，輸入同一個號碼可以接著做。')) return;
+  async function close() {
+    if (view === 'do' && !await PuppyAsk('還沒交卷，要先離開嗎？答案會留著，輸入同一個號碼可以接著做。')) return;
     if (ov) ov.remove(); ov = null; if (view !== 'wait') { Z = null; view = ''; }
     clearTimeout(timer); clearTimeout(lt); H.refresh();
   }
@@ -148,7 +148,7 @@
   }
   async function send() {
     const left = Z.ans.filter(a => a < 0).length;
-    if (busy || !confirm(left ? `還有 ${left} 題沒有作答，確定要交卷嗎？交了就不能改。` : '確定要交卷嗎？交了就不能改。')) return;
+    if (busy || !await PuppyAsk(left ? `還有 ${left} 題沒有作答，確定要交卷嗎？交了就不能改。` : '確定要交卷嗎？交了就不能改。') || busy || view !== 'do') return;
     busy = true; msg = ''; render();
     const w = H.who(); let r = null;
     // 沒登入：先記下「這台交過這份」，就算交完馬上關掉，下次也領得到
@@ -194,7 +194,8 @@
     if (!r.ok || !same()) return [];
     ack[k] = [];
     if (!r.list.length) return [];
-    if (ask && !confirm(`這台裝置上有「${[...new Set(r.list.map(x => whoName(x.who)))].join('、')}」沒登入時做的測驗，老師發了 ${r.list.reduce((s, x) => s + x.give, 0)} 顆星星。\n\n是你做的嗎？按「確定」就存到你的帳號。`)) { const g = guest(); g.pend.forEach(x => { if (r.list.some(y => y.who === x.w)) x.no = ask.sub; }); putGuest(g); return []; }
+    if (ask && !await PuppyAsk(`這台裝置上有「${[...new Set(r.list.map(x => whoName(x.who)))].join('、')}」沒登入時做的測驗，老師發了 ${r.list.reduce((s, x) => s + x.give, 0)} 顆星星。\n\n是你做的嗎？按「確定」就存到你的帳號。`)) { const g = guest(); g.pend.forEach(x => { if (r.list.some(y => y.who === x.w)) x.no = ask.sub; }); putGuest(g); return []; }
+    if (!same()) return [];      // 問的時候換人登入了
     const D = data(), got = [];
     r.list.forEach(x => {
       ack[k].push(x.key);

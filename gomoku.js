@@ -188,11 +188,11 @@
     pane.innerHTML = playHtml();
     paint(); turnMsg();
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
-    on('#gkQuit', () => {
-      if (g && g.lv && g.hist.length && !g.over && !confirm('要離開這一盤嗎？這一盤不會記錄。')) return;
+    on('#gkQuit', async () => {
+      if (g && g.lv && g.hist.length && !g.over && !await PuppyAsk('要離開這一盤嗎？這一盤不會記錄。')) return;
       g = null; ctx.back();
     });
-    on('#gkNew', () => { if (g.hist.length && !g.over && !confirm('要重新開始嗎？')) return; start(g.lv ? g.lv.id : null); });
+    on('#gkNew', async () => { if (g.hist.length && !g.over && !await PuppyAsk('要重新開始嗎？')) return; start(g.lv ? g.lv.id : null); });
     on('#gkUndo', undo);
     pane.querySelector('#gkBoard').addEventListener('click', onClick);
     if (g.over && g.result) showResult();

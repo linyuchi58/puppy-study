@@ -155,8 +155,8 @@
       pane.innerHTML = playHtml();
       paint(); turnMsg();
       const on = (sel, fn) => { const el = $(sel); if (el) el.addEventListener('click', fn); };
-      on('#bkQuit', () => { if (g && g.lv && g.hist.length && !g.over && !confirm('要離開這一盤嗎？這一盤不會記錄。')) return; g = null; ctx.back(); });
-      on('#bkNew', () => { if (g.hist.length && !g.over && !confirm('要重新開始嗎？')) return; start(g.mode, g.lv ? g.lv.id : null); });
+      on('#bkQuit', async () => { if (g && g.lv && g.hist.length && !g.over && !await PuppyAsk('要離開這一盤嗎？這一盤不會記錄。')) return; g = null; ctx.back(); });
+      on('#bkNew', async () => { if (g.hist.length && !g.over && !await PuppyAsk('要重新開始嗎？')) return; start(g.mode, g.lv ? g.lv.id : null); });
       on('#bkUndo', undo);
       on('#bkHint', hint);
       on('#bkRetry', () => start('tut', null, g.part, g.ln));

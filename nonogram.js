@@ -396,12 +396,12 @@
     pane.querySelector('#nnUndo').addEventListener('click', undo);
     pane.querySelector('#nnHint').addEventListener('click', hint);
     const ans = pane.querySelector('#nnAns'); if (ans) ans.addEventListener('click', () => answer());
-    pane.querySelector('#nnClear').addEventListener('click', () => {
-      if (!confirm('要把格子全部擦掉嗎？（時間不會重算）')) return;
+    pane.querySelector('#nnClear').addEventListener('click', async () => {
+      if (!await PuppyAsk('要把格子全部擦掉嗎？（時間不會重算）')) return;
       g.hist.push(g.cells.map(r => r.slice()));
       g.cells = g.cells.map(r => r.map(() => 0)); g.hint = null; g.msg = ''; paint();
     });
-    pane.querySelector('#nnQuit').addEventListener('click', () => { if (g.started && !g.done && !confirm('要離開這一張圖嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#nnQuit').addEventListener('click', async () => { if (g.started && !g.done && !await PuppyAsk('要離開這一張圖嗎？')) return; g = null; ctx.back(); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

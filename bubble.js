@@ -1298,10 +1298,10 @@
     const stage = cv.parentElement, pw = Math.max(200, stage.clientWidth - 8);
     const padEl = ctx.pane.querySelector('#bbPad'), padShown = padEl && !padEl.hidden;
     const vh = window.innerHeight || 800;
-    // 可以用的高度：從遊戲畫面的上緣（不會比上面的時間條高）到下面的分頁列
+    // 可以用的高度：從遊戲畫面的上緣（不會比上面的時間條高）到下面的分頁列（v3.105.0：分頁列在最上方時，下面可以多用 80）
     let top = 160;
     try { top = clamp(stage.getBoundingClientRect().top, 100, 300); } catch (e) { /* 忽略 */ }
-    const avail = vh - top - 100;
+    const avail = vh - top - (document.body.classList.contains('nav-top') ? 20 : 100);
     // 先試「按鈕放在畫面兩旁」（平板橫放、電腦寬螢幕）：兩旁要各留 170 像素
     let s = Math.min(pw / W, Math.max(240, avail) / (H + HUD), 3), side = false;
     if (padShown && pw - W * s >= 2 * 170) side = true;
@@ -1382,7 +1382,7 @@
     let n = 0;
     while (acc >= 1000 / 60 && n < 5) {
       acc -= 1000 / 60; n++;
-      if (!g.paused && !g.over) {
+      if (!g.paused && !g.over && !PuppyAsk.open) {
         applyInput();
         const wasTrans = !!g.trans;
         step(g);
@@ -1431,8 +1431,8 @@
       ev.currentTarget.textContent = muted ? '🔇' : '🔊'; if (!muted) { audio(); bgmNext = 0; }
     });
     pane.querySelector('#bbPadT').addEventListener('click', () => { const p = pane.querySelector('#bbPad'); p.hidden = !p.hidden; padOn = !p.hidden; fit(); draw(); });
-    pane.querySelector('#bbQuit').addEventListener('click', () => {
-      if (!g.over && g.lv > 0 && !confirm('要離開遊戲嗎？（到過的關卡下次可以直接選）')) return;
+    pane.querySelector('#bbQuit').addEventListener('click', async () => {
+      if (!g.over && g.lv > 0 && !await PuppyAsk('要離開遊戲嗎？（到過的關卡下次可以直接選）')) return;
       saveHi(); stopLoop(); g = null; ctx.back();
     });
     if (g.over) { draw(); showOver(); }

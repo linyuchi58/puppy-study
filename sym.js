@@ -505,9 +505,10 @@
     const fsOk = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
     return `<div class="sy-bar"><button class="btn btn-soft pz-quit" id="syMenu">${esc(ctx.backLabel || "🏠 回益智選單")}</button><b class="sy-title">${title}</b>
       <button class="btn btn-soft" id="sySnd" title="音效開關">${mute ? '🔇 音效關' : '🔊 音效開'}</button>
-      ${fsOk ? `<button class="btn btn-soft" id="syFs">${isFs() ? '↙ 離開全螢幕' : '⛶ 全螢幕'}</button>` : ''}</div>`;
+      ${fsOk ? `<button class="btn btn-soft" id="syFs">${isFs() ? '↙ 縮回來' : '⛶ 放到最大'}</button>` : ''}</div>`;
   }
-  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  // v3.105.0：整個網頁平常就是全螢幕，這裡只看「這一塊有沒有自己放到最大」，離開時才不會連整頁的全螢幕一起關掉
+  const isFs = () => { const f = document.fullscreenElement || document.webkitFullscreenElement; return !!f && f === (ctx && ctx.pane); };
   function toggleFs() {
     const el = ctx.pane;
     try {
@@ -517,8 +518,8 @@
   }
   function onFsChange() {
     if (!ctx || !ctx.pane) return;
-    ctx.pane.classList.toggle('sy-fs', isFs() && (document.fullscreenElement || document.webkitFullscreenElement) === ctx.pane);
-    const b = $('#syFs'); if (b) b.textContent = isFs() ? '↙ 離開全螢幕' : '⛶ 全螢幕';
+    ctx.pane.classList.toggle('sy-fs', isFs());
+    const b = $('#syFs'); if (b) b.textContent = isFs() ? '↙ 縮回來' : '⛶ 放到最大';
   }
   function bindBar() {
     $('#syMenu').addEventListener('click', () => { snd('click'); leave(); });

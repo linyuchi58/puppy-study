@@ -905,7 +905,7 @@
     const vh = window.innerHeight || 800;
     let top = 160;
     try { top = clamp(stage.getBoundingClientRect().top, 80, 320); } catch (e) { /* 忽略 */ }
-    const avail = Math.max(220, vh - top - 150);   // 下面還有「快放水」那一排和分頁列
+    const avail = Math.max(220, vh - top - (document.body.classList.contains('nav-top') ? 70 : 150));   // 下面還有「快放水」那一排和分頁列
     const A = layoutFor(false), B = layoutFor(true);
     const sa = Math.min(pw / A.W, avail / A.H, 2.6), sb = Math.min(pw / B.W, avail / B.H, 2.6);
     lay = sb > sa * 1.04 ? B : A;
@@ -945,7 +945,7 @@
     if (!cv || !cv.isConnected) { stopLoop(); return; }
     if (!lastT) lastT = ts;
     const dt = Math.min(0.1, (ts - lastT) / 1000); lastT = ts;
-    if (!g.paused && g.phase !== 'done') {
+    if (!g.paused && g.phase !== 'done' && !PuppyAsk.open) {
       step(g, dt);
       const dg = danger(g);
       if (g.phase !== 'done') g.mood = dg <= 1 ? 1 : 0;
@@ -1066,8 +1066,8 @@
       ev.currentTarget.textContent = muted ? '🔇' : '🔊'; if (!muted) { audio(); bgmNext = 0; }
     });
     pane.querySelector('#ppFast').addEventListener('click', () => { audio(); if (g && fast(g)) { flush(); paintHud(); } });
-    pane.querySelector('#ppQuit').addEventListener('click', () => {
-      if (g.phase !== 'done' && g.placed > 0 && !confirm('要離開這一關嗎？')) return;
+    pane.querySelector('#ppQuit').addEventListener('click', async () => {
+      if (g.phase !== 'done' && g.placed > 0 && !await PuppyAsk('要離開這一關嗎？')) return;
       stopLoop(); g = null; ctx.back();
     });
     paintHud(); draw();

@@ -150,10 +150,10 @@
     const board = pane.querySelector('#hnBoard');
     board.addEventListener('click', ev => { const p = ev.target.closest('[data-peg]'); if (p) tap(+p.dataset.peg); });
     pane.querySelector('#hnUndo').addEventListener('click', () => undo());
-    pane.querySelector('#hnReset').addEventListener('click', () => { if (!confirm('要從頭再來嗎？（步數也會歸零）')) return; start(g.lv.id); });
+    pane.querySelector('#hnReset').addEventListener('click', async () => { if (!await PuppyAsk('要從頭再來嗎？（步數也會歸零）')) return; start(g.lv.id); });
     pane.querySelector('#hnHint').addEventListener('click', () => hint());
     const ans = pane.querySelector('#hnAns'); if (ans) ans.addEventListener('click', () => answer());
-    pane.querySelector('#hnQuit').addEventListener('click', () => { if (g.moves && !g.done && !confirm('要離開這一局嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#hnQuit').addEventListener('click', async () => { if (g.moves && !g.done && !await PuppyAsk('要離開這一局嗎？')) return; g = null; ctx.back(); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

@@ -800,7 +800,7 @@
     pane.querySelectorAll('details.mc-group').forEach(dt => dt.addEventListener('toggle', () => { if (dt.open) openGroup = dt.dataset.g; }));
     const sp = pane.querySelector('#mcSpeak'); if (sp) sp.addEventListener('change', () => { speak = sp.checked; try { localStorage.setItem('puppy_math_speak', speak ? '1' : '0'); } catch (e) { /* 忽略 */ } });
     pane.querySelectorAll('.mc-key, .mc-box').forEach(b => b.addEventListener('click', ev => { ev.preventDefault(); typeKey(b.dataset.k); }));
-    on('#mcQuit', () => { if (confirm('要結束這一回嗎？這一回不會記錄。')) { run = null; view = 'home'; render(); } });
+    on('#mcQuit', async () => { if (await PuppyAsk('要結束這一回嗎？這一回不會記錄。')) { run = null; view = 'home'; render(); } });
     on('#mcHome', () => { view = 'home'; render(); });
     on('#mcAgain', () => startCourse(last.c.id));
     on('#mcRvAgain', () => startReview());

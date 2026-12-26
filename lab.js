@@ -133,7 +133,8 @@
   // ════════════════════════════════════════════════════════════════════
   //  共用工具列（回選單、實驗室切換、重置、音效、全螢幕）
   // ════════════════════════════════════════════════════════════════════
-  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  // v3.105.0：整個網頁平常就是全螢幕，這裡只看「這一塊有沒有自己放到最大」，離開時才不會連整頁的全螢幕一起關掉
+  const isFs = () => { const f = document.fullscreenElement || document.webkitFullscreenElement; return !!f && f === pane; };
   function toggleFs() {
     try {
       if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
@@ -142,8 +143,8 @@
   }
   function onFsChange() {
     if (!pane) return;
-    pane.classList.toggle('lb-fs', isFs() && (document.fullscreenElement || document.webkitFullscreenElement) === pane);
-    const b = pane.querySelector('#lbFs'); if (b) b.textContent = isFs() ? '↙ 離開全螢幕' : '⛶ 全螢幕';
+    pane.classList.toggle('lb-fs', isFs());
+    const b = pane.querySelector('#lbFs'); if (b) b.textContent = isFs() ? '↙ 縮回來' : '⛶ 放到最大';
   }
   function snd(k) { if (!mute && window.PuppyFx) window.PuppyFx.tone(k); }
   function switcherHtml() {
@@ -160,7 +161,7 @@
       ${switcherHtml()}
       ${opts.reset ? '<button class="btn btn-soft" id="lbReset" title="全部重來">🔄 重置</button>' : ''}
       <button class="btn btn-soft" id="lbSnd" title="音效開關">${mute ? '🔇 音效關' : '🔊 音效開'}</button>
-      ${fsOk ? `<button class="btn btn-soft" id="lbFs">${isFs() ? '↙ 離開全螢幕' : '⛶ 全螢幕'}</button>` : ''}</div>`;
+      ${fsOk ? `<button class="btn btn-soft" id="lbFs">${isFs() ? '↙ 縮回來' : '⛶ 放到最大'}</button>` : ''}</div>`;
   }
   // h.back：按回選單；h.reset：按重置
   function bindBar(h) {

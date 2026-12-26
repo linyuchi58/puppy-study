@@ -338,11 +338,11 @@
     pane.innerHTML = playHtml();
     paint(); turnMsg();
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
-    on('#ckQuit', () => {
-      if (g && g.lv && g.hist.length && !g.over && !confirm('要離開這一盤嗎？這一盤不會記錄。')) return;
+    on('#ckQuit', async () => {
+      if (g && g.lv && g.hist.length && !g.over && !await PuppyAsk('要離開這一盤嗎？這一盤不會記錄。')) return;
       g = null; ctx.back();
     });
-    on('#ckNew', () => { if (g.hist.length && !g.over && !confirm('要重新開始嗎？')) return; start(g.mode, g.lv ? g.lv.id : null); });
+    on('#ckNew', async () => { if (g.hist.length && !g.over && !await PuppyAsk('要重新開始嗎？')) return; start(g.mode, g.lv ? g.lv.id : null); });
     on('#ckUndo', undo);
     on('#ckHint', hint);
     on('#ckRetry', () => start('tut', null, g.ln));
