@@ -2140,8 +2140,14 @@ body.nav-top { padding-bottom: 20px; }
 .nav-top .pet-stage { max-height: calc(100vh - 72px - 34px); }
 @media (max-width: 1500px) { .nav-top .stats-pills { max-width: 158px; } }
 @media (min-width: 1501px) { .nav-top .nav-lbl { font-size: .95rem; } .nav-top .stat-badge { font-size: .92rem; } }
-/* iPad 全螢幕時，系統的 ✕ 在左上角：工作列往右讓開 */
-.fs-ios .topbar { padding-left: 64px; }
+/* iPad 全螢幕時，系統的時間列和 ✕ 會蓋在左上角（v3.105.1 照老師的照片量：✕ 大約到 82×80，時間列高約 24） */
+.fs-ios .topbar { padding-top: 30px; padding-left: 96px; }
+@media (max-width: 1079px) { .fs-ios.nav-top .nav-lbl { font-size: .72rem; } .fs-ios.nav-top .topbar { gap: 5px; } .fs-ios.nav-top .bottom-nav { gap: 0; } .fs-ios.nav-top #gradeSelect { width: 96px; font-size: .74rem; } }
+.fs-ios.nav-top .pet-stage { top: 98px; max-height: calc(100vh - 98px - 34px); }
+.fs-ios .ar-box, .fs-ios .du-box, .fs-ios .cl-ov, .fs-ios .qz-ov, body.fs-ios.ty-exam #tab-typing, .fs-ios .lb-fs, .fs-ios .sy-fs { padding-top: 84px !important; }
+
+/* 橫放又比較矮的畫面（iPad 沒有全螢幕時）：棋盤縮到一次看得完 */
+@media (min-width: 1000px) and (max-height: 700px) { .gk-board { max-width: min(560px, calc(100vh - 124px)); } .xq-wrap { max-width: min(520px, calc((100vh - 124px) * .9)); } }
 
 /* ── v3.105.0 網頁裡的確認視窗（PuppyAsk） ── */
 .ask-bg { position: fixed; inset: 0; z-index: 9600; background: rgba(40, 30, 60, .45); display: grid; place-items: center; padding: 16px; }
