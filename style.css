@@ -780,11 +780,6 @@ body {
 @media (max-width: 820px) { body.ty-playing .pet-stage { display: none; } }
 
 /* ── v3.6.0 打字練習：英文／注音切換、全班測驗 ── */
-.ty-modes { display: flex; gap: 8px; margin-bottom: 10px; }
-.ty-mode { flex: 1; border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 10px; font-weight: 800; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
-.ty-mode.on { border-color: var(--green); background: var(--green-l); color: var(--green-d); }
-.ty-test-btn { display: block; width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 1.25rem; font-weight: 900; font-family: inherit; color: #fff; background: linear-gradient(135deg, #e5534b, #f28a3c); box-shadow: 0 4px 0 #b8402f; cursor: pointer; }
-.ty-test-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8402f; }
 .ty-teacher-link { margin-top: 10px; font-size: 0.85rem; color: var(--muted); text-align: right; }
 .ty-who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 800; font-size: 1.1rem; margin: 6px 0 12px; }
 .ty-select { font: inherit; font-weight: 800; padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; min-height: 44px; }
@@ -874,7 +869,6 @@ body { padding-bottom: 96px; }
 }
 .nav-tab[data-tab="english"] { --c: #2fa86b; --cl: #e3f6ea; }
 .nav-tab[data-tab="checkin"] { --c: #e07a2e; --cl: #fff0e2; }
-.nav-tab[data-tab="typing"] { --c: #3d8fd6; --cl: #e6f1fc; }
 .nav-tab[data-tab="dex"] { --c: #d65d93; --cl: #fdebf3; }
 .nav-tab[data-tab="math"] { --c: #8a5cd6; --cl: #f0e9fc; }
 .nav-tab[data-tab="transfer"] { --c: #7a6bd1; --cl: #efedfc; }
@@ -963,7 +957,6 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .ty-unlock-note { font-size: .8rem; color: #8a7a6a; margin-top: 2px; }
 .ty-exit-early { position: absolute; right: 8px; bottom: 6px; border: none; background: transparent; color: #a8998a; font-size: .78rem; text-decoration: underline; cursor: pointer; padding: 4px 6px; }
 .ty-exit-early:hover { color: #6b5b4b; }
-.ty-last-test { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 12px; border: 2px dashed #d8c8b4; background: #fffaf2; color: #6b5b4b; font-weight: 700; cursor: pointer; }
 .ty-unlock > b { display: block; font-size: 1.05rem; color: #6b4a00; margin-bottom: 8px; }
 .ty-unlock-row { display: flex; gap: 8px; justify-content: center; }
 .ty-unlock-row input { width: 9em; font: inherit; font-size: 1.6rem; font-weight: 900; letter-spacing: 0.4em; text-align: center; padding: 6px; border: 3px solid #d99a00; border-radius: 12px; }
@@ -1822,9 +1815,6 @@ a.pz-hub-btn.pz-hub-ext small { color: #8a7a6a; }
 .tb-ctl .btn { min-width: 44px; padding-left: 10px; padding-right: 10px; touch-action: manipulation; }
 .tb-aim .btn:disabled { opacity: .45; }
 .tb-wind { color: #1d4ed8; }
-
-/* v3.69.0 注音打字小教室入口 */
-.ty-zy-btn { margin-top: 10px; background: linear-gradient(135deg, #2b7de0, #4fb3ff); box-shadow: 0 4px 0 #1c5aa6; }
 
 /* ── v3.71.0 🔴 跳棋、🀄 象棋（清新可愛風） ── */
 .ck-c1 { color: #e2588a; }

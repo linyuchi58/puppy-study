@@ -1,5 +1,5 @@
 // 《汪汪小精靈 學習小伙伴》📚 國語教室（v3.95.0）
-// 大廳：ㄅ 注音王國（zh_bpmf.js）、🐉 成語學堂（zh_idiom.js）、⌨️ 注音打字小教室（連到打字練習）。
+// 大廳：ㄅ 注音王國（zh_bpmf.js）、🐉 成語學堂（zh_idiom.js）、⌨️ 注音打字小教室（連到電腦教室的打字練習）。
 // 課程畫面借用互動實驗室的框架（PuppyLab.openIn），星星和經驗值也一起用。以後加新主題：在 lab.js 的 LABS 加一筆 home: 'zh'。
 (function () {
   'use strict';
@@ -21,9 +21,9 @@
     pane.innerHTML = `<div class="card-box"><div class="lb-hall-head"><h2 style="color:#b4235a">📚 國語教室</h2><span class="section-sub" style="margin:0">先學一學，再闖關拿星星！</span></div>
       <div class="md-cards">${list().map(l => { const L = window[l.mod].LEVELS, n = L.filter(v => wins(v.id) > 0).length; return `<button class="lb-card" data-md="${l.id}" style="--lc:${l.color};--lcl:${l.color}22"><span class="lb-ico">${l.ico}</span><b>${l.name}</b><span class="lb-grade">${l.grade}</span><small>${l.sub}</small><span class="lb-prog">🏆 闖關 ${n}／${L.length} 完成</span><span class="md-bar"><i style="width:${n / L.length * 100}%"></i></span></button>`; }).join('')}</div>
       ${window.PuppyGacha ? window.PuppyGacha.cardHtml() : ''}
-      <div class="md-more">⌨️ 注音都認識了嗎？到「打字練習」的<b>注音打字小教室</b>，學用鍵盤打出國字。<button class="btn btn-soft" id="mdType">去打字練習</button></div></div>`;
+      <div class="md-more">⌨️ 注音都認識了嗎？到「電腦教室」的<b>注音打字小教室</b>，學用鍵盤打出國字。<button class="btn btn-soft" id="mdType">去注音打字小教室</button></div></div>`;
     pane.querySelectorAll('[data-md]').forEach(b => b.addEventListener('click', () => open(b.dataset.md)));
-    pane.querySelector('#mdType').addEventListener('click', () => api.go('typing'));
+    pane.querySelector('#mdType').addEventListener('click', () => api.goZy());
   }
   function open(id) { cur = id; window.PuppyLab.openIn(pane, id, home, '國語教室'); }
   window.PuppyMandarin = {
