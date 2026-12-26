@@ -334,6 +334,7 @@
       ${reviewHtml()}
       ${mapHtml()}
       ${window.PuppyDuel ? window.PuppyDuel.cardHtml() : ''}
+      ${window.PuppyArcade ? window.PuppyArcade.cardHtml() : ''}
       <div class="card-box" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
         <div style="font-size:2.4rem;">🏡</div>
         <div style="flex:1;min-width:200px;"><div class="section-title">小狗樂園</div>
@@ -348,6 +349,7 @@
     on('#tdRvMath', () => H.goMathReview());
     on('#tdRvEng', () => H.goEnglishReview());
     if (window.PuppyDuel) window.PuppyDuel.bindCard(pane, render);
+    if (window.PuppyArcade) window.PuppyArcade.bindCard(pane, render);   // v3.103.0 🎪 挑戰遊樂場
     if (window.PuppyStory) window.PuppyStory.bindCard(pane, render);   // v3.43.0 📖 汪汪冒險故事
     pane.querySelectorAll('[data-qgo]').forEach(b => b.addEventListener('click', () => H.switchTab(b.dataset.qgo)));
     on('#tdQuestClaim', () => { if (claimQuest()) render(); });
