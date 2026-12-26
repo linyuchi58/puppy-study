@@ -225,7 +225,7 @@
       css();
       ov = document.createElement('div'); ov.className = 'ga-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '國語扭蛋機');
       ov.innerHTML = '<div class="ga-panel"><button class="ga-x" data-gacha="close" aria-label="關閉">✕</button><div class="ga-head"></div><div class="ga-body"></div></div>';
-      (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(ov);
+      PuppyShell.layer().appendChild(ov);
       ov.addEventListener('click', e => { if (e.target === ov && !(M && M.busy)) close(); });
     }
     head();

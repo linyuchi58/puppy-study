@@ -525,6 +525,7 @@
     exam = false;
     document.body.classList.remove('ty-exam');
     try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) { /* 忽略 */ }
+    if (PuppyShell.auto()) return;      // v3.105.0：電腦平常就是全螢幕，測驗完不用離開
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* 忽略 */ }
   }
   function fsBarHtml() {
@@ -1029,7 +1030,7 @@
     if (!u || keyX.a == null) return;
     const W = B.width;
     // 畫面不夠高（例如 1366×768 的注音練習）：手變矮一點（寬度、手指位置不變），才不會被下面的選單蓋住
-    const nav = document.querySelector('nav, .bottom-nav');
+    const nav = document.querySelector('body:not(.nav-top) .bottom-nav');
     const bottom = nav && nav.getBoundingClientRect().top > 0 ? nav.getBoundingClientRect().top : window.innerHeight;
     const full = u * 3.05, avail = bottom - B.top - 6;
     const ky = document.body.classList.contains('ty-playing') && avail < full ? Math.max(0.55, avail / full) : 1;
@@ -1421,7 +1422,7 @@
     on('tyFsBar', goFullscreen);
     on('tyDone', () => { leaveExam(); view = 'home'; toHub(); });
     on('tyExitEarly', () => {
-      if (window.confirm('⚠️ 老師已經收完你的成績，而且同意你離開了嗎？\n\n還沒等老師同意就離開，老師可能收不到你的成績。\n（離開後，在電腦教室的「打字練習」可以按「上一次全班測驗成績 QR」再叫出來）\n\n確定要離開嗎？')) releaseLock();
+      PuppyAsk('⚠️ 老師已經收完你的成績，而且同意你離開了嗎？\n\n還沒等老師同意就離開，老師可能收不到你的成績。\n（離開後，在電腦教室的「打字練習」可以按「上一次全班測驗成績 QR」再叫出來）\n\n確定要離開嗎？').then(y => { if (y) releaseLock(); });
     });
     const tryBox = pane.querySelector('#tyTry');
     if (tryBox) {

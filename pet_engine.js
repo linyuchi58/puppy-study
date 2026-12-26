@@ -132,7 +132,7 @@
   const world = {
     W: window.innerWidth,
     H: window.innerHeight,
-    floor: window.innerHeight - 66,
+    floor: window.innerHeight - 66,      // resize() 會重算
     S: 1.05,
     t: 0,
     mouse: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5, down: false },
@@ -1711,7 +1711,7 @@
     function resize() {
       world.W = window.innerWidth;
       world.H = window.innerHeight;
-      world.floor = window.innerHeight - 64;
+      world.floor = window.innerHeight - (document.body.classList.contains('nav-top') ? 14 : 64);      // v3.105.0：主按鈕在上面時，站在畫面最下面
       cv.width = world.W;
       cv.height = world.H;
       if (world.dog && !world.dog.busy()) {

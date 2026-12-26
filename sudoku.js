@@ -168,8 +168,8 @@
     });
     pane.querySelectorAll('.sd-key').forEach(b => b.addEventListener('click', () => put(+b.dataset.v)));
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
-    on('#sdQuit', () => { if (g.moves && !g.done && !confirm('要離開這一題嗎？')) return; g = null; ctx.back(); });
-    on('#sdNew', () => { if (g.moves && !g.done && !confirm('要換一題嗎？')) return; start(g.lv.id); });
+    on('#sdQuit', async () => { if (g.moves && !g.done && !await PuppyAsk('要離開這一題嗎？')) return; g = null; ctx.back(); });
+    on('#sdNew', async () => { if (g.moves && !g.done && !await PuppyAsk('要換一題嗎？')) return; start(g.lv.id); });
     on('#sdHint', hint);
     if (g.done && g.result) showResult();
     ctx.focus();

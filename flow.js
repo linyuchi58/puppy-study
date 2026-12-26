@@ -274,8 +274,8 @@
     pane.querySelector('#flClear').addEventListener('click', () => { g.paths = g.pairs.map(() => []); g.msg = ''; paint(); });
     pane.querySelector('#flHint').addEventListener('click', () => hint());
     const ans = pane.querySelector('#flAns'); if (ans) ans.addEventListener('click', () => answer());
-    pane.querySelector('#flNew').addEventListener('click', () => { if (g.started && !g.done && !confirm('要換一題嗎？')) return; start(g.lv.id); });
-    pane.querySelector('#flQuit').addEventListener('click', () => { if (g.started && !g.done && !confirm('要離開這一局嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#flNew').addEventListener('click', async () => { if (g.started && !g.done && !await PuppyAsk('要換一題嗎？')) return; start(g.lv.id); });
+    pane.querySelector('#flQuit').addEventListener('click', async () => { if (g.started && !g.done && !await PuppyAsk('要離開這一局嗎？')) return; g = null; ctx.back(); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

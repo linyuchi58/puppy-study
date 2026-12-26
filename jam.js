@@ -215,12 +215,12 @@
     paint(); paintTime();
     bindDrag(pane.querySelector('#jamBoard'));
     pane.querySelector('#jamUndo').addEventListener('click', () => undo());
-    pane.querySelector('#jamReset').addEventListener('click', () => { if (!confirm('要回到一開始的樣子嗎？（步數也會歸零）')) return; g.P = g.lvl.p.map(p => p.slice()); g.hist = []; g.moves = 0; g.msg = ''; g.hintPiece = -1; paint(); });
+    pane.querySelector('#jamReset').addEventListener('click', async () => { if (!await PuppyAsk('要回到一開始的樣子嗎？（步數也會歸零）')) return; g.P = g.lvl.p.map(p => p.slice()); g.hist = []; g.moves = 0; g.msg = ''; g.hintPiece = -1; paint(); });
     pane.querySelector('#jamHint').addEventListener('click', () => hint());
     const ans = pane.querySelector('#jamAns'); if (ans) ans.addEventListener('click', () => answer());
     const nb = pane.querySelector('#jamNew');
-    if (nb) nb.addEventListener('click', () => { if (g.moves && !g.done && !confirm('要換一題嗎？')) return; start(g.lv.id); });
-    pane.querySelector('#jamQuit').addEventListener('click', () => { if (g.moves && !g.done && !g.demo && !confirm('要離開這一局嗎？')) return; stopDemo(); g = null; ctx.back(); });
+    if (nb) nb.addEventListener('click', async () => { if (g.moves && !g.done && !await PuppyAsk('要換一題嗎？')) return; start(g.lv.id); });
+    pane.querySelector('#jamQuit').addEventListener('click', async () => { if (g.moves && !g.done && !g.demo && !await PuppyAsk('要離開這一局嗎？')) return; stopDemo(); g = null; ctx.back(); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

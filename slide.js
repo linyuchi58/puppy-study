@@ -108,8 +108,8 @@
     pane.innerHTML = playHtml();
     paint(); paintTime();
     pane.querySelector('#slGrid').addEventListener('click', ev => { const b = ev.target.closest('.sl-tile'); if (b) tap(+b.dataset.i); });
-    pane.querySelector('#slQuit').addEventListener('click', () => { if (g.moves && !g.done && !confirm('要離開這一盤嗎？')) return; g = null; ctx.back(); });
-    pane.querySelector('#slNew').addEventListener('click', () => { if (g.moves && !g.done && !confirm('要重新打亂嗎？')) return; start(g.lv.id); });
+    pane.querySelector('#slQuit').addEventListener('click', async () => { if (g.moves && !g.done && !await PuppyAsk('要離開這一盤嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#slNew').addEventListener('click', async () => { if (g.moves && !g.done && !await PuppyAsk('要重新打亂嗎？')) return; start(g.lv.id); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

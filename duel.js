@@ -168,8 +168,8 @@
     if (got) H.award(REWARD_XP, REWARD_STARS, 'duel', '⚔️ 雙人對戰完成（參加獎）');
     paint();
   }
-  function act(k) {
-    if (k === 'quit') { if (!game || game.done || confirm('要結束這一場對戰嗎？這一場不會記錄。')) close(); return; }
+  async function act(k) {
+    if (k === 'quit') { if (!game || game.done || await PuppyAsk('要結束這一場對戰嗎？這一場不會記錄。')) close(); return; }
     if (k === 'again' && game) { const s = game.subj, l = game.lv; start(s, l); }
   }
 

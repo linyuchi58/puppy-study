@@ -620,8 +620,8 @@
   }
   function bindPlay() {
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
-    on('#pzQuit', () => {
-      if (game && game.lv && game.moves && !game.solved && !confirm('要放棄這一關嗎？這次不會記錄。')) return;
+    on('#pzQuit', async () => {
+      if (game && game.lv && game.moves && !game.solved && !await PuppyAsk('要放棄這一關嗎？這次不會記錄。')) return;
       game = null; view = 'home'; render();
     });
     on('#pzLeft', () => spinView(-90, 0));
@@ -635,10 +635,10 @@
       doTurn(a, l, -q, 0, 220, () => afterMove(a, l, -q, true));
     });
     // v3.74.0：📖 解答示範：把「打亂的步驟＋你轉過的步驟」倒著一步一步轉回去
-    on('#pzAns', () => {
+    on('#pzAns', async () => {
       const g = game;
       if (busy || !g || !g.lv || g.solved || g.scrambling || !g.mix) return;
-      if (!confirm('要看解答示範嗎？方塊會自己一步一步倒著轉回去（這一局就不給星星了）。')) return;
+      if (!await PuppyAsk('要看解答示範嗎？方塊會自己一步一步倒著轉回去（這一局就不給星星了）。') || game !== g) return;
       answerPeeked = true;
       const seq = g.mix.concat(g.all || []).reverse().map(([a, l, q]) => [a, l, q === 2 ? 2 : -q]);
       g.scrambling = true;

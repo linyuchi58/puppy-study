@@ -176,7 +176,7 @@
     pane.querySelector('#m24Reset').addEventListener('click', () => { while (g.hist.length) undo(true); g.msg = ''; paint(); });
     pane.querySelector('#m24Hint').addEventListener('click', () => hint());
     pane.querySelector('#m24Skip').addEventListener('click', () => skip());
-    pane.querySelector('#m24Quit').addEventListener('click', () => { if ((g.hist.length || g.solved) && !g.done && !confirm('要離開這一局嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#m24Quit').addEventListener('click', async () => { if ((g.hist.length || g.solved) && !g.done && !await PuppyAsk('要離開這一局嗎？')) return; g = null; ctx.back(); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

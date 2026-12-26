@@ -156,7 +156,7 @@
     pane.querySelector('#wdKb').addEventListener('click', ev => { const b = ev.target.closest('[data-key]'); if (b) key(b.dataset.key); });
     const cb = pane.querySelector('#wdCnBtn');
     if (cb) cb.addEventListener('click', () => { if (g.done || g.cn) return; g.cn = true; g.usedCn = true; paint(); });
-    pane.querySelector('#wdQuit').addEventListener('click', () => { if (g.rows.length && !g.done && !confirm('要離開這一局嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#wdQuit').addEventListener('click', async () => { if (g.rows.length && !g.done && !await PuppyAsk('要離開這一局嗎？')) return; g = null; ctx.back(); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

@@ -168,7 +168,7 @@
     pane.querySelector('#cbBack').addEventListener('click', () => backspace());
     pane.querySelector('#cbGo').addEventListener('click', () => submit());
     pane.querySelector('#cbHint').addEventListener('click', () => hint());
-    pane.querySelector('#cbQuit').addEventListener('click', () => { if (g.guesses.length && !g.done && !confirm('要離開這一局嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#cbQuit').addEventListener('click', async () => { if (g.guesses.length && !g.done && !await PuppyAsk('要離開這一局嗎？')) return; g = null; ctx.back(); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

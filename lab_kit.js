@@ -173,7 +173,7 @@
             const x0 = ev.clientX, y0 = ev.clientY; let gh = null;
             try { el.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ }
             const mv = e => {
-              if (!gh && Math.hypot(e.clientX - x0, e.clientY - y0) > 9) { gh = el.cloneNode(true); gh.classList.add('lk-ghost'); gh.style.width = el.offsetWidth + 'px'; (document.fullscreenElement || document.body).appendChild(gh); el.style.opacity = '.35'; }
+              if (!gh && Math.hypot(e.clientX - x0, e.clientY - y0) > 9) { gh = el.cloneNode(true); gh.classList.add('lk-ghost'); gh.style.width = el.offsetWidth + 'px'; PuppyShell.layer().appendChild(gh); el.style.opacity = '.35'; }
               if (gh) { gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px'; }
             };
             const up = e => {

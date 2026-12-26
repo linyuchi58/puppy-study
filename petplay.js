@@ -127,7 +127,7 @@
     if (id.startsWith('acc:')) {
       // v3.22.0：交給 app.js 的衣櫃處理（買、領、戴、拿下）
       if (!api.wearAction) return false;
-      const changed = api.wearAction(id.slice(4));
+      const changed = api.wearAction(id.slice(4), () => api.save());
       if (changed) api.save();
       return changed;
     }

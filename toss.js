@@ -408,7 +408,7 @@
     });
     pane.querySelector('#tbGo').addEventListener('click', shoot);
     const ans = pane.querySelector('#tbAns'); if (ans) ans.addEventListener('click', answer);
-    pane.querySelector('#tbQuit').addEventListener('click', () => { if (g.throws && !g.done && !confirm('要離開這一關嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#tbQuit').addEventListener('click', async () => { if (g.throws && !g.done && !await PuppyAsk('要離開這一關嗎？')) return; g = null; ctx.back(); });
     paintAim();
     if (g.done && g.result) showResult();
     else if (!g.throws) say(g.lv.guide ? '按住場地往左下拉，看藍色虛線，放開就投！' : '沒有虛線了，靠自己想：角度和力量要多少？');

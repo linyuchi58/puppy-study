@@ -23,10 +23,11 @@
     teacher: { name: '汪汪教師', icon: './icons/teacher-192.png', who: '老師' }
   };
 
+  // v3.105.0：網頁自己變全螢幕時 display-mode 也是 fullscreen，那不算從主畫面圖示打開
   function isStandalone() {
     try {
       const mm = q => window.matchMedia && window.matchMedia(q).matches;
-      if (mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)') || mm('(display-mode: window-controls-overlay)')) return true;
+      if (mm('(display-mode: standalone)') || (mm('(display-mode: fullscreen)') && !document.fullscreenElement) || mm('(display-mode: minimal-ui)') || mm('(display-mode: window-controls-overlay)')) return true;
     } catch (e) { /* 忽略 */ }
     return window.navigator.standalone === true;
   }

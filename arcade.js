@@ -224,9 +224,9 @@
     document.body.classList.remove('ar-on');
     H.refresh();
   }
-  function act(k) {
+  async function act(k) {
     if (!G) return;
-    if (k === 'quit') { if (G.state === 'done' || confirm('要結束這一場挑戰嗎？這一場不會記錄。')) close(); }
+    if (k === 'quit') { if (G.state === 'done' || await PuppyAsk('要結束這一場挑戰嗎？這一場不會記錄。')) close(); }
     else if (k === 'again') start(G.o);
     else if (k === 'same') start(Object.assign({}, G.o, { code: G.code }));
   }

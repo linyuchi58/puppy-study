@@ -163,7 +163,7 @@
     pane.querySelector('#sgBoard').addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
     pane.querySelector('#sgClear').addEventListener('click', () => { g.sel = []; g.msg = ''; paint(); });
     pane.querySelector('#sgHint').addEventListener('click', () => hint());
-    pane.querySelector('#sgQuit').addEventListener('click', () => { if (g.found && !g.done && !confirm('要離開這一局嗎？')) return; g = null; ctx.back(); });
+    pane.querySelector('#sgQuit').addEventListener('click', async () => { if (g.found && !g.done && !await PuppyAsk('要離開這一局嗎？')) return; g = null; ctx.back(); });
     if (g.done && g.result) showResult();
     ctx.focus();
   }

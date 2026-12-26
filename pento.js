@@ -164,9 +164,9 @@
     after();
   }
   // v3.74.0：📖 解答：把參考答案的拼法一塊一塊放進框框（放完就過關，但不給星星）
-  function answer() {
+  async function answer() {
     if (!g || g.done || !window.PuppyAnswer) return;
-    if (!confirm('要直接看答案嗎？會把骨牌照答案擺好（這一局就不給星星了）。')) return;
+    if (!await PuppyAsk('要直接看答案嗎？會把骨牌照答案擺好（這一局就不給星星了）。')) return;
     window.PuppyAnswer.used();
     g.pieces.forEach(p => { p.at = null; });
     placeSol();

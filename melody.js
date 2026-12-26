@@ -270,8 +270,8 @@
       listen();
     });
     pane.querySelector('#mlAgain').addEventListener('click', () => { audio(); if (g.phase === 'play') listen(); });
-    pane.querySelector('#mlQuit').addEventListener('click', () => {
-      if (g.started && !g.done && g.phase !== 'over' && !confirm('要離開這一局嗎？')) return;
+    pane.querySelector('#mlQuit').addEventListener('click', async () => {
+      if (g.started && !g.done && g.phase !== 'over' && !await PuppyAsk('要離開這一局嗎？')) return;
       clearTimers(); g = null; ctx.back();
     });
     if (g.done && g.result) showResult();
