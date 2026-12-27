@@ -64,10 +64,20 @@
     return cv.toDataURL('image/jpeg', 0.82);
   }
 
-  // 畫出立牌：木框＋相片＋底座。cx＝中心，bottom＝底座最下面，h＝整個立牌高度
-  function draw(ctx, cx, bottom, h, tilt) {
+  // 戴帽子時相框縮一點，留位置給帽子（才不會超出畫布）
+  const HAT_K = 0.82;
+  const hasHat = w => !!(w && w.head && w.head !== 'none');
+  // v3.108.1：放了照片的立牌也能戴衣櫃的裝飾。原點＝相框底邊的中間；帽子戴在相框頂、眼鏡在照片中上（臉常在的地方）、圍巾在照片下面
+  function wearAnchor(h) {
+    const fh = h * 0.9, fw = fh * 0.8, u = fw * 0.45;
+    return { hx: 0, top: -fh, u, ex: 0, ey: -fh * 0.6, gap: u * 0.75, nx: 0, ny: -fh * 0.24, dir: 0 };
+  }
+
+  // 畫出立牌：木框＋相片＋底座＋衣櫃裝飾。cx＝中心，bottom＝底座最下面，h＝整個立牌高度，wear＝{ head, face, neck }
+  function draw(ctx, cx, bottom, h, tilt, wear) {
     sync();
     if (!img) return false;
+    if (hasHat(wear)) h *= HAT_K;
     const baseH = h * 0.1, fh = h - baseH, fw = fh * 0.8;
     const pad = Math.max(2, fw * 0.07);
     ctx.save();
@@ -91,6 +101,7 @@
     roundRect(ctx, x + pad, y + pad, fw - pad * 2, fh - pad * 2, fw * 0.04); ctx.clip();
     ctx.drawImage(img, x + pad, y + pad, fw - pad * 2, fh - pad * 2);
     ctx.restore();
+    if (wear && window.PuppyWear) window.PuppyWear.draw(ctx, wear, wearAnchor(h));
     ctx.restore();
     return true;
   }
@@ -219,6 +230,6 @@
     },
     clear() { save(''); },
     onChange(fn) { listeners.push(fn); },
-    _t: { toDataUrl, save, fromFile, KEY, closeCam, keyNow, setAccount: fn => { accountOf = fn; loadedKey = null; sync(); } }
+    _t: { putImg: im => { sync(); img = im; }, toDataUrl, save, fromFile, KEY, closeCam, keyNow, setAccount: fn => { accountOf = fn; loadedKey = null; sync(); } }
   };
 })();

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.108.0';
-  const APP_BUILD = '20261226-12';
+  const APP_VERSION = 'v3.108.2';
+  const APP_BUILD = '20261227-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1500,7 +1500,7 @@
       if (info && window.PuppyWear) window.PuppyWear.draw(ctx, qqWear2D(wearOf(acc), look.outfits), info.anchor);
     } else if (pid === 'standee' && window.PuppyStandee && window.PuppyStandee.ready()) {
       // v3.53.0：🖼 我的立牌放了自己拍的照片或上傳的圖片
-      window.PuppyStandee.draw(ctx, cx, cy + r * 1.12, r * 2.25, 0);
+      window.PuppyStandee.draw(ctx, cx, cy + r * 1.12, r * 2.25, 0, wearOf(acc));   // v3.108.1：帽子、眼鏡、圍巾也畫上去
     } else {
       const petRow = PETS.find(p => p[0] === pid) || PETS[0];
       ctx.beginPath();
@@ -5705,6 +5705,19 @@
         renderDexTab();
         const b2 = document.querySelector('#tab-dex canvas[data-pic="standee"]').parentNode.querySelectorAll('[data-standee]');
         ok(b2.length === 3 && b2[2].dataset.standee === 'clear', '放了圖片以後，相框下面還有拍照、上傳、✕ 拿掉');
+        if (window.PuppyWear) {   // v3.108.1：放了照片也能戴帽子、眼鏡、圍巾
+          ST._t.putImg(cv);   // 照片要等一下才載入好，測試直接放進去
+          const none = { head: 'none', face: 'none', neck: 'none' };
+          const shot = w => {
+            const t = document.createElement('canvas'); t.width = 220; t.height = 200;
+            drawDogOnCanvas(t.getContext('2d'), 110, 108, 60, 'standee', Object.assign({}, none, w), 'normal', 0);
+            return t.toDataURL();
+          };
+          // 戴帽子時相框會縮一點，所以帽子要和「縮小但沒有帽子」的相框比，才知道真的有畫
+          const bare = shot({}), small = shot({ head: '（沒有這個）' });
+          const miss = window.PuppyWear.CATALOG.filter(r => shot({ [r[3]]: r[0] }) === (r[3] === 'head' ? small : bare)).map(r => r[0]);
+          ok(ST.ready() && bare !== small && !miss.length, '放了照片的立牌：衣櫃的 ' + window.PuppyWear.CATALOG.length + ' 樣裝飾都戴得上' + (miss.length ? '（沒畫出來：' + miss.join('、') + '）' : ''));
+        }
         ST._t.setAccount(() => 'selftest-b');
         const otherHas = ST.has();
         ST._t.setAccount(() => '');
@@ -6003,6 +6016,20 @@
           const zy = tap('zy') && !!tp.querySelector('#tyZyRoot') && !!TY._t.zyInst() && back('#tyZyRoot [data-act=home]');
           const ts = tap('test') && !!tp.querySelector('#tyCode') && back('#tyBack');
           ok(m3 && zy && ts, '打字的 5 個按鈕都打得開，也都回得到電腦教室 ' + [m3, zy, ts].join());
+          { // 按打字的按鈕後，要從最上面開始看（矮的螢幕才看得到關卡）；點過旁邊，游標會回到中文輸入框
+            const sp = document.createElement('div'); sp.style.height = '3000px'; document.body.appendChild(sp);
+            const bar = document.querySelector('.topbar'), low = [];
+            ['en', 'zh', 'cn', 'zy', 'test'].forEach(k => {
+              switchTab('computer'); document.body.scrollTop = 900; window.scrollTo(0, 900); cp.querySelector(`[data-ty="${k}"]`).click();
+              const y = tp.getBoundingClientRect().top; if (y < bar.offsetHeight || y > bar.offsetHeight + 60) low.push(k + Math.round(y));
+            });
+            sp.remove();
+            tap('cn'); tp.querySelector('[data-lesson="C01"]').click();
+            const ib = tp.querySelector('#tyInput'); let backIn = false;
+            if (ib) { ib.blur(); tp.querySelector('#tyText').click(); backIn = document.activeElement === ib || !matchMedia('(pointer: fine)').matches; }
+            TY._t.quit();
+            ok(!low.length && backIn, '打字練習：換過來從最上面開始看，中文打字的游標會回到輸入框 ' + low.join() + '／' + backIn);
+          }
           switchTab('today'); goTab('typing'); const sc = activeTab === 'computer';
           PP._t.setView('free'); switchTab('today'); goTab('typing'); const sc2 = activeTab === 'typing' && !!cp.querySelector('.pt-app');
           ok(sc && sc2, '打字捷徑：到電腦教室的打字練習；畫圖畫到一半就直接開打字關卡，圖留著');
