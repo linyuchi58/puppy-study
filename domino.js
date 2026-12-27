@@ -5,7 +5,7 @@
 //   ・↻ 轉向、🧽 擦掉、👉 起點（按 ▶ 時先推哪一顆）、🖐 移動畫面；三種大小、9 種顏色＋🌈 彩虹
 //   ・▶ 推倒！：鏡頭跟著骨牌跑（🎥 可換俯視／斜看），🐢 慢動作；倒完自動「✨ 站回來」（倒帶、跳起來轉一圈、閃亮亮）
 //   ・作品存在這台裝置（localStorage，最多 12 個），不會上傳、不佔老師的試算表；🔗 作品碼可以複製給同學貼上
-//   ・3 個小任務（連倒 20 顆、3 種機關、100 顆大連鎖）：第一次完成給星星，之後只有經驗值；直接玩範例不算
+//   ・9 個小任務（連倒 20 顆、3 種機關、100 顆大連鎖；v3.109.0 加 6 個）：第一次完成給星星，之後只有經驗值；直接玩範例不算
 // 3D 用 three.js（three.min.js，MIT），打開才載入；骨牌倒下用自己寫的簡單物理（繞著底邊轉、靠在下一顆身上），結果每次都一樣，可以自動測試。
 (function () {
   'use strict';
@@ -34,7 +34,14 @@
   const LEVELS = [
     { id: 'dm1', name: '創意骨牌：連倒 20 顆', short: '連倒 20 顆', desc: '一次推倒 20 顆以上', stars: 1, xp: 4, per: 1, need: r => r.fallen >= 20 },
     { id: 'dm2', name: '創意骨牌：機關高手', short: '機關高手', desc: '一次用上 3 種機關', stars: 2, xp: 8, per: 1, need: r => r.kinds >= 3 && r.fallen >= 10 },
-    { id: 'dm3', name: '創意骨牌：百骨牌大連鎖', short: '百骨牌大連鎖', desc: '一次推倒 100 顆以上', stars: 3, xp: 12, per: 1, need: r => r.fallen >= 100 }
+    { id: 'dm3', name: '創意骨牌：百骨牌大連鎖', short: '百骨牌大連鎖', desc: '一次推倒 100 顆以上', stars: 3, xp: 12, per: 1, need: r => r.fallen >= 100 },
+    // v3.109.0（老師 12-27：再加關卡）：bells＝敲響幾個鈴鐺、bySize＝［小, 中, 大］各倒幾顆、portals＝用到幾組傳送門
+    { id: 'dm4', name: '創意骨牌：大中小接力', short: '大中小接力', desc: '小、中、大三種骨牌各倒 8 顆以上', stars: 2, xp: 8, per: 1, need: r => r.bySize.every(n => n >= 8) },
+    { id: 'dm5', name: '創意骨牌：鈴鐺音樂會', short: '鈴鐺音樂會', desc: '一次敲響 6 個鈴鐺', stars: 2, xp: 8, per: 1, need: r => r.bells >= 6 && r.fallen >= 10 },
+    { id: 'dm6', name: '創意骨牌：一顆都不剩', short: '一顆都不剩', desc: '桌上排 60 顆以上，全部倒光', stars: 3, xp: 10, per: 1, need: r => r.total >= 60 && r.fallen === r.total },
+    { id: 'dm7', name: '創意骨牌：雙重傳送門', short: '雙重傳送門', desc: '一次穿過 2 組傳送門，倒 30 顆以上', stars: 3, xp: 12, per: 1, need: r => r.portals >= 2 && r.fallen >= 30 },
+    { id: 'dm8', name: '創意骨牌：機關全明星', short: '機關全明星', desc: '5 種機關全部用上，倒 50 顆以上', stars: 4, xp: 15, per: 1, need: r => r.kinds >= 5 && r.fallen >= 50 },
+    { id: 'dm9', name: '創意骨牌：兩百顆大工程', short: '兩百顆大工程', desc: '一次推倒 200 顆以上', stars: 4, xp: 15, per: 1, need: r => r.fallen >= 200 }
   ];
 
   const sizeOf = it => SZ[it.s] || SZ[1];
@@ -225,7 +232,11 @@
     return true;
   }
   function summary(rt) {
-    return { fallen: rt.fallen, total: rt.items.filter(it => it.t === 'd').length, kinds: Object.keys(rt.kinds).length, kindList: Object.keys(rt.kinds), sec: Math.round(rt.t * 10) / 10 };
+    const hit = (it, i) => rt.S[i].st > 0, bySize = [0, 0, 0];
+    rt.items.forEach((it, i) => { if (it.t === 'd' && hit(it, i)) bySize[it.s]++; });
+    const bells = rt.items.filter((it, i) => it.t === 'bell' && hit(it, i)).length;
+    const portals = rt.items.filter((it, i) => it.t === 'pa' && hit(it, i) && pairOf(rt.items, i) >= 0).length;
+    return { bells, bySize, portals, fallen: rt.fallen, total: rt.items.filter(it => it.t === 'd').length, kinds: Object.keys(rt.kinds).length, kindList: Object.keys(rt.kinds), sec: Math.round(rt.t * 10) / 10 };
   }
   // 整段模擬（自動測試用）
   function simulate(items, startAt) {
@@ -313,6 +324,28 @@
       line(o, 4.1, 2.4, 8, 1, 1, 6, false);
       line(o, 4.1, 3.6, 8, 5, 1, 7, false);
       o.push(G_('fire', 8.6, 0.8, 0), G_('dog', 8.75, 5.25, Math.PI));
+      return o;
+    } },
+    // v3.109.0：小任務「鈴鐺音樂會」「雙重傳送門」的參考
+    { id: 'music', name: '🎵 鈴鐺音階', build() {
+      const o = [];
+      for (let k = 0; k < 8; k++) {
+        const x = -13.5 + k * 3.3;
+        line(o, x, 0, x + 2.2, 0, 1, rainbow(k));
+        o.push(G_('bell', x + 2.75, 0));
+      }
+      o[0].k = 1;
+      return o;
+    } },
+    { id: 'portal2', name: '🌀 雙重傳送門', build() {
+      const o = [];
+      line(o, -13, -7, -5, -7, 1, 5);
+      o[0].k = 1;
+      o.push(G_('pa', -4.2, -7, 0, 0), G_('pb', -13, 0, 0, 0));
+      line(o, -10, 0, -2, 0, 1, 6);
+      o.push(G_('pa', -1.2, 0, 0, 1), G_('pb', -13, 7, 0, 1));
+      line(o, -10, 7, 2, 7, 1, 7);
+      o.push(G_('fire', 2.8, 7, 0));
       return o;
     } }
   ];
@@ -1312,7 +1345,7 @@
         const b = line([], -10, 0, -5, 0, 1, 0); const nb = b.length; line(b, -3, 0, 2, 0, 1, 0);
         const r2 = simulate(b); ok(r2.fallen === nb, '中間空 2 格應該停在前半段：' + r2.fallen + '／' + nb);
         // 3. 每一個範例全部倒，而且用到該有的機關
-        const want = { turn: ['bell'], spiral: ['fire'], grow: ['dog'], gadget: ['ball', 'bell', 'pa', 'fire', 'dog'] };
+        const want = { turn: ['bell'], spiral: ['fire'], grow: ['dog'], gadget: ['ball', 'bell', 'pa', 'fire', 'dog'], music: ['bell'], portal2: ['pa', 'fire'] };
         EXAMPLES.forEach(e => {
           const it = e.build(), r = simulate(it);
           ok(r.fallen === r.total, `範例「${e.name}」有骨牌沒倒：${r.fallen}／${r.total}`);
@@ -1329,6 +1362,18 @@
         // 7. 大骨牌推得倒小骨牌、小推得倒大
         const c = []; line(c, -10, 0, -6, 0, 2, 0); line(c, -5, 0, -2, 0, 0, 1, false); line(c, -1.6, 0, 2, 0, 1, 2, false);
         const r7 = simulate(c); ok(r7.fallen === r7.total, `大中小混合沒有全倒：${r7.fallen}／${r7.total}`);
+        // 8. v3.109.0 的 6 個新任務：各擺一個做得到的作品實際推倒，再確認少一點就不算
+        const need = (id, items) => LEVELS.find(l => l.id === id).need(simulate(items));
+        const ex9 = id => EXAMPLES.find(e => e.id === id).build();
+        const mix = line(line(line([], -12, 0, -8, 0, 0, 0), -7.6, 0, -2, 0, 1, 1), -1.1, 0, 8, 0, 2, 2);
+        ok(need('dm4', mix) && !need('dm4', c), '大中小接力的條件不對');
+        ok(need('dm5', ex9('music')) && !need('dm5', ex9('gadget')), '鈴鐺音樂會的條件不對');
+        const snake = rows => { const o = []; for (let k = 0; k < rows; k++) { const z = -9 + k * 3, d = k % 2 ? -1 : 1; line(o, -12 * d, z, 12 * d, z, 1, k, k > 0); if (k < rows - 1) arc(o, 12 * d, z + 1.5, 1.5, -Math.PI / 2, d * Math.PI / 2 - (d < 0 ? Math.PI : 0), 1, k, true); } return o; };
+        const s2 = snake(2), s5 = snake(5);
+        ok(need('dm6', s2) && !need('dm6', s2.concat([D(0, 9, 0, 1, 0)])) && !need('dm6', a), '一顆都不剩的條件不對');
+        ok(need('dm7', ex9('portal2')) && !need('dm7', ex9('gadget')), '雙重傳送門的條件不對');
+        ok(need('dm8', ex9('gadget')) && !need('dm8', ex9('portal2')), '機關全明星的條件不對');
+        ok(need('dm9', s5) && !need('dm9', s2), '兩百顆大工程的條件不對：' + simulate(s5).fallen);
         this.msgs = msgs;
         return msgs.length === 0;
       }
