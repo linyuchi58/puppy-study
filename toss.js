@@ -26,7 +26,14 @@
     { id: 'tb9', sol: [61, 96], name: '高樓籃框', short: '🏢 第 9 關', desc: '籃框在高高的大樓上', basket: [13.6, 6.2], walls: [[12.4, 0, 2.4, 5.0]], wind: 0, guide: 0, stars: 4, xp: 12, per: 2 },
     { id: 'tb10', sol: [27, 86], name: '山洞投籃', short: '⛰️ 第 10 關', desc: '低低的山洞＋小石頭', basket: [13.5, 1.4], walls: [[4, 3.6, 8, 6.4], [9, 0, 0.5, 1.2]], wind: 0, guide: 0.3, stars: 4, xp: 12, per: 2 },
     { id: 'tb11', sol: [46, 82], name: '強風來了', short: '🌪️ 第 11 關', desc: '超強逆風，要用力', basket: [10, 1.4], walls: [[6, 0, 0.5, 4]], wind: -3.5, guide: 0, stars: 4, xp: 14, per: 1 },
-    { id: 'tb12', sol: [58, 84], name: '跑跑籃框逆風', short: '🎯 第 12 關', desc: '籃框會跑＋逆風＋矮牆', basket: [12, 1.4], move: [1.8, 3.5], walls: [[8, 0, 0.5, 3.4]], wind: -1.4, guide: 0, stars: 5, xp: 18, per: 1 }
+    { id: 'tb12', sol: [58, 84], name: '跑跑籃框逆風', short: '🎯 第 12 關', desc: '籃框會跑＋逆風＋矮牆', basket: [12, 1.4], move: [1.8, 3.5], walls: [[8, 0, 0.5, 3.4]], wind: -1.4, guide: 0, stars: 5, xp: 18, per: 1 },
+    // v3.109.0（老師 12-27：再加關卡）：一樣用 simulate 找過所有角度／力量；sol 選「差一兩度也會進」的那一組
+    { id: 'tb13', sol: [55, 84], name: '煙囪投籃', short: '🔥 第 13 關', desc: '籃框夾在兩道高牆中間', basket: [12, 1.4], walls: [[10.6, 0, 0.4, 4.4], [13, 0, 0.4, 4.4]], wind: 0, guide: 0.35, stars: 4, xp: 12, per: 2 },
+    { id: 'tb14', sol: [49, 96], name: '兩道高牆', short: '🧱 第 14 關', desc: '一次飛過兩道牆', basket: [13.4, 1.4], walls: [[5.5, 0, 0.5, 4.2], [9.5, 0, 0.5, 5.6]], wind: 0, guide: 0.3, stars: 4, xp: 12, per: 2 },
+    { id: 'tb15', sol: [51, 83], name: '屋簷下的籃框', short: '🏠 第 15 關', desc: '太高會撞到屋簷', basket: [13.4, 3.4], walls: [[11.8, 0, 3.2, 2.2], [12, 5.6, 4, 0.5]], wind: 0, guide: 0.3, stars: 4, xp: 12, per: 2 },
+    { id: 'tb16', sol: [61, 69], name: '鑽過門縫', short: '🚪 第 16 關', desc: '讓球在地上彈一下鑽過去', basket: [13.6, 1.4], walls: [[10.2, 2.6, 0.5, 7.4]], wind: 0, guide: 0.3, stars: 4, xp: 14, per: 2 },
+    { id: 'tb17', sol: [71, 92], name: '順風上高樓', short: '🌬️ 第 17 關', desc: '投高高，讓風幫忙推', basket: [13.2, 6.4], walls: [[7, 0, 0.5, 4.4], [12, 0, 2.4, 5.2]], wind: 1.8, guide: 0, stars: 5, xp: 16, per: 1 },
+    { id: 'tb18', sol: [46, 80], name: '終極神射手', short: '👑 第 18 關', desc: '窗戶＋逆風＋會跑的籃框', basket: [12, 1.4], move: [1.6, 3.2], walls: [[7, 0, 0.5, 3], [7, 5.8, 0.5, 4.2]], wind: -1.4, guide: 0, stars: 5, xp: 20, per: 1 }
   ];
   const BY_ID = {};
   LEVELS.forEach(l => { BY_ID[l.id] = l; });

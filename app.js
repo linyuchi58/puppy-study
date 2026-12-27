@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.108.3';
-  const APP_BUILD = '20261227-3';
+  const APP_VERSION = 'v3.109.0';
+  const APP_BUILD = '20261227-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5140,7 +5140,7 @@
         const all = L.every(lv => Tb.simulate(lv, lv.sol[0], lv.sol[1], 0) === 'in');
         const flat = { basket: [11, 1.4], walls: [], wind: 0 };
         ok(all && Tb.simulate(L[0], 10, 15, 0) === 'out' && Tb.starsFor(Tb.BY_ID.tb6, 1) === 4 && Tb.starsFor(Tb.BY_ID.tb6, 9) === 2 && Tb.basketX(flat, 3) === 11,
-          '拋物線投籃：6 關都有投得進的角度和力量（用物理模擬檢查）；亂投會沒進；投越多次星星越少');
+          '拋物線投籃：18 關都有投得進的角度和力量（用物理模擬檢查）；亂投會沒進；投越多次星星越少');
       }
       if (window.PuppyWord) {
         const Wd = window.PuppyWord._t, B = Wd.bank();
@@ -5192,7 +5192,7 @@
       if (window.PuppyDomino) {
         // v3.72.0：🧱 創意骨牌：物理模擬（直線、空太遠會停、範例全倒、機關有觸發、大中小混合）、作品碼存讀、小任務條件
         const DM = window.PuppyDomino._t, okDm = DM.checkAll();
-        ok(okDm && window.PuppyDomino.LEVELS.length === 3 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('domino') < 0, '創意骨牌：骨牌一顆推一顆、離太遠會停、4 個範例全倒且機關都有動、作品碼存了讀得回來' + (okDm ? '' : '：' + (DM.msgs || []).join('；')));
+        ok(okDm && window.PuppyDomino.LEVELS.length === 9 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('domino') < 0, '創意骨牌：骨牌一顆推一顆、離太遠會停、6 個範例全倒且機關都有動、9 個小任務都做得到、作品碼存了讀得回來' + (okDm ? '' : '：' + (DM.msgs || []).join('；')));
       }
       if (window.PuppyMech) {
         // v3.86.0：⚙️ 機關工坊：零件、19 個任務關的資料、自動接軌道、作品碼；載入過物理元件（cannon.js）時再跑每一關的解法
@@ -5288,11 +5288,11 @@
         });
         if (window.PuppyHanoi.LEVELS.length !== 11) msgs.push('河內塔關卡數');
         if (window.PuppyToss) window.PuppyToss.LEVELS.forEach(lv => { if (lv.sol && window.PuppyToss._t.simulate(lv, lv.sol[0], lv.sol[1], 0) !== 'in') msgs.push('投籃 ' + lv.id + ' 解答投不進'); });
-        if (window.PuppyToss && window.PuppyToss.LEVELS.length !== 12) msgs.push('投籃關卡數');
+        if (window.PuppyToss && window.PuppyToss.LEVELS.length !== 18) msgs.push('投籃關卡數');
         if (window.PuppyBot && window.PuppyBot.LEVELS.length !== 14) msgs.push('小狗程式迷宮關卡數');
         if (window.PuppyFlow && window.PuppyFlow.LEVELS.length !== 9) msgs.push('一筆連線關卡數');
         if (window.PuppyTangram && window.PuppyTangram.LEVELS.length !== 18) msgs.push('七巧板關卡數');
-        if (window.PuppyNono && !window.PuppyNono.LEVELS.some(lv => lv.n === 15)) msgs.push('數字畫圖沒有 15×15');
+        if (window.PuppyNono && window.PuppyNono.LEVELS.map(lv => lv.n).join() !== '5,6,7,8,9,10,12,14,15') msgs.push('數字畫圖關卡大小');
         if (window.PuppyPuzzle) {
           const PZ = window.PuppyPuzzle._t;
           ['c2a', 'c3d', 'c4b'].forEach(id => {
