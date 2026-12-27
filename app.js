@@ -6001,6 +6001,20 @@
           const zy = tap('zy') && !!tp.querySelector('#tyZyRoot') && !!TY._t.zyInst() && back('#tyZyRoot [data-act=home]');
           const ts = tap('test') && !!tp.querySelector('#tyCode') && back('#tyBack');
           ok(m3 && zy && ts, '打字的 5 個按鈕都打得開，也都回得到電腦教室 ' + [m3, zy, ts].join());
+          { // 按打字的按鈕後，要從最上面開始看（矮的螢幕才看得到關卡）；點過旁邊，游標會回到中文輸入框
+            const sp = document.createElement('div'); sp.style.height = '3000px'; document.body.appendChild(sp);
+            const bar = document.querySelector('.topbar'), low = [];
+            ['en', 'zh', 'cn', 'zy', 'test'].forEach(k => {
+              switchTab('computer'); document.body.scrollTop = 900; window.scrollTo(0, 900); cp.querySelector(`[data-ty="${k}"]`).click();
+              const y = tp.getBoundingClientRect().top; if (y < bar.offsetHeight || y > bar.offsetHeight + 60) low.push(k + Math.round(y));
+            });
+            sp.remove();
+            tap('cn'); tp.querySelector('[data-lesson="C01"]').click();
+            const ib = tp.querySelector('#tyInput'); let backIn = false;
+            if (ib) { ib.blur(); tp.querySelector('#tyText').click(); backIn = document.activeElement === ib || !matchMedia('(pointer: fine)').matches; }
+            TY._t.quit();
+            ok(!low.length && backIn, '打字練習：換過來從最上面開始看，中文打字的游標會回到輸入框 ' + low.join() + '／' + backIn);
+          }
           switchTab('today'); goTab('typing'); const sc = activeTab === 'computer';
           PP._t.setView('free'); switchTab('today'); goTab('typing'); const sc2 = activeTab === 'typing' && !!cp.querySelector('.pt-app');
           ok(sc && sc2, '打字捷徑：到電腦教室的打字練習；畫圖畫到一半就直接開打字關卡，圖留著');
