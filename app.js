@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.108.0';
-  const APP_BUILD = '20261226-12';
+  const APP_VERSION = 'v3.108.1';
+  const APP_BUILD = '20261227-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1500,7 +1500,7 @@
       if (info && window.PuppyWear) window.PuppyWear.draw(ctx, qqWear2D(wearOf(acc), look.outfits), info.anchor);
     } else if (pid === 'standee' && window.PuppyStandee && window.PuppyStandee.ready()) {
       // v3.53.0：🖼 我的立牌放了自己拍的照片或上傳的圖片
-      window.PuppyStandee.draw(ctx, cx, cy + r * 1.12, r * 2.25, 0);
+      window.PuppyStandee.draw(ctx, cx, cy + r * 1.12, r * 2.25, 0, wearOf(acc));   // v3.108.1：帽子、眼鏡、圍巾也畫上去
     } else {
       const petRow = PETS.find(p => p[0] === pid) || PETS[0];
       ctx.beginPath();
@@ -5703,6 +5703,19 @@
         renderDexTab();
         const b2 = document.querySelector('#tab-dex canvas[data-pic="standee"]').parentNode.querySelectorAll('[data-standee]');
         ok(b2.length === 3 && b2[2].dataset.standee === 'clear', '放了圖片以後，相框下面還有拍照、上傳、✕ 拿掉');
+        if (window.PuppyWear) {   // v3.108.1：放了照片也能戴帽子、眼鏡、圍巾
+          ST._t.putImg(cv);   // 照片要等一下才載入好，測試直接放進去
+          const none = { head: 'none', face: 'none', neck: 'none' };
+          const shot = w => {
+            const t = document.createElement('canvas'); t.width = 220; t.height = 200;
+            drawDogOnCanvas(t.getContext('2d'), 110, 108, 60, 'standee', Object.assign({}, none, w), 'normal', 0);
+            return t.toDataURL();
+          };
+          // 戴帽子時相框會縮一點，所以帽子要和「縮小但沒有帽子」的相框比，才知道真的有畫
+          const bare = shot({}), small = shot({ head: '（沒有這個）' });
+          const miss = window.PuppyWear.CATALOG.filter(r => shot({ [r[3]]: r[0] }) === (r[3] === 'head' ? small : bare)).map(r => r[0]);
+          ok(ST.ready() && bare !== small && !miss.length, '放了照片的立牌：衣櫃的 ' + window.PuppyWear.CATALOG.length + ' 樣裝飾都戴得上' + (miss.length ? '（沒畫出來：' + miss.join('、') + '）' : ''));
+        }
         ST._t.setAccount(() => 'selftest-b');
         const otherHas = ST.has();
         ST._t.setAccount(() => '');
