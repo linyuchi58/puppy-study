@@ -1371,7 +1371,7 @@
     if (pid === 'standee' && window.PuppyStandee && window.PuppyStandee.ready()) {
       const t = performance.now();
       const hop = Math.abs(Math.sin(t / 180)) * 3 * S;
-      window.PuppyStandee.draw(ctx, sx, Math.min(fl, sy) - hop, 92 * S, 0.05 * Math.sin(t / 300));
+      window.PuppyStandee.draw(ctx, sx, Math.min(fl, sy) - hop, 92 * S, 0.05 * Math.sin(t / 300), acc);   // v3.108.1：裝飾也畫上去
       return;
     }
 
