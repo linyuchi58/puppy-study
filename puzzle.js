@@ -125,9 +125,22 @@
     },
     used(g) { g.hintAt = Date.now(); },
     // 按鈕上的字：還剩幾次
+    // v3.108.3：還要等的時候，按鈕上直接倒數（學生回報「寫剩一次，按很多次都沒反應」：說明在畫面最上面，捲下來按按鈕時看不到）
+    text(g, left) {
+      const s = Math.ceil(HINT_WAIT - (Date.now() - (g.hintAt || 0)) / 1000);
+      return !left ? '💡 提示用完了' : s > 0 ? `💡 再等 ${s} 秒（剩 ${left} 次提示）` : `💡 提示（剩 ${left} 次）`;
+    },
     label(id, g, max, n) {
       const b = document.getElementById(id), left = Math.max(0, max - (n === undefined ? (g.hints || 0) : n));
-      if (b) { b.textContent = left ? `💡 提示（剩 ${left} 次）` : '💡 提示用完了'; b.disabled = !left; }
+      if (!b) return;
+      clearInterval(b.hintTick);
+      b.textContent = this.text(g, left); b.disabled = !left;
+      if (!left || !/秒/.test(b.textContent)) return;
+      const tick = b.hintTick = setInterval(() => {   // 只改字，不動能不能按；按鈕換掉或停用了就停
+        if (!b.isConnected || b.disabled) { clearInterval(tick); if (b.isConnected) b.textContent = `💡 提示（剩 ${left} 次）`; return; }
+        b.textContent = this.text(g, left);
+        if (!/秒/.test(b.textContent)) clearInterval(tick);
+      }, 500);
     }
   };
   // v3.74.0（老師 12-18）：📖 解答鈕。只有星星超過 ANSWER_MIN 顆的人看得到（通常是老師輸入代碼的帳號），

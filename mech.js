@@ -1222,9 +1222,14 @@
   }
   function stopRun() {
     if (!g || !g.run) return;
+    const owed = winDue(g.run.won, g.run.shown, 0, true);   // 已經成功、還沒跳出過關就按停：一樣算過關
     g.run = null; resetDyn(); paintUi();
+    if (owed) { say('🎉 成功了！'); missionWin(); return; }
     say(g.m ? `<b>${esc(g.m.desc)}</b>　💡 ${esc(g.m.tip)}` : tipFor(g.tool));
   }
+  // 達標後先讓學生看 1.6 秒機關，再跳出過關。
+  // v3.108.3：骨牌倒完全部靜止時模擬大約 1.5 秒就結束，時間不會再往前走，所以「模擬結束了」也要跳出過關（學生回報：骨牌轉彎寫成功了卻沒有過關）
+  const winDue = (won, shown, since, done) => !!won && !shown && (since > 1.6 || !!done);
   function stepRun(dt) {
     const R = g.run, sim = R.sim;
     if (R.ended) return;
@@ -1235,7 +1240,7 @@
     for (; R.seen < sim.ev.length; R.seen++) fxEvent(sim.ev[R.seen]);
     syncDyn();
     if (g.m && !R.won && goalMet(g.m, summary(sim))) { R.won = true; R.wonAt = sim.t; SND.win(); say('🎉 成功了！'); }
-    if (R.won && sim.t - R.wonAt > 1.6 && !R.shown) { R.shown = true; missionWin(); }
+    if (winDue(R.won, R.shown, sim.t - R.wonAt, sim.done)) { R.shown = true; missionWin(); }
     if (sim.done && !R.ended) { R.ended = true; endRun(); }
   }
   function endRun() {
@@ -1268,6 +1273,7 @@
     box.hidden = false;
     box.innerHTML = html + '<div class="pz-result-btns">' + btns.map((b, k) => `<button class="btn ${k === 0 ? 'btn-orange' : 'btn-soft'}" data-rb="${k}">${esc(b[0])}</button>`).join('') + '</div>';
     box.querySelectorAll('[data-rb]').forEach(b => b.addEventListener('click', () => { box.hidden = true; const f = btns[+b.dataset.rb][1]; if (f) f(); }));
+    try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* 忽略 */ }   // 過關框在場地下面，螢幕矮時捲過去
   }
   function missionWin() {
     const m = g.m;
@@ -1884,7 +1890,7 @@
     hide() { dispose3d(); if (g && g.run) g.run = null; },
     LEVELS,
     _t: {
-      P, ORDER, MISSIONS, FREE_TASKS, EXAMPLES, WORKSHOPS, mk, makeSim, stepSim, summary, simulate, snapTo, exitsOf, cellsOf, topAt, placeAt, buildSol, goalMet, goalText,
+      P, ORDER, MISSIONS, FREE_TASKS, EXAMPLES, WORKSHOPS, mk, makeSim, stepSim, summary, simulate, snapTo, exitsOf, cellsOf, topAt, placeAt, buildSol, goalMet, goalText, winDue,
       pack, unpack, toCode, fromCode, loadStore, saveStore, LS_KEY, l2w, w2l, rotXZ, dominoSpots,
       game: () => g, t3: () => T3, setParts(ps) { if (!g) return; g.parts = ps; g.sel = -1; rebuild(); fitView(true); paintUi(); }, startMission, startFree, go, stopRun, setWs: w => { homeWs = w; },
       // 自動測試：場地格子 (x,z,y) 在畫面上的位置
@@ -1921,6 +1927,10 @@
           MISSIONS.forEach(m => {
             const r = simulate(buildSol(m), C), r0 = simulate(m.fix.map(p => Object.assign({}, p)), C);
             ok(goalMet(m, r), `「${m.short}」照解法放沒有過關`);
+            // v3.108.3：照播放時的判斷走一遍，每一關達標後都要真的跳出過關
+            const s = makeSim(buildSol(m), C); let at = -1, shown = false;
+            while (!s.done && !shown) { stepSim(s); if (at < 0 && goalMet(m, summary(s))) at = s.t; shown = winDue(at >= 0, false, s.t - at, s.done); }
+            ok(shown, `「${m.short}」成功了卻不會跳出過關`);
             ok(!goalMet(m, r0), `「${m.short}」什麼都不放就過關了`);
           });
           EXAMPLES.forEach(e => { const r = simulate(e.build(), C); e.kinds.forEach(k => ok(r.kindList.indexOf(k) >= 0, `範例「${e.name}」的 ${k} 沒有動`)); });

@@ -5049,6 +5049,8 @@
         const g = { hints: 0 }, PH = window.PuppyHint;
         const a0 = PH.why(g, 2); g.hints = 1; PH.used(g); const a1 = PH.why(g, 2); g.hintAt -= PH.WAIT * 1000; const a2 = PH.why(g, 2); g.hints = 2; const a3 = PH.why(g, 2);
         ok(a0 === '' && /秒後/.test(a1) && a2 === '' && /用完/.test(a3), '益智提示：要隔 ' + PH.WAIT + ' 秒才能再用，用完次數就不能再按');
+        const w0 = PH.text({ hints: 1, hintAt: Date.now() }, 1), w1 = PH.text({ hints: 1, hintAt: Date.now() - PH.WAIT * 1000 - 5 }, 1);
+        ok(/再等 \d+ 秒.*剩 1 次/.test(w0) && /剩 1 次/.test(w1) && !/秒/.test(w1) && /用完/.test(PH.text({ hints: 2 }, 0)), '益智提示：還要等的時候，按鈕上直接倒數');
         const q0 = currentQuiz, keepEng = JSON.stringify(state.eng), keepHist = JSON.stringify(state.history);
         state.eng.hearts = 0; currentQuiz = null;   // 舊存檔可能停在 0
         startLesson('kid', 0, 0);

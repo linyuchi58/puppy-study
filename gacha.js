@@ -171,18 +171,21 @@
       const p = ov.querySelector('.ga-prog i'); if (p) p.style.width = Math.min(100, m.sum / 3.6) + '%';
       if (m.sum >= 360) { m.busy = true; pop(); }
     };
-    const auto = () => { if (m.busy || m.auto) return; m.auto = true; let k = 0; const go = () => { if (m.dead || m.busy) return; turn(12); if (++k < 11) requestAnimationFrame(go); else m.auto = false; }; go(); };
+    const auto = () => { if (m.busy || m.auto) return; m.auto = true; let k = 0; const go = () => { if (m.dead || m.busy) return; turn(12); if (++k < 30) requestAnimationFrame(go); else m.auto = false; }; go(); };   // v3.108.3：點一下就轉完一整圈（原本要點 3 下）
     const can = () => { if (left() > 0) return true; note('能量還不夠喔！去挑戰國語關卡，集滿 3 格就能轉。'); return false; };
     const angOf = e => { const r = knob.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+    const TAP = 14;   // 手指點的時候會晃幾點，14 點以內都算「點一下」（以前看角度，點旋鈕中間晃一下就不算）
     let dn = null;
-    knob.addEventListener('pointerdown', e => { if (e.button || m.busy || !can()) return; dn = { a: angOf(e), mv: 0 }; try { knob.setPointerCapture(e.pointerId); } catch (x) { /* 忽略 */ } e.preventDefault(); });
-    knob.addEventListener('pointermove', e => { if (!dn) return; const a = angOf(e); let d = a - dn.a; if (d > 180) d -= 360; if (d < -180) d += 360; dn.a = a; if (Math.abs(d) > 90) return; dn.mv += Math.abs(d); if (dn.mv > 6) turn(d); });
-    const up = () => { if (!dn) return; const tap = dn.mv <= 6; dn = null; if (tap) auto(); };
-    knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', () => { dn = null; });
+    const btn = ov.querySelector('.ga-go'); if (btn) btn.addEventListener('click', () => { if (can()) auto(); });
+    knob.addEventListener('pointerdown', e => { if (e.button || m.busy || !can()) return; dn = { a: angOf(e), mv: 0, x: e.clientX, y: e.clientY, far: 0 }; try { knob.setPointerCapture(e.pointerId); } catch (x) { /* 忽略 */ } e.preventDefault(); });
+    knob.addEventListener('pointermove', e => { if (!dn) return; dn.far = Math.max(dn.far, Math.hypot(e.clientX - dn.x, e.clientY - dn.y)); const a = angOf(e); let d = a - dn.a; if (d > 180) d -= 360; if (d < -180) d += 360; dn.a = a; if (Math.abs(d) > 90) return; dn.mv += Math.abs(d); if (dn.far > TAP) turn(d); });
+    const up = () => { if (!dn) return; const tap = dn.far <= TAP; dn = null; if (tap) auto(); };
+    knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
     knob.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (can()) auto(); } });
     // 掉出來 → 點開
     const pop = () => {
       const r = draw(); if (!r) { m.busy = false; return; }
+      if (btn) btn.disabled = true;
       stir(9); snd('bounce'); note('咚！掉出來了～');
       const out = svg.querySelector('.ga-out'); out.innerHTML = `<g class="ga-drop">${ballSvg(160, 388, r.col, 19)}</g>`;
       m.to = setTimeout(() => {
@@ -234,8 +237,8 @@
       b.innerHTML = boxHtml() + `<div class="ga-row c"><button class="btn btn-orange" data-gacha="spin">🎰 回扭蛋機</button></div>`;
       b.querySelectorAll('[data-fig]').forEach(x => x.addEventListener('click', () => { const f = BY[x.dataset.fig]; b.querySelectorAll('.on').forEach(y => y.classList.remove('on')); x.classList.add('on'); note(`${f.name}（${f.zy}）：${f.mean}`); talk(f); }));
     } else {
-      b.innerHTML = `<div class="ga-stage">${machineSvg(false)}</div><div class="ga-prog"><i></i></div><div class="ga-note" aria-live="polite">${n ? '👉 用手指轉動黃色旋鈕，轉一整圈！（點一下旋鈕也可以，點 3 下）' : `能量還差 ${NEED - rest()} 格。去挑戰國語關卡就會增加！`}</div>
-        <div class="ga-row c"><button class="btn btn-soft" data-gacha="box">🏆 收藏櫃</button>${n ? '' : '<button class="btn btn-orange" data-gacha="close">去挑戰國語關卡</button>'}</div>`;
+      b.innerHTML = `<div class="ga-stage">${machineSvg(false)}</div><div class="ga-prog"><i></i></div><div class="ga-note" aria-live="polite">${n ? '👉 用手指轉動黃色旋鈕，轉一整圈！也可以按下面的「轉一次」。' : `能量還差 ${NEED - rest()} 格。去挑戰國語關卡就會增加！`}</div>
+        <div class="ga-row c">${n ? '<button class="btn btn-orange ga-go">🎰 轉一次</button>' : ''}<button class="btn btn-soft" data-gacha="box">🏆 收藏櫃</button>${n ? '' : '<button class="btn btn-orange" data-gacha="close">去挑戰國語關卡</button>'}</div>`;
       M = startMachine();
     }
   }
