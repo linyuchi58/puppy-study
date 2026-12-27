@@ -546,8 +546,15 @@
     updateFsBar();
   });
 
+  // 捲到這一頁的最上面。上面的工作列會蓋住內容，所以要讓開它實際的高度（電腦上大約 106，不是固定的）
   function scrollTop() {
-    try { pane.scrollIntoView({ block: 'start' }); document.body.scrollBy(0, -70); window.scrollBy(0, -70); } catch (e) { /* 忽略 */ }
+    try {
+      const bar = document.querySelector('.topbar');
+      const h = bar && bar.getClientRects().length ? bar.offsetHeight : 0;
+      pane.scrollIntoView({ block: 'start' });
+      const over = h + 8 - pane.getBoundingClientRect().top;
+      if (over > 0) { document.body.scrollBy(0, -over); window.scrollBy(0, Math.min(0, pane.getBoundingClientRect().top - h - 8)); }
+    } catch (e) { /* 忽略 */ }
   }
 
   function startLesson(lessonId) {
@@ -584,7 +591,15 @@
     if (api.focus) api.focus(true);
     render();
     scrollTop();
+    showInput();
     focusInput();
+  }
+  // 矮的螢幕（例如 1152×551）：中文輸入框要整個看得到，不夠高就再往下捲一點
+  function showInput() {
+    const box = pane && pane.querySelector('#tyInput');
+    if (!box) return;
+    const over = box.getBoundingClientRect().bottom + 8 - window.innerHeight;
+    if (over > 0) document.body.scrollBy(0, over);
   }
 
   function focusInput() {
@@ -1434,8 +1449,11 @@
     return list;
   }
   // 只換畫面，切到打字分頁由 app.js 做；同一種練習打到一半就接著打
+  // 電腦教室的「打字練習」在頁面下半部，換過來時捲動位置會留著，矮的螢幕只看得到關卡下面的說明，所以要捲回最上面
+  let toTop = false;
   function open(k) {
     if (exam) return;
+    toTop = true;         // 這時分頁還沒打開，等 show() 再捲
     if (k === 'last') { run = null; showLastTest(); return; }
     if (MODES[k]) { if (view === 'play' && run && !run.test && mode === k) return; mode = k; }
     run = null; banner = ''; pendingTest = null; setupMsg = '';
@@ -1680,6 +1698,7 @@
     if (!pane || !pane.getClientRects().length) return;
     const tag = ev.target && ev.target.tagName;
     if ((tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') && view !== 'play') return;
+    if (mode === 'cn' && view === 'play' && !/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(tag || '') && !(window.PuppyAsk && window.PuppyAsk.open)) focusInput();   // 游標不在輸入框（例如點過旁邊）：直接打字也打得進去
     handleKey(ev);
   }
 
@@ -1701,6 +1720,10 @@
       }
       window.addEventListener('keydown', onKeyDown);
       pane.addEventListener('touchstart', onKbTouch, { passive: false });
+      // 中文打字：用滑鼠點到輸入框旁邊的空白處，游標自動回到輸入框（只有觸控的裝置不做，免得一直跳出螢幕鍵盤）
+      pane.addEventListener('click', ev => {
+        if (view === 'play' && mode === 'cn' && !noKeyboard() && !ev.target.closest('button, a, input, select, textarea')) focusInput();
+      });
       pane.addEventListener('pointerdown', ev => {
         if (ev.pointerType === 'mouse' && view === 'play' && ev.target.closest('.ty-play .ty-kb')) kbNote('請用真的鍵盤打，用滑鼠點畫面上的鍵不算。');
       });
@@ -1718,7 +1741,11 @@
         }, 250);
       }
     },
-    show() { if (view === 'play' && api.focus) api.focus(true); render(); },
+    show() {
+      if (view === 'play' && api.focus) api.focus(true);
+      render();
+      if (toTop) { toTop = false; scrollTop(); }
+    },
     hide() { document.body.classList.remove('ty-playing'); if (view === 'play' && api.focus) api.focus(false); },
     isPlaying() { return view === 'play' || view === 'ready' || view === 'zy'; },   // v3.7.5：準備畫面也算，狗狗會躲到角落
     isExam() { return exam; },
