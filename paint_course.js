@@ -693,6 +693,8 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
 .pt-pal{display:grid;grid-template-columns:repeat(10,18px);gap:3px;margin:0 3px}
 .pt-custom{display:contents}
 .pt-sw{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.18);cursor:pointer;padding:0}.pt-sw:hover{transform:scale(1.2)}
+.pt-cname{position:absolute;z-index:25;pointer-events:none;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 12px;background:#fff;border:3px solid #8b6fe0;border-radius:16px;box-shadow:0 8px 22px rgba(60,40,100,.28);white-space:nowrap}
+.pt-cname i{width:36px;height:36px;border-radius:50%;border:2px solid rgba(0,0,0,.25);flex:0 0 auto}.pt-cname b{font-size:30px;line-height:1.2;color:#2b3445}
 .pt-edit{position:relative;font-size:20px;overflow:hidden}.pt-edit input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .pt-textbar{display:flex;gap:6px;align-items:center;padding:4px 8px;background:#fff6fb;border-bottom:1px solid #f4d9e6;flex-wrap:wrap}
 .pt-textbar select{height:28px;border-radius:6px;border:1px solid #ddd;font:inherit}

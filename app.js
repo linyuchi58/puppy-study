@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.113.0';
-  const APP_BUILD = '20261228-7';
+  const APP_VERSION = 'v3.113.1';
+  const APP_BUILD = '20261228-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6151,6 +6151,13 @@
         const fakeCurve = { type: 'curve', pts: u.curvePts([[150, 380], [150, 100], [650, 100], [650, 380]], 40) };
         ok(PP.LESSONS.length >= 40 && PP.CHAPTERS.length === 10 && !!document.querySelector('.nav-tab[data-tab="computer"]') && !!document.querySelector('#tab-computer .pt-app') && n0 === 0 && pts.length === 10 && H.curveOk(fakeCurve, [[150, 380], [150, 100], [650, 100], [650, 380]], 10) && !H.curveOk(fakeCurve, [[120, 250], [300, -20], [500, 520], [680, 250]], 30),
           `電腦教室：小畫家魔法學院 ${PP.LESSONS.length} 關、10 章；畫布、星形、曲線比對都正常`);
+        { // v3.112.2：滑鼠移到顏色上，大字顯示顏色名稱，位置在整個色盤下面（不會被游標擋住）
+          const pal = document.querySelector('#tab-computer .pt-pal'), tip = document.getElementById('ptCname');
+          const over = c => { pal.querySelector(`[data-k="pal:${c}"]`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); return tip.hidden ? '' : tip.textContent; };
+          const n1 = over('#00a2e8'), n2 = over('#22b14c'), gap = tip.getBoundingClientRect().top - pal.getBoundingClientRect().bottom, fs = parseFloat(getComputedStyle(tip.querySelector('b')).fontSize);
+          pal.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+          ok(n1 === '藍色' && n2 === '綠色' && gap >= 30 && fs >= 28 && tip.hidden && !pal.querySelector('[title]'), `小畫家 v3.112.2：顏色名稱用大字（${fs}px）顯示在色盤下方，離開就收起來`);
+        }
         state.paintc = {}; const s0 = state.stars, x0 = state.xp_total;
         const r1 = PP._t.reward(PP.LESSONS[0], 0), r2 = PP._t.reward(PP.LESSONS[0], 0), r3 = PP._t.reward(PP.LESSONS.find(l => l.ch === 10), 1);
         ok(r1.stars === 1 && r2.stars === 0 && r3.stars === 0 && state.stars === s0 + 1 && state.xp_total === x0 + 4 + 2, '電腦教室：第一次過關 +4 經驗值 +1⭐、同一天重玩沒有獎勵、有跳過步驟的作品沒有星星');
