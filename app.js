@@ -2436,7 +2436,7 @@
   //  v3.11.0 老師蓋章：老師用手機掃學生的 QR，手機唸出 3 位數（v3.22.1 起；v3.11.1～v3.22.0 是 2 位數；+1～+10⭐ 各一組不重複），學生打進來
 //  v3.60.0：+1～+15，老師可以勾「加送抽一次禮物盒」（31 組不重複的 3 位數；第 31 組是 v3.61.0 的夾娃娃機），QR 改 PTS3
 //  v3.112.0（老師 12-28）：給星星時可以再勾「加送夾娃娃機 2 次」（61 組），同一位學生一天最多蓋 2 次；QR 改 PTS4
-//  v3.112.1（老師 12-28）：數字從 3 個改成 4 個（TSTAMP_LEN，teacher_stamp.js 的 codesOf 要一起改）
+//  v3.112.1（老師 12-28）：數字從 3 個改成 4 個，QR 改 PTS5（TSTAMP_LEN，teacher_stamp.js 的 codesOf 要一起改）
 //           可以加入兩位老師（教師一 state.tstamp、教師二 state.tstamp2，導師＋科任）：每位一天最多 TSTAMP_DAY 次、兩位合計最多 TSTAMP_TOTAL 次；號碼牌、錯誤次數、鎖定都各自分開
 //           下面函式的 i：0＝教師一、1＝教師二
 //  v3.22.1：錯 5 次鎖 5 小時（t.fails、t.lock），QR 改 PTS2（老師頁看到 PTS1 會給舊的 2 位數）
@@ -2525,7 +2525,7 @@
     }
     const w = (state.typing && state.typing.who) || {};
     const who = w.g && w.c && w.s ? `${w.g}-${w.c}-${w.s}` : '';
-    return { text: ['PTS4', t.fp, t.dev, day, t.pending.nonce, who].join('.'), tag: tsTag(t.pending.nonce) };
+    return { text: ['PTS5', t.fp, t.dev, day, t.pending.nonce, who].join('.'), tag: tsTag(t.pending.nonce) };
   }
   // 錯太多次鎖住：回傳還要等幾毫秒（0＝沒鎖）；時間到了自動解鎖、錯誤次數歸零
   function tsLockLeft(i) {
@@ -4310,7 +4310,7 @@
         const hadTyping = !!state.typing; if (!hadTyping) state.typing = {};
         state.typing.who = { g: 4, c: 3, s: 12 };
         const rq = tsRequest();
-        ok(rq.text === ['PTS4', '401874', t.dev, tsDay(), t.pending.nonce, '4-3-12'].join('.') && /^🐶 [A-Z][1-9]$/.test(rq.tag), '請老師蓋章的 QR 內容正確（有座號、號碼牌）');
+        ok(rq.text === ['PTS5', '401874', t.dev, tsDay(), t.pending.nonce, '4-3-12'].join('.') && /^🐶 [A-Z][1-9]$/.test(rq.tag), '請老師蓋章的 QR 內容正確（有座號、號碼牌）');
         const s0 = state.stars;
         const good = tsCode(K, t.dev, tsDay(), t.pending.nonce, 7);
         const all30 = tsCodes(K, t.dev, tsDay(), t.pending.nonce);

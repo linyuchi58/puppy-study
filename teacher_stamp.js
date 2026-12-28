@@ -9,8 +9,9 @@
 // v3.69.4：老師 12-18 決定拿掉 4 位數「老師密碼」（看代碼、換代碼不用再輸入；換代碼還是會跳確認）。
 // v3.112.0：老師 12-28 決定給星星時可以再勾「🕹️ 加送夾娃娃機 2 次」（可以和禮物盒一起勾，也只記當天），61 組不重複的數字；
 //          同一位學生一天最多蓋 2 次，兩位老師合計最多 3 次（學生端擋；這裡的清單標「今天第 2 次」）。學生 QR 改 PTS4。
-// v3.112.1：老師 12-28 決定數字從 3 個改成 4 個（PTS4 才是；還沒更新的學生 PTS2／PTS3 一樣給 3 個）。
-// 學生 QR：PTS4.（格式同 PTS2；v3.112.0 起）
+// v3.112.1：老師 12-28 決定數字從 3 個改成 4 個，學生 QR 改 PTS5（還沒更新的學生 PTS2～PTS4 一樣給 3 個）。
+// 學生 QR：PTS5.（格式同 PTS2；v3.112.1 起，4 位數）
+//          PTS4.（v3.112.0 的學生端，3 位數；過渡期還收）
 //          PTS3.（v3.60.0～v3.111.0 的學生端：不能加送夾娃娃機 2 次；過渡期還收）
 //          PTS2.<老師指紋>.<裝置>.<日期 yyMMdd>.<亂數>.<年-班-座號，可以空白>（3 位數）
 //          PTS2 的學生端還沒更新：最多 +10、不能加送禮物盒；PTS1.…（v3.22.0 以前的學生端，一樣的格式，給 2 位數；過渡期還收）
@@ -32,11 +33,11 @@
 
   // 和學生端（app.js）同一套算法，兩邊要一起改
   const fpOf = key => S.code(key, 'tfp');
-  // ver＝學生 QR 的版本。4：每 15 組一段（+1～+15）：只有星星、加送禮物盒、加送夾娃娃機 2 次、兩樣都送；第 61 組＝夾娃娃機最多 10 次；
+  // ver＝學生 QR 的版本。5（4 位數）、4（3 位數）：每 15 組一段（+1～+15）：只有星星、加送禮物盒、加送夾娃娃機 2 次、兩樣都送；第 61 組＝夾娃娃機最多 10 次；
   //   3：第 1～15 組＝+1～+15，第 16～30 組＝+1～+15 再加送禮物盒，第 31 組＝夾娃娃機；2：+1～+10（3 位數）；1：+1～+10（2 位數）
   // 每一組彼此不重複（重複就換下一組），知道其中一組也推不出別組
   function codesOf(key, dev, day, nonce, ver) {
-    const L = ver === 1 ? 2 : ver === 4 ? 4 : 3, tagName = ver === 1 ? 'tstamp2' : ver === 2 ? 'tstamp3' : ver === 3 ? 'tstamp4' : 'tstamp5';
+    const L = ver === 1 ? 2 : ver >= 5 ? 4 : 3, tagName = ver === 1 ? 'tstamp2' : ver === 2 ? 'tstamp3' : ver === 3 ? 'tstamp4' : 'tstamp5';
     const out = [], total = ver === 1 || ver === 2 ? 10 : ver === 3 ? STAR_MAX * 2 + 1 : STAR_MAX * 4 + 1;
     for (let n = 1; n <= total; n++) for (let j = 0; ; j++) { const c = S.code(key, [tagName, dev, day, nonce, n, j].join('|')).slice(-L); if (!out.includes(c)) { out.push(c); break; } }
     return out;
@@ -253,7 +254,7 @@
   // 回傳 null（不是蓋章 QR）或 [成功?, 訊息, 一列資料]
   function scan(text) {
     const p = String(text || '').split('.');
-    const ver = { PTS1: 1, PTS2: 2, PTS3: 3, PTS4: 4 }[p[0]];
+    const ver = { PTS1: 1, PTS2: 2, PTS3: 3, PTS4: 4, PTS5: 5 }[p[0]];
     if (!ver) return null;
     if (p.length !== 6 || !/^\d{6}$/.test(p[1]) || !/^[0-9a-f]{6}$/.test(p[2]) || !/^\d{6}$/.test(p[3]) || !/^[0-9a-f]{4}$/.test(p[4])) return [false, '這個蓋章 QR 讀不懂'];
     if (!ready()) return [false, '這支手機還沒設定老師蓋章（到「③ 老師蓋章」設定）'];
