@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.111.0';
-  const APP_BUILD = '20261228-4';
+  const APP_VERSION = 'v3.112.0';
+  const APP_BUILD = '20261228-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -346,7 +346,8 @@
         acc_seen: {}
       },
       parent: { key: '', dev: '', paired: '', stamps: {}, tries: {} },
-      tstamp: { name: '', tcode: '', key: '', fp: '', dev: '', joined: '', invalid: false, checked: '', stamps: {}, tries: {}, fails: 0, lock: 0, pending: null }
+      tstamp: { name: '', tcode: '', key: '', fp: '', dev: '', joined: '', invalid: false, checked: '', stamps: {}, tries: {}, nonces: {}, fails: 0, lock: 0, pending: null },
+      tstamp2: {}   // v3.112.0：教師二（欄位和 tstamp 一樣，normalizeData 會補齊）
     };
   }
 
@@ -445,12 +446,14 @@
     ['key', 'dev', 'paired'].forEach(k => { if (typeof base.parent[k] !== 'string') base.parent[k] = ''; });
     ['stamps', 'tries'].forEach(k => { if (!base.parent[k] || typeof base.parent[k] !== 'object') base.parent[k] = {}; });
     // v3.11.0：老師蓋章
-    if (!base.tstamp || typeof base.tstamp !== 'object' || Array.isArray(base.tstamp)) base.tstamp = {};
-    ['name', 'tcode', 'key', 'fp', 'dev', 'joined', 'checked'].forEach(k => { if (typeof base.tstamp[k] !== 'string') base.tstamp[k] = ''; });
-    ['stamps', 'tries'].forEach(k => { if (!base.tstamp[k] || typeof base.tstamp[k] !== 'object' || Array.isArray(base.tstamp[k])) base.tstamp[k] = {}; });
-    base.tstamp.invalid = !!base.tstamp.invalid;
-    ['fails', 'lock'].forEach(k => { const v = Number(base.tstamp[k]); base.tstamp[k] = isFinite(v) && v > 0 ? v : 0; });
-    if (!base.tstamp.pending || typeof base.tstamp.pending !== 'object') base.tstamp.pending = null;
+    ['tstamp', 'tstamp2'].forEach(g => {   // v3.112.0：tstamp2＝教師二
+      if (!base[g] || typeof base[g] !== 'object' || Array.isArray(base[g])) base[g] = {};
+      ['name', 'tcode', 'key', 'fp', 'dev', 'joined', 'checked'].forEach(k => { if (typeof base[g][k] !== 'string') base[g][k] = ''; });
+      ['stamps', 'tries', 'nonces'].forEach(k => { if (!base[g][k] || typeof base[g][k] !== 'object' || Array.isArray(base[g][k])) base[g][k] = {}; });
+      base[g].invalid = !!base[g].invalid;
+      ['fails', 'lock'].forEach(k => { const v = Number(base[g][k]); base[g][k] = isFinite(v) && v > 0 ? v : 0; });
+      if (!base[g].pending || typeof base[g].pending !== 'object') base[g].pending = null;
+    });
     // v3.12.0 SEL：只記每天拿過幾次星星（沒有心情內容；心情日記在 sel.js 另外存，不上雲端）
     if (!base.selc || typeof base.selc !== 'object' || Array.isArray(base.selc)) base.selc = { days: {} };
     if (!base.selc.days || typeof base.selc.days !== 'object') base.selc.days = {};
@@ -2432,56 +2435,76 @@
   // ════════════════════════════════════════════════════════════════════
   //  v3.11.0 老師蓋章：老師用手機掃學生的 QR，手機唸出 3 位數（v3.22.1 起；v3.11.1～v3.22.0 是 2 位數；+1～+10⭐ 各一組不重複），學生打進來
 //  v3.60.0：+1～+15，老師可以勾「加送抽一次禮物盒」（31 組不重複的 3 位數；第 31 組是 v3.61.0 的夾娃娃機），QR 改 PTS3
+//  v3.112.0（老師 12-28）：給星星時可以再勾「加送夾娃娃機 2 次」（61 組），同一位學生一天最多蓋 2 次；QR 改 PTS4
+//           可以加入兩位老師（教師一 state.tstamp、教師二 state.tstamp2，導師＋科任）：每位一天最多 TSTAMP_DAY 次、兩位合計最多 TSTAMP_TOTAL 次；號碼牌、錯誤次數、鎖定都各自分開
+//           下面函式的 i：0＝教師一、1＝教師二
 //  v3.22.1：錯 5 次鎖 5 小時（t.fails、t.lock），QR 改 PTS2（老師頁看到 PTS1 會給舊的 2 位數）
   //  加入老師要連網（雲端確認老師在「老師名單」上）；之後每天蓋章不用網路。算法和 teacher_stamp.js 一樣。
   // ════════════════════════════════════════════════════════════════════
   const TSTAMP_XP = 5;
   const tsEsc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TSTAMP_TRIES = 5;          // 3 位數、31 組，錯 5 次鎖 5 小時（亂猜 5 次約 14% 機會；想更安全可以改 4 位數，teacher_stamp.js 要一起改）
+  const TSTAMP_TRIES = 5;          // 3 位數、61 組，錯 5 次鎖 5 小時（亂猜 5 次約 27% 機會；想更安全可以改 4 位數，teacher_stamp.js 要一起改）
   const TSTAMP_LOCK_MS = 5 * 3600 * 1000;
   const TSTAMP_LEN = 3;
   const TSTAMP_MAX = 15;
+  const TSTAMP_DAY = 2;            // v3.112.0：每位老師一天最多幫同一位學生蓋幾次（teacher_stamp.js 的 DAY_MAX 要一起改）
+  const TSTAMP_TOTAL = 3;          // v3.112.0：兩位老師合計一天最多幾次（老師 12-28 決定；想各自分開算就改成 4）
+  const TS_SLOTS = ['教師一', '教師二'];
+  const tsT = i => (i ? state.tstamp2 : state.tstamp);
+  const TSTAMP_CLAW = TSTAMP_MAX * 4;   // 最後一組：夾娃娃機最多 10 次
   const tsFp = key => window.PuppyStamp.code(key, 'tfp');
-  // 第 1～15 組＝+1～+15，第 16～30 組＝+1～+15 再加送禮物盒，第 31 組＝夾娃娃機最多 10 次（沒有星星），彼此不重複（和 teacher_stamp.js 的 codesOf 一樣，兩邊要一起改）
+  // 每 15 組一段（+1～+15）：只有星星、加送禮物盒、加送夾娃娃機 2 次、兩樣都送；第 61 組＝夾娃娃機最多 10 次（沒有星星），彼此不重複（和 teacher_stamp.js 的 codesOf 一樣，兩邊要一起改）
   function tsCodes(key, dev, day, nonce) {
     const out = [];
-    for (let n = 1; n <= TSTAMP_MAX * 2 + 1; n++) for (let j = 0; ; j++) { const c = window.PuppyStamp.code(key, ['tstamp4', dev, day, nonce, n, j].join('|')).slice(-TSTAMP_LEN); if (!out.includes(c)) { out.push(c); break; } }
+    for (let n = 1; n <= TSTAMP_CLAW + 1; n++) for (let j = 0; ; j++) { const c = window.PuppyStamp.code(key, ['tstamp5', dev, day, nonce, n, j].join('|')).slice(-TSTAMP_LEN); if (!out.includes(c)) { out.push(c); break; } }
     return out;
   }
-  const tsCode = (key, dev, day, nonce, n, gift) => tsCodes(key, dev, day, nonce)[n - 1 + (gift ? TSTAMP_MAX : 0)];
+  const tsCode = (key, dev, day, nonce, n, gift, claw2) => tsCodes(key, dev, day, nonce)[n - 1 + TSTAMP_MAX * ((gift ? 1 : 0) + (claw2 ? 2 : 0))];
+  // 今天蓋過的章：第 1 次記在「日期」，第 2 次記在「日期#2」
+  const tsKeys = td => Array.from({ length: TSTAMP_DAY }, (_, i) => td + (i ? '#' + (i + 1) : ''));
+  const tsDone = (td, i) => tsKeys(td).filter(k => tsT(i).stamps[k]);
+  const tsTotal = td => TS_SLOTS.reduce((n, _, i) => n + tsDone(td, i).length, 0);
+  // 這位老師今天還可以再蓋幾次（同時看每位和合計的上限）
+  const tsRoom = (td, i) => Math.max(0, Math.min(TSTAMP_DAY - tsDone(td, i).length, TSTAMP_TOTAL - tsTotal(td)));
+  // 紀錄的樣子：7＝+7⭐、'7g'＝加禮物盒、'7c'＝加夾娃娃機 2 次、'7gc'＝都有、'claw'＝夾娃娃機最多 10 次
+  const tsLabel = v => (v === 'claw' ? '🕹️ 夾娃娃機' : `+${parseInt(v, 10)}⭐${/g/.test(v) ? '＋🎁 禮物盒' : ''}${/c/.test(v) ? '＋🕹️ 夾娃娃機' : ''}`);
+  // 用過的號碼牌：雲端同步可能把舊的 pending 帶回來，不能拿同一組數字再蓋一次
+  const tsNonceUsed = (nonce, i) => Object.values(tsT(i).nonces).includes(nonce);
   const tsTag = nonce => '🐶 ' + 'ABCDEFGHJKMNPQRSTUVWXYZ'[parseInt(nonce.slice(0, 2), 16) % 23] + (parseInt(nonce.slice(2, 4), 16) % 9 + 1);
   const tsDay = () => todayStr().replace(/-/g, '').slice(2);           // yyMMdd
   const tsCfg = () => (window.PUPPY_CLOUD && window.PUPPY_CLOUD.scriptUrl) || '';
-  let tsMsg = '';
+  const tsMsg = ['', ''];
   async function tsApi(body) {
     const r = await fetch(tsCfg(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
-  function tsJoined() { const t = state.tstamp; return !!(t.key && t.tcode && !t.invalid); }
-  async function tsJoin(code) {
+  function tsJoined(i) { const t = tsT(i); return !!(t.key && t.tcode && !t.invalid); }
+  async function tsJoin(code, i) {
+    i = i ? 1 : 0;
     const clean = String(code || '').toUpperCase().replace(/[\s\-]/g, '');
-    if (!/^[2-9A-HJKMNP-Z]{6}$/.test(clean)) { tsMsg = '⚠️ 老師代碼是 6 個字（英文字母和數字），請再看一次'; renderCheckinTab(); return false; }
-    tsMsg = '⏳ 跟雲端確認老師代碼…'; renderCheckinTab();
+    if (!/^[2-9A-HJKMNP-Z]{6}$/.test(clean)) { tsMsg[i] = '⚠️ 老師代碼是 6 個字（英文字母和數字），請再看一次'; renderCheckinTab(); return false; }
+    if (tsJoined(1 - i) && tsT(1 - i).tcode === clean) { tsMsg[i] = `⚠️ 這位老師已經在「${TS_SLOTS[1 - i]}」了，這裡要輸入另一位老師的代碼`; renderCheckinTab(); return false; }
+    tsMsg[i] = '⏳ 跟雲端確認老師代碼…'; renderCheckinTab();
     let r;
-    try { r = await tsApi({ a: 'tJoin', tcode: clean }); } catch (e) { tsMsg = '📶 加入老師要連上網路，請確認網路後再試一次'; renderCheckinTab(); return false; }
-    if (!r.ok) { tsMsg = r.err === 'busy' ? '⚠️ 雲端有點忙，請過幾分鐘再試' : '⚠️ 找不到這個老師代碼，請再看一次老師給的代碼'; renderCheckinTab(); return false; }
-    adoptTeacher(r);
-    tsMsg = '';
+    try { r = await tsApi({ a: 'tJoin', tcode: clean }); } catch (e) { tsMsg[i] = '📶 加入老師要連上網路，請確認網路後再試一次'; renderCheckinTab(); return false; }
+    if (!r.ok) { tsMsg[i] = r.err === 'busy' ? '⚠️ 雲端有點忙，請過幾分鐘再試' : '⚠️ 找不到這個老師代碼，請再看一次老師給的代碼'; renderCheckinTab(); return false; }
+    adoptTeacher(r, i);
+    tsMsg[i] = '';
     petSay(`👍 加入${r.name}了！以後可以請老師蓋章。`, 'happy');
     renderCheckinTab();
     return true;
   }
-  function adoptTeacher(r) {
-    const t = state.tstamp;
+  function adoptTeacher(r, i) {
+    const t = tsT(i);
     t.name = String(r.name || '老師'); t.tcode = String(r.tcode); t.key = String(r.key); t.fp = tsFp(t.key);
     if (!t.dev) t.dev = window.PuppyStamp.randomHex(3);
     t.joined = todayStr(); t.invalid = false; t.checked = todayStr(); t.pending = null;
     saveState();
   }
   // 一天問一次雲端：老師是不是換了代碼（沒網路就算了，不影響蓋章）
-  async function tsCheck() {
-    const t = state.tstamp;
+  async function tsCheck(i) {
+    const t = tsT(i);
     if (!tsCfg() || SELFTEST || !t.tcode || t.invalid || t.checked === todayStr()) return;
     try {
       const r = await tsApi({ a: 'tCheck', tcode: t.tcode });
@@ -2493,45 +2516,51 @@
       if (t.invalid && activeTab === 'checkin') renderCheckinTab();
     } catch (e) { /* 沒網路：下次再查 */ }
   }
-  function tsRequest() {
-    const t = state.tstamp, day = tsDay();
-    if (!t.pending || t.pending.day !== day) { t.pending = { day, nonce: window.PuppyStamp.randomHex(2) }; saveState(); }
+  function tsRequest(i) {
+    const t = tsT(i), day = tsDay();
+    if (!t.pending || t.pending.day !== day || tsNonceUsed(t.pending.nonce, i)) {
+      let nonce; do { nonce = window.PuppyStamp.randomHex(2); } while (tsNonceUsed(nonce, i));
+      t.pending = { day, nonce }; saveState();
+    }
     const w = (state.typing && state.typing.who) || {};
     const who = w.g && w.c && w.s ? `${w.g}-${w.c}-${w.s}` : '';
-    return { text: ['PTS3', t.fp, t.dev, day, t.pending.nonce, who].join('.'), tag: tsTag(t.pending.nonce) };
+    return { text: ['PTS4', t.fp, t.dev, day, t.pending.nonce, who].join('.'), tag: tsTag(t.pending.nonce) };
   }
   // 錯太多次鎖住：回傳還要等幾毫秒（0＝沒鎖）；時間到了自動解鎖、錯誤次數歸零
-  function tsLockLeft() {
-    const t = state.tstamp, now = Date.now();
+  function tsLockLeft(i) {
+    const t = tsT(i), now = Date.now();
     if (t.lock && now < t.lock && t.lock - now <= TSTAMP_LOCK_MS) return t.lock - now;
     if (t.lock) { t.lock = 0; t.fails = 0; saveState(); }
     return 0;
   }
-  function tsLockText() {
-    const d = new Date(state.tstamp.lock), z = n => String(n).padStart(2, '0');
+  function tsLockText(i) {
+    const d = new Date(tsT(i).lock), z = n => String(n).padStart(2, '0');
     return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`;
   }
+  const tsFullText = (td, i) => (tsDone(td, i).length >= TSTAMP_DAY ? `今天${tsT(i).name || '老師'}的 ${TSTAMP_DAY} 次都蓋完了，明天再來！` : `今天兩位老師一共蓋了 ${TSTAMP_TOTAL} 次，蓋滿了，明天再來！`);
   // 學生打 3 位數：看是哪一組（幾顆星、有沒有加送禮物盒）
-  function tryTeacherStamp(input) {
-    const t = state.tstamp, td = todayStr(), day = tsDay();
-    if (!tsJoined()) return [false, '還沒有加入老師。'];
-    if (t.stamps[td]) return [false, '今天老師已經蓋過章了，明天再來！'];
-    if (tsLockLeft()) return [false, `🔒 打錯太多次，先鎖住了，${tsLockText()} 以後才能再請老師蓋章。`];
+  function tryTeacherStamp(input, i) {
+    const t = tsT(i), td = todayStr(), day = tsDay();
+    if (!tsJoined(i)) return [false, '還沒有加入老師。'];
+    if (!tsRoom(td, i)) return [false, tsFullText(td, i)];
+    const slot = tsKeys(td).find(k => !t.stamps[k]), giveKey = slot + (i ? '@2' : '');   // giveKey：夾娃娃機記的代號，兩位老師分開
+    if (tsLockLeft(i)) return [false, `🔒 打錯太多次，先鎖住了，${tsLockText(i)} 以後才能再請老師蓋章。`];
     const code = String(input || '').replace(/\D/g, '');
-    if (!t.pending || t.pending.day !== day || code.length !== TSTAMP_LEN) return [false, `請把老師手機唸的 ${TSTAMP_LEN} 個數字打進來。`];
+    if (!t.pending || t.pending.day !== day || tsNonceUsed(t.pending.nonce, i) || code.length !== TSTAMP_LEN) return [false, `請把老師手機唸的 ${TSTAMP_LEN} 個數字打進來。`];
     const hit = tsCodes(t.key, t.dev, day, t.pending.nonce).indexOf(code);
-    const claw = hit === TSTAMP_MAX * 2;   // v3.61.0：夾娃娃機最多 10 次、夾到就結束，不加星星
-    const n = claw ? 0 : hit % TSTAMP_MAX + 1, gift = !claw && hit >= TSTAMP_MAX;
+    const claw = hit === TSTAMP_CLAW;   // v3.61.0：夾娃娃機最多 10 次、夾到就結束，不加星星
+    const n = claw ? 0 : hit % TSTAMP_MAX + 1, part = claw || hit < 0 ? 0 : Math.floor(hit / TSTAMP_MAX), gift = !!(part & 1), claw2 = !!(part & 2);   // v3.112.0：claw2＝加送夾娃娃機 2 次
     if (hit < 0) {
       t.fails = (t.fails || 0) + 1;
       if (t.fails >= TSTAMP_TRIES) t.lock = Date.now() + TSTAMP_LOCK_MS;
       saveState();
       const left = TSTAMP_TRIES - t.fails;
-      return [false, left > 0 ? `數字不對喔，請再聽一次老師手機唸的數字，或看「${tsTag(t.pending.nonce)}」那一行。（還可以試 ${left} 次，錯 ${TSTAMP_TRIES} 次會鎖 5 小時）` : `🔒 數字不對，已經錯 ${TSTAMP_TRIES} 次，鎖住 5 小時，${tsLockText()} 以後才能再請老師蓋章。`];
+      return [false, left > 0 ? `數字不對喔，請再聽一次老師手機唸的數字，或看「${tsTag(t.pending.nonce)}」那一行。（還可以試 ${left} 次，錯 ${TSTAMP_TRIES} 次會鎖 5 小時）` : `🔒 數字不對，已經錯 ${TSTAMP_TRIES} 次，鎖住 5 小時，${tsLockText(i)} 以後才能再請老師蓋章。`];
     }
     t.fails = 0; t.lock = 0;
-    t.stamps[td] = claw ? 'claw' : n;
-    Object.keys(t.stamps).sort().slice(0, -60).forEach(k => { delete t.stamps[k]; });
+    t.stamps[slot] = claw ? 'claw' : gift || claw2 ? n + (gift ? 'g' : '') + (claw2 ? 'c' : '') : n;
+    t.nonces[slot] = t.pending.nonce;
+    ['stamps', 'nonces'].forEach(g => Object.keys(t[g]).sort().slice(0, -60 * TSTAMP_DAY).forEach(k => { delete t[g][k]; }));
     t.pending = null;
     state.totals.teacher_stamps = (state.totals.teacher_stamps || 0) + 1;
     award(TSTAMP_XP, n, 'homework', `${t.name || '老師'}蓋章！`, `老師蓋章（${t.name || '老師'}）`);
@@ -2539,65 +2568,77 @@
     let ptAdd = 0;
     try { if (window.PuppyPlaytime) ptAdd = window.PuppyPlaytime.addBonus(n); } catch (e) { /* 忽略 */ }
     if (claw) {
-      try { if (window.PuppyClaw) window.PuppyClaw.teacherGive(); } catch (e) { /* 忽略 */ }
+      try { if (window.PuppyClaw) window.PuppyClaw.teacherGive(giveKey); } catch (e) { /* 忽略 */ }
       saveState();
       return [true, `👍 ${t.name || '老師'}送你夾娃娃機！最多 10 次，夾到就結束。+${TSTAMP_XP} 經驗值`];
     }
-    let giftAdd = false;
+    let giftAdd = false, clawAdd = false;
+    try { if (claw2 && window.PuppyClaw) clawAdd = window.PuppyClaw.extraGive(giveKey); } catch (e) { /* 忽略 */ }
     try { if (gift && window.PuppyGift) giftAdd = window.PuppyGift.addExtra(); } catch (e) { /* 忽略 */ }
-    return [true, `👍 ${t.name || '老師'}蓋章了！${giftAdd ? '🎁 加送一次禮物盒、' : ''}+${n}⭐、+${TSTAMP_XP} 經驗值${ptAdd ? `、益智遊戲時間 +${ptAdd} 分鐘` : ''}`];
+    return [true, `👍 ${t.name || '老師'}蓋章了！${giftAdd ? '🎁 加送一次禮物盒、' : ''}${clawAdd ? '🕹️ 加送夾娃娃機 2 次、' : ''}+${n}⭐、+${TSTAMP_XP} 經驗值${ptAdd ? `、益智遊戲時間 +${ptAdd} 分鐘` : ''}`];
+  }
+  // 一位老師一格：i＝0 教師一、1 教師二（教師二的元件 id 後面加 2）
+  function teacherSlotHtml(i) {
+    const t = tsT(i), td = todayStr(), done = tsDone(td, i), room = tsRoom(td, i), x = i ? '2' : '';
+    const doneHtml = done.length ? `<p class="stamp-status good">✅ 今天${tsEsc(t.name)}蓋了 ${done.length} 次章：${done.map(k => tsLabel(t.stamps[k])).join('、')}</p>` : '';
+    let body;
+    if (!tsJoined(i)) {
+      body = `
+        ${t.invalid ? `<p class="stamp-status" style="color:#c0392b;">⚠️ ${tsEsc(t.name || '老師')}換了新的老師代碼，請輸入新的代碼。</p>` : `<p class="section-sub">${i ? '有第二位老師（例如科任老師）要蓋章時才需要填，沒有就空著。' : '第一次要輸入老師給的「老師代碼」（6 個字），要連上網路。'}</p>`}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="tsJoinIn${x}" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${TS_SLOTS[i]}的老師代碼" placeholder="老師代碼，例如 K7Q 2XP"
+            style="flex:1;min-width:180px;font-size:1.2rem;letter-spacing:.1em;padding:8px 12px;border-radius:12px;border:2px solid #d8c8b4;font-family:monospace;text-transform:uppercase;">
+          <button class="btn btn-orange" id="btnTsJoin${x}">加入老師</button>
+        </div>`;
+    } else if (!room) {
+      body = `${doneHtml}<p class="section-sub">${tsEsc(tsFullText(td, i))}</p>`;
+    } else if (tsLockLeft(i)) {
+      body = `${doneHtml}<p class="stamp-status" style="color:#c0392b;">🔒 數字打錯 ${TSTAMP_TRIES} 次，先鎖住了。${tsLockText(i)} 以後才能再請${tsEsc(t.name || '老師')}蓋章。</p>`;
+    } else {
+      body = `${doneHtml}<p class="section-sub">${done.length ? '' : '老師說可以的時候，按下面的按鈕。'}今天還可以請${tsEsc(t.name)}蓋 ${room} 次。</p>
+        <button class="btn btn-orange" id="btnTsAsk${x}">👍 請${tsEsc(t.name || '老師')}${done.length ? '再' : ''}蓋章</button>`;
+    }
+    return `
+        <div class="ts-slot" style="border-top:2px dashed #e3d6c3;margin-top:10px;padding-top:10px;">
+          <div style="font-weight:900;margin-bottom:4px;">${i ? '👩‍🔬' : '👩‍🏫'} ${TS_SLOTS[i]}${tsJoined(i) ? `：${tsEsc(t.name)}` : ''}</div>
+          ${body}
+          <div id="tsMsg${x}" class="stamp-msg" role="alert">${tsEsc(tsMsg[i])}</div>
+          ${tsJoined(i) ? `<p class="section-sub" style="margin:6px 0 0;font-size:.85rem;"><a href="#" id="tsRejoin${x}">換老師代碼</a></p>` : ''}
+        </div>`;
   }
   function teacherCardHtml() {
     if (!tsCfg()) return '';
-    const t = state.tstamp, td = todayStr();
-    let body;
-    if (!tsJoined()) {
-      body = `
-        ${t.invalid ? `<p class="stamp-status" style="color:#c0392b;">⚠️ ${tsEsc(t.name || '老師')}換了新的老師代碼，請輸入新的代碼。</p>` : '<p class="section-sub">第一次要輸入老師給的「老師代碼」（6 個字），要連上網路。</p>'}
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="tsJoinIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="老師代碼，例如 K7Q 2XP"
-            style="flex:1;min-width:180px;font-size:1.2rem;letter-spacing:.1em;padding:8px 12px;border-radius:12px;border:2px solid #d8c8b4;font-family:monospace;text-transform:uppercase;">
-          <button class="btn btn-orange" id="btnTsJoin">加入老師</button>
-        </div>`;
-    } else if (t.stamps[td]) {
-      body = `<p class="stamp-status good">✅ 今天${tsEsc(t.name)}已經蓋章了！${t.stamps[td] === 'claw' ? '🕹️ 夾娃娃機' : `+${t.stamps[td]}⭐`}${window.PuppyGift && window.PuppyGift.extraToday() ? '＋🎁 禮物盒' : ''}</p>${window.PuppyClaw ? window.PuppyClaw.bannerHtml(false) : ''}`;
-    } else if (tsLockLeft()) {
-      body = `<p class="stamp-status" style="color:#c0392b;">🔒 數字打錯 ${TSTAMP_TRIES} 次，先鎖住了。${tsLockText()} 以後才能再請老師蓋章。</p>`;
-    } else {
-      body = `<p class="section-sub">已加入：<b>${tsEsc(t.name)}</b>。老師說可以的時候，按下面的按鈕。</p>
-        <button class="btn btn-orange" id="btnTsAsk">👍 請老師蓋章</button>`;
-    }
     return `
       <div class="card-box stamp-card" id="teacherCard">
         <div class="section-title"><span>👍 老師蓋章（+1～+15⭐ 或夾娃娃機、+${TSTAMP_XP} 經驗值）</span></div>
-        ${body}
-        <div id="tsMsg" class="stamp-msg" role="alert">${tsEsc(tsMsg)}</div>
-        ${tsJoined() ? `<p class="section-sub" style="margin:6px 0 0;font-size:.85rem;">已經蓋了 ${state.totals.teacher_stamps || 0} 次。<a href="#" id="tsRejoin">換老師代碼</a></p>` : ''}
+        <p class="section-sub">每位老師一天最多蓋 ${TSTAMP_DAY} 次，兩位老師合計最多 ${TSTAMP_TOTAL} 次。${state.totals.teacher_stamps ? `已經蓋了 ${state.totals.teacher_stamps} 次。` : ''}</p>
+        ${TS_SLOTS.map((_, i) => teacherSlotHtml(i)).join('')}
+        ${tsTotal(todayStr()) && window.PuppyClaw ? window.PuppyClaw.bannerHtml(false) : ''}
       </div>`;
   }
   function bindTeacherCard() {
-    const j = document.getElementById('btnTsJoin');
-    if (j) {
-      const go = () => tsJoin(document.getElementById('tsJoinIn').value);
-      j.addEventListener('click', go);
-      document.getElementById('tsJoinIn').addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
-    }
-    const a = document.getElementById('btnTsAsk');
-    if (a) a.addEventListener('click', openTeacherStampModal);
-    const re = document.getElementById('tsRejoin');
-    if (re) re.addEventListener('click', async ev => {
-      ev.preventDefault();
-      if (!await PuppyAsk('要換成別的老師代碼嗎？（老師換了代碼，或換了老師才需要）')) return;
-      state.tstamp.invalid = true; saveState(); tsMsg = ''; renderCheckinTab();
+    TS_SLOTS.forEach((_, i) => {
+      const x = i ? '2' : '', el = id => document.getElementById(id + x);
+      if (el('btnTsJoin')) {
+        const go = () => tsJoin(el('tsJoinIn').value, i);
+        el('btnTsJoin').addEventListener('click', go);
+        el('tsJoinIn').addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
+      }
+      if (el('btnTsAsk')) el('btnTsAsk').addEventListener('click', () => openTeacherStampModal(i));
+      if (el('tsRejoin')) el('tsRejoin').addEventListener('click', async ev => {
+        ev.preventDefault();
+        if (!await PuppyAsk(`要把「${TS_SLOTS[i]}」換成別的老師代碼嗎？（老師換了代碼，或換了老師才需要）`)) return;
+        tsT(i).invalid = true; saveState(); tsMsg[i] = ''; renderCheckinTab();
+      });
+      if (document.getElementById('teacherCard')) tsCheck(i);
     });
-    tsCheck();
   }
-  function openTeacherStampModal() {
-    const req = tsRequest();
+  function openTeacherStampModal(i) {
+    const req = tsRequest(i);
     const svg = qrSvg(req.text);
     openModal(`
       <div class="section-title">
-        <span>👍 請${tsEsc(state.tstamp.name || '老師')}蓋章</span>
+        <span>👍 請${tsEsc(tsT(i).name || '老師')}蓋章</span>
         <button class="btn btn-soft" id="btnCloseModal" style="min-height:36px;padding:4px 12px;" aria-label="關閉">✕</button>
       </div>
       <div style="text-align:center;font-size:2rem;font-weight:900;margin:4px 0;">你的號碼牌：${tsEsc(req.tag)}</div>
@@ -2614,9 +2655,9 @@
     `);
     const input = document.getElementById('stampCodeInput');
     const submit = () => {
-      const [ok, why] = tryTeacherStamp(input.value);
+      const [ok, why] = tryTeacherStamp(input.value, i);
       if (ok) { closeModal(); petSay(why, 'happy'); renderCheckinTab(); }
-      else { document.getElementById('stampMsg').textContent = why; input.value = ''; if (tsLockLeft()) { input.disabled = true; document.getElementById('btnStampSubmit').disabled = true; } }
+      else { document.getElementById('stampMsg').textContent = why; input.value = ''; if (tsLockLeft(i)) { input.disabled = true; document.getElementById('btnStampSubmit').disabled = true; } }
     };
     document.getElementById('btnCloseModal').addEventListener('click', () => { closeModal(); renderCheckinTab(); });
     document.getElementById('btnStampSubmit').addEventListener('click', submit);
@@ -3782,7 +3823,7 @@
       save: () => saveState(),
       login: () => (window.PuppyCloud && window.PuppyCloud.on && window.PuppyCloud.meta()) || null,
       goLogin: () => { switchTab('transfer'); petSay('🔑 在這裡登入，登入好會自動回到線上測驗！', 'happy'); },
-      tcode: () => (state.tstamp && !state.tstamp.invalid && state.tstamp.tcode) || '',
+      tcode: () => { const i = [0, 1].find(k => tsJoined(k)); return i === undefined ? '' : tsT(i).tcode; },
       who: () => (state.typing && state.typing.who) || {},
       setWho: w => { if (!state.typing || typeof state.typing !== 'object') state.typing = {}; state.typing.who = w; saveState(); },
       // 老師發的星星：+5 經驗值，和老師蓋章一樣，1⭐ 也加益智遊戲時間 1 分鐘
@@ -4260,7 +4301,7 @@
       // v3.11.0 老師蓋章（固定數字和 teacher.html 的自動測試一樣）
       {
         const K = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-        ok(tsFp(K) === '401874' && tsCodes(K, 'abcdef', '261124', '1a2b').join(',') === '246,839,094,022,566,877,693,425,070,774,807,535,831,329,883,178,036,659,974,643,008,260,160,235,450,956,163,923,941,474,679', '老師蓋章 3 位數算法和老師端相同（31 組不重複）');
+        ok(tsFp(K) === '401874' && tsCodes(K, 'abcdef', '261124', '1a2b').join(',') === '539,140,129,149,737,124,884,282,222,760,233,739,671,383,752,010,096,582,679,190,014,446,020,805,863,461,638,269,110,812,043,318,359,586,003,908,374,609,132,499,447,324,465,903,170,218,036,533,103,471,082,098,697,395,191,798,651,277,926,061,547', '老師蓋章 3 位數算法和老師端相同（61 組不重複）');
         const t = state.tstamp;
         ok(tryTeacherStamp('123456')[0] === false, '還沒加入老師：不能蓋章');
         adoptTeacher({ name: '林老師', tcode: 'ABCDEF', key: K });
@@ -4268,17 +4309,44 @@
         const hadTyping = !!state.typing; if (!hadTyping) state.typing = {};
         state.typing.who = { g: 4, c: 3, s: 12 };
         const rq = tsRequest();
-        ok(rq.text === ['PTS3', '401874', t.dev, tsDay(), t.pending.nonce, '4-3-12'].join('.') && /^🐶 [A-Z][1-9]$/.test(rq.tag), '請老師蓋章的 QR 內容正確（有座號、號碼牌）');
+        ok(rq.text === ['PTS4', '401874', t.dev, tsDay(), t.pending.nonce, '4-3-12'].join('.') && /^🐶 [A-Z][1-9]$/.test(rq.tag), '請老師蓋章的 QR 內容正確（有座號、號碼牌）');
         const s0 = state.stars;
         const good = tsCode(K, t.dev, tsDay(), t.pending.nonce, 7);
         const all30 = tsCodes(K, t.dev, tsDay(), t.pending.nonce);
         const pick = all => Array.from({ length: 40 }, (_, i) => String(i).padStart(3, '0')).find(c => !all.includes(c));
         const bad = pick(all30);
-        ok(new Set(all30).size === 31 && all30.every(c => /^\d{3}$/.test(c)), '+1～+15、有沒有禮物盒、夾娃娃機，31 組 3 位數都不一樣');
+        ok(new Set(all30).size === 61 && all30.every(c => /^\d{3}$/.test(c)), '+1～+15、有沒有禮物盒、有沒有加送夾娃娃機、只送夾娃娃機，61 組 3 位數都不一樣');
         ok(tryTeacherStamp(good.slice(0, 2))[0] === false && t.fails === 0, '只打 2 個數字：提醒要打 3 個，不算錯');
         ok(tryTeacherStamp(bad)[0] === false && t.fails === 1, '3 位數打錯：不給，記一次');
         ok(tryTeacherStamp(good)[0] === true && state.stars === s0 + 7 && t.stamps[todayStr()] === 7 && state.totals.teacher_stamps === 1 && t.fails === 0, '老師給 +7：打對 3 位數就 +7⭐（錯誤次數歸零）');
-        ok(tryTeacherStamp(good)[0] === false, '老師蓋章一天一次');
+        {   // v3.112.0 一天最多 2 次；舊的號碼牌不能再用
+          const usedN = t.nonces[todayStr()];
+          t.pending = { day: tsDay(), nonce: usedN };   // 雲端同步把舊的號碼牌帶回來
+          ok(tryTeacherStamp(good)[0] === false && t.fails === 0, '第 1 次的數字不能拿來蓋第 2 次');
+          ok(tsRequest().text.split('.')[4] !== usedN && /今天還可以請林老師蓋 1 次/.test(teacherCardHtml()) && /btnTsAsk/.test(teacherCardHtml()), '第 2 次會換新的號碼牌，卡片可以再按一次');
+          const s1 = state.stars;
+          ok(tryTeacherStamp(tsCode(K, t.dev, tsDay(), t.pending.nonce, 2))[0] === true && state.stars === s1 + 2 && t.stamps[todayStr()] === 7 && t.stamps[todayStr() + '#2'] === 2 && state.totals.teacher_stamps === 2, '同一天蓋第 2 次：+2⭐，兩次都有紀錄');
+          tsRequest();
+          ok(tryTeacherStamp(tsCode(K, t.dev, tsDay(), t.pending.nonce, 2))[0] === false && !/btnTsAsk/.test(teacherCardHtml()), '第 3 次：不能再蓋，按鈕收起來');
+          // 教師二：每位最多 2 次、合計最多 3 次，號碼牌和鎖定分開
+          const K2 = K.split('').reverse().join(''), t2 = state.tstamp2, bad2 = () => { const all = tsCodes(K2, t2.dev, tsDay(), t2.pending.nonce); return Array.from({ length: 80 }, (_, i) => String(i).padStart(3, '0')).find(c => !all.includes(c)); };
+          ok(/教師一：林老師/.test(teacherCardHtml()) && /id="tsJoinIn2"/.test(teacherCardHtml()) && tryTeacherStamp('123', 1)[0] === false, '教師二還沒加入：有自己的輸入格，不能蓋章');
+          adoptTeacher({ name: '陳老師', tcode: 'GHJKMN', key: K2 }, 1);
+          const q2 = tsRequest(1).text.split('.');
+          ok(t.name === '林老師' && t2.name === '陳老師' && q2[1] === tsFp(K2) && q2[2] === t2.dev && t2.dev !== t.dev && /請陳老師蓋章/.test(teacherCardHtml()), '加入教師二：不影響教師一，QR 用自己的代碼');
+          tryTeacherStamp(bad2(), 1);
+          ok(t2.fails === 1 && t.fails === 0, '打錯教師二的數字：不算在教師一');
+          const c2 = tsCode(K2, t2.dev, tsDay(), t2.pending.nonce, 4, false, true), s2 = state.stars, cl = JSON.stringify(state.claw || null);
+          ok(tryTeacherStamp(c2, 1)[0] === true && state.stars === s2 + 4 && t2.stamps[todayStr()] === '4c' && state.claw.tx[todayStr() + '@2'] === 0, '教師二蓋章：+4⭐、夾娃娃機 2 次');
+          tsRequest(1);
+          ok(tryTeacherStamp(tsCode(K2, t2.dev, tsDay(), t2.pending.nonce, 4), 1)[0] === false && /兩位老師一共蓋了 3 次/.test(teacherCardHtml()) && !/btnTsAsk/.test(teacherCardHtml()), '兩位合計 3 次就滿：教師二不能再蓋');
+          const kp = [t.stamps, t2.stamps]; t.stamps = { [todayStr()]: 1 }; t2.stamps = { [todayStr()]: 1 };
+          ok(tsRoom(todayStr(), 0) === 1 && tsRoom(todayStr(), 1) === 1, '各蓋 1 次：剩下 1 次給誰都可以'); [t.stamps, t2.stamps] = kp;
+          const mt = window.PuppyMerge.merge({ tstamp: t }, { tstamp: t, tstamp2: t2 });
+          ok(mt.tstamp2.stamps[todayStr()] === '4c' && mt.tstamp2.key === K2, '雲端合併：教師二的資料會帶過來');
+          if (cl === 'null') delete state.claw; else state.claw = JSON.parse(cl);
+          state.tstamp2 = normalizeData(defaultData()).tstamp2;
+        }
         {
           const G = window.PuppyGift, L0 = JSON.stringify(state.login || null);
           ok(G.extra() === 0, '沒有加送：禮物盒沒有變多');
@@ -4306,7 +4374,7 @@
           CW.earn(false);
           ok(CW.left() === 3 && CW.roundsLeft() === 2, '舊關卡多一輪 1 次，先用完前一輪');
           t.stamps = {}; tsRequest();
-          const cr = tryTeacherStamp(tsCodes(K, t.dev, tsDay(), t.pending.nonce)[30]);
+          const cr = tryTeacherStamp(tsCodes(K, t.dev, tsDay(), t.pending.nonce).pop());
           ok(cr[0] === true && state.stars === s3 && t.stamps[td] === 'claw' && CW.teacherLeft() === 10 && CW.left() === 10 && CW.roundsLeft() === 3, '老師蓋章送夾娃娃機：不加星星、最多 10 次，先用老師送的');
           const from = CT.use(); CT.use();
           ok(CW.teacherLeft() === 8 && CW.roundsLeft() === 3, '沒夾到：一次一次扣');
@@ -4322,6 +4390,26 @@
           ok(CW.caught() === 3 && state.pets.closet.claw_master === td && window.PuppyWear.worn(state.pets).head === 'claw_master' && CW.hatLeft() === 2, '同一天夾到第 3 個：得到娃娃機高手帽並戴上');
           CW.earn(true);
           ok(CW.left() === 0 && CW.roundsLeft() === 1 && CT.use() === '', '今天夾滿 3 個就不能再夾，次數留到明天');
+          {   // v3.112.0 蓋章給星星＋加送夾娃娃機 2 次
+            const s4 = state.stars, g0 = window.PuppyGift.extra(), L0 = JSON.stringify(state.login || null), hat0 = state.pets.closet.claw_master;
+            t.stamps = {}; tsRequest();
+            const c1 = tryTeacherStamp(tsCode(K, t.dev, tsDay(), t.pending.nonce, 5, false, true));
+            ok(c1[0] === true && /夾娃娃機 2 次/.test(c1[1]) && state.stars === s4 + 5 && t.stamps[td] === '5c' && CW.extraLeft() === 2 && CW.left() === 2 && window.PuppyGift.extra() === g0, '老師給 +5 加送夾娃娃機：星星和 2 次都有，今天夾滿 3 個也能夾');
+            state.pets.closet.claw_master = CT.todayStr(-1);
+            CT.win(['item', 'ball', 1], CT.use());
+            ok(CW.left() === 1 && CW.caught() === 3 && CW.roundsLeft() === 1 && state.pets.closet.claw_master === CT.todayStr(-1), '第 1 次就夾到：第 2 次還在；不算今天的個數、不會重發高手帽');
+            tsRequest();
+            ok(tryTeacherStamp(tsCode(K, t.dev, tsDay(), t.pending.nonce, 15, true, true))[0] === true && t.stamps[td + '#2'] === '15gc' && CW.left() === 3 && window.PuppyGift.extra() === g0 + 1 && /\+5⭐＋🕹️ 夾娃娃機、\+15⭐＋🎁 禮物盒＋🕹️ 夾娃娃機/.test(teacherCardHtml()), '第 2 次 +15、禮物盒、夾娃娃機一起送：再多 2 次');
+            const a2 = JSON.parse(JSON.stringify(state.claw)), b2 = JSON.parse(JSON.stringify(a2)); b2.tx[td] = 0;
+            ok(window.PuppyMerge.merge({ claw: b2 }, { claw: a2 }).claw.tx[td] === 1, '雲端合併：加送的用掉幾次不會退回去');
+            CT.use(); CT.use(); CT.use();
+            ok(CW.extraLeft() === 0 && CW.left() === 0 && CT.use() === '', '加送的用完（不保證夾到），回到每天 3 個的規則');
+            t.stamps = {}; delete state.claw.ts[td];
+            for (let i = 0; i < 2; i++) { tsRequest(); tryTeacherStamp(tsCodes(K, t.dev, tsDay(), t.pending.nonce).pop()); }
+            ok(CW.roundsLeft() === 3, '一天蓋 2 次都送「最多 10 次」：兩輪都有');
+            state.claw.ts = {}; state.pets.closet.claw_master = hat0;
+            if (L0 === 'null') delete state.login; else state.login = JSON.parse(L0);
+          }
           state.pets.closet.claw_master = CT.todayStr(-1);
           ok(!CW.check() && CW.hatLeft() === 1 && window.PuppyWear.worn(state.pets).head === 'claw_master', '高手帽第 2 天還在');
           state.pets.closet.claw_master = CT.todayStr(-2);
@@ -4333,7 +4421,7 @@
             state.claw = {}; state.eng.prog.kid = 0; state.eng.done = {}; delete state.history[td];
             qz(); const n1 = CW.left(), r1 = CW.roundsLeft(); for (let i = 0; i < 3; i++) CT.use();
             qz(); ok(n1 === 3 && r1 === 1 && CW.left() === 1 && CW.roundsLeft() === 1, '英語真的過關：新關卡送 3 次、重玩舊關卡送 1 次');
-            const b = JSON.parse(bk); b.tstamp = t; Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, b);
+            const b = JSON.parse(bk); b.tstamp = t; b.tstamp2 = state.tstamp2; Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, b);
           }
           const [k0, k1, k2] = JSON.parse(keep);
           if (k0) state.claw = k0; else delete state.claw;

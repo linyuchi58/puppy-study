@@ -123,7 +123,7 @@
       });
       r.checks += Object.keys((st.checkins && st.checkins[d]) || {}).length;
       if (st.parent && st.parent.stamps && st.parent.stamps[d]) r.pstamp += 1;
-      if (st.tstamp && st.tstamp.stamps && st.tstamp.stamps[d]) r.tstamp += 1;
+      if ([st.tstamp, st.tstamp2].some(t => t && t.stamps && t.stamps[d])) r.tstamp += 1;
     });
     Object.values((st.eng && st.eng.words) || {}).forEach(w => { if (w && set.has(w.u)) r.words += 1; });
     r.xpSum = r.xp.reduce((a, b) => a + b, 0);
