@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.113.1';
-  const APP_BUILD = '20261228-8';
+  const APP_VERSION = 'v3.113.2';
+  const APP_BUILD = '20261228-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -44,6 +44,8 @@
     ['crown', '👑', '小皇冠', 6]
   ];
 
+  // v3.113.2：棋盤雙俠先不公開（老師要從 10 組棋類角色裡挑）。老師選定後改成 const CHESS_DUO_ON = true; 學生才看得到、才會解鎖
+  const CHESS_DUO_ON = SELFTEST;
   const PETS = [
     ['dog:威爾斯柯基', '🐕', '威爾斯柯基', 'english', 'free', '一開始就是你的好夥伴', 0],
     ['c3d:QQ龍.json', '🐲', 'QQ龍', ['english', 'math'], 'qqlv', '先把狗狗養大：任一隻夥伴的親密度升到 Lv2', 2],   // v3.47.0：林老師原創 3D 角色
@@ -68,7 +70,7 @@
     ['c3d:帥帥象.json', '🐘', '帥帥象', ['math', 'homework'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和騎士小馬一起來）', 2],
     ['c3d:騎士小馬.json', '🐴', '騎士小馬', ['math', 'english'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和帥帥象一起來）', 2],
     ['standee', '🖼', '我的立牌', 'english', 'stars150', '累積賺到 150 顆星星', 150]
-  ];
+  ].filter(p => CHESS_DUO_ON || p[4] !== 'chess2');
 
   // ── v3.47.0：🐲 QQ龍（林老師原創 3D 角色，畫法在 pet3d.js、角色資料在 qq_dragon.js）──
   // 解鎖：任一隻夥伴的親密度到 QQ_NEED_LV（Lv1 是一開始的等級，所以 2＝「先陪狗狗學習、升過第一級」）
@@ -181,7 +183,7 @@
     return `<div class="cduo-st">${chessStatus().map(c => `<div class="cduo-row${c.ok ? ' ok' : ''}"><b>${c.ico} ${c.name}</b><span>${c.tut >= c.tutAll ? '✅' : '⬜'} 小教室${c.tutAll > 1 ? ` ${c.tut}/${c.tutAll}` : ''}</span><span>${c.wins >= CHESS_WINS ? '✅' : '⬜'} 贏 ${Math.min(CHESS_WINS, c.wins)}/${CHESS_WINS}</span></div>`).join('')}</div>`;
   }
   function chessCardHtml(hub) {
-    if (!CHESS_GAMES.some(c => c.id === hub)) return '';
+    if (!CHESS_DUO_ON || !CHESS_GAMES.some(c => c.id === hub)) return '';
     const got = CHESS_PIDS.every(isPetUnlocked);
     return `<div class="cduo-card"><canvas id="cduoCv" width="300" height="180" aria-hidden="true"></canvas><div class="cduo-body"><b class="cduo-t">🏆 棋盤雙俠：帥帥象＋騎士小馬</b>
       <p>${got ? '你已經是棋類高手了！牠們在「📖 寵物圖鑑」等你。' : `三種棋<b>至少 2 種</b>：小教室全部學完，再到正式比賽贏狗狗 ${CHESS_WINS} 次，就把牠們兩隻都帶回家！<small>（練習賽、讓子賽、兩個人下不算）</small>`}</p>${got ? '' : chessStatusHtml()}</div></div>`;
@@ -3812,7 +3814,7 @@
       wearButtons: (slot, attr, cls, pre) => wearButtons(slot, attr, cls, pre),
       ITEMS, DOG_ACC, DOG_COAT, PETS, QQ_PID,
       qqColor: () => window.Puppy3D && (window.Puppy3D.paletteOf(QQ_MODEL, qqLook().variant) || {}).main,   // v3.47.0
-      C3D_PIDS: Object.keys(C3D_PETS).filter(pid => c3dReady(pid)),   // v3.50.0：3D 夥伴（QQ龍、虎斑喵、麻糬龍）
+      C3D_PIDS: Object.keys(C3D_PETS).filter(pid => c3dReady(pid) && PETS.some(p => p[0] === pid)),   // v3.50.0：3D 夥伴（QQ龍、虎斑喵、麻糬龍）
       c3dColor: pid => c3dReady(pid) && (window.Puppy3D.paletteOf(C3D_PETS[pid].model, c3dLook(pid).variant) || {}).main
     });
   }
