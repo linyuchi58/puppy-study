@@ -3,6 +3,7 @@
 //   雲端只給「設定」工作表 B3 管理者、B4 列出的老師（Code.gs anAllowed_）。
 // ・雲端每小時整理一次（Code.gs anHourly）；這頁只是把整理好的結果畫出來，打開不會讓試算表重新讀全部存檔。
 // ・關卡名稱來自 stats_catalog.js（tools/make_stats_catalog.py 產生）；不認得的代號放在「其他」。
+// ・v3.110.2：剛部署新版雲端時，打開會自動重新整理一次（不然會看到舊版整理的結果）。
 // ・v3.110.0：小畫家成績依序列出最近一次、前一次……的分數和日期時間、進步、🏆 多練習排行、鼓勵標章（雲端第 14 版）。
 // ・v3.83.0：⑤ 🎨 小畫家成績（雲端第 10 版）＋下載 CSV＋開啟 Google 試算表。
 // ・?apptest=1：用假資料自我測試，結果寫在 <body data-stats-selftest>。
@@ -294,7 +295,7 @@
     return `<div class="card"><h2>🎨 小畫家能力檢定成績</h2>
       <div class="row noprint"><button id="stPcCsv">⬇️ 下載小畫家成績（Excel 可開）</button><button id="stPqCsv">⬇️ 下載題目分析</button>${RES.url ? '<button id="stSheet2">📊 開啟 Google 試算表</button>' : ''}</div>
       <p class="note">Google 試算表裡也有一樣的資料（每小時自動更新）：「小畫家檢定成績」「小畫家題目分析」「小畫家闖關進度」「小畫家每次檢定」4 個分頁。每位學生依序列出<b>最近一次、前一次、再前一次……</b>的分數和日期時間，老師可以對照上課時間，自己挑要記哪一次。格子顏色：<span class="qf">　滿分　</span> <span class="qp">　部分分　</span> <span class="q0">　0 分　</span>。</p>
-      ${!nw ? '<p class="msg info">雲端程式還是舊版：把新的 <b>雲端同步/Code.gs（第 14 版）</b>貼到 Apps Script 並部署新版本，才看得到每一次的分數和日期時間、進步、魔法學院練習次數、鼓勵標章。</p>' : ''}
+      ${!nw ? `<p class="msg info">這份成績是 ${esc(String(res.at || '').slice(5, 16))} 用舊版雲端程式整理的，還沒有每一次的分數和日期時間、進步、魔法學院練習次數、鼓勵標章。<br>請按上面的「🔄 立刻更新」重新整理一次（剛整理過要等 5 分鐘）。如果更新後還看到這段，代表 Apps Script 還沒部署 <b>雲端同步/Code.gs（第 14 版）</b>：打開部署網址要看到 <code>"v":14</code>。</p>` : ''}
       ${tested.length ? `<p>考過的學生 <b>${tested.length}</b> 位，最近一次平均 <b>${avg}</b> 分。${tested.length > withQ.length ? `<span class="small">（有 ${tested.length - withQ.length} 位最近一次是舊版紀錄，沒有每一題的分數）</span>` : ''}</p>` : '<p class="msg info">還沒有學生考過小畫家能力檢定。</p>'}</div>
       ${withQ.length ? `<div class="card"><h2>🧗 哪一題最多人卡住（最近一次）</h2><p class="note">拿滿分比例低的排在上面。「沒拿到分的學生」可以直接找來個別指導。</p>
       <div class="tablewrap"><table><tr><th>題目</th><th class="n">配分</th><th class="n">作答</th><th style="width:16%">拿滿分比例</th><th class="n">平均分</th><th class="n">按跳過</th><th class="n">平均秒數</th><th>沒拿到分的學生</th></tr>
@@ -440,6 +441,9 @@
     no_bk: '找不到這份備份，請再找一次學生。',
     wait: '剛剛才更新過，請過幾分鐘再按（避免試算表太忙）。'
   };
+  // v3.110.2：剛換成第 14 版雲端時，存著的還是舊程式整理的結果（沒有 res.paint.main）→ 打開這頁就自動重新整理一次（只試一次）
+  let autoTried = false;
+  function needsRefresh(res) { return !!(res && res.paint && !res.paint.main); }
   async function runNow() {
     const b = $('stRun'); if (b) { b.disabled = true; b.textContent = '整理中…（可能要 1 分鐘）'; }
     try {
@@ -462,6 +466,7 @@
       topMsg('');
       RES = { res: r.res, hourly: r.hourly, url: r.url || '' };
       render();
+      if (needsRefresh(r.res) && !autoTried) { autoTried = true; topMsg('<div class="msg info">雲端程式更新過了，正在用新版重新整理成績…（可能要 1 分鐘）</div>'); runNow(); }
     } catch (e) { topMsg('<div class="msg bad">📶 連不上雲端，請確認網路後重新整理這一頁。</div>'); }
   }
 
@@ -536,7 +541,7 @@
       const c1 = paintCsv(fake, 's'), c2 = paintCsv(fake, 'q');
       ok(c1.length === 2 && /^"座號／姓名","信箱","最近一次分數","最近一次日期時間","前一次分數","前一次日期時間","前 2 次分數"/.test(c1[0]) && /^"5年3班12號 王小明","a@x.tw","93","2026-12-21 08:00","100","2026-12-20 11:00","62","2026-12-20 10:00",""/.test(c1[1]) && /"更早的分數（新→舊）","檢定次數"/.test(c1[0]) && /第13題 題12（4分）/.test(c1[0]) && c2[1].startsWith('"第13題"'), '小畫家成績：下載的 CSV 依序是最近一次、前一次、前 2 次……的分數和日期時間；題目分析最難的在第一列');
       delete fake.paint.main; render();
-      ok(/第 14 版/.test($('app').innerHTML) && /class="n main"><b>93<\/b>/.test($('app').innerHTML), '雲端還是第 13 版以前：提醒貼第 14 版，先顯示最近一次');
+      ok(/第 14 版/.test($('app').innerHTML) && /立刻更新/.test($('app').innerHTML) && /class="n main"><b>93<\/b>/.test($('app').innerHTML) && needsRefresh(fake) && !needsRefresh({ paint: { main: 'recent' } }) && !needsRefresh({}), '舊程式整理的結果：提示按「立刻更新」，還不行才是沒部署第 14 版；打開時會自動重新整理（只限沒有 main 的結果）');
       delete fake.paint; RES.url = '';
     }
     tab = 'overview'; stuSort = { k: 'd', desc: true }; RES = null; show(''); topMsg('');
