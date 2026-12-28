@@ -80,7 +80,7 @@
     }
   };
   // 全螢幕畫圖時（關卡、檢定、自由畫布）把最下面的分頁按鈕收起來，畫布才會大；回到地圖或離開全螢幕就回來
-  const syncFull = () => document.body.classList.toggle('pc-full', visible && FS.on() && ['lesson', 'exam', 'free'].includes(view));
+  const syncFull = () => document.body.classList.toggle('pc-full', visible && FS.on() && (['lesson', 'exam', 'free'].includes(view) || (view === 'scratch' && !!SC() && SC().inLesson())));
   function onFsChange() { syncFull(); if (visible && studio && host && host.isConnected) setTimeout(() => layout(true, true), 60); }
   function ask(msg, yes, opt) {
     opt = opt || {};
@@ -101,6 +101,9 @@
     return `<section class="pc-cat pc-cat-ty" id="pcCatType"><h3 class="pc-cath">⌨️ 打字練習</h3><div class="pc-cards">${T.cards().map(c => `<button class="pc-card pc-ty" data-ty="${c.k}"><span class="pc-ci">${c.ico}</span><b>${esc(c.name)}</b><small>${esc(c.desc)}</small><span class="pc-prog">${esc(c.prog)}</span></button>`).join('')}</div>
       <p class="pc-note">💡 打字練習要用真的鍵盤。用平板的話，請先接上鍵盤。</p></section>`;
   }
+  // v3.118.0：🧩 Scratch 積木教室（scratch_course.js），畫面掛在這個分頁裡
+  const SC = () => window.PuppyScratch && window.PuppyScratch.course;
+  const scHooks = () => ({ api, ask, fs: () => FS.enter(), sync: syncFull, shown: () => visible && view === 'scratch' && !!host && host.isConnected, back: () => { view = 'hub'; render(); } });
   function hubHtml() {
     const m = data(), done = P.LESSONS.filter(l => m.done[l.id]).length;
     return `<div class="card-box pc-root">
@@ -111,6 +114,7 @@
         <button class="pc-card pc-c2" data-go="free"><span class="pc-ci">🖼️</span><b>自由畫布</b><small>不用闖關，想畫什麼就畫什麼，畫好可以下載成圖片。</small><span class="pc-prog">隨時都可以畫</span></button>
       </div>
       ${clawHtml()}</section>
+      ${SC() ? SC().hubHtml(api) : ''}
       ${typingHtml()}
       <p class="pc-note">🎨 這裡的小畫家長得跟 Windows 11 的小畫家很像，在這裡學會了，到學校電腦上也會用！<br>🖥️ 進去以後會自動變成全螢幕；想變回來，按左上角的「⤡ 縮小」。</p>
     </div>`;
@@ -145,6 +149,7 @@
     addStyle(); syncFull();
     if (studio && view !== 'lesson' && view !== 'free') studio = null;
     if (view !== 'exam' && X && !X.finished) { clearInterval(X.timer); X = null; }
+    if (view === 'scratch') { if (SC()) { SC().render(host, scHooks()); return; } view = 'hub'; }
     if (view === 'hub' || view === 'map') clawCheck();   // v3.84.0：更新前就已經通過 43 關的學生，打開也會補送一次
     host.innerHTML = view === 'map' ? mapHtml() : view === 'lesson' && cur ? lessonHtml(cur.L) : view === 'free' ? freeHtml() : view === 'examIntro' ? examIntroHtml() : view === 'exam' && X ? examHtml() : view === 'examResult' && X ? examResultHtml() : hubHtml();
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
@@ -741,17 +746,19 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
     }
     try { recoverLive(); } catch (e) { console.error(e); }
   };
-  P.show = function () { visible = true; try { recoverLive(); } catch (e) { console.error(e); } syncFull(); if (view !== 'hub') FS.lock(); if (host && (!host.firstChild || view === 'hub' || view === 'map')) render();
+  P.show = function () { visible = true; try { recoverLive(); } catch (e) { console.error(e); } syncFull(); if (view !== 'hub') FS.lock(); if (host && (!host.firstChild || view === 'hub' || view === 'map' || (view === 'scratch' && !SC().inLesson()))) render(); else if (view === 'scratch') SC().resume();
     if (jump && view === 'hub') { const el = document.getElementById(jump); if (el) el.scrollIntoView({ block: 'start' }); }
     jump = ''; };
   // v3.104.0：回到電腦教室首頁，捲到指定的分類。畫圖、闖關、檢定做到一半時不動它（回傳 false）
   let jump = '';
   P.home = function (id) {
-    if (view === 'free' || (view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished)) return false;
+    if (view === 'free' || (view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished) || (view === 'scratch' && SC().busy())) return false;
+    if (view === 'scratch') SC().leave();
     view = 'hub'; cur = null; jump = id || ''; return true;
   };
-  P.hide = function () { if (view === 'exam' && X && !X.finished) finishExam('leave');   // v3.111.0：換到別的分頁＝交卷
+  P.hide = function () { if (view === 'scratch') SC().pause();
+    if (view === 'exam' && X && !X.finished) finishExam('leave');   // v3.111.0：換到別的分頁＝交卷
     visible = false; FS.off = false; FS.unlock(); syncFull(); const a = document.getElementById('pcAsk'); if (a) a.remove(); try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
-  P.isPlaying = () => visible && ((view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished));
+  P.isPlaying = () => visible && ((view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished) || (view === 'scratch' && SC().busy()));
   P._t = { reportCanvas, canvasToPdf, exam: () => X, startExam, finishExam, onExamEvent, nextTask, goTask, nextOpen, saveLive, recoverLive, devId, historyHtml, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next, parseWho, makeWho, whoMissing, ask, FS };
 })();
