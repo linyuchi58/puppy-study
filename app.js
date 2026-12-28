@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.116.1';
-  const APP_BUILD = '20261228-14';
+  const APP_VERSION = 'v3.116.2';
+  const APP_BUILD = '20261228-15';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -2008,7 +2008,7 @@
     'job work act action', 'study learn read', 'word language name number', 'hope wish want need', 'change turn become',
     'season time moment hour', 'say tell talk speak', 'pick take choice', 'send give bring', 'video movie film', 'game play fun',
     'father mother parent', 'different other', 'happy fun glad', 'last past', 'top high', 'life live born', 'know understand learn',
-    'thing matter', 'important main serious', 'help assist aid', 'city town', 'answer reply', 'beautiful pretty', 'sick ill'
+    'thing matter', 'important main serious', 'help assist aid', 'city town', 'answer reply', 'world earth globe', 'beautiful pretty', 'sick ill'
   ].map(r => new Set(r.split(' ')));
 
   function meaningClash(a, b) {
@@ -4373,6 +4373,8 @@
       {
         const by = w => vocabDB.words.find(x => x.w === w);
         ok([['look', 'watch'], ['want', 'need'], ['little', 'few'], ['play', 'game'], ['home', 'house']].every(([a, b]) => meaningClash(by(a), by(b)) && meaningClash(by(b), by(a))) && !meaningClash(by('help'), by('car')), '英語選項：意思相近的字認得出來');
+        // v3.116.2：學生回報 world 寫成「世界；地球」
+        ok(by('world').z === '世界' && /^地球/.test(by('earth').z) && shortGloss(by('school')) === '學校' && !vocabDB.tracks.kid.some(id => /魚群|女婿|修女|壞蛋|下流|支索|區域性/.test(shortGloss(vocabDB.byid[id]))), '英語解釋：world 是世界、earth 是地球，國小入門沒有會誤導的解釋');
         ok(TRACKS.every(([t]) => vocabDB.tracks[t].every(id => {
           const w = vocabDB.byid[id], d = pickDistractors(w, vocabDB.tracks[t], 3);
           return d.length === 3 && !d.some(x => meaningClash(w, x)) && new Set([w, ...d].map(shortGloss)).size === 4;
