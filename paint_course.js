@@ -5,6 +5,8 @@
 //          → 🖼️ 自由畫布（不用闖關，可以下載成圖片）
 // 獎勵：每一關第一次完成 +4 經驗值 +1⭐（綜合挑戰 +8 經驗值 +2⭐）；有跳過步驟的那一次沒有星星；之後每天第一次 +2 經驗值。
 // v3.84.0：檢定改 30 分鐘；通過超過 42 關（43 關以上）送一次「不限次數、夾到為止」的夾娃娃機，每個帳號只送一次（記在 state.claw.pg）
+// v3.111.0（老師 12-28）：檢定可以點題號自由換題（跳過的可以回來做）；按離開、換分頁、關網頁、時間到都自動交卷存檔（how=leave）；
+//   作答中把進度存在 paintc.exam.live，當機或沒交卷就關掉，下次打開補交一筆；開始前班級座號和上次不同會提醒；歷次紀錄顯示當時填的班級座號姓名。
 // 紀錄：state.paintc = { days: { 日期: { 關卡: 次數 } }, done: { 關卡: 次數 }, star: { 關卡: 1 } }
 (function () {
   'use strict';
@@ -197,7 +199,11 @@
     check(false);
     go.addEventListener('click', () => {
       const v = check(true); if (!v) { q(whoMissing(read())[0][0]).focus(); return; }
-      data().exam.who = makeWho(v); api.save(); FS.enter(); startExam();
+      const nw = makeWho(v), e = data().exam, h = e.hist, prev = (h.length && h[h.length - 1].who) || e.who || '';
+      const begin = () => { data().exam.who = nw; api.save(); FS.enter(); startExam(); };
+      // v3.111.0：同一個帳號和上次填的班級座號姓名不一樣 → 先確認，避免填錯（老師 12-28）
+      if (prev && prev.replace(/\s+/g, '') !== nw.replace(/\s+/g, '')) { ask(`這個帳號上次檢定填的是「${prev}」，這次是「${nw}」。確定沒有填錯嗎？`, begin, { ok: '沒錯，開始檢定', no: '我再看一下' }); return; }
+      begin();
     });
   }
   function examIntroHtml() {
@@ -207,10 +213,10 @@
         <div class="pc-exrule"><b>📋 檢定規則</b><ul>
           <li>⏰ 時間 <b>${E.minutes} 分鐘</b>，共 <b>${E.tasks.length} 題</b>，滿分 <b>100 分</b>。時間到會自動交卷。</li>
           <li>📝 每一題都看你<b>實際的操作</b>自動判定，做到就得分（不看畫得美不美）。</li>
-          <li>🚫 檢定時<b>不會有按鈕發光提示</b>，要自己找工具。不會的題目可以按「跳過」（0 分）。</li>
+          <li>🚫 檢定時<b>不會有按鈕發光提示</b>，要自己找工具。不會的題目可以先做別題，<b>點上面的題號</b>就能回來做；交卷時還沒做完的才是 0 分。</li>
           <li>🎨 最後一題是<b>組合創作</b>，看你用了哪些技巧。</li>
           <li>⭐ <b>第一次</b>完成檢定，可以拿到 <b>分數÷10</b> 顆星星（例如 87 分＝8 顆）。之後可以再測很多次練習，但<b>不會再加星星</b>。${e.starGiven ? `<br><span class="pc-warn">你已經用過「第一次檢定」的星星機會了（第一次 ${e.starScore || 0} 分），這次只會記錄分數。</span>` : ''}</li>
-          <li>🚪 檢定中途離開不算成績；按「提早交卷」會用目前的分數計算。</li>
+          <li>🚪 中途離開（按離開、換到別的分頁、關掉網頁）或時間到，都會<b>自動交卷存檔</b>，已經做完的題目照樣算分。</li>
         </ul></div>
         <div class="pc-excats">${E.cats.map(([k, n, p]) => `<div><span>${n}</span><b>${p} 分</b></div>`).join('')}</div>
         <div class="pc-who"><b>✍️ 先填好才能開始（會印在成績單上）</b><div class="pc-whorow"><label>${selHtml('pcG', '選年級', 6, w.g, '年')}</label><label>${selHtml('pcC', '選班級', CLS_MAX, w.c, '班')}</label><label>${selHtml('pcS', '選座號', SEAT_MAX, w.s, '號')}</label><label>姓名 <input id="pcName" maxlength="10" autocomplete="off" value="${esc(w.n)}" placeholder="輸入姓名"></label></div><div class="pc-whotip" id="pcWhoTip" role="alert"></div></div>
@@ -220,23 +226,29 @@
   }
   function historyHtml() {
     const h = data().exam.hist; if (!h.length) return '';
-    return `<details class="pc-hist"><summary>📚 歷次檢定紀錄（${h.length} 次）</summary><table><tr><th>日期時間</th><th>分數</th><th>用時</th><th>完成題數</th><th>星星</th></tr>
-      ${h.slice().reverse().map(r => `<tr><td>${esc(r.d)}</td><td><b>${r.score}</b></td><td>${fmtT(r.sec)}</td><td>${r.ok}／${r.n}</td><td>${r.stars ? '⭐' + r.stars : '—'}</td></tr>`).join('')}</table></details>`;
+    return `<details class="pc-hist"><summary>📚 歷次檢定紀錄（${h.length} 次）</summary><table><tr><th>日期時間</th><th>當時填的班級座號姓名</th><th>分數</th><th>用時</th><th>完成題數</th><th>星星</th></tr>
+      ${h.slice().reverse().map(r => `<tr><td>${esc(r.d)}</td><td>${esc(r.who || '—')}</td><td><b>${r.score}</b>${r.how === 'leave' ? '<small class="pc-leave">中途離開</small>' : ''}</td><td>${fmtT(r.sec)}</td><td>${r.ok}／${r.n}</td><td>${r.stars ? '⭐' + r.stars : '—'}</td></tr>`).join('')}</table></details>`;
   }
   function startExam() {
     const E = P.EXAM;
-    X = { i: 0, t0: Date.now(), end: Date.now() + E.minutes * 60000, got: E.tasks.map(() => null), C: {}, finished: false, taskT: [], qt: E.tasks.map(() => 0), qk: [] };
+    clearInterval(X && X.timer);
+    X = { i: 0, t0: Date.now(), end: Date.now() + E.minutes * 60000, got: E.tasks.map(() => null), C: {}, Cs: {}, freePng: '', finished: false, taskT: [], qt: E.tasks.map(() => 0), qk: [], who: whoTxt().slice(0, 20) };
+    saveLive();
     view = 'exam'; render();
   }
   function examHtml() {
-    return `<div class="card-box pc-root pc-play pc-exam"><div class="pc-top"><button class="btn btn-soft" data-go="examIntro">✖ 離開</button><h2>🎓 小畫家能力檢定</h2>
-      <span class="pc-timer" id="pcTimer">⏰ --:--</span><span class="pc-dots" id="pcDots"></span><button class="btn btn-soft" id="pcEarly">📤 提早交卷</button></div>
+    return `<div class="card-box pc-root pc-play pc-exam"><div class="pc-top"><button class="btn btn-soft" id="pcLeave">✖ 離開</button><h2>🎓 小畫家能力檢定</h2>
+      <span class="pc-timer" id="pcTimer">⏰ --:--</span><span class="pc-qdots" id="pcDots" role="group" aria-label="題號（點一下換題）"></span><button class="btn btn-soft" id="pcEarly">📤 提早交卷</button></div>
       <div class="pc-guide" id="pcGuide"></div><div class="pc-studio" id="pcStudio"></div></div>`;
   }
   function mountExam() {
     makeStudio();
     studio.on(ev => onExamEvent(ev));
-    host.querySelector('#pcEarly').addEventListener('click', () => { const x0 = X; ask('確定要現在交卷嗎？還沒做的題目都是 0 分。', () => { if (X === x0) finishExam('early'); }, { ok: '交卷', no: '繼續作答' }); });
+    host.querySelector('#pcEarly').addEventListener('click', () => { const x0 = X; ask(`確定要現在交卷嗎？${leftTxt()}還沒做的題目都是 0 分。`, () => { if (X === x0) finishExam('early'); }, { ok: '交卷', no: '繼續作答' }); });
+    // v3.111.0：離開＝交卷（已做完的照樣算分），不會再整個作廢
+    host.querySelector('#pcLeave').addEventListener('click', () => { const x0 = X; ask(`要交卷離開嗎？${leftTxt()}已經做完的題目會存成一次成績（中途離開）。`, () => { if (X === x0) finishExam('leave'); }, { ok: '交卷離開', no: '繼續作答' }); });
+    // 點題號換題：只能換到還沒做完的題目
+    host.querySelector('#pcDots').addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (b) goTask(+b.dataset.k); });
     clearInterval(X.timer); X.timer = setInterval(tick, 500); tick();
     loadTask(X.i);
   }
@@ -247,9 +259,11 @@
     if (left <= 0) finishExam('time');
   }
   function loadTask(i) {
-    const T = P.EXAM.tasks[i]; X.i = i; X.C = {}; X.taskT[i] = Date.now();
+    const T = P.EXAM.tasks[i]; X.i = i; X.C = T.free ? (X.Cs[i] || {}) : {}; X.taskT[i] = Date.now();
     studio.commitAll(); studio.reset(800, 500); studio.defaults();
     if (T.start) { const g = studio.ctx(); g.save(); T.start(g); g.restore(); studio.redraw(); }
+    // 回到創作題：把剛才畫的畫面貼回來（已經達成的技巧也保留在 X.Cs）
+    if (T.free && X.freePng) { const im = new Image(), x0 = X; im.onload = () => { if (X === x0 && !X.finished && X.i === i) { studio.ctx().drawImage(im, 0, 0); studio.redraw(); } }; im.src = X.freePng; }
     studio.setGuides(T.guides || []); studio.highlight([]);
     paintExam();
     layout(false);
@@ -258,51 +272,92 @@
     const box = host && host.querySelector('#pcGuide'); if (!box || !X) return;
     const E = P.EXAM, T = E.tasks[X.i], cat = E.cats.find(c => c[0] === T.cat);
     const dots = host.querySelector('#pcDots');
-    if (dots) dots.innerHTML = E.tasks.map((_, k) => `<i class="${X.got[k] > 0 ? 'ok' : X.got[k] === 0 ? 'no' : k === X.i ? 'now' : ''}"></i>`).join('');
+    if (dots) dots.innerHTML = E.tasks.map((_, k) => { const done = X.got[k] != null, sk = !done && X.qk.includes(k);
+      return `<button type="button" class="${done ? 'ok' : k === X.i ? 'now' : sk ? 'sk' : ''}"${done ? ' disabled' : ` data-k="${k}"`} title="第 ${k + 1} 題${done ? '（做完了）' : sk ? '（先跳過，還沒做）' : ''}">${k + 1}</button>`; }).join('');
     const items = T.free ? `<div class="pc-items">${T.items.map(([n, f]) => `<span class="${f(X.C) ? 'on' : ''}">${f(X.C) ? '✅' : '⬜'} ${esc(n)}</span>`).join('')}</div>` : '';
     box.innerHTML = `<div class="pc-dog">🎓</div><div class="pc-bubble"><div class="pc-stepn">第 ${X.i + 1}／${E.tasks.length} 題　${cat ? cat[1] : ''}　（${T.pts} 分）</div><div class="pc-say">${T.say}</div>${items}
       ${flash ? `<div class="pc-extra ok">${flash}</div>` : ''}
-      <div class="pc-acts">${T.free ? '<button class="btn btn-orange" id="pcSubmit">✅ 交卷</button>' : '<button class="btn btn-soft" id="pcSkipQ">⏭️ 跳過這題（0 分）</button>'}</div></div>`;
-    const sk = box.querySelector('#pcSkipQ'); if (sk) sk.addEventListener('click', () => { X.got[X.i] = 0; if (!X.qk.includes(X.i)) X.qk.push(X.i); nextTask(); });
-    const sb = box.querySelector('#pcSubmit'); if (sb) sb.addEventListener('click', () => { const x0 = X; ask('確定交卷嗎？', () => { if (X === x0) finishExam('submit'); }, { ok: '交卷', no: '再畫一下' }); });
+      <div class="pc-acts">${T.free ? '<button class="btn btn-orange" id="pcSubmit">✅ 交卷</button>' : '<button class="btn btn-soft" id="pcSkipQ">⏭️ 先做別題（之後可以點題號回來）</button>'}</div></div>`;
+    const sk = box.querySelector('#pcSkipQ'); if (sk) sk.addEventListener('click', () => {
+      const j = nextOpen(X.i); if (j < 0) { paintExam('只剩這一題還沒做囉！'); return; }
+      if (!X.qk.includes(X.i)) X.qk.push(X.i); goTask(j);
+    });
+    const sb = box.querySelector('#pcSubmit'); if (sb) sb.addEventListener('click', () => { const x0 = X; ask(`確定交卷嗎？${leftTxt(true)}`, () => { if (X === x0) finishExam('submit'); }, { ok: '交卷', no: '再畫一下' }); });
   }
   function onExamEvent(ev) {
     if (!X || X.finished) return;
     const T = P.EXAM.tasks[X.i]; if (!T || X.got[X.i] != null) return;
     if (T.free) { T.collect(ev, X.C); paintExam(); return; }
     let ok = false; try { ok = !!T.check(ev, studio, X.C); } catch (e) { console.error(e); }
-    if (ok) { X.got[X.i] = T.pts; paintExam('✔ 完成！'); const i0 = X.i; setTimeout(() => { if (X && !X.finished && X.i === i0) nextTask(); }, 700); }
+    if (ok) { X.got[X.i] = T.pts; saveLive(); paintExam('✔ 完成！'); const i0 = X.i; setTimeout(() => { if (X && !X.finished && X.i === i0) nextTask(); }, 700); }
+  }
+  // v3.111.0：自由換題。下一題＝往後找第一個還沒做完的（到最後再從頭找），都做完就交卷
+  function nextOpen(from) { const n = P.EXAM.tasks.length; for (let d = 1; d < n; d++) { const j = (from + d) % n; if (X.got[j] == null) return j; } return -1; }
+  function leftTxt(skipFree) { const n = X.got.filter((g, k) => g == null && !(skipFree && P.EXAM.tasks[k].free)).length; return n ? `還有 ${n} 題沒做完，` : ''; }
+  function keepFree() { const T = P.EXAM.tasks[X.i]; if (T && T.free) { X.Cs[X.i] = X.C; try { X.freePng = studio.toDataURL(); } catch (e) { /* 忽略 */ } } }
+  function goTask(k) {
+    if (!X || X.finished || k === X.i || !(k >= 0 && k < P.EXAM.tasks.length) || X.got[k] != null) return;
+    leaveTask(); keepFree(); loadTask(k); saveLive();
+  }
+  // 作答中的進度存在學生存檔裡（當機、沒交卷就關掉時，下次打開補交一筆）。dev：哪一台裝置在考，別台不會搶著補交
+  const DEV_KEY = 'puppyStudy.paintDev';
+  function devId() { try { let v = localStorage.getItem(DEV_KEY); if (!v) { v = Math.random().toString(36).slice(2, 10); localStorage.setItem(DEV_KEY, v); } return v; } catch (e) { return 'x'; } }
+  function saveLive() {
+    if (!X || X.finished) return;
+    const q = X.qt.slice(), t = X.taskT[X.i]; if (t) q[X.i] += (Date.now() - t) / 1000;
+    data().exam.live = { t0: X.t0, end: X.end, at: Date.now(), got: X.got.slice(), qt: q.map(Math.round), qk: X.qk.slice(), cs: JSON.parse(JSON.stringify(X.Cs[X.i] || X.C || {})), fi: X.i, who: X.who, dev: devId() };
+    api.save();
+  }
+  function recoverLive() {
+    if (!api) return;
+    const e = data().exam, L = e.live; if (!L || typeof L !== 'object') return;
+    if (X && !X.finished && X.t0 === L.t0) return;                                   // 這台正在考的就是這一份
+    if (!(+L.t0 > (+e.liveDone || 0))) { delete e.live; api.save(); return; }          // 已經交過卷（別台合併回來的舊進度）
+    if (L.dev !== devId() && Date.now() < +L.end) return;                               // 別台正在考，時間還沒到：不要搶
+    const E = P.EXAM, got = E.tasks.map((T, k) => { const g = Array.isArray(L.got) ? L.got[k] : null; return g == null ? (T.free && L.cs ? scoreFree(T, L.cs) : 0) : +g || 0; });
+    const qt = E.tasks.map((_, k) => Math.round(+((L.qt || [])[k]) || 0));
+    const sec = Math.min(E.minutes * 60, Math.max(0, Math.round((Math.min(+L.at || L.t0, +L.end || Infinity) - L.t0) / 1000)));
+    const rec = pushRecord(got, qt, (L.qk || []).filter(k => !(got[k] > 0)), sec, 'leave', String(L.who || e.who || ''), new Date(+L.at || Date.now()), L.t0);
+    api.save();
+    if (rec.stars) api.award(0, rec.stars, 'computer', `小畫家能力檢定 ${rec.score} 分（中途離開，自動交卷）`, `電腦教室／小畫家能力檢定／${rec.score} 分`);
   }
   // v3.83.0：每一題花了幾秒（離開這一題時加上去），給老師的雲端試算表看卡在哪一題
   function leaveTask() { const t = X.taskT[X.i]; if (t) { X.qt[X.i] += (Date.now() - t) / 1000; X.taskT[X.i] = 0; } }
-  function nextTask() { leaveTask(); if (X.i + 1 >= P.EXAM.tasks.length) { finishExam('end'); return; } loadTask(X.i + 1); }
-  function scoreFree(T) { return T.items.filter(([, f]) => f(X.C)).length * (T.pts / T.items.length); }
+  function nextTask() { const j = nextOpen(X.i); if (j < 0) { leaveTask(); finishExam('end'); return; } leaveTask(); keepFree(); loadTask(j); saveLive(); }
+  function scoreFree(T, C) { C = C || X.C; return T.items.filter(([, f]) => { try { return f(C); } catch (e) { return false; } }).length * (T.pts / T.items.length); }
   function finishExam(how) {
     if (!X || X.finished) return;
     const E = P.EXAM;
-    leaveTask();
-    // 創作題：交卷或時間到時，看目前用了哪些技巧
-    E.tasks.forEach((T, k) => { if (T.free && X.got[k] == null && (k === X.i || how === 'end')) X.got[k] = scoreFree(T); });
+    leaveTask(); keepFree();
+    // 創作題：交卷、時間到或離開時，看用了哪些技巧（v3.111.0：換到別題再回來也算）
+    E.tasks.forEach((T, k) => { if (T.free && X.got[k] == null) X.got[k] = X.Cs[k] ? scoreFree(T, X.Cs[k]) : 0; });
     X.got = X.got.map(g => g == null ? 0 : g);
     X.finished = true; clearInterval(X.timer);
-    try { X.png = studio.toDataURL(); } catch (e) { X.png = ''; }
-    const score = Math.round(X.got.reduce((s, g) => s + g, 0));
-    const cats = {}; E.cats.forEach(([k]) => { cats[k] = 0; }); E.tasks.forEach((T, k) => { cats[T.cat] += X.got[k]; });
+    X.png = X.freePng || '';
     const sec = Math.min(E.minutes * 60, Math.round((Date.now() - X.t0) / 1000));
-    const m = data(), e = m.exam;
-    let stars = 0;
-    if (!e.starGiven) { stars = Math.floor(score / 10); e.starGiven = Math.max(1, stars) ; e.starScore = score; }
-    const d = new Date(), z = n => String(n).padStart(2, '0');
-    const rec = { d: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`, score, sec, cats, ok: X.got.filter((g, k) => g >= E.tasks[k].pts).length, n: E.tasks.length, stars, how,
-      // v3.83.0：每一題得幾分（q）、花幾秒（qt）、按跳過的題目（qk，從 0 算）、題目版本（qv）、座號姓名 → 雲端試算表「小畫家檢定成績」
-      q: X.got.map(g => Math.round(g * 10) / 10), qt: X.qt.map(t => Math.round(t)), qk: X.qk.slice(), qv: E.ver || 1, who: whoTxt().slice(0, 20) };
-    e.hist.push(rec); e.hist = e.hist.slice(-30); e.best = Math.max(+e.best || 0, score);
+    const rec = pushRecord(X.got, X.qt, X.qk.filter(k => !(X.got[k] > 0)), sec, how, X.who || whoTxt(), new Date(), X.t0);
+    const e = data().exam, stars = rec.stars, score = rec.score;
     const td = today(), first = !td.exam; td.exam = (+td.exam || 0) + 1;
     api.save();
     const xp = first ? Math.max(2, Math.round(score / 10)) : 0;
     if (xp || stars) api.award(xp, stars, 'computer', `小畫家能力檢定 ${score} 分`, `電腦教室／小畫家能力檢定／${score} 分`);
     X.res = Object.assign({ xp, firstStar: stars > 0 || (e.starGiven && e.starScore === score && e.hist.length === 1) }, rec);
-    view = 'examResult'; render();
+    view = 'examResult'; if (visible) render(); else if (host) host.innerHTML = '';
+  }
+  // 一次檢定 → 存進歷次紀錄（交卷和當機補交共用）。t0：開始時間，用來防止同一場交兩次
+  function pushRecord(got, qt, qk, sec, how, who, d, t0) {
+    const E = P.EXAM, m = data(), e = m.exam;
+    const score = Math.round(got.reduce((s, g) => s + g, 0));
+    const cats = {}; E.cats.forEach(([k]) => { cats[k] = 0; }); E.tasks.forEach((T, k) => { cats[T.cat] += got[k]; });
+    let stars = 0;
+    if (!e.starGiven) { stars = Math.floor(score / 10); e.starGiven = Math.max(1, stars) ; e.starScore = score; }
+    const z = n => String(n).padStart(2, '0');
+    const rec = { d: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`, score, sec, cats, ok: got.filter((g, k) => g >= E.tasks[k].pts).length, n: E.tasks.length, stars, how,
+      // v3.83.0：每一題得幾分（q）、花幾秒（qt）、跳過後到交卷都沒做的題目（qk，從 0 算）、題目版本（qv）、當時填的座號姓名 → 雲端試算表「小畫家檢定成績」
+      q: got.map(g => Math.round(g * 10) / 10), qt: qt.map(t => Math.round(t)), qk: qk.slice(), qv: E.ver || 1, who: String(who || '').slice(0, 20) };
+    e.hist.push(rec); e.hist = e.hist.slice(-30); e.best = Math.max(+e.best || 0, score);
+    e.liveDone = Math.max(+e.liveDone || 0, +t0 || 0); delete e.live;
+    return rec;
   }
   function examResultHtml() {
     const E = P.EXAM, r = X.res, e = data().exam;
@@ -310,7 +365,7 @@
     const miss = E.tasks.map((T, k) => [T, X.got[k]]).filter(([T, g]) => g < T.pts);
     return `<div class="card-box pc-root"><div class="pc-top pc-noprint"><button class="btn btn-soft" data-go="map">← 魔法學院</button><h2>🎓 檢定成績單</h2><span class="pc-grow"></span><button class="btn btn-soft" id="pcPdf">📄 存成 PDF</button><button class="btn btn-orange" data-go="examIntro">🔁 再測一次</button></div>
       <div class="pc-report">
-        <div class="pc-rhead"><div><b>🎨 小畫家能力檢定 成績單</b><small>${esc(whoTxt() || '（未填座號姓名）')}　｜　${esc(r.d)}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${r.how === 'time' ? '（時間到自動交卷）' : r.how === 'early' ? '（提早交卷）' : ''}</small></div>
+        <div class="pc-rhead"><div><b>🎨 小畫家能力檢定 成績單</b><small>${esc(r.who || whoTxt() || '（未填座號姓名）')}　｜　${esc(r.d)}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${HOWTXT[r.how] || ''}</small></div>
           <div class="pc-score"><span>${r.score}</span><small>／100 分</small></div></div>
         <div class="pc-rlevel">${lvl[0]} ${lvl[1]}　${r.stars ? `<b class="pc-gotstar">第一次檢定：獲得 ⭐×${r.stars}</b>` : `<span class="pc-nostar">（檢定星星只有第一次會給${e.starScore != null ? `，你第一次是 ${e.starScore} 分` : ''}；這次只記錄成績）</span>`}</div>
         <div class="pc-bars">${E.cats.map(([k, n, p]) => { const g = r.cats[k] || 0; return `<div class="pc-bar"><span>${n}</span><i><em style="width:${Math.round(g / p * 100)}%"></em></i><b>${fmt(g)}／${p}</b></div>`; }).join('')}</div>
@@ -322,6 +377,7 @@
       <div class="pc-noprint">${historyHtml()}</div></div>`;
   }
   const fmt = v => String(Math.round(v * 10) / 10);
+  const HOWTXT = { time: '（時間到自動交卷）', early: '（提早交卷）', leave: '（中途離開，自動交卷）' };
   function bindResult() { reportCanvas.img = null; const b = host.querySelector('#pcPdf'); if (b) b.addEventListener('click', savePdf); }
   // ── 成績單存成 PDF（v3.82.0：老師說不要列印，只要存 PDF；自己畫成圖片再包成 PDF，不跳列印視窗） ──
   const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans TC",sans-serif';
@@ -338,7 +394,7 @@
     T('🎨 小畫家能力檢定 成績單', M, y, 44, '#2b3445', true);
     T(String(r.score), PW - M - 130, y + 30, 110, '#d0628a', true, 'right'); T('／100 分', PW - M, y + 30, 30, '#8a7a9a', false, 'right');
     y += 52; T(whoTxt() || '（未填座號姓名）', M, y, 28, '#4a3f5a', true);
-    y += 40; T(`${r.d}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${r.how === 'time' ? '（時間到自動交卷）' : r.how === 'early' ? '（提早交卷）' : ''}`, M, y, 24, '#7a6a85');
+    y += 40; T(`${r.d}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${HOWTXT[r.how] || ''}`, M, y, 24, '#7a6a85');
     const lvl = r.score >= 90 ? '🏆 小畫家大師！' : r.score >= 75 ? '🥇 非常熟練！' : r.score >= 60 ? '🥈 大部分都會了！' : r.score >= 40 ? '🥉 再多練習幾關！' : '🌱 回魔法學院多練習吧！';
     y += 54; T(lvl, M, y, 30, '#2b3445', true);
     T(r.stars ? `第一次檢定：獲得 ⭐×${r.stars}` : `檢定星星只有第一次會給${e.starScore != null ? `（第一次 ${e.starScore} 分）` : ''}`, M + 380, y, 24, r.stars ? '#c98a00' : '#8a7a9a', !!r.stars);
@@ -603,6 +659,9 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
 .pc-exgo{font-size:1.2rem;padding:12px 24px;align-self:flex-start}
 .pc-timer{font-size:1.3rem;font-weight:bold;background:#eef7ff;color:#2a6fb0;border-radius:12px;padding:4px 12px;font-variant-numeric:tabular-nums}.pc-timer.low{background:#ffe5e5;color:#d32f2f;animation:ptGlow 1s infinite}
 .pc-dots i.no{background:#ffb3b3}
+.pc-qdots{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;max-width:560px}.pc-qdots button{width:26px;height:26px;border-radius:50%;border:2px solid #d8cfe6;background:#fff;color:#6a5a7a;font:bold 12px/1 inherit;padding:0;cursor:pointer}
+.pc-qdots button.ok{background:#7bd389;border-color:#7bd389;color:#fff;cursor:default}.pc-qdots button.now{background:#ff8fb6;border-color:#ff8fb6;color:#fff;box-shadow:0 0 0 3px #ffd6e6}.pc-qdots button.sk{background:#fff3c4;border-color:#f0c64a}
+.pc-qdots button:not(:disabled):hover{border-color:#ff8fb6}.pc-leave{display:inline-block;margin-left:6px;color:#b26a00;font-size:12px}
 .pc-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pc-items span{background:#f3f0f8;border-radius:999px;padding:3px 10px;font-size:.92rem}.pc-items span.on{background:#e3f6e5;color:#2e7d32;font-weight:bold}
 .pc-hist{margin-top:6px}.pc-hist table,.pc-rtab{border-collapse:collapse;width:100%;margin-top:6px;font-size:.92rem}.pc-hist td,.pc-hist th,.pc-rtab td,.pc-rtab th{border-bottom:1px solid #eee;padding:5px 8px;text-align:left}
 .pc-report{background:#fff;border:2px solid #f0e6ff;border-radius:18px;padding:16px}
@@ -676,9 +735,11 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
       document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
       const fb = document.getElementById('btnFullscreen');   // 學生自己按「⤡ 縮小」：這次先不要再自動全螢幕
       if (fb) fb.addEventListener('click', () => { if (visible) FS.off = FS.on(); }, true);
+      window.addEventListener('pagehide', () => { if (X && !X.finished && view === 'exam') finishExam('leave'); });   // v3.111.0：關網頁、重新整理＝交卷
     }
+    try { recoverLive(); } catch (e) { console.error(e); }
   };
-  P.show = function () { visible = true; syncFull(); if (view !== 'hub') FS.lock(); if (host && (!host.firstChild || view === 'hub' || view === 'map')) render();
+  P.show = function () { visible = true; try { recoverLive(); } catch (e) { console.error(e); } syncFull(); if (view !== 'hub') FS.lock(); if (host && (!host.firstChild || view === 'hub' || view === 'map')) render();
     if (jump && view === 'hub') { const el = document.getElementById(jump); if (el) el.scrollIntoView({ block: 'start' }); }
     jump = ''; };
   // v3.104.0：回到電腦教室首頁，捲到指定的分類。畫圖、闖關、檢定做到一半時不動它（回傳 false）
@@ -687,7 +748,8 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
     if (view === 'free' || (view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished)) return false;
     view = 'hub'; cur = null; jump = id || ''; return true;
   };
-  P.hide = function () { visible = false; FS.off = false; FS.unlock(); syncFull(); const a = document.getElementById('pcAsk'); if (a) a.remove(); try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
+  P.hide = function () { if (view === 'exam' && X && !X.finished) finishExam('leave');   // v3.111.0：換到別的分頁＝交卷
+    visible = false; FS.off = false; FS.unlock(); syncFull(); const a = document.getElementById('pcAsk'); if (a) a.remove(); try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
   P.isPlaying = () => visible && ((view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished));
-  P._t = { reportCanvas, canvasToPdf, exam: () => X, startExam, finishExam, onExamEvent, nextTask, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next, parseWho, makeWho, whoMissing, ask, FS };
+  P._t = { reportCanvas, canvasToPdf, exam: () => X, startExam, finishExam, onExamEvent, nextTask, goTask, nextOpen, saveLive, recoverLive, devId, historyHtml, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next, parseWho, makeWho, whoMissing, ask, FS };
 })();

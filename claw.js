@@ -8,6 +8,7 @@
 //   參考 PuppySprite 的夾娃娃機（claw_machine.py）：搖桿中間是精準區、🐢 慢速開關（Z）、在機台上拖曳換角度、看上面、
 //   夾子的影子落在最上層的盒子、夾著時看得到落點（在出口上面會變綠色）、天花板燈板、跑馬燈、取物口；成功率也提高一些。
 // v3.107.2（學生回報 12-26）：搬到出口時盒子碰到框就滑進去、算夾到，不會再彈回來；爪子下降中還夾不到盒子時，多按一下不會提早收爪；電腦慢時爪子照正常速度下降。
+// v3.110.1（學生回報 12-28「一直無法下抓」）：手指還按著搖桿也能按「下爪」；狗狗坐在按鈕後面不會再搶走那一下（pet_engine.js covers()）。
 // 規則：
 //   ‧ 次數是「一輪一輪」的：英語新關卡一輪 3 次、舊關卡一輪 1 次、老師蓋章一輪 10 次；每一輪夾到一個盒子就結束。先用老師送的，再用最早賺到的。14 天沒用完就過期。
 //   ‧ 每天（不管哪種來源）最多夾到 DAY_MAX 個盒子，沒用完的次數留到明天。
@@ -388,7 +389,11 @@ for(const n of['pointerup','pointercancel','lostpointercapture'])st.addEventList
 const kd=e=>{if(e.target.tagName=='INPUT')return;if(e.key=='Escape'&&!BUSY()){close();return}if((e.key=='z'||e.key=='Z')&&!e.repeat){setSlow();return}if(/^Arrow/.test(e.key)){keys[e.key]=1;mix();e.preventDefault()}else if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!e.repeat)press();e.preventDefault()}};
 const ku=e=>{if(keys[e.key]){keys[e.key]=0;mix()}},bl=()=>{keys={};joy={x:0,y:0};mix()};
 addEventListener('keydown',kd);addEventListener('keyup',ku);addEventListener('blur',bl);
-$('go').addEventListener('click',()=>{au();press()});
+/* 學生回報「一直無法下抓」（2026-12-28）：另一隻手指還按著搖桿時，平板不會送出 click，所以手指一碰到按鈕就算；後面跟著來的 click 不重複算 */
+let tapT=-1e9;const tapped=e=>{if(e.pointerType!='mouse')tapT=performance.now()};
+$('go').addEventListener('pointerdown',e=>{if(e.pointerType=='mouse'||$('go').disabled)return;tapped(e);au();press()});
+for(const n of['pointerup','pointercancel'])$('go').addEventListener(n,tapped);
+$('go').addEventListener('click',e=>{au();if(e.detail&&performance.now()-tapT<700)return;press()});
 const VW=[['看正面',0,0],['看角落',.5,0],['看側面',1,0],['看上面',0,1]];let vi=0;
 $('view').addEventListener('click',()=>{vi=(vi+1)%4;sideT=VW[vi][1];hgtT=VW[vi][2];$('view').textContent=VW[(vi+1)%4][0];mix()});
 /* v3.94.0：在機台上按住拖曳：左右轉角度、上下改高低（參考 PuppySprite） */
@@ -399,7 +404,7 @@ let slow=false;const setSlow=()=>{slow=!slow;$('slow').setAttribute('aria-presse
 $('wok').addEventListener('click',()=>{$('win').hidden=true;$('box').classList.remove('in');if(B.length<9)fill();restock();setPhase('open');wt=1.6});
 $('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent='聲音：'+(muted?'關':'開')});
 /* ── 聲音 ── */
-let A=null,hum=null;function au(){if(A)return;try{A=new(window.AudioContext||webkitAudioContext)();const o=A.createOscillator(),f=A.createBiquadFilter();hum=A.createGain();o.type='sawtooth';o.frequency.value=74;f.frequency.value=330;hum.gain.value=0;o.connect(f).connect(hum).connect(A.destination);o.start()}catch(e){A=null}}
+let A=null,hum=null;function au(){if(A){if(A.state!='running'&&A.resume)A.resume().catch(()=>{});return}try{A=new(window.AudioContext||webkitAudioContext)();const o=A.createOscillator(),f=A.createBiquadFilter();hum=A.createGain();o.type='sawtooth';o.frequency.value=74;f.frequency.value=330;hum.gain.value=0;o.connect(f).connect(hum).connect(A.destination);o.start()}catch(e){A=null}}
 function tone(k){if(!A||muted||window.PUPPY_SOUND_OFF)return;(k==2?[523,659,784,1047]:k?[190,120]:[420]).forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+i*(k==2?.11:.06);o.type=k==2?'triangle':'square';o.frequency.value=f;g.gain.setValueAtTime(k==2?.16:.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(A.destination);o.start(t);o.stop(t+.22)})}
 /* ── 主迴圈 ── */
 const size=()=>{const c=$('cv').parentElement,w=c.clientWidth,h=c.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};const ro=new ResizeObserver(size);ro.observe($('cv').parentElement);size();

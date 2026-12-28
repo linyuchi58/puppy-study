@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.110.0';
-  const APP_BUILD = '20261228-1';
+  const APP_VERSION = 'v3.111.0';
+  const APP_BUILD = '20261228-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5971,6 +5971,27 @@
           const h = PP._t.data().exam.hist, h0 = h[0], h1 = h[1];
           ok(PP.EXAM.ver >= 2 && PP.EXAM.tasks.every(t => t.n) && h0.q.length === 24 && h0.q.every((g, k) => g === PP.EXAM.tasks[k].pts) && h0.qt.length === 24 && Array.isArray(h0.qk) && h0.qv === PP.EXAM.ver && h1.q.every(g => g === 0),
             '能力檢定 v3.83.0：每次紀錄都有每一題得分、秒數、跳過題目、題目版本（給老師的雲端試算表）');
+        }
+        { // v3.111.0：點題號自由換題、跳過的可以回來做；離開／換分頁＝交卷；當機補交一次（別台正在考的不搶）；歷次紀錄顯示當時填的座號姓名
+          const T = PP._t, keep = JSON.stringify(state.paintc), E = PP.EXAM;
+          state.paintc.exam.who = '6年1班1號 測試甲'; T.startExam(); const X1 = T.exam();
+          const live0 = !!T.data().exam.live && T.data().exam.live.t0 === X1.t0;
+          document.querySelector('#pcSkipQ').click(); const sk = X1.i === 1 && X1.qk.includes(0);
+          T.goTask(5); const j5 = X1.i === 5; X1.got[5] = E.tasks[5].pts; T.nextTask(); const after5 = X1.i === 6;
+          document.querySelector('#pcDots [data-k="0"]').click(); const back0 = X1.i === 0;
+          X1.got[0] = E.tasks[0].pts; T.goTask(0); T.goTask(5); const lock = X1.i === 0;   // 做完的題目不能再進去
+          T.finishExam('leave'); const h = T.data().exam.hist, r = h[h.length - 1];
+          const okLeave = r.how === 'leave' && r.who === '6年1班1號 測試甲' && r.q[0] === E.tasks[0].pts && r.q[5] === E.tasks[5].pts && !r.qk.includes(0) && !T.data().exam.live && T.data().exam.liveDone === X1.t0;
+          T.startExam(); const X2 = T.exam(); X2.got[2] = E.tasks[2].pts; T.saveLive(); X2.finished = true; clearInterval(X2.timer);   // 假裝當機：沒交卷
+          const n0 = h.length; T.data().exam.live.dev = 'other'; T.recoverLive(); const notOther = h.length === n0 && !!T.data().exam.live;
+          T.data().exam.live.dev = T.devId(); T.recoverLive(); T.recoverLive(); const rr = T.data().exam.hist.slice(-1)[0];
+          const okRec = h.length === n0 + 1 && rr.how === 'leave' && rr.q[2] === E.tasks[2].pts && !T.data().exam.live;
+          T.data().exam.live = { t0: X2.t0, end: X2.end, at: Date.now(), got: [], dev: T.devId() }; T.recoverLive(); const noDup = h.length === n0 + 1 && !T.data().exam.live;
+          T.setView('examIntro'); T.startExam(); PP.hide(); const h2 = T.data().exam.hist, rh = h2[h2.length - 1]; switchTab('computer');
+          T.setView('examIntro'); const hist = document.querySelector('#tab-computer .pc-hist');
+          ok(live0 && sk && j5 && after5 && back0 && lock && okLeave && notOther && okRec && noDup && rh.how === 'leave' && h2.length === Math.min(30, n0 + 2) && hist && /當時填的班級座號姓名/.test(hist.innerHTML) && /6年1班1號 測試甲/.test(hist.innerHTML) && /中途離開/.test(hist.innerHTML),
+            `能力檢定 v3.111.0：自由換題、跳過可回來、做完的鎖住；離開／換分頁＝交卷存檔；當機補交一次、不重複、別台正在考不搶；歷次紀錄有當時座號姓名（${[live0, sk, j5, after5, back0, lock, okLeave, notOther, okRec, noDup].map(Number).join('')}）`);
+          state.paintc = JSON.parse(keep);
         }
         { // v3.82.0：一筆畫星星、曲線八成像、PDF、工具列一排
           const sp = H.starOrd(400, 262, 210), wrong = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [400 + Math.cos(a) * 210, 262 + Math.sin(a) * 210]; });
