@@ -267,7 +267,12 @@
       return saveCsv('小畫家題目分析_' + day + '.csv', ['題號', '題目', '配分', '作答人數（最近一次）', '拿滿分人數', '拿滿分比例', '平均得分', '按跳過人數', '平均花幾秒', '沒拿到分的學生'],
         qa.map(a => ['第' + (a.i + 1) + '題', a.n, a.p, a.cnt, a.full, a.cnt ? a.rate + '%' : '', a.cnt ? a.avg : '', a.skip, a.cnt ? a.avgSec : '', a.zero.join('、')]));
     }
-    // v3.110.0（老師 12-28：「依序列出最近、前一次...的分數及日期時間，我可以自己抓出想要的根據分數」）：和試算表「小畫家檢定成績」一樣的欄位
+    // v3.111.0（老師 12-28）：每考一次一列，依班級座號、日期時間（近→遠）排，班級座號下一欄是註冊信箱；和試算表「小畫家檢定成績」一樣的欄位
+    if (P.att) return saveCsv('小畫家檢定成績_' + day + '.csv',
+      ATT_HEAD.concat(P.cats.map(c => c[1] + '（' + c[2] + '）')).concat(P.q.map((x, i) => '第' + (i + 1) + '題 ' + x[0] + '（' + x[1] + '分）')),
+      P.att.map(a => [a.cs, a.em, a.nm, a.d, a.s, a.no, mmss(a.t), HOW[a.h] || a.h || '', a.k + '／' + a.n, a.q ? a.sk : '（舊版沒記）', a.alt || '', a.st || '']
+        .concat(P.cats.map(c => (a.c || {})[c[0]] || 0)).concat(P.q.map((x, i) => a.q ? (+a.q[i] || 0) : ''))));
+    // v3.110.0（雲端第 14 版）：一位學生一列，最近一次、前一次……
     const rows = P.rows.filter(r => r.n > 0), N = 10, nth = k => k === 0 ? '最近一次' : k === 1 ? '前一次' : `前 ${k} 次`, recH = [];
     for (let k = 0; k < N; k++) recH.push(nth(k) + '分數', nth(k) + '日期時間');
     return saveCsv('小畫家檢定成績_' + day + '.csv',
@@ -280,6 +285,8 @@
           .concat(P.cats.map(c => (r.c || {})[c[0]] || 0)).concat(P.q.map((x, i) => r.q ? (+r.q[i] || 0) : ''));
       }));
   }
+  const HOW = { end: '做完', submit: '交卷', time: '時間到', early: '提早交卷', leave: '中途離開（自動交卷）' };
+  const ATT_HEAD = ['班級座號（這次填的）', '註冊信箱', '姓名（這次填的）', '日期時間', '分數', '這個帳號第幾次檢定', '用時（分:秒）', '怎麼結束', '完成題數', '沒做的題數', '⚠️ 這個帳號也填過', '這次給的星星'];
   const prevTxt = pv => (pv || []).map(x => `${String(x[0]).slice(5, 16).replace('-', '/')} ${x[1]}分`).join('、');
   const practice = r => (+r.tot || 0) + (+r.n || 0) * 3;    // 多練習排行：魔法學院每練一次 1 分、每考一次檢定 3 分
   function paint(res) {
@@ -288,22 +295,26 @@
     const tested = P.rows.filter(r => r.n > 0), withQ = tested.filter(r => r.q);
     const qa = P.qa.slice().sort((a, b) => (a.cnt ? a.rate : 101) - (b.cnt ? b.rate : 101) || a.i - b.i);
     const cell = (g, i) => g === '' || g == null ? '<td class="qc"></td>' : `<td class="qc ${g >= P.q[i][1] ? 'qf' : g > 0 ? 'qp' : 'q0'}">${g}</td>`;
-    const nw = !!P.main;    // 雲端第 14 版才有每次分數、練習次數、標章
+    const nw = !!P.att;     // 雲端第 15 版才有「每次檢定一列」
     const avg = tested.length ? Math.round(tested.reduce((s, r) => s + (+r.l || 0), 0) / tested.length) : 0;
     const top = P.rows.filter(r => practice(r) > 0).sort((a, b) => practice(b) - practice(a) || (b.pd || 0) - (a.pd || 0)).slice(0, 10);
     const impTxt = v => v === '' || v == null ? '—' : v > 0 ? `<b class="up">+${v}</b>` : v < 0 ? `<span class="down">${v}</span>` : '0';
     return `<div class="card"><h2>🎨 小畫家能力檢定成績</h2>
       <div class="row noprint"><button id="stPcCsv">⬇️ 下載小畫家成績（Excel 可開）</button><button id="stPqCsv">⬇️ 下載題目分析</button>${RES.url ? '<button id="stSheet2">📊 開啟 Google 試算表</button>' : ''}</div>
-      <p class="note">Google 試算表裡也有一樣的資料（每小時自動更新）：「小畫家檢定成績」「小畫家題目分析」「小畫家闖關進度」「小畫家每次檢定」4 個分頁。每位學生依序列出<b>最近一次、前一次、再前一次……</b>的分數和日期時間，老師可以對照上課時間，自己挑要記哪一次。格子顏色：<span class="qf">　滿分　</span> <span class="qp">　部分分　</span> <span class="q0">　0 分　</span>。</p>
-      ${!nw ? `<p class="msg info">這份成績是 ${esc(String(res.at || '').slice(5, 16))} 用舊版雲端程式整理的，還沒有每一次的分數和日期時間、進步、魔法學院練習次數、鼓勵標章。<br>請按上面的「🔄 立刻更新」重新整理一次（剛整理過要等 5 分鐘）。如果更新後還看到這段，代表 Apps Script 還沒部署 <b>雲端同步/Code.gs（第 14 版）</b>：打開部署網址要看到 <code>"v":14</code>。</p>` : ''}
+      <p class="note">Google 試算表裡也有一樣的資料（每小時自動更新）：「小畫家檢定成績」（<b>每考一次一列</b>，照班級座號、日期時間由近到遠排，班級座號下一欄是註冊信箱）「小畫家題目分析」「小畫家闖關進度」（練習量、進步、鼓勵標章）3 個分頁。老師對照上課時間，自己挑要記哪一次；同一個帳號填過別的班級座號會標「⚠️」。格子顏色：<span class="qf">　滿分　</span> <span class="qp">　部分分　</span> <span class="q0">　0 分　</span>。</p>
+      ${!nw ? `<p class="msg info">這份成績是 ${esc(String(res.at || '').slice(5, 16))} 用舊版雲端程式整理的，還沒有「每考一次一列」和填錯座號的提醒。<br>請按上面的「🔄 立刻更新」重新整理一次（剛整理過要等 5 分鐘）。如果更新後還看到這段，代表 Apps Script 還沒部署 <b>雲端同步/Code.gs（第 15 版）</b>：打開部署網址要看到 <code>"v":15</code>。</p>` : ''}
       ${tested.length ? `<p>考過的學生 <b>${tested.length}</b> 位，最近一次平均 <b>${avg}</b> 分。${tested.length > withQ.length ? `<span class="small">（有 ${tested.length - withQ.length} 位最近一次是舊版紀錄，沒有每一題的分數）</span>` : ''}</p>` : '<p class="msg info">還沒有學生考過小畫家能力檢定。</p>'}</div>
       ${withQ.length ? `<div class="card"><h2>🧗 哪一題最多人卡住（最近一次）</h2><p class="note">拿滿分比例低的排在上面。「沒拿到分的學生」可以直接找來個別指導。</p>
       <div class="tablewrap"><table><tr><th>題目</th><th class="n">配分</th><th class="n">作答</th><th style="width:16%">拿滿分比例</th><th class="n">平均分</th><th class="n">按跳過</th><th class="n">平均秒數</th><th>沒拿到分的學生</th></tr>
       ${qa.filter(a => a.cnt).map(a => `<tr><td><b>第 ${a.i + 1} 題</b> ${esc(a.n)}</td><td class="n">${a.p}</td><td class="n">${a.cnt}</td><td>${bar(a.full, a.cnt, a.rate < 50 ? 'orange' : '')}<span class="small">${a.rate}%（${a.full} 人）</span></td><td class="n">${a.avg}</td><td class="n">${a.skip}</td><td class="n">${a.avgSec}</td><td class="small">${esc(a.zero.join('、')) || '—'}</td></tr>`).join('')}
       </table></div></div>` : ''}
       ${top.length ? `<div class="card"><h2>🏆 願意多練習的學生</h2><p class="note">照練習量排（魔法學院每練一關算 1、每考一次檢定算 3），可以在課堂上公開表揚。鼓勵標章：${(P.badges || []).map(b => esc(b[0] + ' ' + b[1])).join('、') || '（雲端第 14 版才有）'}。</p>
-      <ol class="rank">${top.map(r => `<li><b>${esc(r.w || r.em)}</b>　魔法學院 ${r.nd}／${P.lessons.length} 關${r.tot != null ? `、練了 ${r.tot} 次` : ''}${r.pd ? `、最近 30 天 ${r.pd} 天` : ''}、檢定 ${r.n} 次${(r.bd || []).length ? `　<span class="badge">${esc(r.bd.join(' '))}</span>` : ''}</li>`).join('')}</ol></div>` : ''}
-      ${tested.length ? `<div class="card"><h2>📋 每位學生的成績</h2><p class="note">「最近一次」下面小字是日期時間；「之前每次」由近到遠排（日期 時間 分數），上課考的是哪一次，對照時間就找得到。題目欄是最近一次的得分，把滑鼠移到題號上可以看題目名稱。</p>
+      <ol class="rank">${top.map(r => `<li><b>${esc(r.w || r.em)}</b>　魔法學院 ${r.nd}／${P.lessons.length} 關${r.tot != null ? `、練了 ${r.tot} 次` : ''}${r.pd ? `、最近 30 天 ${r.pd} 天` : ''}、檢定 ${r.n} 次${r.imp !== '' && r.imp != null && r.n >= 2 ? `（進步 ${impTxt(r.imp)}）` : ''}${(r.bd || []).length ? `　<span class="badge">${esc(r.bd.join(' '))}</span>` : ''}</li>`).join('')}</ol></div>` : ''}
+      ${nw && P.att.length ? `<div class="card"><h2>📋 每次檢定成績（每考一次一列）</h2><p class="note">照<b>這次填的班級座號</b>、日期時間由近到遠排。班級座號下一欄是註冊信箱：同一個信箱出現在不同班級座號，就是有一次填錯了（「⚠️ 也填過」那欄會寫出來）。題目欄是這一次每一題的得分，把滑鼠移到題號上可以看題目名稱。</p>
+      <div class="tablewrap"><table class="pt"><tr><th>班級座號</th><th>註冊信箱</th><th>姓名</th><th>日期時間</th><th class="n">分數</th><th class="n">第幾次</th><th>怎麼結束</th><th>⚠️ 也填過</th>${P.q.map((x, i) => `<th class="qc" title="第${i + 1}題 ${esc(x[0])}（${x[1]}分）">${i + 1}</th>`).join('')}</tr>
+      ${P.att.map(a => `<tr${a.alt ? ' class="warn"' : ''}><td>${esc(a.cs || '—')}</td><td class="small">${esc(a.em)}</td><td>${esc(a.nm)}</td><td class="small">${esc(a.d)}</td><td class="n main"><b>${a.s}</b></td><td class="n">${a.no}</td><td class="small">${esc(HOW[a.h] || a.h || '')}</td><td class="small">${a.alt ? `<b class="down">${esc(a.alt)}</b>` : ''}</td>${P.q.map((x, i) => cell(a.q ? a.q[i] : '', i)).join('')}</tr>`).join('')}
+      </table></div></div>` : ''}
+      ${!nw && tested.length ? `<div class="card"><h2>📋 每位學生的成績</h2><p class="note">「最近一次」下面小字是日期時間；「之前每次」由近到遠排（日期 時間 分數），上課考的是哪一次，對照時間就找得到。題目欄是最近一次的得分，把滑鼠移到題號上可以看題目名稱。</p>
       <div class="tablewrap"><table class="pt"><tr><th>座號／姓名</th><th class="n">最近一次</th><th>之前每次（近→遠）</th><th class="n">次數</th><th class="n">進步</th><th class="n">魔法學院</th><th>標章</th>${P.q.map((x, i) => `<th class="qc" title="第${i + 1}題 ${esc(x[0])}（${x[1]}分）">${i + 1}</th>`).join('')}</tr>
       ${tested.map(r => `<tr><td>${esc(r.w || r.em)}${r.w ? `<div class="small">${esc(r.em)}</div>` : ''}</td><td class="n main"><b>${r.l}</b><div class="small">${esc(String(r.ld || '').slice(5, 16).replace('-', '/'))}</div></td><td class="small">${esc(prevTxt((r.pv || []).slice(1))) || '—'}</td><td class="n">${r.n}</td><td class="n">${impTxt(r.imp)}</td><td class="n">${r.nd}／${P.lessons.length}${r.tot != null ? `<div class="small">練 ${r.tot} 次</div>` : ''}</td><td class="small">${esc((r.bd || []).map(b => b.slice(0, 2)).join(''))}</td>${P.q.map((x, i) => cell(r.q ? r.q[i] : '', i)).join('')}</tr>`).join('')}
       </table></div></div>` : ''}`;
@@ -441,9 +452,9 @@
     no_bk: '找不到這份備份，請再找一次學生。',
     wait: '剛剛才更新過，請過幾分鐘再按（避免試算表太忙）。'
   };
-  // v3.110.2：剛換成第 14 版雲端時，存著的還是舊程式整理的結果（沒有 res.paint.main）→ 打開這頁就自動重新整理一次（只試一次）
+  // v3.110.2：剛換新版雲端時，存著的還是舊程式整理的結果 → 打開這頁就自動重新整理一次（只試一次）。v3.111.0 起看 res.paint.att（第 15 版才有）
   let autoTried = false;
-  function needsRefresh(res) { return !!(res && res.paint && !res.paint.main); }
+  function needsRefresh(res) { return !!(res && res.paint && !res.paint.att); }
   async function runNow() {
     const b = $('stRun'); if (b) { b.disabled = true; b.textContent = '整理中…（可能要 1 分鐘）'; }
     try {
@@ -540,8 +551,20 @@
       ok(h5.includes('class="qc q0">0<') && h5.includes('class="qc qp">2<') && h5.includes('class="qc qf">4<') && $('stSheet') && $('stSheet2') && $('stPcCsv') && $('stPqCsv'), '小畫家成績：滿分／部分分／0 分不同顏色；有下載、開啟試算表的按鈕');
       const c1 = paintCsv(fake, 's'), c2 = paintCsv(fake, 'q');
       ok(c1.length === 2 && /^"座號／姓名","信箱","最近一次分數","最近一次日期時間","前一次分數","前一次日期時間","前 2 次分數"/.test(c1[0]) && /^"5年3班12號 王小明","a@x.tw","93","2026-12-21 08:00","100","2026-12-20 11:00","62","2026-12-20 10:00",""/.test(c1[1]) && /"更早的分數（新→舊）","檢定次數"/.test(c1[0]) && /第13題 題12（4分）/.test(c1[0]) && c2[1].startsWith('"第13題"'), '小畫家成績：下載的 CSV 依序是最近一次、前一次、前 2 次……的分數和日期時間；題目分析最難的在第一列');
-      delete fake.paint.main; render();
-      ok(/第 14 版/.test($('app').innerHTML) && /立刻更新/.test($('app').innerHTML) && /class="n main"><b>93<\/b>/.test($('app').innerHTML) && needsRefresh(fake) && !needsRefresh({ paint: { main: 'recent' } }) && !needsRefresh({}), '舊程式整理的結果：提示按「立刻更新」，還不行才是沒部署第 14 版；打開時會自動重新整理（只限沒有 main 的結果）');
+      ok(/第 15 版/.test($('app').innerHTML) && /立刻更新/.test($('app').innerHTML) && /class="n main"><b>93<\/b>/.test($('app').innerHTML) && needsRefresh(fake) && !needsRefresh({ paint: { att: [] } }) && !needsRefresh({}), '舊程式（第 14 版以前）整理的結果：提示按「立刻更新」，還不行才是沒部署第 15 版；打開時會自動重新整理（只限沒有 att 的結果）');
+      { // v3.111.0：每考一次一列，班級座號→信箱；同一帳號填過別的座號標⚠️
+        const q0 = full.slice(); q0[12] = 0;
+        fake.paint.att = [{ cs: '5年3班12號', em: 'a@x.tw', nm: '王小明', d: '2026-12-21 08:00', s: 93, no: 3, t: 600, h: 'end', k: 23, n: 24, sk: 1, alt: '6年1班1號', st: 0, c: { basic: 15 }, q: q0 },
+          { cs: '5年3班12號', em: 'a@x.tw', nm: '王小明', d: '2026-12-20 10:00', s: 62, no: 1, t: 1800, h: 'time', k: 15, n: 24, sk: 2, alt: '6年1班1號', st: 6, c: {}, q: full },
+          { cs: '6年1班1號', em: 'a@x.tw', nm: '王小明', d: '2026-12-20 11:00', s: 20, no: 2, t: 300, h: 'leave', k: 5, n: 24, sk: 0, alt: '5年3班12號', st: 0, c: {}, q: null }];
+        fake.paint.main = 'att'; render();
+        const h6 = $('app').innerHTML, t6 = h6.slice(h6.indexOf('每次檢定成績'));
+        const c3 = paintCsv(fake, 's');
+        ok(!needsRefresh(fake) && !/用舊版雲端程式整理/.test(h6) && !h6.includes('每位學生的成績') && t6.indexOf('6年1班1號</td>') > t6.indexOf('5年3班12號</td>') && (t6.match(/class="warn"/g) || []).length === 3 && t6.includes('中途離開（自動交卷）') && t6.includes('<b class="down">6年1班1號</b>') && t6.includes('class="qc q0">0<'),
+          'v3.111.0 網頁：每考一次一列（照雲端排好的順序）、填過別的座號整列淡紅並寫出來、中途離開看得到');
+        ok(c3.length === 4 && /^"班級座號（這次填的）","註冊信箱","姓名（這次填的）","日期時間","分數","這個帳號第幾次檢定"/.test(c3[0]) && /^"5年3班12號","a@x.tw","王小明","2026-12-21 08:00","93","3","10:00","做完","23／24","1","6年1班1號",""/.test(c3[1]) && /"中途離開（自動交卷）","5／24","（舊版沒記）","5年3班12號"/.test(c3[3]),
+          'v3.111.0 下載：和試算表一樣每次一列，班級座號下一欄是註冊信箱');
+      }
       delete fake.paint; RES.url = '';
     }
     tab = 'overview'; stuSort = { k: 'd', desc: true }; RES = null; show(''); topMsg('');
