@@ -21,7 +21,17 @@
     maiden: '未婚的；少女；第一次的',
     hell: '地獄',
     go: '去；走；進行',
-    game: '比賽；遊戲；玩耍'
+    game: '比賽；遊戲；玩耍',
+    // v3.116.2：國小入門的字，原本的解釋寫錯、太冷門或會誤導（學生回報：world 是世界，地球是 earth）
+    world: '世界', school: '學校', part: '部分；零件', home: '家；在家',
+    party: '派對；聚會', guy: '傢伙；男生', stay: '停留；留下', son: '兒子',
+    daughter: '女兒', mother: '母親；媽媽', father: '父親；爸爸', club: '社團；俱樂部',
+    blue: '藍色的；藍色', dog: '狗', eat: '吃', hold: '握住；舉行',
+    stop: '停止；阻止', please: '請；使高興', person: '人', type: '類型；打字',
+    child: '孩子；小孩', born: '出生的；天生的', pick: '挑選；摘', past: '過去的；經過',
+    first: '第一；首先', time: '時間；次數', easy: '容易的；簡單的', ground: '地面；土地',
+    word: '字；單字', sorry: '抱歉的；難過的', video: '影片；影像', break: '打破；休息',
+    meet: '遇見；見面', great: '很棒的；偉大的', send: '寄；傳送'
   };
   const V = window.VOCAB_CEEC;
   if (!V || !Array.isArray(V.words)) return;
