@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.113.2';
-  const APP_BUILD = '20261228-9';
+  const APP_VERSION = 'v3.114.0';
+  const APP_BUILD = '20261228-10';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -481,6 +481,7 @@
     if (!base.pets.unlocked['dog:威爾斯柯基']) base.pets.unlocked['dog:威爾斯柯基'] = todayStr();
     if (!base.pets.bond || typeof base.pets.bond !== 'object') base.pets.bond = {};
     normalizeQQ(base.pets);   // v3.47.0：QQ龍的顏色和造型
+    if (window.PuppyStandee && !window.PuppyStandee.isSkin(base.pets.standee)) delete base.pets.standee;   // v3.114.0：立牌造型（沒選過就用預設款）
     if (!base.eng || typeof base.eng !== 'object') base.eng = defaultData().eng;
     if (!base.eng.words || typeof base.eng.words !== 'object') base.eng.words = {};
     if (!Array.isArray(base.eng.mistakes)) base.eng.mistakes = [];
@@ -1576,9 +1577,8 @@
         t: performance.now() / 1000, lineScale: Math.max(0.6, r / 60)
       });
       if (info && window.PuppyWear) window.PuppyWear.draw(ctx, qqWear2D(wearOf(acc), look.outfits), info.anchor);
-    } else if (pid === 'standee' && window.PuppyStandee && window.PuppyStandee.ready()) {
-      // v3.53.0：🖼 我的立牌放了自己拍的照片或上傳的圖片
-      window.PuppyStandee.draw(ctx, cx, cy + r * 1.12, r * 2.25, 0, wearOf(acc));   // v3.108.1：帽子、眼鏡、圍巾也畫上去
+    } else if (pid === 'standee' && window.PuppyStandee && window.PuppyStandee.draw(ctx, cx, cy + r * 1.12, r * 2.25, 0, wearOf(acc))) {
+      // v3.53.0：🖼 我的立牌；v3.114.0：學生自己選的造型，圓圈裡是自己的照片或笑臉（上面那一行就畫好了）
     } else {
       const petRow = PETS.find(p => p[0] === pid) || PETS[0];
       ctx.beginPath();
@@ -3150,15 +3150,26 @@
   //  分頁 3：📖 寵物圖鑑與配件
   // ════════════════════════════════════════════════════════════════════
   // v3.53.0：🖼 我的立牌相框裡的兩個按鈕（有圖片時多一個「拿掉」）
+  // v3.114.0：按鈕移到圖的下面（才不會蓋住造型），多一個「換造型」
   function standeeBtnsHtml() {
-    // v3.53.1：要有輸入同步碼（雲端登入）才能放照片，照片也只在登入時出現（老師 12-09）
-    if (!window.PuppyStandee.canUse()) return `<div class="stn-btns"><button type="button" class="stn-btn" data-standee="login" title="到「搬家碼／備份」輸入同步碼">🔑 輸入同步碼<br>才能放照片</button></div>`;
+    const skin = '<button type="button" class="stn-btn stn-skin-btn" data-stn-open="1">🎨 換造型</button>';
+    // v3.53.1：要有輸入同步碼（雲端登入）才能放照片，照片也只在登入時出現（老師 12-09）；換造型不用登入
+    if (!window.PuppyStandee.canUse()) return `<div class="stn-btns">${skin}<button type="button" class="stn-btn" data-standee="login" title="到「搬家碼／備份」輸入同步碼">🔑 輸入同步碼才能放照片</button></div>`;
     const has = window.PuppyStandee.has();
-    return `<div class="stn-btns${has ? ' has' : ''}">
+    return `<div class="stn-btns">${skin}
         <button type="button" class="stn-btn" data-standee="camera">📷 拍照</button>
         <button type="button" class="stn-btn" data-standee="file">🖼️ 上傳圖片</button>
-        ${has ? '<button type="button" class="stn-btn stn-clear" data-standee="clear" title="拿掉圖片，換回空的相框">✕</button>' : ''}</div>`;
+        ${has ? '<button type="button" class="stn-btn stn-clear" data-standee="clear" title="拿掉照片，換回笑臉">✕ 拿掉照片</button>' : ''}</div>`;
   }
+  function setStandeeSkin(id) {
+    if (!window.PuppyStandee.isSkin(id)) return false;
+    state.pets.standee = id;
+    saveState();
+    renderDexTab();
+    updatePetSidebar();
+    return true;
+  }
+  if (window.PuppyStandee) window.PuppyStandee.setSkinSource(() => state && state.pets && state.pets.standee);
   if (window.PuppyStandee) window.PuppyStandee.onChange(() => {
     try { if (activeTab === 'dex') renderDexTab(); updatePetSidebar(); } catch (e) { /* 忽略 */ }
   });
@@ -3196,7 +3207,7 @@
             const isCurrent = pid === curPet;
             return `
               <div class="dex-card ${unlocked ? '' : 'locked'}">
-                <div class="dex-pic-wrap"><canvas class="dex-pic ${unlocked ? '' : 'dex-pic-locked'}" data-pic="${pid}" width="160" height="128" aria-label="${unlocked ? name : '還沒解鎖'}"></canvas>${unlocked ? '' : '<span class="dex-pic-lock">🔒</span>'}${unlocked && pid === 'standee' && window.PuppyStandee ? standeeBtnsHtml() : ''}</div>
+                <div class="dex-pic-wrap"><canvas class="dex-pic ${unlocked ? '' : 'dex-pic-locked'}" data-pic="${pid}" width="160" height="128" aria-label="${unlocked ? name : '還沒解鎖'}"></canvas>${unlocked ? '' : '<span class="dex-pic-lock">🔒</span>'}</div>${unlocked && pid === 'standee' && window.PuppyStandee ? standeeBtnsHtml() : ''}
                 <div style="font-weight:800;font-size:1.08rem;margin-top:4px;">${unlocked ? name : `？？？ (${name})`}</div>
                 <div style="font-size:0.86rem;color:var(--muted);margin:4px 0;">
                   拿手：${subj[0]} ${subj[1]}
@@ -3230,15 +3241,25 @@
         drawDogOnCanvas(c, w / 2, h / 2 + 14, 44, cv.dataset.pic, wearHere, 'normal', 0);
       } catch (e) { /* 忽略 */ }
     });
+    const skinBtn = wrap.querySelector('[data-stn-open]');
+    if (skinBtn) skinBtn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      window.PuppyStandee.openPicker(curPet === 'standee' ? curWear() : null, (id, name) => {
+        const y = document.body.scrollTop;
+        setStandeeSkin(id);
+        document.body.scrollTop = y;
+        petSay(curPet === 'standee' ? `🎨 立牌換成「${name}」了！` : `🎨 立牌換成「${name}」了！按「換上牠」，牠就會陪你走來走去喔！`, 'happy');
+      });
+    });
     // v3.53.0：🖼 我的立牌：📷 拍照、🖼️ 上傳圖片
     wrap.querySelectorAll('[data-standee]').forEach(btn => btn.addEventListener('click', async ev => {
       ev.stopPropagation();
       const mode = btn.dataset.standee;
       if (mode === 'login') { switchTab('transfer'); petSay('🔑 在這裡輸入同步碼登入以後，就可以幫立牌拍照、上傳圖片囉！', 'happy'); return; }
       if (mode === 'clear') {
-        if (!await PuppyAsk('要拿掉立牌裡的圖片，換回空的相框嗎？')) return;
+        if (!await PuppyAsk('要拿掉立牌裡的照片，換回笑臉嗎？')) return;
         window.PuppyStandee.clear();
-        petSay('🖼 立牌換回空的相框了。', 'normal');
+        petSay('🖼 立牌換回笑臉了。', 'normal');
         return;
       }
       window.PuppyStandee.pick(mode, (ok, err) => {
@@ -5899,23 +5920,22 @@
         ST._t.setAccount(() => '');
         state.pets.unlocked.standee = todayStr();
         renderDexTab();
-        const b0 = document.querySelector('#tab-dex canvas[data-pic="standee"]').parentNode.querySelectorAll('[data-standee]');
+        const b0 = document.querySelectorAll('#tab-dex [data-standee]');
         ok(b0.length === 1 && b0[0].dataset.standee === 'login' && !ST.canUse() && ST._t.save('x') === false, '沒有輸入同步碼：立牌只有「🔑 輸入同步碼才能放照片」，不能存照片');
         ST._t.setAccount(() => 'selftest-a');
         let keep = null; try { keep = localStorage.getItem(ST._t.keyNow()); } catch (e) { /* 忽略 */ }
         ST._t.save('');
         renderDexTab();
-        const card = document.querySelector('#tab-dex canvas[data-pic="standee"]');
-        const btns = card && card.parentNode.querySelectorAll('[data-standee]');
-        ok(btns && btns.length === 2 && btns[0].dataset.standee === 'camera' && btns[1].dataset.standee === 'file', '寵物圖鑑「我的立牌」相框裡有「📷 拍照」「🖼️ 上傳圖片」兩個按鈕');
+        const btns = document.querySelectorAll('#tab-dex [data-standee]');
+        ok(btns && btns.length === 2 && btns[0].dataset.standee === 'camera' && btns[1].dataset.standee === 'file', '寵物圖鑑「我的立牌」下面有「📷 拍照」「🖼️ 上傳圖片」兩個按鈕');
         const cv = document.createElement('canvas'); cv.width = 800; cv.height = 600;
         const cx = cv.getContext('2d'); cx.fillStyle = '#3a8'; cx.fillRect(0, 0, 800, 600);
         const u = ST._t.toDataUrl(cv, 800, 600);
         ok(/^data:image\/jpeg/.test(u) && u.length < 60000 && ST._t.save(u) && ST.has(), '圖片裁成 4:5、存成小小的 JPEG（' + Math.round(u.length / 1024) + ' KB），存在這台裝置');
         ok(!JSON.stringify(state).includes('data:image'), '立牌的圖片不放進存檔（不會跟著搬家碼、雲端上傳）');
         renderDexTab();
-        const b2 = document.querySelector('#tab-dex canvas[data-pic="standee"]').parentNode.querySelectorAll('[data-standee]');
-        ok(b2.length === 3 && b2[2].dataset.standee === 'clear', '放了圖片以後，相框下面還有拍照、上傳、✕ 拿掉');
+        const b2 = document.querySelectorAll('#tab-dex [data-standee]');
+        ok(b2.length === 3 && b2[2].dataset.standee === 'clear', '放了圖片以後，下面還有拍照、上傳、✕ 拿掉');
         if (window.PuppyWear) {   // v3.108.1：放了照片也能戴帽子、眼鏡、圍巾
           ST._t.putImg(cv);   // 照片要等一下才載入好，測試直接放進去
           const none = { head: 'none', face: 'none', neck: 'none' };
@@ -5927,7 +5947,7 @@
           // 戴帽子時相框會縮一點，所以帽子要和「縮小但沒有帽子」的相框比，才知道真的有畫
           const bare = shot({}), small = shot({ head: '（沒有這個）' });
           const miss = window.PuppyWear.CATALOG.filter(r => shot({ [r[3]]: r[0] }) === (r[3] === 'head' ? small : bare)).map(r => r[0]);
-          ok(ST.ready() && bare !== small && !miss.length, '放了照片的立牌：衣櫃的 ' + window.PuppyWear.CATALOG.length + ' 樣裝飾都戴得上' + (miss.length ? '（沒畫出來：' + miss.join('、') + '）' : ''));
+          ok(bare !== small && !miss.length, '放了照片的立牌：衣櫃的 ' + window.PuppyWear.CATALOG.length + ' 樣裝飾都戴得上' + (miss.length ? '（沒畫出來：' + miss.join('、') + '）' : ''));
         }
         ST._t.setAccount(() => 'selftest-b');
         const otherHas = ST.has();
@@ -5935,9 +5955,31 @@
         const outHas = ST.has();
         ST._t.setAccount(() => 'selftest-a');
         ok(!otherHas && !outHas && ST.has(), '每組同步碼各存各的照片；登出就看不到');
+        // v3.114.0：10 款造型讓學生自己選，圖鑑還是只有一張「我的立牌」
+        {
+          const sizeOk = ST.skins.every(d => { const [x, y, rx, ry] = d.c; return ry * 2 / 260 >= 0.47 && ry * 2 / 260 <= 0.56 && rx >= 64 && x - rx > 0 && y - ry > 0; });
+          ok(ST.skins.length >= 10 && new Set(ST.skins.map(d => d.id)).size === ST.skins.length && sizeOk && PETS.filter(p => p[0] === 'standee').length === 1, '立牌造型 ' + ST.skins.length + ' 款，照片約占站高一半；寵物圖鑑還是只有一隻「我的立牌」');
+          const pic = photo => {
+            ST._t.putImg(photo);
+            return ST.skins.map(d => { state.pets.standee = d.id; const t = document.createElement('canvas'); t.width = 220; t.height = 200; drawDogOnCanvas(t.getContext('2d'), 110, 108, 60, 'standee', 'none', 'normal', 0); return t.toDataURL(); });
+          };
+          const withPic = pic(cv), noPic = pic(null);
+          ok(new Set(withPic.concat(noPic)).size === ST.skins.length * 2, ST.skins.length + ' 款造型有照片、沒照片都畫得出來，而且每一款都不一樣（' + new Set(withPic.concat(noPic)).size + '／' + ST.skins.length * 2 + '）');
+          delete state.pets.standee;
+          ok(ST.skin() === 'astro' && !setStandeeSkin('沒有這款'), '沒選過造型用預設款，不存在的造型不能選');
+          renderDexTab();
+          document.querySelector('#tab-dex [data-stn-open]').click();
+          const opts = document.querySelectorAll('.stn-pick [data-stnskin]');
+          const bondB = JSON.stringify(state.pets.bond), curB = state.pets.current;
+          const n0 = opts.length; document.querySelector('.stn-pick [data-stnskin="dino"]').click();
+          ok(n0 === ST.skins.length && state.pets.standee === 'dino' && ST.skin() === 'dino' && !document.querySelector('.stn-pick') && JSON.stringify(state.pets.bond) === bondB && state.pets.current === curB, '按「換造型」選恐龍裝：選單關閉、記住選擇，親密度和目前的夥伴不變');
+          const re = normalizeData(JSON.parse(JSON.stringify(state))), bad = normalizeData(Object.assign(JSON.parse(JSON.stringify(state)), { pets: Object.assign({}, state.pets, { standee: 'xxx' }) }));
+          ok(re.pets.standee === 'dino' && !bad.pets.standee, '立牌造型跟著存檔；看不懂的代號改回預設款');
+          if (window.PuppyMerge) ok(window.PuppyMerge.merge({ saved_at: 2, pets: { standee: 'robot' } }, { saved_at: 1, pets: { standee: 'dino' } }).pets.standee === 'robot', '兩台裝置合併：立牌造型用比較晚選的');
+        }
         delete state.pets.unlocked.standee;
         renderDexTab();
-        ok(!document.querySelector('#tab-dex [data-standee]'), '還沒解鎖的立牌沒有按鈕');
+        ok(!document.querySelector('#tab-dex [data-standee], #tab-dex [data-stn-open]'), '還沒解鎖的立牌沒有按鈕');
         ST._t.save(keep || '');
         ST._t.setAccount(() => { try { const C = window.PuppyCloud; const m = C && C.signedIn() && C.meta(); return m && m.sub ? String(m.sub) : ''; } catch (e) { return ''; } });
         state = loadState();
@@ -6376,5 +6418,13 @@
     document.body.dataset.appSelftest = fails.length ? 'FAIL:' + fails.join('｜') : 'PASS:' + n;
     document.body.dataset.appVersion = APP_VERSION + ' ' + APP_BUILD;
   }
-  if (/[?&]apptest=1/.test(location.search)) runAppSelfTest();
+  // v3.114.0：立牌造型的圖要先載入好，測試才畫得出來（最多等 5 秒）
+  if (/[?&]apptest=1/.test(location.search)) {
+    const ST = window.PuppyStandee, t0 = Date.now();
+    const go = () => {
+      const wait = ST && ST.skins.filter(d => ST._t.loadArt(d.id).left > 0).length;
+      if (wait && Date.now() - t0 < 5000) setTimeout(go, 50); else runAppSelfTest();
+    };
+    go();
+  }
 })();
