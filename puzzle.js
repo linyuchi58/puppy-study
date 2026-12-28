@@ -424,6 +424,9 @@
       }));
       const sh = pane.querySelector('#pzSubHome'), m = subMod(hub);
       if (sh && m) m.home(sh);
+      // v3.113.0：跳棋、象棋、西洋棋首頁：棋盤雙俠的解鎖進度
+      const hc = sh && api && api.hubCard ? api.hubCard(hub) : '';
+      if (hc) { sh.insertAdjacentHTML('afterend', hc); api.hubCardDraw(pane); }
     }
     try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ }
   }
@@ -781,6 +784,7 @@
       api.save();
       if (r.stars > 0 || r.xp > 0) api.award(r.xp, r.stars, 'puzzle', `益智挑戰：${lv.name}`, `益智挑戰／${hubName()}／${lv.name}`);
       else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
+      if (api.won) api.won();
       return r;
     },
     dayLeft(lv) { const d = today(); return Math.max(0, lv.per - ((d.wins && d.wins[lv.id]) || 0)); },
