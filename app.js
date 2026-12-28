@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.115.0';
-  const APP_BUILD = '20261228-12';
+  const APP_VERSION = 'v3.116.0';
+  const APP_BUILD = '20261228-13';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -546,7 +546,7 @@
   let vocabDB = null;
   let activeTab = 'english';
   let currentQuiz = null;
-  let petAnim = { bounce: 0, mood: 'normal', hearts: [] };
+  let petAnim = { bounce: 0, mood: 'normal', hearts: [], act: null, mover: null };   // act＝左邊「我的立牌」正在表演的動作 { st, t0, dur }
   window.PUPPY_GET_STATE = () => state;
 
   function readSlot(key) {
@@ -1210,6 +1210,7 @@
     dayLogPlay(`陪夥伴玩耍／才藝表演：${row[2]}`, 0);
     if (need >= 2) addFullness(-TRICK_COST);
     petSay(row[4], 'normal');
+    standeeAct(cmd === 'come' ? 'happy' : cmd);
     if (window.PuppyInteractive) window.PuppyInteractive.command(cmd);
     saveState();
     return true;
@@ -1388,6 +1389,7 @@
     petAnim.mood = mood;
     petAnim.bounce = 14;
     if (mood === 'happy') {
+      standeeAct('happy');
       for (let i = 0; i < 4; i++) {
         petAnim.hearts.push({
           x: 75 + Math.random() * 70,
@@ -1691,7 +1693,17 @@
     ctx.fill();
 
     const pid = state.pets.current || 'dog:威爾斯柯基';
-    drawDogOnCanvas(ctx, 110, 108, 60, pid, curWear(), petAnim.mood, petAnim.bounce);
+    // v3.116.0：🖼 我的立牌：表演才藝、被摸、吃東西時，左邊這一隻也跟著動
+    const act = pid === 'standee' && window.PuppyStandee ? petAnim.act : null;
+    let moved = null;
+    if (act) {
+      const now = performance.now(), t = (now - act.t0) / 1000;
+      petAnim.mover = petAnim.mover || new window.PuppyStandee.Mover();
+      const st = t < act.dur ? act.st : 'idle';
+      moved = petAnim.mover.draw(ctx, { state: st, state_t: st === 'idle' ? t - act.dur : t, dur: act.dur, dir: 1, x: 110, y: 175 }, (now - (act.last || now)) / 1000, { S: 1, height: 135, wear: curWear() });
+      act.last = now;
+    }
+    if (!moved) drawDogOnCanvas(ctx, 110, 108, 60, pid, curWear(), petAnim.mood, petAnim.bounce);
 
     // 飄動愛心
     petAnim.hearts.forEach(h => {
@@ -1717,8 +1729,17 @@
       petAnim.hearts = petAnim.hearts.filter(h => h.alpha > 0);
       dirty = true;
     }
+    if (petAnim.act) {   // 表演完再留半秒，手腳慢慢放回原位
+      if ((performance.now() - petAnim.act.t0) / 1000 > petAnim.act.dur + 0.5) petAnim.act = null;
+      dirty = true;
+    }
     if (dirty) drawPetStage();
   }, 50);
+  // v3.116.0：讓左邊的立牌做一個動作（其他夥伴不受影響）
+  function standeeAct(st) {
+    if (state.pets.current !== 'standee') return;
+    petAnim.act = { st, t0: performance.now(), dur: st === 'roll' ? 1.5 : 3.6 };
+  }
 
   // ── 更新頂部與側欄 ──
 
@@ -5964,6 +5985,41 @@
           };
           const withPic = pic(cv), noPic = pic(null);
           ok(new Set(withPic.concat(noPic)).size === ST.skins.length * 2, ST.skins.length + ' 款造型有照片、沒照片都畫得出來，而且每一款都不一樣（' + new Set(withPic.concat(noPic)).size + '／' + ST.skins.length * 2 + '）');
+          // v3.116.0：手腳會動。每一款、每一種動作都畫得出來，而且和站著不動不一樣；換了動作腳踩的位置還在地板上
+          {
+            const acts = ['walk', 'run'].concat(TRICKS.map(t => t[0]).filter(t => t !== 'come'), ['happy', 'eat', 'bath', 'shake', 'scratch', 'yawn', 'angry', 'held', 'fall', 'jump', 'land']);
+            const bad = [], same = [], low = [];
+            const cv2 = document.createElement('canvas'); cv2.width = 260; cv2.height = 240;
+            const c2 = cv2.getContext('2d', { willReadFrequently: true });
+            const still = document.createElement('canvas'); still.width = 260; still.height = 240;
+            ST._t.putImg(cv);
+            ST.skins.forEach(d => {
+              state.pets.standee = d.id;
+              const frame = (st, secs) => {
+                const M = new ST.Mover(); let info = null, X = 130;
+                for (let t = 0; t < secs; t += 0.05) {
+                  X += st === 'walk' || st === 'run' ? 3 : 0;
+                  c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, 260, 240); c2.translate(130 - X, 0);
+                  info = M.draw(c2, { state: st, state_t: t, dur: 1.5, dir: 1, x: X, y: 200, hx: X, hy: 60, fx: X, fy: 60, th: 0 }, 0.05, { S: 1, height: 130, wear: null, floor: 200 });
+                }
+                return info ? cv2.toDataURL() : null;
+              };
+              const base = frame('idle', 0.1), seen = new Set([base]);
+              acts.forEach(st => {
+                const u = frame(st, st === 'land' ? 0.8 : 0.9);
+                if (!u) { bad.push(d.id + ' ' + st); return; }
+                if (seen.has(u)) same.push(d.id + ' ' + st);
+                if (!['held', 'fall', 'jump'].includes(st)) {
+                  const px = c2.getImageData(0, 212, 260, 28).data; let n = 0;
+                  for (let i = 3; i < px.length; i += 4) if (px[i] > 40) n++;
+                  if (n) low.push(d.id + ' ' + st + ' ' + n);
+                }
+              });
+            });
+            ok(!bad.length && !same.length && !low.length, ST.skins.length + ' 款立牌 × ' + acts.length + ' 種動作：手腳都會動、不會穿到地板下面' + (bad.length ? '（畫不出來：' + bad.join('、') + '）' : '') + (same.length ? '（沒有動：' + same.join('、') + '）' : '') + (low.length ? '（穿過地板：' + low.join('、') + '）' : ''));
+            const mv = Object.keys(ST._t.MOVES), miss = TRICKS.map(t => t[0]).filter(t => t !== 'come' && !mv.includes(t));
+            ok(!miss.length, '每一種才藝都有立牌的動作' + (miss.length ? '（沒有：' + miss.join('、') + '）' : ''));
+          }
           delete state.pets.standee;
           ok(ST.skin() === 'astro' && !setStandeeSkin('沒有這款'), '沒選過造型用預設款，不存在的造型不能選');
           renderDexTab();
@@ -6417,12 +6473,12 @@
     document.body.dataset.appSelftest = fails.length ? 'FAIL:' + fails.join('｜') : 'PASS:' + n;
     document.body.dataset.appVersion = APP_VERSION + ' ' + APP_BUILD;
   }
-  // v3.114.0：立牌造型的圖要先載入好，測試才畫得出來（最多等 5 秒）
+  // v3.114.0：立牌造型的圖要先載入好，測試才畫得出來（最多等 15 秒）
   if (/[?&]apptest=1/.test(location.search)) {
     const ST = window.PuppyStandee, t0 = Date.now();
     const go = () => {
-      const wait = ST && ST.skins.filter(d => ST._t.loadArt(d.id).left > 0).length;
-      if (wait && Date.now() - t0 < 5000) setTimeout(go, 50); else runAppSelfTest();
+      const wait = ST && ST.skins.filter(d => ST._t.loadArt(d.id).left > 0 || ST._t.loadRig(d.id).left > 0).length;
+      if (wait && Date.now() - t0 < 15000) setTimeout(go, 50); else runAppSelfTest();
     };
     go();
   }
