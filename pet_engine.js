@@ -1366,12 +1366,23 @@
     }
     dog.qq = null;
     dog.qqHead = null;
+    dog.qqTop = null;
 
-    // v3.53.0：🖼 我的立牌一跳一跳地走；v3.114.0：學生自己選的造型，沒放照片也畫（影子上面已經畫了）
+    // v3.53.0：🖼 我的立牌；v3.114.0：學生自己選的造型；v3.116.0：手腳跟著狗狗的大腦動（走路、坐下、握手、跳舞、被拎起…）
     if (pid === 'standee' && window.PuppyStandee) {
-      const t = performance.now();
-      const hop = Math.abs(Math.sin(t / 180)) * 3 * S;
-      if (window.PuppyStandee.draw(ctx, sx, Math.min(fl, sy) - hop, 108 * S, 0.05 * Math.sin(t / 300), acc, { noShadow: true })) return;
+      const mover = world.standeeMover || (world.standeeMover = new window.PuppyStandee.Mover());
+      const now = performance.now();
+      const dt = world.standeeLast ? (now - world.standeeLast) / 1000 : 0.016;
+      world.standeeLast = now;
+      const info = mover.draw(ctx, dog, dt, { S, height: 108 * S, wear: acc, floor: fl });
+      if (info) {
+        dog.qq = mover;
+        dog.qqHead = info.head;
+        dog.qqTop = info.headTop;
+        return;
+      }
+      // 零件的圖還沒載好：先貼不會動的那一張
+      if (window.PuppyStandee.draw(ctx, sx, Math.min(fl, sy), 108 * S, 0, acc, { noShadow: true })) return;
     }
 
     // 若選擇 3D 小熊可可、小藍龍或立牌，用全身 Q 版彈跳角色繪製
