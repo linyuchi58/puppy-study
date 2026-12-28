@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.117.0';
-  const APP_BUILD = '20261228-17';
+  const APP_VERSION = 'v3.118.0';
+  const APP_BUILD = '20261229-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6410,6 +6410,31 @@
           ok(sc && sc2, '打字捷徑：到電腦教室的打字練習；畫圖畫到一半就直接開打字關卡，圖留著');
           if (keepL) TY._t.common().lastTest = keepL;
         }
+        PP._t.setView('hub');
+        if (window.PuppyScratch && window.PuppyScratch.course) { // v3.118.0：🧩 Scratch 積木教室
+          const SK = window.PuppyScratch, C = SK.course, T = C._t, cp = document.getElementById('tab-computer'), keepS = JSON.stringify(state.scr || {});
+          switchTab('today'); switchTab('computer');
+          const card = cp.querySelector('#pcCatScratch [data-go="scratch"]'); if (card) card.click();
+          ok(!!card && cp.querySelectorAll('[data-sk]').length === SK.LESSONS.length && cp.querySelectorAll('[data-real]').length === 9 && SK.CHAPTERS.length === 9 && SK.LESSONS.length >= 50,
+            `Scratch 積木教室：電腦教室有卡片，地圖有 ${SK.CHAPTERS.length} 章、${SK.LESSONS.length} 關`);
+          const wrong = SK.LESSONS.filter(L => { try { return SK.judge(L, L.code()).ok || !SK.judge(L, L.sol()).ok; } catch (e) { return true; } }).map(L => L.id);
+          ok(!wrong.length && new Set(SK.LESSONS.map(L => L.id)).size === SK.LESSONS.length, 'Scratch：每一關原本的程式都還沒過關、照參考答案改就過關 ' + wrong.join());
+          state.scr = {}; const s0 = state.stars, x0 = state.xp_total;
+          const r1 = T.reward('t1', '測試', false, false), r2 = T.reward('t1', '測試', false, false), r3 = T.reward('t2', '測試', false, true), r4 = T.reward('t2', '測試', false, false), r5 = T.reward('t3', '測試', true, false);
+          ok(r1.xp === 4 && r1.stars === 1 && !r2.xp && !r2.stars && r3.xp === 2 && !r3.stars && r4.stars === 1 && r5.xp === 8 && r5.stars === 2 && state.stars === s0 + 4 && state.xp_total === x0 + 18,
+            'Scratch 獎勵：第一次 +4 經驗值 +1⭐、章末專題 +8 +2⭐、跳過沒有星星但回來完成就有、同一天重玩不重複給');
+          T.start('s1a'); const inside = C.inLesson() && !!cp.querySelector('#skWs') && !!cp.querySelector('#skCv'), stay = PP.home() === false && C.inLesson();
+          ok(inside && stay, 'Scratch：關卡打得開，做到一半按「電腦教室」不會被打斷');
+          C.leave();
+          const pj = { targets: [{ isStage: false, name: '汪汪', variables: {}, lists: {}, blocks: {
+            a: { opcode: 'event_whenflagclicked', next: 'b', parent: null, inputs: {}, fields: {}, topLevel: true },
+            b: { opcode: 'motion_movesteps', next: null, parent: 'a', inputs: {}, fields: {} },
+            c: { opcode: 'motion_turnright', next: null, parent: null, inputs: {}, fields: {}, topLevel: true } } }] };
+          const dg = T.digest(pj); let bad = false; try { T.digest({}); } catch (e) { bad = true; }
+          ok(dg.n('motion_movesteps') === 1 && dg.n('motion_turnright') === 0 && bad && [1, 2, 3, 4, 5, 6, 7, 8, 9].every(k => T.station(k, T.digest({ targets: [] })).every(q => !q[1])),
+            'Scratch 作品檢查站：只算接在帽子積木下面的積木，散在旁邊的不算，空的作品不會通過');
+          state.scr = JSON.parse(keepS);
+        } else ok(false, 'Scratch 積木教室：沒有載入');
         PP._t.setView('hub'); state = loadState();
       }
       // v3.43.0：📖 汪汪冒險故事

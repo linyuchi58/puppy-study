@@ -74,3 +74,14 @@ SOFTWARE.
 ## 注音符號的真人發音（v3.97.0）
 單獨注音符號的聲音，直接播放教育部《國字標準字體筆順學習網》（https://stroke-order.learningweb.moe.edu.tw/ ）的女聲。
 只在播放時連到教育部網站，沒有下載存放在本網站，也沒有修改。版權屬教育部。
+
+---
+
+# Scratch 積木教室：使用的開放原始碼程式
+
+| 內容 | 來源 | 授權 |
+|---|---|---|
+| 拖拉積木（blockly.min.js、blockly_zh.js，13.5.1 版，沒有修改） | [Blockly](https://github.com/RaspberryPiFoundation/blockly) | Apache License 2.0（https://www.apache.org/licenses/LICENSE-2.0） |
+| 打開 .sb3 作品檔（jszip.min.js，3.10.2 版，沒有修改） | [JSZip](https://github.com/Stuk/jszip) | MIT（或 GPLv3，這裡採用 MIT），Copyright (c) 2009-2016 Stuart Knightley |
+
+積木上的文字對照 Scratch 的繁體中文用語。Scratch 是 Scratch 基金會的作品，這個網站不是 Scratch 官方網站，也沒有使用 Scratch 官方的角色圖。
