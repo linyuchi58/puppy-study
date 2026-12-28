@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.114.1';
-  const APP_BUILD = '20261228-11';
+  const APP_VERSION = 'v3.115.0';
+  const APP_BUILD = '20261228-12';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -44,8 +44,6 @@
     ['crown', '👑', '小皇冠', 6]
   ];
 
-  // v3.113.2：棋盤雙俠先不公開（老師要從 10 組棋類角色裡挑）。老師選定後改成 const CHESS_DUO_ON = true; 學生才看得到、才會解鎖
-  const CHESS_DUO_ON = SELFTEST;
   const PETS = [
     ['dog:威爾斯柯基', '🐕', '威爾斯柯基', 'english', 'free', '一開始就是你的好夥伴', 0],
     ['c3d:QQ龍.json', '🐲', 'QQ龍', ['english', 'math'], 'qqlv', '先把狗狗養大：任一隻夥伴的親密度升到 Lv2', 2],   // v3.47.0：林老師原創 3D 角色
@@ -66,11 +64,11 @@
     ['c3d:可樂瓶小子.json', '🥤', '可樂瓶小子', 'math', 'mathhi10', '數學教室 5、6 年級的課完成 10 次（有拿到星星才算，v3.77.0 起算）', 10],   // v3.77.0：老師 12-19
     ['c3d:小雲朵.json', '☁️', '小雲朵', 'english', 'eng7d', '連續 7 天，每天都完成 1 個英語闖關（中斷就重算）', 7],   // v3.77.0：老師 12-19
     ['c3d:樹懶慢慢.json', '🦥', '樹懶慢慢', 'typing', 'zhty7d', '連續 7 天，每天都練習中文打字（中文打字或注音鍵位有拿到星星；中斷就重算）', 7],   // v3.77.0：老師 12-19
-    // v3.113.0：♟️ 棋盤雙俠（老師 12-28）：會下棋的獎勵，一次送兩隻
-    ['c3d:帥帥象.json', '🐘', '帥帥象', ['math', 'homework'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和騎士小馬一起來）', 2],
-    ['c3d:騎士小馬.json', '🐴', '騎士小馬', ['math', 'english'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和帥帥象一起來）', 2],
+    // v3.115.0：🏰 戰車與城堡（老師 12-28 從 10 組棋子精靈選的 C）：會下棋的獎勵，一次送兩隻
+    ['c3d:衝衝戰車.json', '🚗', '衝衝戰車', ['math', 'homework'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和守護城堡一起來）', 2],
+    ['c3d:守護城堡.json', '🏰', '守護城堡', ['math', 'english'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和衝衝戰車一起來）', 2],
     ['standee', '🖼', '我的立牌', 'english', 'stars150', '累積賺到 150 顆星星', 150]
-  ].filter(p => CHESS_DUO_ON || p[4] !== 'chess2');
+  ];
 
   // ── v3.47.0：🐲 QQ龍（林老師原創 3D 角色，畫法在 pet3d.js、角色資料在 qq_dragon.js）──
   // 解鎖：任一隻夥伴的親密度到 QQ_NEED_LV（Lv1 是一開始的等級，所以 2＝「先陪狗狗學習、升過第一級」）
@@ -158,13 +156,14 @@
       outfitLv: { nightcap: 1, cozy_scarf: 1, leaf_hat: 2, sleep_mask: 2, hug_branch: 3, leaf_snack: 3,
         round_glasses: 4, cocoa_cup: 4, flower_crown: 5, snail_pal: 5, baby_back: 6, pillow_pack: 6 }
     },
-    // v3.113.0：♟️ 棋盤雙俠（資料在 pet_chess.js，用 tools/make_pet_chess.py 產生；顏色、配件的等級也寫在那裡）
-    'c3d:帥帥象.json': Object.assign({ save: 'xqele', model: '帥帥象', name: '帥帥象', icon: '🐘', bg: '#fdeeee', colors: [['紅方元帥', 1]], outfitLv: {} }, (window.PUPPY_CHESS_LV || {})['帥帥象']),
-    'c3d:騎士小馬.json': Object.assign({ save: 'csknight', model: '騎士小馬', name: '騎士小馬', icon: '🐴', bg: '#eaf0fb', colors: [['白棋騎士', 1]], outfitLv: {} }, (window.PUPPY_CHESS_LV || {})['騎士小馬'])
+    // v3.115.0：🏰 戰車與城堡（資料在 pet_rooks.js，用 tools/make_pet_rooks.py 產生；顏色、配件的等級也寫在那裡）
+    //   棋盤雙俠（帥帥象、騎士小馬，pet_chess.js）老師沒選，不公開：網頁不載入，檔案和 tools/make_pet_chess.py 留著
+    'c3d:衝衝戰車.json': Object.assign({ save: 'xqcar', model: '衝衝戰車', name: '衝衝戰車', icon: '🚗', bg: '#e9f6ef', colors: [['翡翠戰車', 1]], outfitLv: {} }, (window.PUPPY_ROOKS_LV || {})['衝衝戰車']),
+    'c3d:守護城堡.json': Object.assign({ save: 'csrook', model: '守護城堡', name: '守護城堡', icon: '🏰', bg: '#eaf0fb', colors: [['石頭城堡', 1]], outfitLv: {} }, (window.PUPPY_ROOKS_LV || {})['守護城堡'])
   };
   // v3.113.0 解鎖條件（老師 12-28）：3 種棋至少 2 種「小教室全部學完＋正式比賽贏狗狗 2 次」。
   //   都看 state.puzzle.wins（登入帳號就會同步）；練習賽、讓子賽、兩個人下不算；以前的紀錄也算。
-  const CHESS_PIDS = ['c3d:帥帥象.json', 'c3d:騎士小馬.json'];
+  const CHESS_PIDS = ['c3d:衝衝戰車.json', 'c3d:守護城堡.json'];
   const CHESS_NEED = 2, CHESS_WINS = 2;
   const CHESS_GAMES = [
     { id: 'checkers', ico: '🔴', name: '跳棋', tut: ['ckt'], lv: ['ck1', 'ck2', 'ck3'] },
@@ -183,13 +182,13 @@
     return `<div class="cduo-st">${chessStatus().map(c => `<div class="cduo-row${c.ok ? ' ok' : ''}"><b>${c.ico} ${c.name}</b><span>${c.tut >= c.tutAll ? '✅' : '⬜'} 小教室${c.tutAll > 1 ? ` ${c.tut}/${c.tutAll}` : ''}</span><span>${c.wins >= CHESS_WINS ? '✅' : '⬜'} 贏 ${Math.min(CHESS_WINS, c.wins)}/${CHESS_WINS}</span></div>`).join('')}</div>`;
   }
   function chessCardHtml(hub) {
-    if (!CHESS_DUO_ON || !CHESS_GAMES.some(c => c.id === hub)) return '';
+    if (!CHESS_GAMES.some(c => c.id === hub)) return '';
     const got = CHESS_PIDS.every(isPetUnlocked);
-    return `<div class="cduo-card"><canvas id="cduoCv" width="300" height="180" aria-hidden="true"></canvas><div class="cduo-body"><b class="cduo-t">🏆 棋盤雙俠：帥帥象＋騎士小馬</b>
+    return `<div class="cduo-card"><canvas id="cduoCv" width="300" height="180" aria-hidden="true"></canvas><div class="cduo-body"><b class="cduo-t">🏆 戰車與城堡：衝衝戰車＋守護城堡</b>
       <p>${got ? '你已經是棋類高手了！牠們在「📖 寵物圖鑑」等你。' : `三種棋<b>至少 2 種</b>：小教室全部學完，再到正式比賽贏狗狗 ${CHESS_WINS} 次，就把牠們兩隻都帶回家！<small>（練習賽、讓子賽、兩個人下不算）</small>`}</p>${got ? '' : chessStatusHtml()}</div></div>`;
   }
   function drawChessDuo(cv, t, happy) {   // 棋盤地板＋兩隻站一起
-    if (!cv || !window.Puppy3D || !window.Puppy3D.has('帥帥象')) return;
+    if (!cv || !window.Puppy3D || !window.Puppy3D.has('衝衝戰車')) return;
     const x = cv.getContext('2d'), W = cv.width, H = cv.height, h = H * 0.8, top = H * 0.8;
     x.clearRect(0, 0, W, H);
     for (let r = 0; r < 3; r++) for (let c = 0; c < 10; c++) {   // 往遠方變小的棋盤格
@@ -199,8 +198,8 @@
     }
     const o = { bottom: H * 0.94, height: h, expr: happy ? 'happy' : 'normal', pose: happy ? 'happy' : null, t };
     try {
-      window.Puppy3D.drawStatic(x, '騎士小馬', Object.assign({ cx: W * 0.72, yaw: -16 }, o));
-      window.Puppy3D.drawStatic(x, '帥帥象', Object.assign({ cx: W * 0.30, yaw: 16 }, o));
+      window.Puppy3D.drawStatic(x, '守護城堡', Object.assign({ cx: W * 0.74, yaw: -16 }, o));
+      window.Puppy3D.drawStatic(x, '衝衝戰車', Object.assign({ cx: W * 0.27, yaw: 16 }, o));
     } catch (e) { /* 忽略 */ }
   }
   // v3.77.0 解鎖條件（老師 12-19）
@@ -881,7 +880,7 @@
       case 'eng7d': return dayStreakProgress('eng');    // v3.77.0：小雲朵
       case 'zhty7d': return dayStreakProgress('zhty');  // v3.77.0：樹懶慢慢
       case 'lab5x3': return [Math.min(ROBOT_LABS, labTaskCounts().filter(x => x.done >= ROBOT_TASKS).length), ROBOT_LABS];   // v3.75.0：嗶波
-      case 'chess2': return [Math.min(CHESS_NEED, chessStatus().filter(c => c.ok).length), CHESS_NEED];   // v3.113.0：棋盤雙俠
+      case 'chess2': return [Math.min(CHESS_NEED, chessStatus().filter(c => c.ok).length), CHESS_NEED];   // v3.113.0：戰車與城堡
       case 'eng30': return [Math.min(30, t.eng_lessons || 0), 30];
       case 'stars150': return [Math.min(150, t.stars_earned || 0), 150];
       case 'qqlv': return [Math.min(QQ_NEED_LV, maxBondLevel()), QQ_NEED_LV];   // v3.47.0：QQ龍
@@ -921,7 +920,7 @@
     }
     // v3.75.0：嗶波解鎖的那一刻，送一台「保證夾到」的娃娃機（無限次，夾到一個為止）
     if (newly.some(p => p[0] === ROBOT_PID)) robotGift();
-    // v3.113.0：棋盤雙俠一起解鎖 → 跳出領獎畫面（等一下再跳，先讓學生看到「你贏了」）
+    // v3.115.0：戰車與城堡一起解鎖 → 跳出領獎畫面（等一下再跳，先讓學生看到「你贏了」）
     if (newly.some(p => CHESS_PIDS.includes(p[0]))) { if (SELFTEST) chessGift(); else setTimeout(chessGift, 1200); }
   }
   function chessGift() {
@@ -933,10 +932,10 @@
     box.innerHTML = `<div class="robo-gift-card" role="dialog" aria-modal="true" aria-labelledby="chessGiftT">
       <div class="robo-gift-rays"></div>
       <canvas id="chessGiftCv" width="720" height="460"></canvas>
-      <h3 id="chessGiftT">🏆 棋類高手！棋盤雙俠報到！</h3>
+      <h3 id="chessGiftT">🏆 棋類高手！戰車與城堡報到！</h3>
       <p>${good ? `你學會了<b>${good}</b>，還贏了狗狗好幾次，真的懂規則了！` : '你是真正懂規則的棋類高手！'}</p>
-      <p class="robo-gift-big">🐘 <b>帥帥象</b>＋🐴 <b>騎士小馬</b><br><small>兩隻都加入你的寵物圖鑑了，先帶誰出門呢？</small></p>
-      <div class="robo-gift-btns"><button class="btn btn-orange" data-duo="0">🐘 帶帥帥象</button><button class="btn btn-purple" data-duo="1">🐴 帶騎士小馬</button><button class="btn" data-duo="">等一下再選</button></div></div>`;
+      <p class="robo-gift-big">🚗 <b>衝衝戰車</b>＋🏰 <b>守護城堡</b><br><small>兩隻都加入你的寵物圖鑑了，先帶誰出門呢？</small></p>
+      <div class="robo-gift-btns"><button class="btn btn-orange" data-duo="0">🚗 帶衝衝戰車</button><button class="btn btn-purple" data-duo="1">🏰 帶守護城堡</button><button class="btn" data-duo="">等一下再選</button></div></div>`;
     document.body.appendChild(box);
     const cv = document.getElementById('chessGiftCv'), t0 = performance.now();
     const tick = now => { if (!document.body.contains(cv)) return; drawChessDuo(cv, (now - t0) / 1000, true); requestAnimationFrame(tick); };
@@ -4845,9 +4844,9 @@
           } else ok(false, '嗶波：找不到夾娃娃機的 roboGive');
           state.puzzle.wins = kW; state.pets.unlocked = kU;
         }
-        // v3.113.0 ♟️ 棋盤雙俠：帥帥象、騎士小馬（3 種棋至少 2 種：小教室學完＋正式比賽贏 2 次）
+        // v3.115.0 🏰 戰車與城堡：衝衝戰車、守護城堡（3 種棋至少 2 種：小教室學完＋正式比賽贏 2 次）
         {
-          const DUO = ['帥帥象', '騎士小馬'], cvD = document.createElement('canvas'); cvD.width = 400; cvD.height = 300;
+          const DUO = ['衝衝戰車', '守護城堡'], cvD = document.createElement('canvas'); cvD.width = 400; cvD.height = 300;
           const okData = DUO.every((m, i) => {
             const cf = C3D_PETS[CHESS_PIDS[i]], row = PETS.find(r => r[0] === CHESS_PIDS[i]);
             return c3dReady(CHESS_PIDS[i]) && row && row[4] === 'chess2' && P3.actsOf(m).length === 8 && P3.foodsOf(m).length === 4 && cf.colors.length === 6 &&
@@ -4861,9 +4860,9 @@
               return inf && inf.box[3] > inf.box[1] && (stt.includes(':') ? /^m:/.test(inf.clip) : true);
             });
           });
-          ok(okData && okDraw, '棋盤雙俠：帥帥象、騎士小馬的角色資料、6 種顏色、8 件配件、8 種才藝、4 種點心都在，每個動作都畫得出來');
+          ok(okData && okDraw, '戰車與城堡：衝衝戰車、守護城堡的角色資料、6 種顏色、8 件配件、8 種才藝、4 種點心都在，每個動作都畫得出來');
           const lvIds = id => (window[id].LEVELS || []).map(l => l.id);
-          ok(CHESS_GAMES.every((c, i) => c.lv.join() === lvIds(['PuppyCheckers', 'PuppyXiangqi', 'PuppyChess'][i]).join()), '棋盤雙俠：算的是三種棋正式比賽的關卡（代號和棋類程式一致）');
+          ok(CHESS_GAMES.every((c, i) => c.lv.join() === lvIds(['PuppyCheckers', 'PuppyXiangqi', 'PuppyChess'][i]).join()), '戰車與城堡：算的是三種棋正式比賽的關卡（代號和棋類程式一致）');
           const kW = JSON.parse(JSON.stringify((state.puzzle && state.puzzle.wins) || {})), kU = Object.assign({}, state.pets.unlocked), keepPI3 = window.PuppyInteractive;
           window.PuppyInteractive = null;
           if (!state.puzzle) state.puzzle = {};
@@ -4883,7 +4882,7 @@
           checkNewUnlocks();
           const again = !!document.getElementById('chessGiftBox');
           ok(n1 === 1 && n2 === 1 && n3 === 0 && n4 === 0 && !early && n5 === 2 && CHESS_PIDS.every(p => state.pets.unlocked[p]) && pop && !again,
-            '棋盤雙俠：至少 2 種棋「小教室全部學完＋正式比賽贏 2 次」才解鎖（練習賽不算、沒上教學不算），兩隻一起送、領獎畫面只跳一次');
+            '戰車與城堡：至少 2 種棋「小教室全部學完＋正式比賽贏 2 次」才解鎖（練習賽不算、沒上教學不算），兩隻一起送、領獎畫面只跳一次');
           state.puzzle.wins = kW; state.pets.unlocked = kU; window.PuppyInteractive = keepPI3;
         }
         // v3.77.0 🥤 可樂瓶小子、☁️ 小雲朵、🦥 樹懶慢慢（老師 12-19：寵物圖鑑新夥伴）

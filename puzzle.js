@@ -424,7 +424,7 @@
       }));
       const sh = pane.querySelector('#pzSubHome'), m = subMod(hub);
       if (sh && m) m.home(sh);
-      // v3.113.0：跳棋、象棋、西洋棋首頁：棋盤雙俠的解鎖進度
+      // v3.113.0：跳棋、象棋、西洋棋首頁：戰車與城堡的解鎖進度
       const hc = sh && api && api.hubCard ? api.hubCard(hub) : '';
       if (hc) { sh.insertAdjacentHTML('afterend', hc); api.hubCardDraw(pane); }
     }
