@@ -7,7 +7,10 @@
 //          勾選只記當天，隔天自動取消，避免忘記關。
 // v3.69.3：老師 12-18 先在手機設定、再到電腦時卡住 → 設定頁加「已經在別的手機或電腦設定過？」說明（同一個信箱再驗證一次，代碼不變）。
 // v3.69.4：老師 12-18 決定拿掉 4 位數「老師密碼」（看代碼、換代碼不用再輸入；換代碼還是會跳確認）。
-// 學生 QR：PTS3.（格式同 PTS2；v3.60.0 起）
+// v3.112.0：老師 12-28 決定給星星時可以再勾「🕹️ 加送夾娃娃機 2 次」（可以和禮物盒一起勾，也只記當天），61 組不重複的 3 位數；
+//          同一位學生一天最多蓋 2 次，兩位老師合計最多 3 次（學生端擋；這裡的清單標「今天第 2 次」）。學生 QR 改 PTS4。
+// 學生 QR：PTS4.（格式同 PTS2；v3.112.0 起）
+//          PTS3.（v3.60.0～v3.111.0 的學生端：不能加送夾娃娃機 2 次；過渡期還收）
 //          PTS2.<老師指紋>.<裝置>.<日期 yyMMdd>.<亂數>.<年-班-座號，可以空白>（3 位數）
 //          PTS2 的學生端還沒更新：最多 +10、不能加送禮物盒；PTS1.…（v3.22.0 以前的學生端，一樣的格式，給 2 位數；過渡期還收）
 (function () {
@@ -20,7 +23,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function load() { try { const x = JSON.parse(localStorage.getItem(STORE) || 'null'); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; } }
-  const STAR_MAX = 15;
+  const STAR_MAX = 15, DAY_MAX = 2;   // DAY_MAX：同一位學生一天最多蓋幾次（和 app.js 的 TSTAMP_DAY 一樣）
   let st = load();
   function save() { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) { /* 忽略 */ } }
   if (!(st.stars >= 1 && st.stars <= STAR_MAX)) st.stars = 3;
@@ -28,19 +31,22 @@
 
   // 和學生端（app.js）同一套算法，兩邊要一起改
   const fpOf = key => S.code(key, 'tfp');
-  // ver＝學生 QR 的版本。3：第 1～15 組＝+1～+15，第 16～30 組＝+1～+15 再加送禮物盒，第 31 組＝夾娃娃機；2：+1～+10（3 位數）；1：+1～+10（2 位數）
+  // ver＝學生 QR 的版本。4：每 15 組一段（+1～+15）：只有星星、加送禮物盒、加送夾娃娃機 2 次、兩樣都送；第 61 組＝夾娃娃機最多 10 次；
+  //   3：第 1～15 組＝+1～+15，第 16～30 組＝+1～+15 再加送禮物盒，第 31 組＝夾娃娃機；2：+1～+10（3 位數）；1：+1～+10（2 位數）
   // 每一組彼此不重複（重複就換下一組），知道其中一組也推不出別組
   function codesOf(key, dev, day, nonce, ver) {
-    const L = ver === 1 ? 2 : 3, tagName = ver === 1 ? 'tstamp2' : ver === 2 ? 'tstamp3' : 'tstamp4';
-    const out = [], total = ver === 1 || ver === 2 ? 10 : STAR_MAX * 2 + 1;
+    const L = ver === 1 ? 2 : 3, tagName = ver === 1 ? 'tstamp2' : ver === 2 ? 'tstamp3' : ver === 3 ? 'tstamp4' : 'tstamp5';
+    const out = [], total = ver === 1 || ver === 2 ? 10 : ver === 3 ? STAR_MAX * 2 + 1 : STAR_MAX * 4 + 1;
     for (let n = 1; n <= total; n++) for (let j = 0; ; j++) { const c = S.code(key, [tagName, dev, day, nonce, n, j].join('|')).slice(-L); if (!out.includes(c)) { out.push(c); break; } }
     return out;
   }
-  const codeOf = (key, dev, day, nonce, n, ver, gift) => codesOf(key, dev, day, nonce, ver)[n - 1 + (gift ? STAR_MAX : 0)];
+  const codeOf = (key, dev, day, nonce, n, ver, gift, claw2) => codesOf(key, dev, day, nonce, ver)[n - 1 + STAR_MAX * ((gift ? 1 : 0) + (claw2 ? 2 : 0))];
   const clawOn = () => st.clawDay === dayStr();   // 「夾娃娃機」也只記當天
-  function setClaw(on) { st.clawDay = on ? dayStr() : ''; if (on) st.giftDay = ''; save(); }
+  function setClaw(on) { st.clawDay = on ? dayStr() : ''; if (on) st.giftDay = st.claw2Day = ''; save(); }
   const giftOn = () => st.giftDay === dayStr();   // 「加送禮物盒」只記當天
   function setGift(on) { st.giftDay = on ? dayStr() : ''; if (on) st.clawDay = ''; save(); }
+  const claw2On = () => st.claw2Day === dayStr();   // 「加送夾娃娃機 2 次」只記當天
+  function setClaw2(on) { st.claw2Day = on ? dayStr() : ''; if (on) st.clawDay = ''; save(); }
   // 唸出來：「D7，請輸入 四 七 二」
   const ZH = '零一二三四五六七八九';
   if (typeof st.speak !== 'boolean') st.speak = true;
@@ -126,7 +132,7 @@
         <ol class="note" style="margin:4px 0 8px 1.2em;padding:0;line-height:1.8;">
           <li>學生在「自我打卡」頁按「👍 請老師蓋章」，螢幕出現 QR 和號碼牌。</li>
           <li>這裡選好要給幾顆星，按「📷 開始掃描」，一次可以掃好幾台。</li>
-          <li>手機會<b>唸出</b>「號碼牌，請輸入 3 個數字」，下面也會列出來，學生自己打進去。每位學生一天一次。</li>
+          <li>手機會<b>唸出</b>「號碼牌，請輸入 3 個數字」，下面也會列出來，學生自己打進去。每位學生一天最多 2 次（學生加入兩位老師時，兩位合計最多 3 次）。</li>
         </ol>
         <div class="row" style="align-items:center;">
           <b>這次給：</b>
@@ -139,7 +145,8 @@
         </div>
         <div class="row" style="align-items:center;" ${clawOn() ? 'hidden' : ''}>
           <label class="ts-gift ${giftOn() ? 'on' : ''}"><input type="checkbox" id="tsGift" ${giftOn() ? 'checked' : ''}> 🎁 加送抽一次禮物盒</label>
-          <span class="note">勾了以後，接下來掃的每一位都會加送；明天會自動取消勾選。</span>
+          <label class="ts-gift ${claw2On() ? 'on' : ''}"><input type="checkbox" id="tsClaw2" ${claw2On() ? 'checked' : ''}> 🕹️ 加送夾娃娃機 2 次</label>
+          <span class="note">勾了以後，接下來掃的每一位都會加送；明天會自動取消勾選。夾娃娃機是額外送的，不算在學生每天 3 個裡面，不保證夾到。</span>
         </div>
         <div class="row" style="align-items:center;"><button class="main" id="tsScan">📷 開始掃描</button>
           <label style="font-weight:800;"><input type="checkbox" id="tsSpeak" ${st.speak ? 'checked' : ''}> 🔊 自動唸出數字</label></div>
@@ -162,6 +169,7 @@
     el.querySelectorAll('#tsStars button').forEach(b => b.onclick = () => { st.stars = +b.dataset.n; setClaw(false); render(); });
     $('tsClaw').onclick = () => { setClaw(!clawOn()); render(); };
     $('tsGift').onchange = ev => { setGift(ev.target.checked); render(); };
+    $('tsClaw2').onchange = ev => { setClaw2(ev.target.checked); render(); };
     $('tsScan').onclick = () => { unlockSpeech(); if (window.PuppyTeacherHooks && window.PuppyTeacherHooks.scan) window.PuppyTeacherHooks.scan(); };
     $('tsSpeak').onchange = ev => { st.speak = ev.target.checked; save(); if (st.speak) unlockSpeech(); };
     $('tsShow').onclick = () => {
@@ -180,7 +188,7 @@
       <div class="ts-row ${x.bad ? 'bad' : ''}">
         <span class="ts-tag">${esc(x.tag || '')}</span>
         <span class="ts-who">${esc(x.who || '')}</span>
-        ${x.bad ? `<span class="ts-bad">${esc(x.bad)}</span>` : `<span class="ts-code">${esc(x.code)}</span><span class="ts-n">${x.claw ? '🕹️ 夾娃娃機' : `+${x.n}⭐`}${x.gift ? '🎁' : ''}</span>${x.old ? '<span class="ts-bad">學生的網頁是舊版：最多 +10、沒有禮物盒和夾娃娃機，請他重新整理</span>' : ''}`}
+        ${x.bad ? `<span class="ts-bad">${esc(x.bad)}</span>` : `<span class="ts-code">${esc(x.code)}</span><span class="ts-n">${x.claw ? '🕹️ 夾娃娃機' : `+${x.n}⭐`}${x.gift ? '🎁' : ''}${x.claw2 ? '🕹️×2' : ''}</span>${x.no > 1 ? `<span class="${x.no > DAY_MAX ? 'ts-bad' : 'note'}">${x.no > DAY_MAX ? '⚠ ' : ''}今天第 ${x.no} 次</span>` : ''}${x.old ? '<span class="ts-bad">學生的網頁是舊版，沒有給到全部，請他重新整理</span>' : ''}`}
       </div>`).join('');
   }
   // 收成績分頁（相機那一頁）上方的小條：掃到的蓋章碼也顯示在這裡
@@ -193,11 +201,13 @@
     bar.innerHTML = `<div class="row" style="align-items:center;margin:0;"><b>👍 老師蓋章：這次給</b>
       <select id="tsBarN">${Array.from({ length: STAR_MAX }, (_, i) => `<option value="${i + 1}" ${!clawOn() && st.stars === i + 1 ? 'selected' : ''}>+${i + 1} ⭐</option>`).join('')}<option value="0" ${clawOn() ? 'selected' : ''}>🕹️ 夾娃娃機</option></select>
       <label class="ts-gift ${giftOn() ? 'on' : ''}"><input type="checkbox" id="tsBarGift" ${giftOn() ? 'checked' : ''}> 🎁 加送禮物盒</label>
+      <label class="ts-gift ${claw2On() ? 'on' : ''}"><input type="checkbox" id="tsBarClaw2" ${claw2On() ? 'checked' : ''}> 🕹️ 加送夾 2 次</label>
       <label style="font-weight:800;"><input type="checkbox" id="tsBarSpeak" ${st.speak ? 'checked' : ''}> 🔊 唸出</label>
       <span class="note">掃到學生的蓋章 QR，手機會唸出 3 個數字，也列在下面</span></div>
       <div class="ts-list">${listHtml(todays.slice(-8))}</div>`;
     $('tsBarN').onchange = ev => { const n = +ev.target.value; if (n) st.stars = n; setClaw(!n); render(); };
     $('tsBarGift').onchange = ev => { setGift(ev.target.checked); render(); };
+    $('tsBarClaw2').onchange = ev => { setClaw2(ev.target.checked); render(); };
     $('tsBarSpeak').onchange = ev => { st.speak = ev.target.checked; save(); if (st.speak) unlockSpeech(); };
   }
 
@@ -242,37 +252,40 @@
   // 回傳 null（不是蓋章 QR）或 [成功?, 訊息, 一列資料]
   function scan(text) {
     const p = String(text || '').split('.');
-    const ver = { PTS1: 1, PTS2: 2, PTS3: 3 }[p[0]];
+    const ver = { PTS1: 1, PTS2: 2, PTS3: 3, PTS4: 4 }[p[0]];
     if (!ver) return null;
     if (p.length !== 6 || !/^\d{6}$/.test(p[1]) || !/^[0-9a-f]{6}$/.test(p[2]) || !/^\d{6}$/.test(p[3]) || !/^[0-9a-f]{4}$/.test(p[4])) return [false, '這個蓋章 QR 讀不懂'];
     if (!ready()) return [false, '這支手機還沒設定老師蓋章（到「③ 老師蓋章」設定）'];
     const today = dayStr();
     const tag = tagOf(p[4]);
     const who = /^\d{1,2}-\d{1,2}-\d{1,2}$/.test(p[5]) ? p[5].replace(/^(\d+)-(\d+)-(\d+)$/, '$1 年 $2 班 $3 號') : '';
-    let row = st.log.find(x => x.day === today && x.dev === p[2] && x.nonce === p[4]);
+    let row = st.log.find(x => x.day === today && x.dev === p[2] && x.nonce === p[4] && (x.ver || 3) === ver);   // 學生更新網頁後同一個號碼牌要重算
     if (row) { if (!row.bad && (!row.said || Date.now() - row.said > 4000)) { row.said = Date.now(); sayCode(row); } return [true, `${tag} 已經掃過了：${row.bad || '請輸入 ' + row.code}`, row, 'dup']; }
-    row = { day: today, dev: p[2], nonce: p[4], tag, who, at: Date.now() };
+    row = { day: today, dev: p[2], nonce: p[4], tag, who, ver, at: Date.now() };
     if (p[1] !== st.fp) row.bad = '⚠ 加入的不是你現在的老師代碼，請他重新加入';
     else if (p[3] !== today) row.bad = '⚠ 學生裝置的日期不是今天';
     else {
-      const claw = clawOn(), gift = giftOn();
-      row.n = ver === 3 ? st.stars : Math.min(10, st.stars);
-      row.gift = ver === 3 && gift;
-      if (ver !== 3 && (st.stars > 10 || gift || claw)) row.old = true;   // 學生端還是舊版，給不了新的
-      if (claw && ver === 3) { row.claw = true; row.gift = false; row.n = 0; row.code = codesOf(st.key, p[2], p[3], p[4], 3)[STAR_MAX * 2]; }
-      else row.code = codeOf(st.key, p[2], p[3], p[4], row.n, ver, row.gift);
+      const claw = clawOn(), gift = giftOn(), claw2 = claw2On();
+      // 今天第幾次：同一台裝置或同一個座號、不同號碼牌的都算
+      row.no = new Set(st.log.filter(x => x.day === today && !x.bad && x.nonce !== p[4] && (x.dev === p[2] || (who && x.who === who))).map(x => x.dev + x.nonce)).size + 1;
+      row.n = ver >= 3 ? st.stars : Math.min(10, st.stars);
+      row.gift = ver >= 3 && gift;
+      row.claw2 = ver >= 4 && claw2;
+      if ((ver < 3 && (st.stars > 10 || gift || claw)) || (ver < 4 && claw2)) row.old = true;   // 學生端還是舊版，給不了新的
+      if (claw && ver >= 3) { row.claw = true; row.gift = row.claw2 = false; row.n = 0; row.code = codesOf(st.key, p[2], p[3], p[4], ver).pop(); }
+      else row.code = codeOf(st.key, p[2], p[3], p[4], row.n, ver, row.gift, row.claw2);
     }
     st.log.push(row);
     st.log = st.log.filter(x => x.day >= dayStr(new Date(Date.now() - 7 * 864e5))).slice(-300);
     save();
     render();
     if (!row.bad) { row.said = Date.now(); sayCode(row); }
-    return row.bad ? [false, `${tag} ${row.bad}`, row, 'bad'] : [true, `${tag}${who ? '（' + who + '）' : ''}：請輸入 ${row.code}（${row.claw ? '🕹️ 夾娃娃機' : `+${row.n}⭐`}${row.gift ? '＋🎁 禮物盒' : ''}）${row.old ? '⚠ 學生的網頁是舊版，沒有給到全部' : ''}`, row, 'new'];
+    return row.bad ? [false, `${tag} ${row.bad}`, row, 'bad'] : [true, `${tag}${who ? '（' + who + '）' : ''}：請輸入 ${row.code}（${row.claw ? '🕹️ 夾娃娃機' : `+${row.n}⭐`}${row.gift ? '＋🎁 禮物盒' : ''}${row.claw2 ? '＋🕹️ 夾 2 次' : ''}）${row.no > 1 ? `今天第 ${row.no} 次` : ''}${row.old ? '⚠ 學生的網頁是舊版，沒有給到全部' : ''}`, row, 'new'];
   }
 
   window.PuppyTeacherStamp = {
     mount() { render(); },
     render, scan,
-    _t: { get st() { return st; }, set api(f) { api = f; }, STAR_MAX, clawOn, setClaw, giftOn, setGift, fpOf, codeOf, codesOf, tagOf, unlockSpeech, dayStr, adopt, save, reset() { st = { stars: 3, log: [] }; save(); } }
+    _t: { get st() { return st; }, set api(f) { api = f; }, STAR_MAX, clawOn, setClaw, giftOn, setGift, claw2On, setClaw2, fpOf, codeOf, codesOf, tagOf, unlockSpeech, dayStr, adopt, save, reset() { st = { stars: 3, log: [] }; save(); } }
   };
 })();
