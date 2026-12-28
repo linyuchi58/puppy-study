@@ -2,7 +2,7 @@
 // v3.8.1：改成「先上網拿最新版，連不上才用快取」。
 //   以前是「先用快取」，學生打開時會拿到之前存的舊版（全班測驗時有人是舊版，沒有測驗模式）。
 //   新版啟用時，會把已經打開的頁面自動重新整理一次，確保全班都是同一版。
-const CACHE_NAME = 'puppy-study-web-v3.119.0-20261229-2';
+const CACHE_NAME = 'puppy-study-web-v3.120.0-20261229-3';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const ASSETS = [
   './pet_engine.js',
   './app.js',
   './vocab_data.js', './vocab_filter.js',
-  './qrcode.js', './visit.js',
+  './qrcode.js', './visit_home.js', './visit.js',
   './stamp.js',
   './zh_texts.js',
   './typing.js', './zh_sound.js', './zhuyin.js', './zhuyin_data.js',

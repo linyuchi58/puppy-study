@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.119.0';
-  const APP_BUILD = '20261229-2';
+  const APP_VERSION = 'v3.120.0';
+  const APP_BUILD = '20261229-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4163,6 +4163,26 @@
         const pid = list[state.pets.current] ? state.pets.current : PETS[0][0];
         return Object.assign({ pid, wear: Object.assign({}, curWear()), skin: window.PuppyStandee ? window.PuppyStandee.skin() : '' }, c3dLook(pid));
       },
+      // v3.120.0：🏠 我的家擺什麼：全部從現有的紀錄算，不另外存；「我的立牌」有學生照片，不掛在牆上
+      home: () => {
+        const t = state.totals || {}, GA = window.PuppyGacha, PW = window.PuppyWear, P = window.PuppyPaint, SK = window.PuppyScratch, star = (state.scr && state.scr.star) || {};
+        const figs = {}, got = (state.gacha && state.gacha.figs) || {}, bond = state.pets.bond || {}, closet = state.pets.closet || {}, cl = chessStatus(), days = learnDays();
+        Object.keys(got).forEach(k => { if (got[k]) figs[k] = 1; });
+        const sets = GA ? GA._t.SETS.map(s => ({ name: s.name, color: s.color, figs: s.figs })) : [];
+        const wears = PW ? PW.CATALOG.filter(r => r[4] !== 'lv' && r[4] !== 'claw') : [];
+        const open = PETS.map(p => p[0]).filter(isPetUnlocked);
+        return {
+          sets, figs, palAll: PETS.length - 1, pals: open.filter(p => p !== 'standee').sort((a, b) => (+bond[b] || 0) - (+bond[a] || 0)),
+          pal: (c, x, y, r, pid) => drawDogOnCanvas(c, x, y, r, pid, 'none', 'happy', 0),
+          wear: wears.filter(r => closet[r[0]]).sort((a, b) => String(closet[b[0]]).localeCompare(String(closet[a[0]]))).map(r => [r[1], r[2], r[4] === 'star']), wearAll: wears.length,
+          dolls: Math.floor(+(state.claw && state.claw.n) || 0),
+          cups: cl.map(c => [c.ico, c.name + '高手', c.ok, `${c.name}：小教室學完，再贏狗狗 ${CHESS_WINS} 次`]).concat([
+            ['🧩', '積木大師', !!(SK && SK.LESSONS) && SK.LESSONS.every(l => star[l.id]), 'Scratch 積木教室全部過關'], ['🗺️', '小小探險家', days >= 20, '累積學習 20 天']]),
+          eng: t.eng_lessons || 0, math: t.math_runs || 0, hw: t.hw_done || 0, days, streak: (state.streak && state.streak.best) || 0, stamps: t.teacher_stamps || 0,
+          paint: Object.keys((state.paintc && state.paintc.star) || {}).filter(k => state.paintc.star[k]).length, paintAll: P && P.LESSONS ? P.LESSONS.length : 20,
+          stars: Math.max(t.stars_earned || 0, state.stars || 0)
+        };
+      },
       // 能力簿看的數字
       stats: () => {
         const t = state.totals || {}, K = window.PuppyScratch, star = (state.scr && state.scr.star) || {}, n = o => Object.keys(o || {}).filter(k => o[k]).length;
@@ -6467,8 +6487,26 @@
               '寵物作客：益智挑戰第一個按鈕，經驗值超過 200 才亮、才打得開，沒登入要先輸入同步碼');
             const all = V.skills({ eng: 99, hw: 99, math: 99, lab: 9, type: 99, days: 99, streak: 99, paint: 99, figs: 99, xp: 9999, ch: Array(9).fill([5, 5]) }), few = V.skills({});
             const real = V.skills(site.stats());
-            ok(all.every(a => a.ok) && all.length === 27 && all.filter(a => a.kind === 'scr').length === 9 && all.filter(a => a.kind === 'idea').length === 10 && few.filter(a => a.ok).length === 8 && Object.values(V.TALK).every(L => L.length >= 12 && L.every(q => q.slice(-3).every(x => x && x.length <= 27))) && V.staySec(few) === 40 && V.staySec(all) === 120 && real.length === 27 && real.filter(a => a.kind === 'scr').every(a => a.need > 1),
-              '寵物作客：一開始 8 種（有 3 種是聊天）、Scratch 9 章多 9 種、創意 10 種，時間 40 秒到 120 秒');
+            ok(all.every(a => a.ok) && all.length === 28 && V.ACTS[27].c === 'v' && all.filter(a => a.kind === 'scr').length === 9 && all.filter(a => a.kind === 'idea').length === 10 && few.filter(a => a.ok).length === 9 && Object.values(V.TALK).every(L => L.length >= 12 && L.every(q => q.slice(-3).every(x => x && x.length <= 27))) && V.staySec(few) === 40 && V.staySec(all) === 120 && real.length === 28 && real.filter(a => a.kind === 'scr').every(a => a.need > 1),
+              '寵物作客：一開始 9 種（有 3 種是聊天）、Scratch 9 章多 9 種、創意 10 種，時間 40 秒到 120 秒');
+            {   // v3.120.0：🏠 我的家
+              const HM = window.PuppyHome, keep = ['gacha', 'totals', 'claw', 'streak'].map(k => [k, state[k]]), closet = state.pets.closet, base = site.home();
+              const fake = k => Object.assign({}, base, {
+                figs: Object.fromEntries(k ? base.sets.flatMap(s => s.figs.map(f => [f[0], 1])) : []), pals: PETS.map(p => p[0]).filter(p => k && p !== 'standee'), wear: k ? Array(base.wearAll).fill(['🎀', '粉紅蝴蝶結', true]) : [],
+                cups: base.cups.map(q => [q[0], q[1], !!k, q[3]]), eng: 50 * k, math: 50 * k, hw: 50 * k, days: 20 * k, streak: 30 * k, stamps: 20 * k, paint: base.paintAll * k, dolls: 20 * k, stars: 1000 * k });
+              const zero = fake(0), fullH = fake(1), x = document.createElement('canvas').getContext('2d'); let live = null, err = '';
+              try {
+                [zero, fullH].forEach(d => HM.draw(x, d));
+                state.gacha = { figs: { a1: 2, a2: 0 } }; state.pets.closet = { party_hat: '2026-01-02', map_clover: '2026-01-03' }; state.claw = { n: 3 }; state.streak = { n: 1, best: 8 };
+                state.totals = Object.assign({}, state.totals, { eng_lessons: 7, math_runs: 2, hw_done: 1, teacher_stamps: 2 });
+                live = Object.fromEntries(HM.list(site.home()).map(q => [q.id, q.n])); live.top = site.home().wear[0][1];
+              } catch (e) { err = e.message; } finally { keep.forEach(([k, v]) => { if (v === undefined) delete state[k]; else state[k] = v; }); state.pets.closet = closet; }
+              const tours = [0, 1, 2, 3, 4, 5].flatMap(n => HM.tour(fullH, n));
+              ok(!err && HM.rate(zero) === 0 && HM.level(zero) === '剛搬來的家' && HM.rate(fullH) === 1 && HM.level(fullH) === '夢想中的家' && live.figs === 1 && live.wear === 2 && live.top === '幸運草髮夾' && live.dolls === 3 && live.streak === 8 && live.stamps === 2 && live.books === 10,
+                '寵物作客的家：空的、全滿都畫得出來，擺的東西和學生的紀錄一樣 ' + err);
+              ok(!HM.tour(zero, 1).length && new Set(tours.map(q => q.id)).size === HM.ITEMS.length && tours.every(q => q.say.every(z => z.split('|').every(r => r.length <= 14))) && HM.ITEMS.every(q => HM.hit(q.at[0] + q.at[2] / 2, q.at[1] + q.at[3] / 2) === q.id && HM.card(zero, q.id).how) && !site.home().pals.includes('standee'),
+                '寵物作客的家：每一樣都參觀得到、點得到，有學生照片的立牌不會掛在牆上');
+            }
             const box = {}, st = V.makeStore(Object.assign({}, site, { getState: () => box, save: () => {}, addStars: () => {} }));
             const bad = Object.keys(site.list).filter(pid => {
               const p = Object.assign({}, site.look(), { pid, variant: site.list[pid].variants[0] || '', skin: 'dino' }), x = { vid: st.vid(), sec: 80, mask: V.maskOf(all), star: true, rich: true, dueled: false };

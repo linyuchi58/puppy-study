@@ -111,6 +111,20 @@
   }
 
   const PLAY = {
+    // v3.120.0：客人走過去看主人的收藏，兩隻聊一聊
+    v(P, s, h, g) {
+      const L = P.o.tour ? P.o.tour() : [];
+      if (!L.length) { s.say(g, '你家好乾淨喔！', 2.6); s.after(3, () => s.say(h, '剛搬來，|一起慢慢收集吧！', 3)); s.after(6.4, () => { [h, g].forEach(p => s.act(p, 'happy', 2.4)); s.pop('🏠', 282, 130, 2); }); return 9; }
+      s.back = (c, T) => { const q = L[Math.min(L.length - 1, Math.floor(T / 5))]; if (!q || T >= L.length * 5) return; const [x, y, w, k] = q.at; c.strokeStyle = '#ffb300'; c.lineWidth = 4; c.globalAlpha = 0.55 + 0.45 * SIN(T * 6); c.beginPath(); c.roundRect(x - 3, y - 3, w + 6, k + 6, 9); c.stroke(); };
+      L.forEach((q, i) => {
+        const off = q.at[2] / 2 + 45, side = q.x < 282 ? -1 : 1, ok = x => x >= 75 && x <= 565;   // 站在東西的兩邊，不擋住；靠牆的就都站同一邊
+        const gx = ok(q.x + side * off) && ok(q.x - side * off) ? q.x + side * off : q.x - side * off, hx = ok(q.x + side * off) ? q.x - side * off : gx - side * 150;
+        s.after(i * 5, () => { s.go(g, gx, true); s.go(h, hx, true); });
+        s.after(i * 5 + 1.1, () => { s.act(g, 'idle', 99); s.act(h, 'idle', 99); s.face(g, q.x); s.face(h, gx); s.say(g, q.say[0], 1.9); tone('yip'); s.pop('✨', q.x, q.at[1] + 20, 3); });
+        s.after(i * 5 + 3, () => { s.face(g, hx); s.say(h, q.say[1], 1.9); s.act(h, 'happy', 1.6); tone('pop'); });
+      });
+      return L.length * 5 + 0.2;
+    },
     j: (P, s, h, g) => chat(P, s, h, g, 'j'), m: (P, s, h, g) => chat(P, s, h, g, 'm'), k: (P, s, h, g) => chat(P, s, h, g, 'k'),
     // ── 一開始就會的（加上聊天 3 種）──
     b(P, s, h, g) {
@@ -326,9 +340,10 @@
     }
   };
   // [代號, 圖示, 名字, 帶回來的紀念品, 看哪個數字, 要多少, 怎麼學會]
-  const DUR = { j: 9.8, m: 9.8, k: 9.8, b: 5.6, s: 5.2, d: 4.8, f: 4.2, r: 4.6, 1: 6.8, 2: 6.8, 3: 6.6, 4: 6.4, 5: 6.6, 6: 7, 7: 7, 8: 6.6, 9: 6.4, A: 7, B: 6.8, C: 6.8, D: 7, E: 6.6, F: 6.8, G: 6.8, H: 6.8, I: 7, J: 7.2 };   // 每一種演幾秒（和 PLAY 回傳的一樣，自動測試會核對）
+  const DUR = { v: 10.4, j: 9.8, m: 9.8, k: 9.8, b: 5.6, s: 5.2, d: 4.8, f: 4.2, r: 4.6, 1: 6.8, 2: 6.8, 3: 6.6, 4: 6.4, 5: 6.6, 6: 7, 7: 7, 8: 6.6, 9: 6.4, A: 7, B: 6.8, C: 6.8, D: 7, E: 6.6, F: 6.8, G: 6.8, H: 6.8, I: 7, J: 7.2 };   // 每一種演幾秒（和 PLAY 回傳的一樣，自動測試會核對）
   const T0 = [['b', '⚽', '傳皮球', '小皮球'], ['s', '🥣', '吃點心', '一片餅乾'], ['d', '🎵', '跳舞', '舞會彩帶'], ['f', '🙌', '擊掌', '掌印卡'], ['r', '💨', '追追跑', '一片葉子'],
     ['j', '😆', '說笑話', '一個笑話'], ['m', '😊', '聊心情', '一張加油卡'], ['k', '💡', '分享妙招', '一張妙招卡']];
+  const T3 = [['v', '🏠', '參觀收藏', '一張參觀券']];   // v3.120.0。回家代碼用「第幾個」記互動，新的一定要接在最後面
   const T1 = [['🎭', '小舞台劇', '劇場門票'], ['🐠', '海底潛水', '漂亮貝殼'], ['✋', '紅綠燈', '守規矩獎章'], ['🌈', '畫彩虹', '彩虹色鉛筆'], ['📢', '波浪舞', '小喇叭'], ['🔢', '跳高比賽', '跳高紀錄卡'], ['🎂', '疊蛋糕', '一塊蛋糕'], ['👥', '分身術', '分身卷軸'], ['📋', '抽籤驚喜', '幸運籤']];
   const T2 = [
     ['A', '🧗', '飛簷走壁', '功夫頭帶', 'eng', 10, '英語闖關完成 10 課'],
@@ -344,7 +359,8 @@
   ];
   const ACTS = T0.map(a => ({ c: a[0], ico: a[1], name: a[2], gift: a[3], kind: 'base' }))
     .concat(T1.map((a, i) => ({ c: String(i + 1), ico: a[0], name: a[1], gift: a[2], kind: 'scr', bit: i })))
-    .concat(T2.map((a, i) => ({ c: a[0], ico: a[1], name: a[2], gift: a[3], kind: 'idea', bit: 9 + i, key: a[4], need: a[5], how: a[6] })));
+    .concat(T2.map((a, i) => ({ c: a[0], ico: a[1], name: a[2], gift: a[3], kind: 'idea', bit: 9 + i, key: a[4], need: a[5], how: a[6] })))
+    .concat(T3.map(a => ({ c: a[0], ico: a[1], name: a[2], gift: a[3], kind: 'base' })));
   const ACT = Object.fromEntries(ACTS.map(a => [a.c, a]));
   const IDEAS = T2.length;
   // 學會哪些：stats() 由 app.js 給 { xp, stars, eng, hw, math, lab, type, days, streak, paint, figs, ch: [[得到星星的關數, 全部關數] ×9] }
@@ -378,6 +394,7 @@
         }
         return all[0].slice(-3);
       },
+      next: () => { const v = root(); if (!v.talk || typeof v.talk !== 'object') v.talk = {}; const n = v.talk.v = (+v.talk.v || 0) + 1; o.save(); return n; },   // 第幾次參觀
       add: (n, why) => o.addStars(n, why)
     };
     return st;
@@ -480,7 +497,8 @@
     green: { wall: '#cfeedd', wall2: '#bfe5d0', floor: '#e9c79a', line: '#d3ab78', rug: '#f59a5b', rug2: '#ffd1a6', door: '#b8703a' },
     blue: { wall: '#cfe6fa', wall2: '#bedaf3', floor: '#e6cfa8', line: '#ceb185', rug: '#7a6bd1', rug2: '#cfc7f4', door: '#3d8fd6' }
   };
-  function room(c, k) {
+  // home：主人的收藏（app.js 給，v3.120.0）。有的話牆上、地上擺主人自己的東西，沒有就是原本的房間
+  function room(c, k, home) {
     const r = ROOMS[k];
     c.fillStyle = r.wall; c.fillRect(0, 0, W, H);
     c.fillStyle = r.wall2; for (let x = 0; x < W; x += 64) c.fillRect(x, 0, 32, 238);
@@ -489,19 +507,23 @@
     [262, 292, 324].forEach(y => { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); });
     c.fillStyle = '#fff'; c.fillRect(0, 230, W, 9);
     // 窗戶
+    c.save(); if (home) { c.translate(-27, 5); c.scale(0.6, 0.72); }
     c.fillStyle = '#fff'; c.beginPath(); c.roundRect(64, 34, 150, 116, 10); c.fill();
     const g = c.createLinearGradient(0, 42, 0, 142); g.addColorStop(0, '#7cc6f5'); g.addColorStop(1, '#dff3ff');
     c.fillStyle = g; c.fillRect(73, 43, 132, 98);
     c.fillStyle = '#7ccf8f'; c.beginPath(); c.ellipse(110, 146, 60, 26, 0, Math.PI, TAU); c.ellipse(180, 146, 42, 34, 0, Math.PI, TAU); c.save(); c.clip(); c.fillRect(73, 43, 132, 98); c.restore();
     c.fillStyle = '#ffd84d'; c.beginPath(); c.arc(178, 66, 12, 0, TAU); c.fill();
     c.fillStyle = '#fff'; c.fillRect(136, 43, 6, 98); c.fillRect(73, 89, 132, 6);
-    // 畫
+    c.restore();
+    if (!home) {   // 畫
     c.fillStyle = '#fff'; c.beginPath(); c.roundRect(292, 52, 92, 72, 6); c.fill();
     c.fillStyle = r.rug2; c.fillRect(300, 60, 76, 56);
     c.fillStyle = r.rug; c.beginPath(); c.arc(338, 94, 13, 0, TAU); [[-16, -12], [-6, -20], [6, -20], [16, -12]].forEach(([x, y]) => { c.moveTo(344 + x, 94 + y); c.arc(338 + x, 94 + y, 6, 0, TAU); }); c.fill();
+    }
     // 地毯
     c.fillStyle = r.rug; c.beginPath(); c.ellipse(268, 300, 218, 28, 0, 0, TAU); c.fill();
     c.fillStyle = r.rug2; c.beginPath(); c.ellipse(268, 300, 192, 21, 0, 0, TAU); c.fill();
+    if (home) window.PuppyHome.draw(c, home);
   }
   function door(c, k, open) {
     const r = ROOMS[k], x = DOOR - 50, y = 66, w = 100, h = 172;
@@ -518,16 +540,18 @@
 
   // ── 舞台：房間裡的 1～2 隻寵物 ──
   class Stage {
-    constructor(cv, roomKey) {
-      this.cv = cv; this.k = roomKey; this.ctx = cv.getContext('2d');
+    constructor(cv, roomKey, home) {
+      this.cv = cv; this.k = roomKey; this.home = window.PuppyHome && home ? home : null; this.ctx = cv.getContext('2d');
       const d = clamp(window.devicePixelRatio || 1, 1, 2);
       cv.width = W * d; cv.height = H * d; this.d = d;
       const make = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c; };
       this.bg = make(); this.tmp = make();
-      const b = this.bg.getContext('2d'); b.scale(d, d); room(b, roomKey);
+      this.paint();
       this.open = 0; this.wantOpen = 0; this.host = null; this.guest = null; this.fx = []; this.timers = []; this.t = 0; this.t0 = 0;
       this.clear();
     }
+    // 背景畫一次就好；圖示字型、夥伴的圖晚一點才下載好，所以會再補畫一次
+    paint() { const b = this.bg.getContext('2d'); b.setTransform(this.d, 0, 0, this.d, 0, 0); room(b, this.k, this.home); }
     get T() { return this.t - this.t0; }
     pet(look, x, dir) {
       const p = { look, w: window.PuppyStage.newPet(W, H, FLOOR, S, x), alpha: 1, want: 1, say: '', sayT: 0, fx: null, clones: null };
@@ -737,6 +761,7 @@
     }
   }
 
+  const SOLO = 170;   // 自己在家站的位置：站旁邊一點，才看得到書櫃和娃娃
   // ── 一台平板的畫面 ──
   // o：{ codec, store, room, pet, nameOf(pid), scan()→Promise<文字｜null 沒讀到｜undefined 取消>, onChange }
   class App {
@@ -747,7 +772,14 @@
         <div class="vz-stage"><canvas role="img" aria-label="寵物的房間"></canvas><div class="vz-note" hidden></div></div>
         <div class="vz-panel" aria-live="polite"></div>`;
       this.$ = q => el.querySelector(q);
-      this.st = new Stage(this.$('canvas'), o.room || 'green');
+      this.st = new Stage(this.$('canvas'), o.room || 'green', o.home);
+      if (this.st.home) {
+        const again = () => { if (el.isConnected) this.st.paint(); };
+        if (document.fonts && document.fonts.load) document.fonts.load('20px PuppyEmoji', '🏆🧸🐰').then(again, () => {});
+        setTimeout(again, 900);
+        const cv = this.$('canvas');
+        cv.addEventListener('click', ev => { const q = cv.getBoundingClientRect(); this.see(window.PuppyHome.hit((ev.clientX - q.left) / q.width * W, (ev.clientY - q.top) / q.height * H)); });
+      }
       this.panel = this.$('.vz-panel');
       this.panel.addEventListener('click', ev => { const b = ev.target.closest('[data-v]'); if (b && !b.disabled) this.click(b.dataset.v); });
       this.setPet(o.pet);
@@ -755,7 +787,7 @@
     changed() { this.$('.vz-star').textContent = '⭐ ' + this.store.stars(); if (this.o.onChange) this.o.onChange(); }
     canGive() { return this.store.day().sent < 1; }
     setPet(p) {
-      this.my = p; this.st.guest = null; this.st.host = null; this.st.clear(); this.st.fx = []; this.party = null; this.trip = null; this.st.host = this.st.pet(p, 268, 1);
+      this.my = p; this.st.guest = null; this.st.host = null; this.st.clear(); this.st.fx = []; this.party = null; this.trip = null; this.st.host = this.st.pet(p, SOLO, 1);
       const d = this.store.day(), was = d.last && d.trips[d.last];
       if (was === 1 || was === 2) { this.trip = { id: d.last, star: was === 2, until: d.until }; this.st.host.alpha = this.st.host.want = 0; this.away(); this.awayNote(); } else this.home('想去同學家玩嗎？');   // 還在同學家（中途關掉畫面、重新整理也接得回來）
       this.changed();
@@ -763,6 +795,15 @@
     other(pid) { return pid === 'standee' ? '同學的立牌' : this.o.nameOf(pid); }
     name() { return this.o.nameOf(this.my.pid); }
     head(title) { this.$('.vz-title').textContent = title; }
+    // 點房間裡的東西：看是什麼、有多少、怎麼變多
+    see(id) {
+      const c = id && this.st.home && window.PuppyHome.card(this.st.home, id);
+      if (!c || !['home', 'party'].includes(this.mode)) { if (this.mode === 'home') this.note(''); return; }
+      if (this.party) { if (!this.party.game && !this.party.bye) this.msg(`${c.title}：${c.count}`); return; }
+      tone('pop');
+      this.note(`<b>${c.title}：${c.count}</b>${c.show.length ? `<span class="vz-show">${c.show.join(' ')}</span>` : ''}<span>${c.how}</span>`);
+      clearTimeout(this.seeT); const n = this.seeN = (this.seeN || 0) + 1; this.seeT = setTimeout(() => { if (this.mode === 'home' && this.seeN === n) this.note(''); }, 7000);
+    }
     note(html) { const n = this.$('.vz-note'); n.hidden = !html; n.innerHTML = html || ''; }
     // 要看 QR、打代碼的時候房間縮小，一個畫面就放得下；其他時候回到最上面看寵物
     small(on) { this.el.classList.toggle('small', on); const f = this.el.closest('.vz-full'); if (!on && f) f.scrollTop = 0; }
@@ -775,7 +816,7 @@
       this.st.wantOpen = 0;
       if (line) this.st.say(this.st.host, line, 4);
       this.panel.innerHTML = `<div class="vz-row"><button type="button" class="vz-b go" data-v="send"${out < MIN_SEC ? ' disabled' : ''}>👋 送牠去作客</button><button type="button" class="vz-b in" data-v="scan">📷 掃同學的 QR Code</button><button type="button" class="vz-b soft" data-v="type">⌨️ 輸入同學的代碼</button></div>
-        <p class="vz-msg"></p><p class="vz-day">今天還可以去作客 <b>${out}</b> 秒、招待同學 <b>${inn}</b> 秒${out < MIN_SEC || inn < MIN_SEC ? '，明天會重新算' : ''}。</p>`;
+        <p class="vz-msg"></p>${this.st.home ? `<p class="vz-day">🏠 現在是「<b>${window.PuppyHome.level(this.st.home)}</b>」。點房間裡的東西，看看怎麼變多！</p>` : ''}<p class="vz-day">今天還可以去作客 <b>${out}</b> 秒、招待同學 <b>${inn}</b> 秒${out < MIN_SEC || inn < MIN_SEC ? '，明天會重新算' : ''}。</p>`;
     }
     async click(v) {
       if (v === 'send') this.send();
@@ -898,6 +939,7 @@
       this.party = new Party(this.st, r.pet, {
         sec, acts, nameOf: pid => (pid === 'standee' ? '立牌小夥伴' : this.o.nameOf(pid)), gift,
         duel: duelDay(today()) && (S0.rich() || r.rich) && d.duel < 1 && !r.dueled,
+        tour: () => { const v = S0.next(); return this.st.home ? window.PuppyHome.tour(this.st.home, v) : []; },
         talk: kind => { const q = S0.talk(kind, both); S0.save(); return q; },
         onWin: w => {
           this.won = w; S0.day().duel = 1;
@@ -958,7 +1000,7 @@
       if (prize) this.store.add(prize, '作客猜拳贏了');
       this.store.save(); this.changed();
       p.w.dog.x = DOOR; p.w.dog.dir = -1; p.alpha = 0; p.want = 1;
-      s.after(0.5, () => { s.go(p, 268, true); s.say(p, '我回來了！', 1.8); tone('yip'); });
+      s.after(0.5, () => { s.go(p, SOLO, true); s.say(p, '我回來了！', 1.8); tone('yip'); });
       const acts = r ? [...r.acts] : [], best = acts.length ? ACT[acts[acts.length - 1]] : null;
       s.after(2.2, () => {
         s.wantOpen = 0; s.act(p, 'happy', 3); s.pop('❤️', p.w.dog.x, 170, 4);
@@ -988,12 +1030,12 @@
   }
 
   // ── 📖 能力簿：學會了哪些、還差多少 ──
-  function bookHtml(store) {
+  function bookHtml(store, home) {
     const list = store.list(), st = staySec(list), row = a => `<li class="${a.ok ? 'ok' : ''}"><span class="ic" aria-hidden="true">${a.ico}</span><div><b>${a.name}</b>${a.ok ? '<small>學會了</small>' : `<small>${a.how}</small><span class="bar"><i style="width:${Math.round(a.got / a.need * 100)}%"></i></span><small>${a.got} / ${a.need}</small>`}</div></li>`;
     const part = (k, t, sub) => { const L = list.filter(a => a.kind === k); return `<h4>${t} <span>${L.filter(a => a.ok).length} / ${L.length}</span></h4>${sub ? `<p>${sub}</p>` : ''}<ul>${L.map(row).join('')}</ul>`; };
     return `<h3>📖 能力簿</h3><p>每次最長可以玩 <b>${st}</b> 秒${st < DAY_SEC ? `，再學會 1 種創意絕招多 ${STEP_SEC} 秒` : ''}。</p>
-      ${part('idea', '創意絕招', `每學會 1 種，作客時間多 ${STEP_SEC} 秒，最長 ${DAY_SEC} 秒。`)}${part('scr', 'Scratch 才藝', '積木教室每完成 1 章，多 1 種。')}${part('base', '一開始就會的', '笑話、心情、妙招每次都不一樣。學完 Scratch 的章節，會多出新的妙招。')}
-      <h4>✊ 猜拳</h4><p>隨機活動：不是每天都有，作客到一半會自己跳出來。兩個人有一人累積星星超過 ${RICH} 顆才會出現，每人每天最多 1 次，贏的 +${WIN_STARS} 顆星星。</p>`;
+      ${part('idea', '創意絕招', `每學會 1 種，作客時間多 ${STEP_SEC} 秒，最長 ${DAY_SEC} 秒。`)}${part('scr', 'Scratch 才藝', '積木教室每完成 1 章，多 1 種。')}${part('base', '一開始就會的', '參觀收藏會介紹主人家裡的東西。笑話、心情、妙招每次都不一樣。學完 Scratch 的章節，會多出新的妙招。')}
+      <h4>✊ 猜拳</h4><p>隨機活動：不是每天都有，作客到一半會自己跳出來。兩個人有一人累積星星超過 ${RICH} 顆才會出現，每人每天最多 1 次，贏的 +${WIN_STARS} 顆星星。</p>${home && window.PuppyHome ? window.PuppyHome.html(home) : ''}`;
   }
 
   // ── 📷 開鏡頭掃 QR ──
@@ -1106,8 +1148,8 @@
     el.className = 'vz-full'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '寵物作客');
     el.innerHTML = `<div class="vz-bar"><b>🐾 寵物作客</b><button type="button" class="vz-b soft" data-close>關閉</button></div><div class="vz-body"><div class="vz-app"></div><aside class="vz-book"></aside></div>`;
     document.body.append(el);
-    const app = new App(el.querySelector('.vz-app'), { codec: site.codec, store: site.store, room: 'green', pet: site.look(), nameOf: site.nameOf, scan: () => scan(site.codec) });
-    el.querySelector('.vz-book').innerHTML = bookHtml(site.store);
+    const home = site.home ? site.home() : null, app = new App(el.querySelector('.vz-app'), { home, codec: site.codec, store: site.store, room: 'green', pet: site.look(), nameOf: site.nameOf, scan: () => scan(site.codec) });
+    el.querySelector('.vz-book').innerHTML = bookHtml(site.store, home);
     const b = box = { el, app, was, raf: 0, last: performance.now(), key: ev => {
       if (document.querySelector('.vz-cam')) return;
       if (ev.key === 'Escape') { close(); return; }
@@ -1147,7 +1189,7 @@
 .vz-top{display:flex;gap:10px;align-items:center;padding:8px 14px;min-height:46px}.vz-title{flex:1;font-size:18px;line-height:1.3}
 .vz-clock{background:#fde8e6;color:#a92c25;border-radius:999px;padding:2px 12px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.vz-star{font-weight:700;white-space:nowrap}
 .vz-stage{position:relative;background:#cfeedd}.vz-stage canvas{display:block;max-width:100%;width:calc(52vh*640/340);aspect-ratio:640/340;margin:0 auto}.vz.small .vz-stage canvas{width:calc(27vh*640/340)}
-.vz-note{position:absolute;left:0;right:0;bottom:12%;width:max-content;max-width:90%;margin:auto;background:#fffdf8;border:3px solid #2fa86b;border-radius:16px;padding:8px 18px;text-align:center}.vz-note[hidden]{display:none}.vz-note b,.vz-note span{display:block}
+.vz-note{position:absolute;left:0;right:0;bottom:12%;width:max-content;max-width:90%;margin:auto;background:#fffdf8;border:3px solid #2fa86b;border-radius:16px;padding:8px 18px;text-align:center}.vz-note .vz-show{font-size:22px;line-height:1.35}.vz-note[hidden]{display:none}.vz-note b,.vz-note span{display:block}
 .vz-panel{padding:12px 14px 16px}
 .vz-row{display:flex;flex-wrap:wrap;gap:10px}.vz-row .vz-b{flex:1 1 180px}
 .vz-b{border:0;border-radius:14px;min-height:52px;padding:8px 16px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.3;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
