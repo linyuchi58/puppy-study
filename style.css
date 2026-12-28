@@ -2212,8 +2212,10 @@ body.nav-top { padding-bottom: 20px; }
 .who-badge[hidden] { display: none; }
 .who-badge:focus-visible { outline: 3px solid #1d5f9e; outline-offset: 2px; }
 .nav-top .who-badge { min-height: 32px; font-size: .86rem; font-weight: 900; }
-.who-toast { position: fixed; left: 50%; top: 104px; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); padding: 12px 18px; border: 3px solid #2fa86b; border-radius: 20px; background: #fff; color: #14532d; font-size: 1.3rem; font-weight: 800; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
-.who-toast .btn { min-height: 44px; font-size: 1rem; white-space: nowrap; }
+.who-toast { position: fixed; width: max-content; left: 50%; top: 104px; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); padding: 12px 18px; border: 3px solid #2fa86b; border-radius: 20px; background: #fff; color: #14532d; font-size: 1.3rem; font-weight: 800; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+.who-toast .btn { min-height: 48px; font-size: 1.05rem; white-space: nowrap; }
+.who-toast > span:first-child { white-space: nowrap; }
+.who-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 body.ty-exam .who-toast { display: none; }
 @media (max-width: 600px) { .who-toast { width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; font-size: 1.1rem; } }
 .ask-bg { z-index: 10050; }
