@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.116.2';
-  const APP_BUILD = '20261228-15';
+  const APP_VERSION = 'v3.117.0';
+  const APP_BUILD = '20261228-17';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4180,6 +4180,11 @@
         state.totals.stars_earned = (state.totals.stars_earned || 0) + n;
         ledgerAdd(n, 0); dayLogAdd('國語扭蛋機', n, n); saveState(); updatePetSidebar(); petSay(`✨ ${text}`, 'happy');
       },
+      // v3.117.0：重複的公仔換經驗值。只加總經驗值，不算「今天有學習」
+      addXp: (n, text) => {
+        state.xp_total = (state.xp_total || 0) + n;
+        ledgerAdd(0, n); petSay(`✨ ${text}`, 'happy'); checkNewUnlocks(); saveState(); updateTopBar(); updatePetSidebar();
+      },
       refresh: () => { updatePetSidebar(); if (activeTab === 'mandarin' && window.PuppyMandarin.atHome()) window.PuppyMandarin.home(); }
     });
   }
@@ -4375,6 +4380,8 @@
         ok([['look', 'watch'], ['want', 'need'], ['little', 'few'], ['play', 'game'], ['home', 'house']].every(([a, b]) => meaningClash(by(a), by(b)) && meaningClash(by(b), by(a))) && !meaningClash(by('help'), by('car')), '英語選項：意思相近的字認得出來');
         // v3.116.2：學生回報 world 寫成「世界；地球」
         ok(by('world').z === '世界' && /^地球/.test(by('earth').z) && shortGloss(by('school')) === '學校' && !vocabDB.tracks.kid.some(id => /魚群|女婿|修女|壞蛋|下流|支索|區域性/.test(shortGloss(vocabDB.byid[id]))), '英語解釋：world 是世界、earth 是地球，國小入門沒有會誤導的解釋');
+        // v3.116.3：學生回報 hard 漏了「困難的」
+        ok(shortGloss(by('hard')).includes('困難') && meaningClash(by('hard'), by('difficult')) && shortGloss(by('call')).includes('打電話') && shortGloss(by('find')).includes('找到'), '英語解釋：hard 有「困難的」，常用意思排在前面');
         ok(TRACKS.every(([t]) => vocabDB.tracks[t].every(id => {
           const w = vocabDB.byid[id], d = pickDistractors(w, vocabDB.tracks[t], 3);
           return d.length === 3 && !d.some(x => meaningClash(w, x)) && new Set([w, ...d].map(shortGloss)).size === 4;
@@ -5815,7 +5822,7 @@
       }
       if (window.PuppyGacha) {   // v3.99.0
         const GA = window.PuppyGacha._t;
-        ok(GA.checkAll(), '國語扭蛋機：新關卡 3 格、複習有每日上限、沒能量不能轉、每顆都有獎、不連續重複、集滿送裝飾、同步不會少' + (GA.errs.length ? '：' + GA.errs.join('；') : ''));
+        ok(GA.checkAll(), '國語扭蛋機：新關卡 3 格、複習有每日上限、沒能量不能轉、每顆都有獎、不連續重複、集滿送裝飾、重複的可以換星星或經驗值、同步不會少' + (GA.errs.length ? '：' + GA.errs.join('；') : ''));
       }
       if (window.PuppyBug) {   // v3.101.0：回報問題的獎勵：夾娃娃（夾到為止）、扭蛋各多一次；用掉就沒了；同步不會重複
         const keepB = JSON.stringify([state.bug || null, state.claw || null, state.gacha || null]);

@@ -31,7 +31,18 @@
     child: '孩子；小孩', born: '出生的；天生的', pick: '挑選；摘', past: '過去的；經過',
     first: '第一；首先', time: '時間；次數', easy: '容易的；簡單的', ground: '地面；土地',
     word: '字；單字', sorry: '抱歉的；難過的', video: '影片；影像', break: '打破；休息',
-    meet: '遇見；見面', great: '很棒的；偉大的', send: '寄；傳送'
+    meet: '遇見；見面', great: '很棒的；偉大的', send: '寄；傳送',
+    // v3.116.3：補上漏掉的常用意思（學生回報：hard 還有「困難的」），太冷門的拿掉
+    hard: '困難的；堅硬的', see: '看見；看', look: '看；看起來', show: '展示；表演',
+    call: '打電話；呼叫', find: '找到；發現', watch: '觀看；手錶', play: '玩；演奏',
+    race: '賽跑；種族', cool: '涼爽的；酷的', hot: '熱的；辣的', matter: '事情；要緊',
+    hand: '手', care: '照顧；關心', list: '清單；名單', program: '節目；程式',
+    player: '選手；玩家', know: '知道；認識', key: '鑰匙；關鍵', follow: '跟隨；遵守',
+    sound: '聲音；聽起來', sign: '標誌；簽名', poor: '貧窮的；可憐的', serious: '嚴重的；認真的',
+    space: '空間；太空', lose: '失去；輸', learn: '學習；學會', cover: '覆蓋；封面',
+    people: '人；人們', office: '辦公室', idea: '主意；想法', friend: '朋友',
+    art: '藝術；美術', young: '年輕的', early: '早的', low: '低的',
+    police: '警察'
   };
   const V = window.VOCAB_CEEC;
   if (!V || !Array.isArray(V.words)) return;

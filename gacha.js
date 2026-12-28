@@ -5,11 +5,13 @@
 //   ・複習的能量：同一關每天最多算 2 次、每天最多 6 格（＝2 次扭蛋），避免一直刷同一關。新關卡沒有上限。
 //   ・只能用努力換，不能用星星買；每顆扭蛋一定有東西：1 個公仔＋1 份小禮物（星星或狗狗道具），沒有「銘謝惠顧」。
 //   ・24 個公仔分 4 組（成語、注音），重複的換 1⭐，而且不會連續兩次重複；集滿一組送一個「限定裝飾」（和禮物盒同一批）。
-// 紀錄 state.gacha = { rv: { 日期: 當天複習能量 }, rc: { '日期|關卡': 次數 }, used, figs: { 公仔: 個數 }, sets: { 組: 日期 }, dup }
+//   ・v3.117.0（學生回報）：收藏櫃裡多的公仔可以再換 1⭐ 或 5 經驗值，自己選；每種一定留 1 個，以前累積的也能換。
+// 紀錄 state.gacha = { rv: { 日期: 當天複習能量 }, rc: { '日期|關卡': 次數 }, used, figs: { 公仔: 個數 }, sets: { 組: 日期 }, dup, ex: { 公仔: 已經換掉幾個 } }
+//   figs 只加不減（同步取大的才不會出錯），換掉的另外記在 ex；手上的個數＝figs－ex。
 //   新關卡的能量直接看過關紀錄算出來（不另外存），所以更新前過的關卡也算；雲端合併取大的，不會變少。
 (function () {
   'use strict';
-  const NEED = 3, NEW_E = 3, DAY_E = 6, SAME = 2;
+  const NEED = 3, NEW_E = 3, DAY_E = 6, SAME = 2, EX_STAR = 1, EX_XP = 5;
   const SETS = [
     { id: 'a', name: '動物成語', color: '#ff8a65', figs: [
       ['a1', '🐰', '守株待兔', 'ㄕㄡˇ ㄓㄨ ㄉㄞˋ ㄊㄨˋ', '不努力，只想等好運自己來。'],
@@ -45,7 +47,7 @@
     const st = H.getState();
     if (!isObj(st.gacha)) st.gacha = {};
     const G = st.gacha;
-    ['rv', 'rc', 'figs', 'sets'].forEach(k => { if (!isObj(G[k])) G[k] = {}; });
+    ['rv', 'rc', 'figs', 'sets', 'ex'].forEach(k => { if (!isObj(G[k])) G[k] = {}; });
     G.used = Math.max(0, parseInt(G.used, 10) || 0); G.dup = G.dup ? 1 : 0;
     return G;
   }
@@ -100,7 +102,7 @@
     for (const x of GIFTS) { g = x; t -= x[3]; if (t < 0) break; }
     if (g[0] === 'star' || !window.PuppyGift) { const n = g[0] === 'star' ? g[2] : 1; out.stars += n; out.lines.push(`⭐ 星星 ×${n}`); }
     else { window.PuppyGift.addItem(g[1], g[2]); const it = H.ITEMS[g[1]]; out.lines.push(`${it[0]} 免費${it[1]} ×${g[2]}（餵狗狗、陪牠玩時會先用免費的）`); }
-    if (!isNew) { out.stars += 1; out.lines.push('🔁 這個公仔已經有了，多送 ⭐ ×1'); }
+    if (!isNew) { out.stars += 1; out.lines.push('🔁 這個公仔已經有了，多送 ⭐ ×1'); out.lines.push(`🏆 多的公仔還可以到收藏櫃換 ${EX_STAR}⭐ 或 ${EX_XP} 經驗值`); }
     const S = f.set;
     if (!G.sets[S.id] && S.figs.every(x => G.figs[x[0]])) {
       G.sets[S.id] = H.today(); out.setDone = S.name;
@@ -111,6 +113,19 @@
     return out;
   }
 
+  // 多的公仔：每種留 1 個，其他的可以換
+  const spareOf = id => { const G = data(); return Math.max(0, (+G.figs[id] || 0) - 1 - (+G.ex[id] || 0)); };
+  const spare = () => FIGS.reduce((a, f) => a + spareOf(f.id), 0);
+  // 全部換掉。kind＝'star'｜'xp'；沒有多的回傳 null
+  function swap(kind) {
+    const G = data(), n = spare();
+    if (!n) return null;
+    FIGS.forEach(f => { const k = spareOf(f.id); if (k) G.ex[f.id] = (+G.ex[f.id] || 0) + k; });
+    const got = n * (kind === 'xp' ? EX_XP : EX_STAR), text = `🔁 ${n} 個重複的公仔換到：+${got}${kind === 'xp' ? ' 經驗值' : '⭐'}`;
+    if (kind === 'xp') H.addXp(got, text); else H.addStars(got, text);
+    return { n, got, text };
+  }
+
   // ── 國語教室首頁的卡片 ──
   function cardHtml() {
     if (!H) return '';
@@ -119,7 +134,7 @@
     return `<div class="ga-card"><div class="ga-mini" aria-hidden="true">${machineSvg(true)}</div>
       <div class="ga-txt"><b>🎰 國語扭蛋機</b><span>認真挑戰國語就能轉！<b>第一次過關</b>＝3 格能量，<b>複習</b>＝1 格（拿到 3 顆星＝2 格）。集滿 3 格轉 1 次，每顆都有獎。</span>
       <span class="ga-row">⚡ 能量 ${bar(rest())} <b>${rest()}／${NEED}</b></span>
-      <span class="ga-row"><button class="btn ${n ? 'btn-orange ga-hot' : 'btn-soft'}" data-gacha="spin">${n ? `🎰 轉扭蛋（可以轉 ${n} 次）` : '🎰 看看扭蛋機'}</button><button class="btn btn-soft" data-gacha="box">🏆 收藏櫃 ${k}／${FIGS.length}</button></span></div></div>`;
+      <span class="ga-row"><button class="btn ${n ? 'btn-orange ga-hot' : 'btn-soft'}" data-gacha="spin">${n ? `🎰 轉扭蛋（可以轉 ${n} 次）` : '🎰 看看扭蛋機'}</button><button class="btn btn-soft" data-gacha="box">🏆 收藏櫃 ${k}／${FIGS.length}${spare() ? `（${spare()} 個可以換獎勵）` : ''}</button></span></div></div>`;
   }
 
   // ── 扭蛋機 ──
@@ -210,14 +225,18 @@
       <div class="ga-fig">${f.ico}</div><b class="ga-name">${f.name}</b><div class="ga-zy">${f.zy}</div><p>${f.mean}　<button class="btn btn-soft ga-say">🔊 唸給我聽</button></p>
       <ul>${r.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       ${r.setDone ? `<div class="ga-set">🎉「${r.setDone}」6 個全部收集到了！</div>` : `<small>「${f.set.name}」已經收集 ${k}／6</small>`}
-      <div class="ga-row c"><button class="btn btn-soft" data-gacha="box">🏆 看收藏櫃</button>${n ? `<button class="btn btn-orange" data-gacha="spin">🎰 再轉一次（剩 ${n} 次）</button>` : '<button class="btn btn-orange" data-gacha="close">太棒了，謝謝！</button>'}</div></div>`;
+      <div class="ga-row c"><button class="btn btn-soft" data-gacha="box">${spare() ? `🔁 拿重複的公仔換獎勵（${spare()} 個）` : '🏆 看收藏櫃'}</button>${n ? `<button class="btn btn-orange" data-gacha="spin">🎰 再轉一次（剩 ${n} 次）</button>` : '<button class="btn btn-orange" data-gacha="close">太棒了，謝謝！</button>'}</div></div>`;
     ov.querySelector('.ga-say').addEventListener('click', () => talk(f));
     if (window.PuppyFx) { try { window.PuppyFx.confetti(ov.querySelector('.ga-res')); } catch (e) { /* 忽略 */ } }
     head();
   }
+  function swapHtml() {
+    const n = spare();
+    return `<div class="ga-swap"><b>🔁 重複的公仔換獎勵</b>${n ? `<span>你有 <b>${n}</b> 個多的公仔（每種都會幫你留 1 個），想換哪一種？</span><div class="ga-row c"><button class="btn btn-orange" data-swap="star">換 ⭐ 星星 ×${n * EX_STAR}</button><button class="btn btn-orange" data-swap="xp">換 📘 經驗值 +${n * EX_XP}</button></div>` : `<span>現在沒有多的公仔。轉到重複的，每個可以換 ${EX_STAR}⭐ 或 ${EX_XP} 經驗值。</span>`}</div>`;
+  }
   function boxHtml() {
     const G = data();
-    return `<p class="ga-hint">點一個公仔，聽聽看怎麼唸。集滿一組 6 個，送狗狗<b>限定裝飾</b>！</p>${SETS.map(s => { const n = s.figs.filter(x => G.figs[x[0]]).length; return `<div class="ga-shelf" style="--c:${s.color}"><h4>${s.name}　${n}／6 ${G.sets[s.id] ? '✅' : ''}</h4><div>${s.figs.map(x => { const f = BY[x[0]], c = +G.figs[f.id] || 0; return c ? `<button class="ga-it" data-fig="${f.id}"><span>${f.ico}</span><b>${f.name}</b>${c > 1 ? `<i>×${c}</i>` : ''}</button>` : '<span class="ga-it no"><span>❓</span><b>還沒收集到</b></span>'; }).join('')}</div></div>`; }).join('')}<div class="ga-note" aria-live="polite"></div>`;
+    return `<p class="ga-hint">點一個公仔，聽聽看怎麼唸。集滿一組 6 個，送狗狗<b>限定裝飾</b>！</p>${swapHtml()}${SETS.map(s => { const n = s.figs.filter(x => G.figs[x[0]]).length; return `<div class="ga-shelf" style="--c:${s.color}"><h4>${s.name}　${n}／6 ${G.sets[s.id] ? '✅' : ''}</h4><div>${s.figs.map(x => { const f = BY[x[0]], c = G.figs[f.id] ? 1 + spareOf(f.id) : 0; return c ? `<button class="ga-it" data-fig="${f.id}"><span>${f.ico}</span><b>${f.name}</b>${c > 1 ? `<i>×${c}</i>` : ''}</button>` : '<span class="ga-it no"><span>❓</span><b>還沒收集到</b></span>'; }).join('')}</div></div>`; }).join('')}<div class="ga-note" aria-live="polite"></div>`;
   }
   function head() { const e = ov && ov.querySelector('.ga-head'); if (e) e.innerHTML = `<b>🎰 國語扭蛋機</b><span>⚡ ${bar(rest())}</span><span class="ga-left">可以轉 <b>${left()}</b> 次</span>`; }
   function show(v) {
@@ -235,6 +254,11 @@
     const b = ov.querySelector('.ga-body'), n = left();
     if (v === 'box') {
       b.innerHTML = boxHtml() + `<div class="ga-row c"><button class="btn btn-orange" data-gacha="spin">🎰 回扭蛋機</button></div>`;
+      b.querySelectorAll('[data-swap]').forEach(x => x.addEventListener('click', () => {
+        const r = swap(x.dataset.swap); if (!r) return;
+        show('box'); snd('win');
+        const e = ov.querySelector('.ga-swap span'); e.textContent = `🎉 ${r.text.replace('🔁 ', '')}！`; e.className = 'ok'; e.setAttribute('role', 'status');
+      }));
       b.querySelectorAll('[data-fig]').forEach(x => x.addEventListener('click', () => { const f = BY[x.dataset.fig]; b.querySelectorAll('.on').forEach(y => y.classList.remove('on')); x.classList.add('on'); note(`${f.name}（${f.zy}）：${f.mean}`); talk(f); }));
     } else {
       b.innerHTML = `<div class="ga-stage">${machineSvg(false)}</div><div class="ga-prog"><i></i></div><div class="ga-note" aria-live="polite">${n ? '👉 用手指轉動黃色旋鈕，轉一整圈！也可以按下面的「轉一次」。' : `能量還差 ${NEED - rest()} 格。去挑戰國語關卡就會增加！`}</div>
@@ -277,6 +301,7 @@
 .ga-res{border:4px solid var(--c);border-radius:22px;padding:12px;background:#fff;color:#3b3229;position:relative}.ga-tag{display:inline-block;background:var(--c);color:#fff;font-weight:900;border-radius:99px;padding:4px 16px}.ga-tag.old{background:#a1887f}
 .ga-fig{font-size:6rem;line-height:1.25;animation:gaPop .5s ease-out}@keyframes gaPop{from{transform:scale(.2);opacity:0}}.ga-name{font-size:1.7rem}.ga-zy{color:#8a6d5a;font-weight:700}
 .ga-res p{margin:8px 0;line-height:1.6;font-weight:700}.ga-res ul{list-style:none;margin:8px auto;padding:8px 12px;background:#fff8e1;border-radius:14px;line-height:1.8;font-weight:700;max-width:440px}.ga-set{font-weight:900;color:#d84315;font-size:1.15rem}
+.ga-swap{background:#fff3d6;border:2px dashed #ffb300;border-radius:16px;padding:8px 12px;margin:8px 0;line-height:1.6;color:#4a3b32}.ga-swap>b{display:block;color:#b4235a}.ga-swap .ga-row{margin-top:6px}.ga-swap .ok{font-weight:900;color:#d84315;font-size:1.1rem}
 .ga-hint{margin:4px 0;line-height:1.6}.ga-shelf{background:#fff;border:3px solid var(--c);border-radius:18px;padding:6px 10px 10px;margin:8px 0}.ga-shelf h4{margin:2px 0 6px;text-align:left;color:#4a3b32}.ga-shelf>div{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .ga-it{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid #efe2d2;border-radius:14px;background:#fffaf3;padding:6px 2px;font-family:inherit;cursor:pointer;color:#4a3b32;min-width:0}.ga-it span{font-size:2rem;line-height:1.2}.ga-it b{font-size:.82rem}.ga-it i{position:absolute;right:3px;top:2px;font-size:.75rem;font-weight:900;font-style:normal;color:#e65100}.ga-it.no{opacity:.45;cursor:default}.ga-it.on{border-color:#ff7043;background:#fff0e0}
 @media(max-width:560px){.ga-card{flex-direction:column;text-align:center}.ga-mini{flex:none;width:112px}.ga-row{justify-content:center}.ga-shelf>div{grid-template-columns:repeat(3,1fr)}}`;
@@ -287,11 +312,11 @@
   function checkAll() {
     const e = [], keepH = H, L = window.PuppyLab, keepW = L.ctx.wins, keepG = window.PuppyGift;
     const wins = {}, zh = [].concat(...L.LABS.filter(l => l.home === 'zh').map(l => window[l.mod].LEVELS.map(v => v.id)));
-    let st = {}, stars = 0, wear = 0, day = '2026-01-01';
+    let st = {}, stars = 0, xp = 0, wear = 0, day = '2026-01-01';
     try {
       L.ctx.wins = id => wins[id] || 0;
       window.PuppyGift = { addItem() { }, addWear() { wear++; return { text: '測試裝飾' }; } };
-      H = { getState: () => st, save() { }, addStars: n => { stars += n; }, today: () => day, ITEMS: keepH.ITEMS };
+      H = { getState: () => st, save() { }, addStars: n => { stars += n; }, addXp: n => { xp += n; }, today: () => day, ITEMS: keepH.ITEMS };
       if (FIGS.length !== 24 || new Set(FIGS.map(f => f.id)).size !== 24 || SETS.some(s => s.figs.length !== 6)) e.push('公仔數量');
       if (GIFTS.some(g => g[0] === 'item' && !H.ITEMS[g[1]])) e.push('小禮物的道具不存在');
       if (left() !== 0 || draw()) e.push('還沒過關就能轉');
@@ -306,6 +331,12 @@
       while (Object.keys(st.gacha.figs).length < 24 && n < 100) { const r = draw(); n++; if (!r.lines.length) e.push('有扭蛋是空的'); if (!r.isNew && !last) e.push('連續兩次重複'); last = r.isNew; }
       if (n > 48 || wear !== 4) e.push(`收集完要 ${n} 次、送 ${wear} 個裝飾`);
       if (draw().isNew) e.push('全部收集完還說是新的');
+      // 重複的公仔換獎勵：每種留 1 個、不能重複換、兩台同步不會變回來
+      st = { gacha: { figs: { a1: 3, a2: 1, b1: 2 } } }; stars = 0; xp = 0;
+      const old = JSON.parse(JSON.stringify(st)), sw = spare(), r1 = swap('star');
+      if (sw !== 3 || r1.n !== 3 || stars !== 3 * EX_STAR || xp || spare() !== 0 || swap('xp') || st.gacha.figs.a1 !== 3) e.push('重複公仔換星星');
+      if (window.PuppyMerge) { st = { gacha: window.PuppyMerge.merge({ gacha: st.gacha, saved_at: 1 }, { gacha: old.gacha, saved_at: 2 }).gacha }; if (spare() !== 0) e.push('換過的公仔同步後又出現'); }
+      st.gacha.figs.a2 = 2; if (!swap('xp') || xp !== EX_XP || stars !== 3 * EX_STAR) e.push('重複公仔換經驗值');
       if (/url\(#|filter/.test(machineSvg(false))) e.push('用了 iPad 畫不出來的濾鏡');
     } catch (x) { e.push('檢查程式出錯：' + x.message); }
     finally { H = keepH; L.ctx.wins = keepW; window.PuppyGift = keepG; }
@@ -313,7 +344,7 @@
   }
   const api = {
     mount(h) { H = h; }, onPass, passHtml, cardHtml, open: show, close, left, isOpen: () => !!ov,
-    _t: { errs: [], checkAll, FIGS, SETS, draw, data, energy, rest, machine: () => M }
+    _t: { errs: [], checkAll, FIGS, SETS, draw, data, energy, rest, spare, swap, machine: () => M }
   };
   window.PuppyGacha = api;
 })();
