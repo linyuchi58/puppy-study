@@ -261,6 +261,8 @@
     bark: 'bark', happy: 'happy', cuddle: 'happy', happy_bounce: 'happy', eat: 'eat', chew_bone: 'eat', bath: 'bath', shake: 'shake',
     angry: 'angry', jump: 'jump', land: 'land', held: 'held', fall: 'fall', sniff_bone: 'dig'
   };
+  // 往哪一邊躺：有尾巴的往另一邊，尾巴才不會穿過地板
+  const layDir = (d, dir) => d.at.tail ? -1 : dir;
   // 某個狀態、第 t 秒應該擺的姿勢。c＝一直往前走的時鐘、ph＝腳步（走多遠決定）、dir＝面向（1 右、-1 左）
   function poseFor(id, st, t, c, ph, dir, dur) {
     const d = SK.BY_ID[id], A = d.arms, p = restPose(id), mv = MOVES[st] || 'idle';
@@ -303,8 +305,9 @@
       const z = mv === 'sleep';
       p.lay = 1; p.br = 0; p.by = (z ? 2 : 1.2) * sin(c * TAU / 3.6);
       both(hang, z ? -8 : 20, z ? -4 : 20 + 6 * sin(c * 2));
+      if (A && !A.hug) arm(layDir(d, dir) > 0 ? 'R' : 'L', [4, -6]);   // 壓在下面的那隻手收起來，才不會穿過地板
       if (!z) { leg('L', 0, 8 * Math.max(0, sin(c * 3)), 0); leg('R', 0, 8 * Math.max(0, -sin(c * 3)), 0); p.tail = 14 * sin(c * 4); }
-      p.ear = z ? -8 : 0; p.top = z ? 0 : p.top;
+      p.ear = z ? -8 : 0; p.top = z ? 0 : p.top; p.cape = 24 * layDir(d, dir);
     } else if (mv === 'paw') {   // 握手：面向那邊的手伸出去上下搖
       const k = sin(t * 9) * ramp(t, 0.3, 0.6);
       arm(D, [88, 92], 7 * k, 20 * k); arm(O, hang, 6, 4);
@@ -319,7 +322,7 @@
       ['L', 'R'].forEach(k => { p['u' + k] = mix(hang[0], up[0] + 10, w); p['f' + k] = mix(hang[1] + 30 * b, up[1] + 14, w); });
       p.sit = 0.5 * b; p.by = -7 * w; p.br = 9 * w * sin((t - 0.7) * 2.4); p.tail = 20 * w; p.top = 8 * w; p.ear = 10 * w; p.cape = 6 * w;
     } else if (mv === 'roll') {   // 翻滾：手腳縮起來轉一圈（轉的角度在 act 裡算，不能慢半拍）
-      both(hang, -10, 60); leg('L', -4, 10, 0); leg('R', -4, 10, 0); p.tail = 20;
+      if (A && !A.hug) both([6, -8]); leg('L', -4, 10, 0); leg('R', -4, 10, 0); p.tail = 20;
     } else if (mv === 'dig') {
       const k = sin(t * 17);
       arm('L', [58, 40], 26 * k, 40 * k); arm('R', [58, 40], -26 * k, -40 * k);
@@ -336,12 +339,12 @@
       p.sit = 1.12 * w; leg('L', 26 * w, 0, 16 * w); leg('R', 26 * w, 0, 16 * w);
       ['L', 'R'].forEach(k => { p['u' + k] = mix(hang[0], up[0], w); p['f' + k] = mix(hang[1], up[1], w) + 12 * w * sin(t * 7); });
       p.br = 3 * w * sin(t * 3.5); p.tail = 18 * sin(c * 6); p.ring = 18 * w; p.ear = 10 * w;
-    } else if (mv === 'copter') {   // 螺旋槳：雙手像螺旋槳一樣轉圈飛起來
-      const w = ramp(t, 0, 0.6) * 0.6 + ramp(t, 0.5, 1) * 0.4, a = 560 * t * w;
-      p.uL = 90 + a; p.fL = 90 + a; p.uR = 90 + a; p.fR = 90 + a;
+    } else if (mv === 'copter') {   // 螺旋槳：雙手張開快快拍，飛起來以後腳在空中踢
+      const w = ramp(t, 0, 0.5) * (1 - ramp(t, (dur || 4.2) - 0.4, dur || 4.2));
+      ['L', 'R'].forEach(k => { p['u' + k] = mix(hang[0], 96, w) + 30 * w * sin(t * 24); p['f' + k] = mix(hang[1], 100, w) + 46 * w * sin(t * 24 - 0.7); });
       p.sit = 0.5 * ramp(t, 0, 0.3) * (1 - ramp(t, 0.5, 0.75));
       const k = sin(t * 7); if (t > 0.7) { leg('L', -3 + 5 * k, -5, 8 * k); leg('R', -3 - 5 * k, -5, -8 * k); }
-      p.br = 6 * sin(t * 3.5); p.ring = a; p.tail = 30 * sin(t * 26); p.cape = 14 * sin(t * 12); p.top = 14 * sin(t * 20); p.ear = 20 * abs(sin(t * 9));
+      p.br = 6 * sin(t * 3.5); p.ring = 560 * t * w; p.tail = 30 * sin(t * 26); p.cape = 14 * sin(t * 12); p.top = 14 * sin(t * 20); p.ear = 20 * abs(sin(t * 9));
     } else if (mv === 'tickle') {   // 被搔癢、翻肚肚：坐著扭、手腳亂踢
       const k = sin(t * 10), k2 = sin(t * 7.3);
       p.sit = 1; both(hang, 30 + 14 * k, 60 + 24 * k2); p.br = 6 * k2; p.head = 6 * k;
@@ -396,6 +399,7 @@
   function paintPose(ctx, id, p, c, wear) {
     const d = SK.BY_ID[id], R = loadRig(id), A = d.arms, at = d.at;
     const drop = p.sit * d.sit[0], out = p.sit * d.sit[1];
+    const step = Math.min(1, d.sit[1] / 20);   // 腳短的（恐龍、冰淇淋、柯基）跨小步一點
     const [bx, by] = at.body, dx = p.bx, dy = p.by + drop;
     const turn = (x, y, r) => { ctx.translate(x, y); ctx.rotate(r * RAD); ctx.translate(-x, -y); };
     const inBody = () => { ctx.translate(dx, dy); turn(bx, by, p.br); };
@@ -407,23 +411,22 @@
     };
     // 手舉多高（沒有手的造型：葉子、緞帶、星星照這個動）
     const lift = k => (p['u' + k] + p['f' + k]) / 2 - 27;
-    const ext = {};
     function joint(j) {
       const o = j.endsWith('L') ? -1 : 1, k = o < 0 ? 'L' : 'R';
       switch (j) {
-        case 'legL': case 'legR': return { r: -o * (p['r' + k] + 24 * p.sit * (d.sit[1] ? 1 : 0)), x: o * (p['x' + k] * (d.sit[1] ? Math.min(1, d.sit[1] / 20) : 1) + out), y: -p['y' + k] };
+        case 'legL': case 'legR': return { r: -o * (p['r' + k] + 24 * p.sit) * step, x: o * (p['x' + k] * step + out), y: -p['y' + k] };
         case 'tail': return { r: p.tail };
         case 'earL': case 'earR': return { r: o * p.ear };
         case 'head': return { r: p.head };
         case 'top': return { r: p.top, y: -Math.abs(p.top) * 0.35 };
         case 'ring': return { r: p.ring };
         case 'cape': return { r: p.cape };
-        case 'leafL': case 'leafR': return { r: -o * clamp((ext.wild ? 40 * Math.sin(p['u' + k] * RAD) : lift(k)) * 0.34, -14, 42) };
-        case 'lauL': case 'lauR': return { r: o * clamp((ext.wild ? 40 * Math.sin(p['u' + k] * RAD) : lift(k)) * 0.09, -4, 11) };
+        case 'leafL': case 'leafR': return { r: o * clamp(lift(k) * 0.3 + 4, -8, 34) };   // 往外張開（往上會被花瓣遮住）
+        case 'lauL': case 'lauR': return { r: o * clamp(lift(k) * 0.09, -4, 11) };
         case 'ribL': case 'ribR': return { r: -o * (clamp(p['x' + k] * 0.7 + p['y' + k] * 1.6, -16, 24) + 12 * p.sit) + 4 * Math.sin(c * 2.3 + o) - p.br * 0.8 };
         case 'starL': case 'starR': case 'heartL': case 'heartR': {
-          const h = ext.wild ? 60 * Math.sin(p['u' + k] * RAD) : lift(k), g = j[0] === 's' ? 1 : 0.55, w = c * 2.2 + (j[0] === 's' ? 0 : 1.7) + o;
-          return { r: o * h * 0.35 * g + 7 * Math.sin(w), x: o * 2 * Math.cos(w), y: -clamp(h, -20, 110) * 0.2 * g + 3 * Math.sin(w), s: 1 + 0.05 * Math.sin(w * 1.7) };
+          const h = lift(k), g = j[0] === 's' ? 1 : 0.55, w = c * 2.2 + (j[0] === 's' ? 0 : 1.7) + o;
+          return { r: o * h * 0.35 * g + 7 * Math.sin(w), x: o * 2 * Math.cos(w), y: -clamp(h, -20, 110) * 0.28 * g + 3 * Math.sin(w), s: 1 + 0.05 * Math.sin(w * 1.7) };
         }
         case 'bee': { const w = c * 1.9, g = 1 + clamp(Math.abs(lift('R')) / 60, 0, 1.4); return { x: 9 * g * Math.sin(w) - 4, y: 6 * g * Math.sin(w * 2), r: 10 * Math.cos(w) }; }
         case 'wheel': return { r: (p.roll || 0) };
@@ -431,7 +434,6 @@
         default: return {};
       }
     }
-    ext.wild = Math.max(p.uL, p.uR) > 260;   // 螺旋槳轉圈
     const place = (j, piv) => {
       const up = d.up && d.up[j];
       if (up) place(up, at[up]);
@@ -443,17 +445,20 @@
     const front = [];
     function arm(k, only, late) {
       const a = A[k], b = R.bone[k], o = k === 'L' ? -1 : 1;
-      const cl = A.clasp && !ext.wild ? p.clasp : 0;
+      const cl = A.clasp ? p.clasp : 0;
       if (cl > 0.5 && !late) { front.push([k, only]); return; }   // 雙手合在胸前：畫在身體前面
       const u = p['u' + k], f = p['f' + k];
       // 舉高、垂下時手臂長度不同；接近不動的樣子時就是原來的長度
       const dev = clamp((Math.abs(u - b.u) + Math.abs(f - b.f)) / 110, 0, 1);
-      const len = mix(1, mix(A.k[0], A.k[1], ext.wild ? 1 : clamp((f - 20) / 110, 0, 1)), dev);
+      const len = mix(1, mix(A.k[0], A.k[1], clamp((f - 20) / 110, 0, 1)), dev);
       const go = (q, g, l) => [q[0] + o * Math.sin(g * RAD) * l, q[1] + Math.cos(g * RAD) * l];
       let e = go(a.s, u, b.l1 * len), h = go(e, f, b.l2 * len);
       if (cl) { const [ex, ey, hx, hy] = A.clasp, w = y => o < 0 ? y : VW - y; e = [mix(e[0], w(ex), cl), mix(e[1], ey, cl)]; h = [mix(h[0], w(hx), cl), mix(h[1], hy, cl)]; }
+      if (p.lay < 0.3) h[1] = Math.min(h[1], 260 - dy);   // 蹲低時手不要伸到地板下面
       if (a.bone) {   // 硬的手臂（機甲、恐龍爪）：整塊轉
-        ctx.save(); turn(a.s[0], a.s[1], -o * (u - b.u) * (cl && !a.fore ? 0 : 1) + (cl && !a.fore ? -o * -70 * cl : 0)); put(b.pics[0].pic);
+        ctx.save(); turn(a.s[0], a.s[1], -o * (u - b.u) * (cl && !a.fore ? 0 : 1) + (cl && !a.fore ? -o * -70 * cl : 0));
+        if (!a.fore) { ctx.translate(a.s[0], a.s[1]); ctx.scale(len, len); ctx.translate(-a.s[0], -a.s[1]); }
+        put(b.pics[0].pic);
         if (a.fore) { turn(a.c[0], a.c[1], -o * ((f - b.f) - (u - b.u))); put(b.pics[1].pic); }
         ctx.restore();
         return;
@@ -509,7 +514,7 @@
       const want = poseFor(id, mv, t, this.clock, this.ph, dir, dog.dur);
       if (!this.p || this.id !== id) this.p = Object.assign({}, want);
       else {
-        if (this.st !== st) ['uL', 'fL', 'uR', 'fR', 'ring'].forEach(k => { while (this.p[k] > 270) this.p[k] -= 360; });   // 螺旋槳轉完，不要倒轉好幾圈回來
+        if (this.st !== st) while (this.p.ring > 180) this.p.ring -= 360;   // 花瓣轉完好幾圈，不要倒轉回來
         const k = 1 - Math.exp(-dt * 16), fast = 1 - Math.exp(-dt * 40);
         const quick = st === 'copter' || st === 'shake' || st === 'dig';
         Object.keys(want).forEach(n => { this.p[n] += (want[n] - this.p[n]) * (quick && n !== 'lay' && n !== 'sit' ? fast : n === 'lay' ? k * 0.45 : k); });
@@ -521,8 +526,8 @@
       const hung = st === 'held' || st === 'fall', solid = !!d.arms;
       // 躺下、翻滾：繞身體中間轉，下緣一直貼著地板；沒有手腳的（金牌、盆栽、壓克力）改成低下來，不倒下
       const spin = st === 'roll' ? 360 * ramp(t, 0, Math.max(0.3, dog.dur || 1.5)) * dir : 0;
-      const A = (spin + (solid ? 78 : 16) * p.lay * dir) * RAD;
-      const half = d.hw || 96, mid = 122, low = Math.hypot(mid * Math.cos(A), half * Math.sin(A));
+      const A = (spin + (solid ? 78 : 16) * p.lay * layDir(d, dir)) * RAD;
+      const half = d.hw || 96, mid = 122, low = Math.hypot((Math.cos(A) < 0 ? 144 : mid) * Math.cos(A), half * Math.sin(A)) + (spin ? 14 * Math.abs(Math.sin(2 * A)) : 0);
       const droop = solid ? 0 : p.lay;
       ctx.save();
       let ox, oy, tilt = 0;
@@ -544,7 +549,7 @@
       // 頭頂、照片中間、範圍（點到、摸頭、對話框用）
       const ph = GROUND - d.c[1], bottom = hung ? oy + h * 0.94 : oy - p.hop * z;
       const lying = solid ? clamp(p.lay, 0, 1) : 0;
-      const hy = mix(bottom - ph * z, bottom - half * z, lying), hx = ox + (hung ? 0 : lying * dir * (ph - mid) * z);
+      const hy = mix(bottom - ph * z, bottom - half * z, lying), hx = ox + (hung ? 0 : lying * layDir(d, dir) * (ph - mid) * z);
       const w = mix(half + 14, mid + 6, lying) * z, tall = mix(h, half * 2 * z, lying);
       this.info = { id, head: [hx, hy], headTop: [hx, bottom - tall], box: [ox - w, bottom - tall, ox + w, bottom] };
       return this.info;
