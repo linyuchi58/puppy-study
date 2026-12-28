@@ -212,6 +212,7 @@
       m.pivots[g] = [gl.reduce((s, p) => s + p.pos[0], 0) / gl.length, top.pos[1] + top.size[1] - 1, gl.reduce((s, p) => s + p.pos[2], 0) / gl.length];
     });
     m.stance = ['quadruped', 'mixed'].includes(data.stance) ? data.stance : 'biped';
+    m.wheels = !!data.wheels;   // v3.115.0：腳是輪子（衝衝戰車）
     m.quad = data.quad || {};
     m.quadFit = data.quad_fit || null;
     if (!m.quadFit) m.stance = 'biped';
@@ -1163,11 +1164,17 @@
         }
       }
       autoJoints(m, pose, this.quadW || 0);
+      if (m.wheels) {   // v3.115.0：輪子不會前後踢，只會滾：走多遠就滾多遠；才藝動作看 leg 的第 3 個角度
+        if (clip === 'walk' || clip === 'run') this.roll = ((this.roll || 0) - (moved > 0.01 ? moved : 0) / (13 * sc) * 180 / Math.PI * (dog.dir >= 0 ? 1 : -1)) % 360;
+        ['leg_l', 'leg_r'].forEach(g => { pose[g] = [0, 0, (this.roll || 0) + (pose[g] ? pose[g][2] : 0), 0, 0, 0]; });
+        if (pose.root) pose.root[1] = Math.max(-1.5, pose.root[1]);   // 坐下時輪子不會陷進地板
+      }
       // 轉身
       const root = pose.root || [0, 0, 0, 0, 0, 0];
       delete pose.root;
       let target = (BASE_YAW[clip] != null ? BASE_YAW[clip] : clip.startsWith('m:') ? (this.clip(clip).qkind ? 18 : 6) : 18) * (dog.dir >= 0 ? 1 : -1);
       if (clip === 'held' || clip === 'fall') target = 0;
+      if (m.wheels) target = clamp(target, -34, 34);   // v3.115.0：棋子是扁的，走路時不要轉到只剩一條邊
       const step = dt * 420;
       this.yaw += clamp(target - this.yaw, -step, step);
       // 轉圈的才藝（跳舞、追尾巴、螺旋槳、翻滾）
