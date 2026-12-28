@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.112.0';
-  const APP_BUILD = '20261228-5';
+  const APP_VERSION = 'v3.112.1';
+  const APP_BUILD = '20261228-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -2436,6 +2436,7 @@
   //  v3.11.0 老師蓋章：老師用手機掃學生的 QR，手機唸出 3 位數（v3.22.1 起；v3.11.1～v3.22.0 是 2 位數；+1～+10⭐ 各一組不重複），學生打進來
 //  v3.60.0：+1～+15，老師可以勾「加送抽一次禮物盒」（31 組不重複的 3 位數；第 31 組是 v3.61.0 的夾娃娃機），QR 改 PTS3
 //  v3.112.0（老師 12-28）：給星星時可以再勾「加送夾娃娃機 2 次」（61 組），同一位學生一天最多蓋 2 次；QR 改 PTS4
+//  v3.112.1（老師 12-28）：數字從 3 個改成 4 個（TSTAMP_LEN，teacher_stamp.js 的 codesOf 要一起改）
 //           可以加入兩位老師（教師一 state.tstamp、教師二 state.tstamp2，導師＋科任）：每位一天最多 TSTAMP_DAY 次、兩位合計最多 TSTAMP_TOTAL 次；號碼牌、錯誤次數、鎖定都各自分開
 //           下面函式的 i：0＝教師一、1＝教師二
 //  v3.22.1：錯 5 次鎖 5 小時（t.fails、t.lock），QR 改 PTS2（老師頁看到 PTS1 會給舊的 2 位數）
@@ -2443,9 +2444,9 @@
   // ════════════════════════════════════════════════════════════════════
   const TSTAMP_XP = 5;
   const tsEsc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TSTAMP_TRIES = 5;          // 3 位數、61 組，錯 5 次鎖 5 小時（亂猜 5 次約 27% 機會；想更安全可以改 4 位數，teacher_stamp.js 要一起改）
+  const TSTAMP_TRIES = 5;          // 4 位數、61 組，錯 5 次鎖 5 小時（亂猜 5 次約 3% 機會）
   const TSTAMP_LOCK_MS = 5 * 3600 * 1000;
-  const TSTAMP_LEN = 3;
+  const TSTAMP_LEN = 4;
   const TSTAMP_MAX = 15;
   const TSTAMP_DAY = 2;            // v3.112.0：每位老師一天最多幫同一位學生蓋幾次（teacher_stamp.js 的 DAY_MAX 要一起改）
   const TSTAMP_TOTAL = 3;          // v3.112.0：兩位老師合計一天最多幾次（老師 12-28 決定；想各自分開算就改成 4）
@@ -2538,7 +2539,7 @@
     return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`;
   }
   const tsFullText = (td, i) => (tsDone(td, i).length >= TSTAMP_DAY ? `今天${tsT(i).name || '老師'}的 ${TSTAMP_DAY} 次都蓋完了，明天再來！` : `今天兩位老師一共蓋了 ${TSTAMP_TOTAL} 次，蓋滿了，明天再來！`);
-  // 學生打 3 位數：看是哪一組（幾顆星、有沒有加送禮物盒）
+  // 學生打 4 位數：看是哪一組（幾顆星、有沒有加送禮物盒）
   function tryTeacherStamp(input, i) {
     const t = tsT(i), td = todayStr(), day = tsDay();
     if (!tsJoined(i)) return [false, '還沒有加入老師。'];
@@ -2644,12 +2645,12 @@
       <div style="text-align:center;font-size:2rem;font-weight:900;margin:4px 0;">你的號碼牌：${tsEsc(req.tag)}</div>
       <ol class="stamp-steps">
         <li>請老師用手機掃這個 QR Code。</li>
-        <li>老師的手機會唸：「${tsEsc(req.tag.replace(/^\S+\s/, ''))}，請輸入 ○○○」。</li>
-        <li>把那 3 個數字打在下面，打完就會自動送出。（錯 ${TSTAMP_TRIES} 次會鎖 5 小時）</li>
+        <li>老師的手機會唸：「${tsEsc(req.tag.replace(/^\S+\s/, ''))}，請輸入 ${'○'.repeat(TSTAMP_LEN)}」。</li>
+        <li>把那 ${TSTAMP_LEN} 個數字打在下面，打完就會自動送出。（錯 ${TSTAMP_TRIES} 次會鎖 5 小時）</li>
       </ol>
       <div class="stamp-qr">${svg || '<p>這台裝置畫不出 QR Code，請重新整理頁面再試一次。</p>'}</div>
-      <label class="stamp-label" for="stampCodeInput">老師手機唸的 3 個數字</label>
-      <input id="stampCodeInput" class="stamp-input" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]*" style="max-width:190px;font-size:2.4rem;letter-spacing:.3em;text-align:center;">
+      <label class="stamp-label" for="stampCodeInput">老師手機唸的 ${TSTAMP_LEN} 個數字</label>
+      <input id="stampCodeInput" class="stamp-input" inputmode="numeric" autocomplete="off" maxlength="${TSTAMP_LEN}" pattern="[0-9]*" style="max-width:230px;font-size:2.4rem;letter-spacing:.3em;text-align:center;">
       <div id="stampMsg" class="stamp-msg" role="alert"></div>
       <button class="btn btn-green" id="btnStampSubmit" style="width:100%;">送出</button>
     `);
@@ -2662,7 +2663,7 @@
     document.getElementById('btnCloseModal').addEventListener('click', () => { closeModal(); renderCheckinTab(); });
     document.getElementById('btnStampSubmit').addEventListener('click', submit);
     input.addEventListener('keydown', ev => { if (ev.key === 'Enter') submit(); });
-    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, TSTAMP_LEN); if (input.value.length === TSTAMP_LEN) submit(); });   // 打滿 3 個數字就送出
+    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, TSTAMP_LEN); if (input.value.length === TSTAMP_LEN) submit(); });   // 打滿就送出
     try { input.focus(); } catch (e) { /* 忽略 */ }
   }
 
@@ -4301,7 +4302,7 @@
       // v3.11.0 老師蓋章（固定數字和 teacher.html 的自動測試一樣）
       {
         const K = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-        ok(tsFp(K) === '401874' && tsCodes(K, 'abcdef', '261124', '1a2b').join(',') === '539,140,129,149,737,124,884,282,222,760,233,739,671,383,752,010,096,582,679,190,014,446,020,805,863,461,638,269,110,812,043,318,359,586,003,908,374,609,132,499,447,324,465,903,170,218,036,533,103,471,082,098,697,395,191,798,651,277,926,061,547', '老師蓋章 3 位數算法和老師端相同（61 組不重複）');
+        ok(tsFp(K) === '401874' && tsCodes(K, 'abcdef', '261124', '1a2b').join(',') === '7539,4140,6129,5149,0737,2124,8884,0282,5222,8760,3233,2739,1671,6383,8752,3010,8096,5582,2679,3190,1014,9446,3020,9805,0863,3461,8638,7149,7110,1812,2043,9318,7359,7586,4003,3908,8374,1908,4132,4499,5447,0324,9465,6903,6170,6218,3036,2533,2103,8233,2082,7098,5697,3395,8191,0798,2651,6277,1926,2061,0547', '老師蓋章 4 位數算法和老師端相同（61 組不重複）');
         const t = state.tstamp;
         ok(tryTeacherStamp('123456')[0] === false, '還沒加入老師：不能蓋章');
         adoptTeacher({ name: '林老師', tcode: 'ABCDEF', key: K });
@@ -4313,12 +4314,12 @@
         const s0 = state.stars;
         const good = tsCode(K, t.dev, tsDay(), t.pending.nonce, 7);
         const all30 = tsCodes(K, t.dev, tsDay(), t.pending.nonce);
-        const pick = all => Array.from({ length: 40 }, (_, i) => String(i).padStart(3, '0')).find(c => !all.includes(c));
+        const pick = all => Array.from({ length: 40 }, (_, i) => String(i).padStart(4, '0')).find(c => !all.includes(c));
         const bad = pick(all30);
-        ok(new Set(all30).size === 61 && all30.every(c => /^\d{3}$/.test(c)), '+1～+15、有沒有禮物盒、有沒有加送夾娃娃機、只送夾娃娃機，61 組 3 位數都不一樣');
-        ok(tryTeacherStamp(good.slice(0, 2))[0] === false && t.fails === 0, '只打 2 個數字：提醒要打 3 個，不算錯');
-        ok(tryTeacherStamp(bad)[0] === false && t.fails === 1, '3 位數打錯：不給，記一次');
-        ok(tryTeacherStamp(good)[0] === true && state.stars === s0 + 7 && t.stamps[todayStr()] === 7 && state.totals.teacher_stamps === 1 && t.fails === 0, '老師給 +7：打對 3 位數就 +7⭐（錯誤次數歸零）');
+        ok(new Set(all30).size === 61 && all30.every(c => /^\d{4}$/.test(c)), '+1～+15、有沒有禮物盒、有沒有加送夾娃娃機、只送夾娃娃機，61 組 4 位數都不一樣');
+        ok(tryTeacherStamp(good.slice(0, 3))[0] === false && t.fails === 0, '只打 3 個數字：提醒要打 4 個，不算錯');
+        ok(tryTeacherStamp(bad)[0] === false && t.fails === 1, '4 位數打錯：不給，記一次');
+        ok(tryTeacherStamp(good)[0] === true && state.stars === s0 + 7 && t.stamps[todayStr()] === 7 && state.totals.teacher_stamps === 1 && t.fails === 0, '老師給 +7：打對 4 位數就 +7⭐（錯誤次數歸零）');
         {   // v3.112.0 一天最多 2 次；舊的號碼牌不能再用
           const usedN = t.nonces[todayStr()];
           t.pending = { day: tsDay(), nonce: usedN };   // 雲端同步把舊的號碼牌帶回來
@@ -4329,7 +4330,7 @@
           tsRequest();
           ok(tryTeacherStamp(tsCode(K, t.dev, tsDay(), t.pending.nonce, 2))[0] === false && !/btnTsAsk/.test(teacherCardHtml()), '第 3 次：不能再蓋，按鈕收起來');
           // 教師二：每位最多 2 次、合計最多 3 次，號碼牌和鎖定分開
-          const K2 = K.split('').reverse().join(''), t2 = state.tstamp2, bad2 = () => { const all = tsCodes(K2, t2.dev, tsDay(), t2.pending.nonce); return Array.from({ length: 80 }, (_, i) => String(i).padStart(3, '0')).find(c => !all.includes(c)); };
+          const K2 = K.split('').reverse().join(''), t2 = state.tstamp2, bad2 = () => { const all = tsCodes(K2, t2.dev, tsDay(), t2.pending.nonce); return Array.from({ length: 80 }, (_, i) => String(i).padStart(4, '0')).find(c => !all.includes(c)); };
           ok(/教師一：林老師/.test(teacherCardHtml()) && /id="tsJoinIn2"/.test(teacherCardHtml()) && tryTeacherStamp('123', 1)[0] === false, '教師二還沒加入：有自己的輸入格，不能蓋章');
           adoptTeacher({ name: '陳老師', tcode: 'GHJKMN', key: K2 }, 1);
           const q2 = tsRequest(1).text.split('.');

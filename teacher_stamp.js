@@ -7,8 +7,9 @@
 //          勾選只記當天，隔天自動取消，避免忘記關。
 // v3.69.3：老師 12-18 先在手機設定、再到電腦時卡住 → 設定頁加「已經在別的手機或電腦設定過？」說明（同一個信箱再驗證一次，代碼不變）。
 // v3.69.4：老師 12-18 決定拿掉 4 位數「老師密碼」（看代碼、換代碼不用再輸入；換代碼還是會跳確認）。
-// v3.112.0：老師 12-28 決定給星星時可以再勾「🕹️ 加送夾娃娃機 2 次」（可以和禮物盒一起勾，也只記當天），61 組不重複的 3 位數；
+// v3.112.0：老師 12-28 決定給星星時可以再勾「🕹️ 加送夾娃娃機 2 次」（可以和禮物盒一起勾，也只記當天），61 組不重複的數字；
 //          同一位學生一天最多蓋 2 次，兩位老師合計最多 3 次（學生端擋；這裡的清單標「今天第 2 次」）。學生 QR 改 PTS4。
+// v3.112.1：老師 12-28 決定數字從 3 個改成 4 個（PTS4 才是；還沒更新的學生 PTS2／PTS3 一樣給 3 個）。
 // 學生 QR：PTS4.（格式同 PTS2；v3.112.0 起）
 //          PTS3.（v3.60.0～v3.111.0 的學生端：不能加送夾娃娃機 2 次；過渡期還收）
 //          PTS2.<老師指紋>.<裝置>.<日期 yyMMdd>.<亂數>.<年-班-座號，可以空白>（3 位數）
@@ -35,7 +36,7 @@
   //   3：第 1～15 組＝+1～+15，第 16～30 組＝+1～+15 再加送禮物盒，第 31 組＝夾娃娃機；2：+1～+10（3 位數）；1：+1～+10（2 位數）
   // 每一組彼此不重複（重複就換下一組），知道其中一組也推不出別組
   function codesOf(key, dev, day, nonce, ver) {
-    const L = ver === 1 ? 2 : 3, tagName = ver === 1 ? 'tstamp2' : ver === 2 ? 'tstamp3' : ver === 3 ? 'tstamp4' : 'tstamp5';
+    const L = ver === 1 ? 2 : ver === 4 ? 4 : 3, tagName = ver === 1 ? 'tstamp2' : ver === 2 ? 'tstamp3' : ver === 3 ? 'tstamp4' : 'tstamp5';
     const out = [], total = ver === 1 || ver === 2 ? 10 : ver === 3 ? STAR_MAX * 2 + 1 : STAR_MAX * 4 + 1;
     for (let n = 1; n <= total; n++) for (let j = 0; ; j++) { const c = S.code(key, [tagName, dev, day, nonce, n, j].join('|')).slice(-L); if (!out.includes(c)) { out.push(c); break; } }
     return out;
@@ -132,7 +133,7 @@
         <ol class="note" style="margin:4px 0 8px 1.2em;padding:0;line-height:1.8;">
           <li>學生在「自我打卡」頁按「👍 請老師蓋章」，螢幕出現 QR 和號碼牌。</li>
           <li>這裡選好要給幾顆星，按「📷 開始掃描」，一次可以掃好幾台。</li>
-          <li>手機會<b>唸出</b>「號碼牌，請輸入 3 個數字」，下面也會列出來，學生自己打進去。每位學生一天最多 2 次（學生加入兩位老師時，兩位合計最多 3 次）。</li>
+          <li>手機會<b>唸出</b>「號碼牌，請輸入 4 個數字」，下面也會列出來，學生自己打進去。每位學生一天最多 2 次（學生加入兩位老師時，兩位合計最多 3 次）。</li>
         </ol>
         <div class="row" style="align-items:center;">
           <b>這次給：</b>
@@ -203,7 +204,7 @@
       <label class="ts-gift ${giftOn() ? 'on' : ''}"><input type="checkbox" id="tsBarGift" ${giftOn() ? 'checked' : ''}> 🎁 加送禮物盒</label>
       <label class="ts-gift ${claw2On() ? 'on' : ''}"><input type="checkbox" id="tsBarClaw2" ${claw2On() ? 'checked' : ''}> 🕹️ 加送夾 2 次</label>
       <label style="font-weight:800;"><input type="checkbox" id="tsBarSpeak" ${st.speak ? 'checked' : ''}> 🔊 唸出</label>
-      <span class="note">掃到學生的蓋章 QR，手機會唸出 3 個數字，也列在下面</span></div>
+      <span class="note">掃到學生的蓋章 QR，手機會唸出 4 個數字，也列在下面</span></div>
       <div class="ts-list">${listHtml(todays.slice(-8))}</div>`;
     $('tsBarN').onchange = ev => { const n = +ev.target.value; if (n) st.stars = n; setClaw(!n); render(); };
     $('tsBarGift').onchange = ev => { setGift(ev.target.checked); render(); };
@@ -248,7 +249,7 @@
     const big = $('tsBig'); big.textContent = st.tcode.slice(0, 3) + ' ' + st.tcode.slice(3); big.hidden = false;
   }
 
-  // ── 掃到 QR：是不是學生的蓋章 QR？是的話算出 3 位數（舊版學生 2 位數）、唸出來 ──
+  // ── 掃到 QR：是不是學生的蓋章 QR？是的話算出 4 位數（舊版學生 3 或 2 位數）、唸出來 ──
   // 回傳 null（不是蓋章 QR）或 [成功?, 訊息, 一列資料]
   function scan(text) {
     const p = String(text || '').split('.');
