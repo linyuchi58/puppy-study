@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.116.0';
-  const APP_BUILD = '20261228-13';
+  const APP_VERSION = 'v3.116.1';
+  const APP_BUILD = '20261228-14';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1998,12 +1998,33 @@
     return (w.z || '').split('；').slice(0, 2).join('；');
   }
 
+  // v3.116.1：錯誤選項要避開意思相同或相近的字，不然會有兩個答案都說得通（例如 look 和 watch 都是「看；注意」）。
+  // 中文解釋有重疊的由 meaningClash 自動避開；中文寫法不同、意思卻相近的，列在 NEAR_WORDS（同一行的字不會一起出現）。
+  const NEAR_WORDS = [
+    'home house family', 'little few small', 'see look watch', 'difficult hard problem', 'idea plan mind', 'mind head heart',
+    'start begin open first', 'road street way course line', 'place space area land ground', 'group team class club party',
+    'man person people boy guy human', 'woman girl wife lady', 'child son boy girl baby kid daughter', 'money cost price deal',
+    'strong hard', 'keep save stay hold leave', 'stop end rest break finish close', 'nice good fine great best', 'report news word',
+    'job work act action', 'study learn read', 'word language name number', 'hope wish want need', 'change turn become',
+    'season time moment hour', 'say tell talk speak', 'pick take choice', 'send give bring', 'video movie film', 'game play fun',
+    'father mother parent', 'different other', 'happy fun glad', 'last past', 'top high', 'life live born', 'know understand learn',
+    'thing matter', 'important main serious', 'help assist aid', 'city town', 'answer reply', 'beautiful pretty', 'sick ill'
+  ].map(r => new Set(r.split(' ')));
+
+  function meaningClash(a, b) {
+    const ha = a.w.split('/')[0].toLowerCase(), hb = b.w.split('/')[0].toLowerCase();
+    if (ha === hb || NEAR_WORDS.some(g => g.has(ha) && g.has(hb))) return true;
+    const parts = w => (w.z || '').split(/[；，,、（）()]/).map(x => x.trim().replace(/^[使被]/, '').replace(/[的地著]$/, '')).filter(Boolean);
+    const pb = parts(b);
+    return parts(a).some(x => pb.some(y => x.includes(y) || y.includes(x)));
+  }
+
   function pickDistractors(targetWord, allIds, count = 3) {
     const out = [];
-    const pool = allIds.slice(0, 120).map(id => vocabDB.byid[id]).filter(w => w && w.id !== targetWord.id);
+    const pool = allIds.slice(0, 120).map(id => vocabDB.byid[id]).filter(w => w && w.id !== targetWord.id && !meaningClash(targetWord, w));
     while (out.length < count && pool.length > 0) {
-      const idx = Math.floor(Math.random() * pool.length);
-      out.push(pool.splice(idx, 1)[0]);
+      const w = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      if (!out.some(o => shortGloss(o) === shortGloss(w))) out.push(w);
     }
     return out;
   }
@@ -4348,6 +4369,15 @@
         }
       };
       ok(state.stars === 0 && maxBondLevel() === 1, '新存檔應該是 0 星、Lv1');
+      // v3.116.1：英語選擇題的錯誤選項不可以和答案意思相近
+      {
+        const by = w => vocabDB.words.find(x => x.w === w);
+        ok([['look', 'watch'], ['want', 'need'], ['little', 'few'], ['play', 'game'], ['home', 'house']].every(([a, b]) => meaningClash(by(a), by(b)) && meaningClash(by(b), by(a))) && !meaningClash(by('help'), by('car')), '英語選項：意思相近的字認得出來');
+        ok(TRACKS.every(([t]) => vocabDB.tracks[t].every(id => {
+          const w = vocabDB.byid[id], d = pickDistractors(w, vocabDB.tracks[t], 3);
+          return d.length === 3 && !d.some(x => meaningClash(w, x)) && new Set([w, ...d].map(shortGloss)).size === 4;
+        })), '英語選項：七個級別每個字都抽得到 3 個錯誤選項，而且和答案意思不相近');
+      }
       ok(document.documentElement.getAttribute('translate') === 'no' && document.documentElement.classList.contains('notranslate') && !!document.querySelector('meta[name="google"][content="notranslate"]'), '整頁要標記不要翻譯，免得瀏覽器把拼字題的 m 翻成「米」（v3.84.2）');
       {
         const was = activeTab;
