@@ -44,8 +44,75 @@
   const fade = (T, dur) => Math.min(1, T * 2.5, (dur - T) * 2.5);   // 場景慢慢出現、慢慢不見
   const starsBg = (c, T, a) => { for (let i = 0; i < 46; i++) { c.globalAlpha = a * (0.45 + 0.55 * Math.abs(SIN(T * 1.6 + i * 1.7))); c.fillStyle = i % 5 ? '#fff' : '#ffe48a'; c.beginPath(); c.arc((i * 97) % W, (i * 53) % 236, 1.2 + (i % 3) * 0.7, 0, TAU); c.fill(); } c.globalAlpha = 1; };
 
+  // ── 💬 兩隻寵物聊天（老師 12-29）：內容都先寫好，學生不能自己打字。客人先說，一句一句輪流；「|」＝從這裡換行 ──
+  // j 笑話、m 心情、k 在網站學到的妙招。k 的第一格是要先完成的 Scratch 章（0～8），'' ＝誰都可以說
+  const riddle = (q, a) => [q, '不知道耶，答案是？', a];
+  const TALK = {
+    j: [
+      ['什麼門永遠關不上？', '球門！'], ['什麼布剪不斷？', '瀑布！'], ['哪一種水果最忙？', '芒果，因為牠「忙」！'], ['什麼狗不會叫？', '熱狗！'],
+      ['什麼東西越洗越髒？', '洗東西的水！'], ['一年裡，哪幾個月有 28 天？', '每個月都有 28 天呀！'], ['鉛筆姓什麼？', '姓蕭，因為要「削」鉛筆！'], ['麒麟到了北極會變成什麼？', '冰淇淋（冰麒麟）！'],
+      ['什麼河沒有水？', '銀河！'], ['什麼帽不能戴在頭上？', '螺絲帽！'], ['小白加小白等於什麼？', '小白兔！因為是小白 two！'], ['什麼時候 4 減 1 會等於 5？', '四個角的紙，剪掉一個角！'],
+      ['哪個英文字母可以喝？', 'T，因為聽起來像 tea（茶）！'], ['哪個英文字母裡有很多水？', 'C，因為聽起來像 sea（海）！'], ['哪個英文字母會飛？', 'B，因為聽起來像 bee（蜜蜂）！'], ['什麼動物最常被貼在牆上？', '海豹（海報）！'],
+      ['什麼動物最容易走錯路？', '麋鹿（迷路）！'], ['1 和 2，哪一個比較勤勞？', '2！因為「一不做，二不休」！'], ['什麼車不用輪子也會轉？', '風車！'], ['什麼蛋打不破，也不能吃？', '考卷上的鴨蛋！'],
+      ['小明家有三兄弟，大毛、二毛，還有誰？', '還有小明呀！'], ['什麼東西你打破了，大家會拍手？', '打破紀錄！']
+    ].map(q => riddle(q[0], q[1])),
+    m: [
+      ['我今天有一點緊張。', '要不要一起深呼吸？吸……吐……', '呼……好多了，謝謝你！'],
+      ['我考試粗心寫錯，有點難過。', '把錯的地方弄懂，就賺到了！', '對，下次我會再檢查一遍。'],
+      ['我今天幫了同學的忙！', '哇，你好棒！', '幫別人，自己也會開心耶。'],
+      ['有一題一直不會，好想放棄。', '先休息一下，再看一次提示。', '好，我再試一次！'],
+      ['我跟朋友吵架了，心裡悶悶的。', '可以跟他說：「我剛剛有點難過。」', '好，我會好好說。'],
+      ['我今天有點累。', '那我們坐下來休息一下。', '有你陪著真好。'],
+      ['謝謝你請我來玩。', '你來，我也好開心！', '下次換你來我家玩！'],
+      ['要上台說話，我會害怕。', '先說給我聽，我當觀眾！', '好，練習過就不怕了。'],
+      ['有人說我畫得不好。', '我覺得你的畫很特別。', '謝謝，我還是很喜歡畫畫。'],
+      ['我生氣的時候會想大叫。', '可以先慢慢數到 10，再說話。', '1、2、3……真的比較不氣了。'],
+      ['新同學好像沒有伴。', '我們去問他要不要一起玩！', '好，說聲「嗨」就可以開始。'],
+      ['我今天比昨天多學會一點點。', '每天一點點，就會變很多！', '那明天也要加油！']
+    ],
+    k: [
+      ['', '乘法表裡 9 的答案，兩個數字加起來都是 9！', '真的！9×7＝63，6＋3＝9！', '這樣就不怕背錯了。'],
+      ['', '算 98＋47，|先拿 2 給 98 湊成 100。', '變成 100＋45，答案是 145！', '湊成 100 最好算！'],
+      ['', '一個數乘 5，可以先乘 10 再除以 2。', '18×5 就是 180÷2＝90！', '心算變快了！'],
+      ['', '三角形的三個角|加起來是 180 度。', '大的、小的三角形都一樣嗎？', '都一樣！把三個角撕下來拼拼看。'],
+      ['', '三角形面積為什麼要除以 2？', '因為兩個一樣的，可以拼成平行四邊形！', '沒錯，一個就是一半！'],
+      ['', '英文字尾加 er，常常是做這件事的人。', 'teach 變 teacher，是老師！', 'sing 變 singer，是歌手！'],
+      ['', '英文的星期和月份，第一個字母要大寫。', '所以是 Monday，不是 monday！', '答對了！'],
+      ['', '英文字前面加 un，常常是相反的意思。', 'happy 變 unhappy，是不開心！', '這樣一次可以記兩個字。'],
+      ['', '打字時，|兩根食指放在 F 和 J 上。', '那兩個鍵上面有小凸點！', '不用低頭看也摸得到。'],
+      ['', '按錯了不用怕，按 Ctrl＋Z 就能復原。', '複製是 Ctrl＋C，貼上是 Ctrl＋V！', '電腦課很好用喔。'],
+      ['', '用槓桿搬東西，支點離重物越近越省力。', '所以蹺蹺板可以把大象抬起來？', '木板夠長、夠硬就可以！'],
+      ['', '電路要接成一圈，燈泡才會亮。', '中間斷掉就不亮了，對嗎？', '對，開關就是這樣用的！'],
+      ['', '光射到鏡子的角度，和反射出來的一樣大。', '難怪雷射迷宮要轉鏡子！', '先想好角度再轉。'],
+      ['', '動滑輪可以省大約一半的力。', '這麼好？有什麼代價？', '繩子要拉兩倍長！'],
+      ['', '放大鏡可以|把太陽光聚在一起。', '所以不可以拿來看太陽！', '對，眼睛會受傷。'],
+      ['', '磁鐵同一極會推開，不同極會吸住。', 'N 極和 S 極就會黏在一起！', '好像在跳舞。'],
+      ['', '地震來了，先趴下、掩護、穩住。', '躲在堅固的桌子下面！', '等停了再走，不要用跑的。'],
+      ['', '「畫蛇添足」|是多做了不需要的事。', '蛇又沒有腳！', '所以剛剛好最好。'],
+      ['', '「守株待兔」|是只想靠運氣，不努力。', '還是自己跑去追比較快！', '我們是努力派的！'],
+      ['', '象棋的馬走「日」，象走「田」。', '旁邊有棋子擋住，馬就走不過去！', '這叫做「絆馬腳」。'],
+      ['0', 'Scratch 的程式會從上往下，一個一個做。', '所以順序錯了，結果就不一樣！', '先想好誰先誰後。'],
+      ['1', 'Scratch 的「重複」|可以少放很多積木。', '走 10 步放 4 次，變成重複 4 次！', '程式短，比較好懂。'],
+      ['2', '「如果……那麼」|會先看條件。', '條件成立才會去做！', '就像下雨才要撐傘。'],
+      ['3', '重複 4 次「走、右轉 90 度」|會畫出什麼？', '是正方形！', '改成 3 次、120 度|就是三角形！'],
+      ['4', '「廣播」就像大喊一聲。', '有在聽的角色，就會動起來！', '這樣大家可以一起表演。'],
+      ['5', '「變數」|像一個會記數字的盒子。', '可以拿來記分數！', '吃到星星就改變 1。'],
+      ['6', '「自訂積木」|可以幫一串動作取名字。', '下次叫名字，就會全部做一遍！', '就像幫舞步取名字。'],
+      ['7', '「分身」|可以變出好多個自己。', '用完要記得刪除分身！', '不然會越來越多。'],
+      ['8', '「清單」像排隊，每個人有自己的號碼。', '我要第 3 項！', '一問就知道是誰。']
+    ]
+  };
+  function chat(P, s, h, g, kind) {
+    const L = P.o.talk ? P.o.talk(kind) : TALK[kind][0].slice(-3);
+    s.act(h, 'sit', 9.6); s.act(g, 'sit', 9.6);
+    L.forEach((x, i) => s.after(0.15 + i * 3.1, () => { const p = i % 2 ? h : g; s.say(p, x, 3); tone(i % 2 ? 'pop' : 'yip'); }));
+    s.after(kind === 'j' ? 7.4 : 6.6, () => { [h, g].forEach(p => s.act(p, 'happy', 2.4)); P.look(); s.pop({ j: '😆', m: '❤️', k: '💡' }[kind], (P.A + P.B) / 2, 130, 3); });
+    return 9.8;
+  }
+
   const PLAY = {
-    // ── 一開始就會的 5 種 ──
+    j: (P, s, h, g) => chat(P, s, h, g, 'j'), m: (P, s, h, g) => chat(P, s, h, g, 'm'), k: (P, s, h, g) => chat(P, s, h, g, 'k'),
+    // ── 一開始就會的（加上聊天 3 種）──
     b(P, s, h, g) {
       s.go(h, 120, true); s.go(g, 440, true); s.say(h, '接住喔！', 1.4);
       const toss = n => {
@@ -259,8 +326,9 @@
     }
   };
   // [代號, 圖示, 名字, 帶回來的紀念品, 看哪個數字, 要多少, 怎麼學會]
-  const DUR = { b: 5.6, s: 5.2, d: 4.8, f: 4.2, r: 4.6, 1: 6.8, 2: 6.8, 3: 6.6, 4: 6.4, 5: 6.6, 6: 7, 7: 7, 8: 6.6, 9: 6.4, A: 7, B: 6.8, C: 6.8, D: 7, E: 6.6, F: 6.8, G: 6.8, H: 6.8, I: 7, J: 7.2 };   // 每一種演幾秒（和 PLAY 回傳的一樣，自動測試會核對）
-  const T0 = [['b', '⚽', '傳皮球', '小皮球'], ['s', '🥣', '吃點心', '一片餅乾'], ['d', '🎵', '跳舞', '舞會彩帶'], ['f', '🙌', '擊掌', '掌印卡'], ['r', '💨', '追追跑', '一片葉子']];
+  const DUR = { j: 9.8, m: 9.8, k: 9.8, b: 5.6, s: 5.2, d: 4.8, f: 4.2, r: 4.6, 1: 6.8, 2: 6.8, 3: 6.6, 4: 6.4, 5: 6.6, 6: 7, 7: 7, 8: 6.6, 9: 6.4, A: 7, B: 6.8, C: 6.8, D: 7, E: 6.6, F: 6.8, G: 6.8, H: 6.8, I: 7, J: 7.2 };   // 每一種演幾秒（和 PLAY 回傳的一樣，自動測試會核對）
+  const T0 = [['b', '⚽', '傳皮球', '小皮球'], ['s', '🥣', '吃點心', '一片餅乾'], ['d', '🎵', '跳舞', '舞會彩帶'], ['f', '🙌', '擊掌', '掌印卡'], ['r', '💨', '追追跑', '一片葉子'],
+    ['j', '😆', '說笑話', '一個笑話'], ['m', '😊', '聊心情', '一張加油卡'], ['k', '💡', '分享妙招', '一張妙招卡']];
   const T1 = [['🎭', '小舞台劇', '劇場門票'], ['🐠', '海底潛水', '漂亮貝殼'], ['✋', '紅綠燈', '守規矩獎章'], ['🌈', '畫彩虹', '彩虹色鉛筆'], ['📢', '波浪舞', '小喇叭'], ['🔢', '跳高比賽', '跳高紀錄卡'], ['🎂', '疊蛋糕', '一塊蛋糕'], ['👥', '分身術', '分身卷軸'], ['📋', '抽籤驚喜', '幸運籤']];
   const T2 = [
     ['A', '🧗', '飛簷走壁', '功夫頭帶', 'eng', 10, '英語闖關完成 10 課'],
@@ -299,6 +367,17 @@
       day, vid: () => root().vid, save: () => o.save(), stars: () => o.getState().stars || 0,
       list: () => skills(o.stats()), rich: () => (+o.stats().stars || 0) > RICH, open: () => (+o.stats().xp || 0) > NEED_XP,
       outLeft: () => Math.max(0, DAY_SEC - day().out), inLeft: () => Math.max(0, DAY_SEC - day().inn),
+      // 下一則聊天：照順序輪流，每個人從不同的地方開始，全部說過一遍才會重複。mask＝兩個人會的（Scratch 妙招要有人學完那一章）
+      talk(kind, mask) {
+        const v = root(), all = TALK[kind];
+        if (!v.talk || typeof v.talk !== 'object') v.talk = {};
+        for (let i = 0; i < all.length; i++) {
+          const n = v.talk[kind] = (+v.talk[kind] || 0) + 1, q = all[(n + parseInt(v.vid.slice(0, 3), 36)) % all.length];
+          if (kind !== 'k') return q;
+          if (q[0] === '' || hasBit(mask, +q[0])) return q.slice(1);
+        }
+        return all[0].slice(-3);
+      },
       add: (n, why) => o.addStars(n, why)
     };
     return st;
@@ -537,11 +616,20 @@
       const talk = [this.host, this.guest].filter(p => p && p.sayT > 0 && p.alpha > 0.5);
       talk.forEach((p, i) => {
         const [x0, y0] = this.top(p);
-        c.font = `bold 19px ${TEXT}`;
-        const w = c.measureText(p.say).width + 30, x = clamp(x0, w / 2 + 8, W - w / 2 - 8), y = clamp(y0 - 32, 28 + (talk.length > 1 && i ? 44 : 0), 250);
+        c.font = `bold 20px ${TEXT}`;
+        const all = c.measureText(p.say).width, rows = [];
+        if (p.say.includes('|')) rows.push(...p.say.split('|'));
+        else if (all <= 260) rows.push(p.say);
+        else {   // 太長就分兩行：在中間附近找標點，不要把英文字和數字切開
+          const m = p.say.length / 2, ok = k => !/[A-Za-z0-9＋×÷＝]/.test(p.say[k - 1]) || !/[A-Za-z0-9＋×÷＝]/.test(p.say[k]);
+          let cut = 0, best = 99;
+          for (let k = 3; k < p.say.length - 2; k++) { if (!ok(k) || /[，。！？、」）：…]/.test(p.say[k]) || /[「（]/.test(p.say[k - 1])) continue; const d = Math.abs(k - m) - (/[，。！？：]/.test(p.say[k - 1]) ? 3.5 : 0); if (d < best) { best = d; cut = k; } }
+          rows.push(p.say.slice(0, cut).trim(), p.say.slice(cut).trim());
+        }
+        const w = Math.max(...rows.map(q => c.measureText(q).width)) + 30, half = 6 + rows.length * 13, x = clamp(x0, w / 2 + 8, W - w / 2 - 8), y = clamp(y0 - 13 - half, 9 + half + (talk.length > 1 && i ? 44 : 0), 250);
         c.fillStyle = '#fffdf8'; c.strokeStyle = p === this.host ? '#2fa86b' : '#f0883e'; c.lineWidth = 3;
-        c.beginPath(); c.roundRect(x - w / 2, y - 19, w, 38, 16); c.fill(); c.stroke();
-        c.fillStyle = '#4a3b32'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.say, x, y + 1);
+        c.beginPath(); c.roundRect(x - w / 2, y - half, w, half * 2, 16); c.fill(); c.stroke();
+        c.fillStyle = '#4a3b32'; c.textAlign = 'center'; c.textBaseline = 'middle'; rows.forEach((q, k) => c.fillText(q, x, y + 1 + (k - (rows.length - 1) / 2) * 26));
       });
       this.fx.forEach(q => em(c, q.ch, q.x, q.y, 28, q.life / 1.3));
     }
@@ -597,7 +685,8 @@
       this.queue = this.queue.filter(c => this.fits(c));
       // 沒有按按鈕就自己挑：先挑還沒玩過的
       const ok = this.o.acts.filter(c => this.fits(c)), fresh = ok.filter(c => !this.done.includes(c)), pool = fresh.length ? fresh : ok;
-      const code = this.queue.shift() || pool[Math.floor(Math.random() * pool.length)];
+      const chats = pool.filter(c => 'jmk'.includes(c)), quiet = this.done.length && !this.done.some(c => 'jmk'.includes(c)) && chats.length && Math.random() < 0.6;   // 每次來多半會聊到一次天
+      const code = this.queue.shift() || (quiet ? chats[Math.floor(Math.random() * chats.length)] : '') || pool[Math.floor(Math.random() * pool.length)];
       if (code) this.play(code);
       else if (!this.chat) { this.chat = true; this.look(); this.st.say(this.st.host, '今天好開心！', 2.2); this.st.act(this.st.host, 'happy', 2.4); this.st.act(this.st.guest, 'happy', 2.4); }
     }
@@ -803,12 +892,13 @@
       if (gift === 'ok') { d.got = 1; S0.add(1, '同學送的星星'); }
       S0.save(); this.changed();
       // 兩個人會的加在一起，都可以玩
-      const mine = maskOf(S0.list()), acts = ACTS.filter(a => a.bit == null || hasBit(mine, a.bit) || hasBit(r.mask, a.bit)).map(a => a.c);
+      const mine = maskOf(S0.list()), both = mine | r.mask, acts = ACTS.filter(a => a.bit == null || hasBit(mine, a.bit) || hasBit(r.mask, a.bit)).map(a => a.c);
       this.won = ''; this.key = '';
       this.who = { h: `這台的${this.name()}`, g: `來作客的${gn}` };
       this.party = new Party(this.st, r.pet, {
         sec, acts, nameOf: pid => (pid === 'standee' ? '立牌小夥伴' : this.o.nameOf(pid)), gift,
         duel: duelDay(today()) && (S0.rich() || r.rich) && d.duel < 1 && !r.dueled,
+        talk: kind => { const q = S0.talk(kind, both); S0.save(); return q; },
         onWin: w => {
           this.won = w; S0.day().duel = 1;
           if (w === 'h') S0.add(WIN_STARS, '作客猜拳贏了');
@@ -902,7 +992,7 @@
     const list = store.list(), st = staySec(list), row = a => `<li class="${a.ok ? 'ok' : ''}"><span class="ic" aria-hidden="true">${a.ico}</span><div><b>${a.name}</b>${a.ok ? '<small>學會了</small>' : `<small>${a.how}</small><span class="bar"><i style="width:${Math.round(a.got / a.need * 100)}%"></i></span><small>${a.got} / ${a.need}</small>`}</div></li>`;
     const part = (k, t, sub) => { const L = list.filter(a => a.kind === k); return `<h4>${t} <span>${L.filter(a => a.ok).length} / ${L.length}</span></h4>${sub ? `<p>${sub}</p>` : ''}<ul>${L.map(row).join('')}</ul>`; };
     return `<h3>📖 能力簿</h3><p>每次最長可以玩 <b>${st}</b> 秒${st < DAY_SEC ? `，再學會 1 種創意絕招多 ${STEP_SEC} 秒` : ''}。</p>
-      ${part('idea', '創意絕招', `每學會 1 種，作客時間多 ${STEP_SEC} 秒，最長 ${DAY_SEC} 秒。`)}${part('scr', 'Scratch 才藝', '積木教室每完成 1 章，多 1 種。')}${part('base', '一開始就會的')}
+      ${part('idea', '創意絕招', `每學會 1 種，作客時間多 ${STEP_SEC} 秒，最長 ${DAY_SEC} 秒。`)}${part('scr', 'Scratch 才藝', '積木教室每完成 1 章，多 1 種。')}${part('base', '一開始就會的', '笑話、心情、妙招每次都不一樣。學完 Scratch 的章節，會多出新的妙招。')}
       <h4>✊ 猜拳</h4><p>隨機活動：不是每天都有，作客到一半會自己跳出來。兩個人有一人累積星星超過 ${RICH} 顆才會出現，每人每天最多 1 次，贏的 +${WIN_STARS} 顆星星。</p>`;
   }
 
@@ -1088,7 +1178,7 @@
 
   window.PuppyVisit = {
     mount, open, close, tile, locked, isOpen: () => !!box,
-    App, Stage, Party, makeStore, makeCodec, qrSvg, bookHtml, css, skills, maskOf, staySec, ACTS, PLAY, DUR, duelDay, today,
+    App, Stage, Party, makeStore, makeCodec, qrSvg, bookHtml, css, skills, maskOf, staySec, ACTS, PLAY, DUR, TALK, duelDay, today,
     K: { BASE_SEC, STEP_SEC, DAY_SEC, MIN_SEC, NEED_XP, RICH, WIN_STARS, DUEL_RATE, IDEAS },
     _t: { app: () => box && box.app, scan, readPhoto, engine, site: () => site, shift: n => { dayShift = n; } }
   };

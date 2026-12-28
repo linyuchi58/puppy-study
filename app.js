@@ -6467,8 +6467,8 @@
               '寵物作客：益智挑戰第一個按鈕，經驗值超過 200 才亮、才打得開，沒登入要先輸入同步碼');
             const all = V.skills({ eng: 99, hw: 99, math: 99, lab: 9, type: 99, days: 99, streak: 99, paint: 99, figs: 99, xp: 9999, ch: Array(9).fill([5, 5]) }), few = V.skills({});
             const real = V.skills(site.stats());
-            ok(all.every(a => a.ok) && all.length === 24 && all.filter(a => a.kind === 'scr').length === 9 && all.filter(a => a.kind === 'idea').length === 10 && few.filter(a => a.ok).length === 5 && V.staySec(few) === 40 && V.staySec(all) === 120 && real.length === 24 && real.filter(a => a.kind === 'scr').every(a => a.need > 1),
-              '寵物作客：一開始 5 種、Scratch 9 章多 9 種、創意 10 種，時間 40 秒到 120 秒');
+            ok(all.every(a => a.ok) && all.length === 27 && all.filter(a => a.kind === 'scr').length === 9 && all.filter(a => a.kind === 'idea').length === 10 && few.filter(a => a.ok).length === 8 && Object.values(V.TALK).every(L => L.length >= 12 && L.every(q => q.slice(-3).every(x => x && x.length <= 27))) && V.staySec(few) === 40 && V.staySec(all) === 120 && real.length === 27 && real.filter(a => a.kind === 'scr').every(a => a.need > 1),
+              '寵物作客：一開始 8 種（有 3 種是聊天）、Scratch 9 章多 9 種、創意 10 種，時間 40 秒到 120 秒');
             const box = {}, st = V.makeStore(Object.assign({}, site, { getState: () => box, save: () => {}, addStars: () => {} }));
             const bad = Object.keys(site.list).filter(pid => {
               const p = Object.assign({}, site.look(), { pid, variant: site.list[pid].variants[0] || '', skin: 'dino' }), x = { vid: st.vid(), sec: 80, mask: V.maskOf(all), star: true, rich: true, dueled: false };
