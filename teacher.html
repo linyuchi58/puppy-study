@@ -12,8 +12,8 @@
   <link rel="manifest" href="./manifest_teacher.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/teacher-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/teacher-apple-180.png">
-  <script src="./emoji.js?v=20261228-5"></script>
-  <script src="./a2hs.js?v=20261228-5"></script>
+  <script src="./emoji.js?v=20261228-9"></script>
+  <script src="./a2hs.js?v=20261228-9"></script>
   <meta name="robots" content="noindex">
   <title>教師頁｜汪汪小精靈 學習小伙伴</title>
   <style>
@@ -237,16 +237,16 @@
     <div id="a2hsBox" class="noprint" hidden></div>
   </main>
 
-  <script src="./stamp.js?v=20261228-5"></script>
-  <script src="./cloud_config.js?v=20261228-5"></script>
-  <script src="./teacher_stamp.js?v=20261228-5"></script>
-  <script src="./bugs_admin.js?v=20261228-5"></script>
-  <script src="./qrcode.js?v=20261228-5"></script>
-  <script src="./quiz_parse.js?v=20261228-5"></script>
-  <script src="./teacher_quiz.js?v=20261228-5"></script>
-  <script src="./typing.js?v=20261228-5"></script>
-  <script src="./jsqr.js?v=20261228-5"></script>
-  <script src="./zxing_reader.js?v=20261228-5"></script>
+  <script src="./stamp.js?v=20261228-9"></script>
+  <script src="./cloud_config.js?v=20261228-9"></script>
+  <script src="./teacher_stamp.js?v=20261228-9"></script>
+  <script src="./bugs_admin.js?v=20261228-9"></script>
+  <script src="./qrcode.js?v=20261228-9"></script>
+  <script src="./quiz_parse.js?v=20261228-9"></script>
+  <script src="./teacher_quiz.js?v=20261228-9"></script>
+  <script src="./typing.js?v=20261228-9"></script>
+  <script src="./jsqr.js?v=20261228-9"></script>
+  <script src="./zxing_reader.js?v=20261228-9"></script>
   <script>
   (function () {
     'use strict';
@@ -525,7 +525,7 @@
     try {
       if (window.ZXingWASM && window.WebAssembly) {
         window.ZXingWASM.prepareZXingModule({
-          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261228-5' : prefix + path) },
+          overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? './zxing_reader.wasm?v=20261228-9' : prefix + path) },
           fireImmediately: true
         }).then(() => { zx = window.ZXingWASM; }).catch(() => { zx = null; });
       }
@@ -920,7 +920,8 @@
         if (TT) {
           const K = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
           ok(TT.fpOf(K) === '401874' && TT.codesOf(K, 'abcdef', '261124', '1a2b', 3).join(',') === '246,839,094,022,566,877,693,425,070,774,807,535,831,329,883,178,036,659,974,643,008,260,160,235,450,956,163,923,941,474,679', '老師蓋章 3 位數算法正確（v3.60～v3.111 的學生 PTS3，31 組不重複）');
-          ok(TT.codesOf(K, 'abcdef', '261124', '1a2b', 4).join(',') === '539,140,129,149,737,124,884,282,222,760,233,739,671,383,752,010,096,582,679,190,014,446,020,805,863,461,638,269,110,812,043,318,359,586,003,908,374,609,132,499,447,324,465,903,170,218,036,533,103,471,082,098,697,395,191,798,651,277,926,061,547', 'v3.112.0 的學生（PTS4）：61 組不重複，和學生端相同');
+          ok(TT.codesOf(K, 'abcdef', '261124', '1a2b', 5).join(',') === '7539,4140,6129,5149,0737,2124,8884,0282,5222,8760,3233,2739,1671,6383,8752,3010,8096,5582,2679,3190,1014,9446,3020,9805,0863,3461,8638,7149,7110,1812,2043,9318,7359,7586,4003,3908,8374,1908,4132,4499,5447,0324,9465,6903,6170,6218,3036,2533,2103,8233,2082,7098,5697,3395,8191,0798,2651,6277,1926,2061,0547', 'v3.112.1 的學生（PTS5）：61 組 4 位數不重複，和學生端相同');
+          ok(TT.codesOf(K, 'abcdef', '261124', '1a2b', 4).join(',') === '539,140,129,149,737,124,884,282,222,760,233,739,671,383,752,010,096,582,679,190,014,446,020,805,863,461,638,269,110,812,043,318,359,586,003,908,374,609,132,499,447,324,465,903,170,218,036,533,103,471,082,098,697,395,191,798,651,277,926,061,547', 'v3.112.0 的學生（PTS4）：還是 3 位數');
           ok(TT.codesOf(K, 'abcdef', '261124', '1a2b', 2).join(',') === '288,187,009,395,359,302,276,258,882,659', 'v3.59 以前的學生（PTS2）還是舊的 3 位數算法');
           ok(TT.codesOf(K, 'abcdef', '261124', '1a2b', 1).join(',') === '41,91,78,85,71,72,21,33,59,80', '舊版學生（PTS1）還是 2 位數算法');
           TT.reset(); TT.adopt({ email: 't@x.tw', name: '林老師', tcode: 'ABCDEF', key: K });
@@ -954,6 +955,8 @@
             ok(h4.old && !h4.claw2 && h4.code === TT.codeOf(K, 'bbbbbb', today, 'd4d4', 5, 3), '學生網頁是舊版（PTS3）：給星星、提醒重新整理');
             const h5 = TS.scan('PTS4.401874.bbbbbb.' + today + '.d4d4.')[2];
             ok(!h5.old && h5.no === 1 && h5.code === TT.codeOf(K, 'bbbbbb', today, 'd4d4', 5, 4, false, true), '學生重新整理後同一個號碼牌：重算新的數字');
+            const h7 = TS.scan('PTS5.401874.dddddd.' + today + '.f6f6.')[2];
+            ok(/^\d{4}$/.test(h7.code) && h7.claw2 && !h7.old && h7.code === TT.codeOf(K, 'dddddd', today, 'f6f6', 5, 5, false, true), 'PTS5：4 個數字，一樣可以加送夾娃娃機');
             TT.setClaw(true); ok(!TT.claw2On(), '改送「最多 10 次」時，取消加送 2 次');
             const h6 = TS.scan('PTS4.401874.cccccc.' + today + '.e5e5.')[2];
             ok(h6.claw && h6.n === 0 && h6.code === TT.codesOf(K, 'cccccc', today, 'e5e5', 4)[60], '新版學生改送夾娃娃機：第 61 組數字');

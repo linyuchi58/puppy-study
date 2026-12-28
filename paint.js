@@ -196,7 +196,7 @@
             <div class="pt-col"><button class="pt-b pt-dd" data-k="outmenu" title="外框">外框</button><button class="pt-b pt-dd" data-k="fillmenu" title="填滿">填滿</button></div></div><div class="pt-gl">形狀</div></div>
           <div class="pt-grp" data-g="color"><div class="pt-row">
             <div class="pt-slots"><button class="pt-slot" data-k="slot:1" title="色彩 1（左鍵、外框）"><i id="ptC1"></i><small>色彩1</small></button><button class="pt-slot" data-k="slot:2" title="色彩 2（右鍵、填滿、橡皮擦）"><i id="ptC2"></i><small>色彩2</small></button></div>
-            <div class="pt-pal">${PALETTE.map(c => `<button class="pt-sw" data-k="pal:${c}" style="background:${c}" title="${COLOR_NAMES[c] || c}"></button>`).join('')}<span class="pt-custom" id="ptCustom"></span></div>
+            <div class="pt-pal">${PALETTE.map(c => `<button class="pt-sw" data-k="pal:${c}" style="background:${c}" aria-label="${COLOR_NAMES[c] || c}"></button>`).join('')}<span class="pt-custom" id="ptCustom"></span></div>
             <label class="pt-b pt-edit" data-k="editcolor" title="編輯色彩">🌈<input type="color" id="ptPick" value="#ff8800"></label>
           </div><div class="pt-gl">色彩</div></div>
           <div class="pt-grp" data-g="layer"><div class="pt-row"><button class="pt-b pt-big" data-k="layers" title="圖層"><span>📚</span><small>圖層</small></button></div><div class="pt-gl">圖層</div></div>
@@ -225,6 +225,7 @@
           <button class="pt-b" data-k="zoomout">－</button><span id="ptZoomV">100%</span><button class="pt-b" data-k="zoomin">＋</button><button class="pt-b" data-k="zoomfit">符合視窗</button>
         </div>
         <div class="pt-menu" id="ptMenu" hidden></div>
+        <div class="pt-cname" id="ptCname" aria-hidden="true" hidden><i></i><b></b></div>
         <div class="pt-dlg" id="ptDlg" hidden></div>
       </div>`;
     const $ = id => host.querySelector('#' + id);
@@ -425,7 +426,7 @@
       $('ptSize').value = st.size; $('ptSizeV').textContent = st.size; $('ptAlpha').value = st.alpha; $('ptAlphaV').textContent = st.alpha + '%';
       ['bold', 'italic', 'underline'].forEach(k => host.querySelector(`[data-k="tb:${k}"]`).classList.toggle('on', st[k]));
       const bg = host.querySelector('[data-k="tb:bg"]'); bg.classList.toggle('on', st.textBg); bg.textContent = '背景：' + (st.textBg ? '不透明' : '透明');
-      $('ptCustom').innerHTML = st.custom.map(c => `<button class="pt-sw" data-k="pal:${c}" style="background:${c}" title="自訂色彩 ${c}"></button>`).join('');
+      $('ptCustom').innerHTML = st.custom.map(c => `<button class="pt-sw" data-k="pal:${c}" style="background:${c}" aria-label="自訂色彩 ${c}"></button>`).join('');
       over.style.cursor = { pencil: 'crosshair', brush: 'crosshair', eraser: 'cell', fill: 'copy', picker: 'crosshair', text: 'text', zoom: 'zoom-in', shape: 'crosshair', rsel: 'crosshair', fsel: 'crosshair' }[st.tool] || 'default';
     }
     function updateStatus() { $('ptSelSz').textContent = sel ? `⬚ ${Math.round(sel.w)} × ${Math.round(sel.h)} px` : ''; }
@@ -759,6 +760,26 @@
     over.addEventListener('pointerup', endDrag);
     over.addEventListener('pointercancel', endDrag);
     over.addEventListener('dblclick', () => { if (act && act.kind === 'polygon' && !act.closed && act.pts.length >= 3) { act.closed = true; renderOver(); emit('polyClose', { n: act.pts.length }); } });
+
+    // ── 顏色名稱牌（v3.112.2）：瀏覽器內建的小提示不能放大，又會被游標擋住，所以自己畫 ──
+    const pal = host.querySelector('.pt-pal');
+    let cnameT = 0;
+    function hideCname() { clearTimeout(cnameT); $('ptCname').hidden = true; }
+    function showCname(b) {
+      clearTimeout(cnameT);
+      const box = $('ptCname'), app = host.querySelector('.pt-app').getBoundingClientRect(), p = pal.getBoundingClientRect(), r = b.getBoundingClientRect();
+      box.querySelector('i').style.background = b.dataset.k.slice(4);
+      box.querySelector('b').textContent = b.getAttribute('aria-label');
+      box.hidden = false;
+      // 放在整個色盤的下面（不是單一顏色的下面），游標停在最下排也擋不到；左右不超出小畫家
+      box.style.top = (p.bottom - app.top + 34) + 'px';
+      box.style.left = clamp(r.left + r.width / 2 - app.left - box.offsetWidth / 2, 6, Math.max(6, app.width - box.offsetWidth - 8)) + 'px';
+    }
+    pal.addEventListener('pointerover', ev => { const b = ev.target.closest('.pt-sw'); if (b && ev.pointerType !== 'touch') showCname(b); });
+    pal.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'touch') hideCname(); });
+    let palTouch = false;   // 舊的 iPad 的 click 沒有 pointerType，用 pointerdown 記
+    pal.addEventListener('pointerdown', ev => { palTouch = ev.pointerType === 'touch'; });
+    pal.addEventListener('click', ev => { const b = ev.target.closest('.pt-sw'); if (b && palTouch) { showCname(b); cnameT = setTimeout(hideCname, 1600); } });   // 平板沒有「移過去」，點了才顯示一下
 
     // ── 按鈕 ──
     host.querySelector('.pt-app').addEventListener('click', ev => {

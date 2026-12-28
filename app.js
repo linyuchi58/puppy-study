@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.112.0';
-  const APP_BUILD = '20261228-5';
+  const APP_VERSION = 'v3.113.2';
+  const APP_BUILD = '20261228-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -44,6 +44,8 @@
     ['crown', '👑', '小皇冠', 6]
   ];
 
+  // v3.113.2：棋盤雙俠先不公開（老師要從 10 組棋類角色裡挑）。老師選定後改成 const CHESS_DUO_ON = true; 學生才看得到、才會解鎖
+  const CHESS_DUO_ON = SELFTEST;
   const PETS = [
     ['dog:威爾斯柯基', '🐕', '威爾斯柯基', 'english', 'free', '一開始就是你的好夥伴', 0],
     ['c3d:QQ龍.json', '🐲', 'QQ龍', ['english', 'math'], 'qqlv', '先把狗狗養大：任一隻夥伴的親密度升到 Lv2', 2],   // v3.47.0：林老師原創 3D 角色
@@ -64,8 +66,11 @@
     ['c3d:可樂瓶小子.json', '🥤', '可樂瓶小子', 'math', 'mathhi10', '數學教室 5、6 年級的課完成 10 次（有拿到星星才算，v3.77.0 起算）', 10],   // v3.77.0：老師 12-19
     ['c3d:小雲朵.json', '☁️', '小雲朵', 'english', 'eng7d', '連續 7 天，每天都完成 1 個英語闖關（中斷就重算）', 7],   // v3.77.0：老師 12-19
     ['c3d:樹懶慢慢.json', '🦥', '樹懶慢慢', 'typing', 'zhty7d', '連續 7 天，每天都練習中文打字（中文打字或注音鍵位有拿到星星；中斷就重算）', 7],   // v3.77.0：老師 12-19
+    // v3.113.0：♟️ 棋盤雙俠（老師 12-28）：會下棋的獎勵，一次送兩隻
+    ['c3d:帥帥象.json', '🐘', '帥帥象', ['math', 'homework'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和騎士小馬一起來）', 2],
+    ['c3d:騎士小馬.json', '🐴', '騎士小馬', ['math', 'english'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和帥帥象一起來）', 2],
     ['standee', '🖼', '我的立牌', 'english', 'stars150', '累積賺到 150 顆星星', 150]
-  ];
+  ].filter(p => CHESS_DUO_ON || p[4] !== 'chess2');
 
   // ── v3.47.0：🐲 QQ龍（林老師原創 3D 角色，畫法在 pet3d.js、角色資料在 qq_dragon.js）──
   // 解鎖：任一隻夥伴的親密度到 QQ_NEED_LV（Lv1 是一開始的等級，所以 2＝「先陪狗狗學習、升過第一級」）
@@ -152,8 +157,52 @@
       colors: [['森林樹懶', 1], ['抹茶苔蘚', 2], ['奶茶拿鐵', 3], ['可可巧克', 4], ['雲朵灰', 5]],
       outfitLv: { nightcap: 1, cozy_scarf: 1, leaf_hat: 2, sleep_mask: 2, hug_branch: 3, leaf_snack: 3,
         round_glasses: 4, cocoa_cup: 4, flower_crown: 5, snail_pal: 5, baby_back: 6, pillow_pack: 6 }
-    }
+    },
+    // v3.113.0：♟️ 棋盤雙俠（資料在 pet_chess.js，用 tools/make_pet_chess.py 產生；顏色、配件的等級也寫在那裡）
+    'c3d:帥帥象.json': Object.assign({ save: 'xqele', model: '帥帥象', name: '帥帥象', icon: '🐘', bg: '#fdeeee', colors: [['紅方元帥', 1]], outfitLv: {} }, (window.PUPPY_CHESS_LV || {})['帥帥象']),
+    'c3d:騎士小馬.json': Object.assign({ save: 'csknight', model: '騎士小馬', name: '騎士小馬', icon: '🐴', bg: '#eaf0fb', colors: [['白棋騎士', 1]], outfitLv: {} }, (window.PUPPY_CHESS_LV || {})['騎士小馬'])
   };
+  // v3.113.0 解鎖條件（老師 12-28）：3 種棋至少 2 種「小教室全部學完＋正式比賽贏狗狗 2 次」。
+  //   都看 state.puzzle.wins（登入帳號就會同步）；練習賽、讓子賽、兩個人下不算；以前的紀錄也算。
+  const CHESS_PIDS = ['c3d:帥帥象.json', 'c3d:騎士小馬.json'];
+  const CHESS_NEED = 2, CHESS_WINS = 2;
+  const CHESS_GAMES = [
+    { id: 'checkers', ico: '🔴', name: '跳棋', tut: ['ckt'], lv: ['ck1', 'ck2', 'ck3'] },
+    { id: 'xiangqi', ico: '🐘', name: '象棋', tut: ['xqt'], lv: ['xq1', 'xq2', 'xq3'] },
+    { id: 'chess', ico: '🐴', name: '西洋棋', tut: ['cst', 'css'], lv: ['cs1', 'cs2', 'cs3'] }   // 規則教室＋技巧教室
+  ];
+  function chessStatus() {
+    const w = (state.puzzle && state.puzzle.wins) || {};
+    return CHESS_GAMES.map(c => {
+      const tut = c.tut.filter(k => (+w[k] || 0) > 0).length, wins = c.lv.reduce((n, k) => n + (+w[k] || 0), 0);
+      return { id: c.id, ico: c.ico, name: c.name, tut, tutAll: c.tut.length, wins, ok: tut >= c.tut.length && wins >= CHESS_WINS };
+    });
+  }
+  // 三種棋的進度（圖鑑卡、三種棋的首頁都用這個）
+  function chessStatusHtml() {
+    return `<div class="cduo-st">${chessStatus().map(c => `<div class="cduo-row${c.ok ? ' ok' : ''}"><b>${c.ico} ${c.name}</b><span>${c.tut >= c.tutAll ? '✅' : '⬜'} 小教室${c.tutAll > 1 ? ` ${c.tut}/${c.tutAll}` : ''}</span><span>${c.wins >= CHESS_WINS ? '✅' : '⬜'} 贏 ${Math.min(CHESS_WINS, c.wins)}/${CHESS_WINS}</span></div>`).join('')}</div>`;
+  }
+  function chessCardHtml(hub) {
+    if (!CHESS_DUO_ON || !CHESS_GAMES.some(c => c.id === hub)) return '';
+    const got = CHESS_PIDS.every(isPetUnlocked);
+    return `<div class="cduo-card"><canvas id="cduoCv" width="300" height="180" aria-hidden="true"></canvas><div class="cduo-body"><b class="cduo-t">🏆 棋盤雙俠：帥帥象＋騎士小馬</b>
+      <p>${got ? '你已經是棋類高手了！牠們在「📖 寵物圖鑑」等你。' : `三種棋<b>至少 2 種</b>：小教室全部學完，再到正式比賽贏狗狗 ${CHESS_WINS} 次，就把牠們兩隻都帶回家！<small>（練習賽、讓子賽、兩個人下不算）</small>`}</p>${got ? '' : chessStatusHtml()}</div></div>`;
+  }
+  function drawChessDuo(cv, t, happy) {   // 棋盤地板＋兩隻站一起
+    if (!cv || !window.Puppy3D || !window.Puppy3D.has('帥帥象')) return;
+    const x = cv.getContext('2d'), W = cv.width, H = cv.height, h = H * 0.8, top = H * 0.8;
+    x.clearRect(0, 0, W, H);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 10; c++) {   // 往遠方變小的棋盤格
+      const y0 = top + (H - top) * r / 3, y1 = top + (H - top) * (r + 1) / 3, k0 = 0.78 + 0.22 * r / 3, k1 = 0.78 + 0.22 * (r + 1) / 3, px = (i, k) => W / 2 + (i / 10 - 0.5) * W * k;
+      x.fillStyle = c < 5 ? ((r + c) % 2 ? '#E3A95F' : '#FFE9BF') : ((r + c) % 2 ? '#33405F' : '#F4F6FC');
+      x.beginPath(); x.moveTo(px(c, k0), y0); x.lineTo(px(c + 1, k0), y0); x.lineTo(px(c + 1, k1), y1); x.lineTo(px(c, k1), y1); x.fill();
+    }
+    const o = { bottom: H * 0.94, height: h, expr: happy ? 'happy' : 'normal', pose: happy ? 'happy' : null, t };
+    try {
+      window.Puppy3D.drawStatic(x, '騎士小馬', Object.assign({ cx: W * 0.72, yaw: -16 }, o));
+      window.Puppy3D.drawStatic(x, '帥帥象', Object.assign({ cx: W * 0.30, yaw: 16 }, o));
+    } catch (e) { /* 忽略 */ }
+  }
   // v3.77.0 解鎖條件（老師 12-19）
   const COLA_HI_NEED = 10;    // 數學教室 5、6 年級（gr ≥ COLA_HI_GR）的課完成一回（有星星）算 1 次；state.totals.math_hi_runs 從 v3.77.0 起記
   const COLA_HI_GR = 5;
@@ -831,6 +880,7 @@
       case 'eng7d': return dayStreakProgress('eng');    // v3.77.0：小雲朵
       case 'zhty7d': return dayStreakProgress('zhty');  // v3.77.0：樹懶慢慢
       case 'lab5x3': return [Math.min(ROBOT_LABS, labTaskCounts().filter(x => x.done >= ROBOT_TASKS).length), ROBOT_LABS];   // v3.75.0：嗶波
+      case 'chess2': return [Math.min(CHESS_NEED, chessStatus().filter(c => c.ok).length), CHESS_NEED];   // v3.113.0：棋盤雙俠
       case 'eng30': return [Math.min(30, t.eng_lessons || 0), 30];
       case 'stars150': return [Math.min(150, t.stars_earned || 0), 150];
       case 'qqlv': return [Math.min(QQ_NEED_LV, maxBondLevel()), QQ_NEED_LV];   // v3.47.0：QQ龍
@@ -870,6 +920,31 @@
     }
     // v3.75.0：嗶波解鎖的那一刻，送一台「保證夾到」的娃娃機（無限次，夾到一個為止）
     if (newly.some(p => p[0] === ROBOT_PID)) robotGift();
+    // v3.113.0：棋盤雙俠一起解鎖 → 跳出領獎畫面（等一下再跳，先讓學生看到「你贏了」）
+    if (newly.some(p => CHESS_PIDS.includes(p[0]))) { if (SELFTEST) chessGift(); else setTimeout(chessGift, 1200); }
+  }
+  function chessGift() {
+    if (document.getElementById('chessGiftBox')) return;
+    const box = document.createElement('div');
+    box.id = 'chessGiftBox';
+    box.className = 'robo-gift cduo-gift';
+    const good = chessStatus().filter(c => c.ok).map(c => c.name).join('、');
+    box.innerHTML = `<div class="robo-gift-card" role="dialog" aria-modal="true" aria-labelledby="chessGiftT">
+      <div class="robo-gift-rays"></div>
+      <canvas id="chessGiftCv" width="720" height="460"></canvas>
+      <h3 id="chessGiftT">🏆 棋類高手！棋盤雙俠報到！</h3>
+      <p>${good ? `你學會了<b>${good}</b>，還贏了狗狗好幾次，真的懂規則了！` : '你是真正懂規則的棋類高手！'}</p>
+      <p class="robo-gift-big">🐘 <b>帥帥象</b>＋🐴 <b>騎士小馬</b><br><small>兩隻都加入你的寵物圖鑑了，先帶誰出門呢？</small></p>
+      <div class="robo-gift-btns"><button class="btn btn-orange" data-duo="0">🐘 帶帥帥象</button><button class="btn btn-purple" data-duo="1">🐴 帶騎士小馬</button><button class="btn" data-duo="">等一下再選</button></div></div>`;
+    document.body.appendChild(box);
+    const cv = document.getElementById('chessGiftCv'), t0 = performance.now();
+    const tick = now => { if (!document.body.contains(cv)) return; drawChessDuo(cv, (now - t0) / 1000, true); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    try { if (window.PuppyFx) window.PuppyFx.confetti(box); } catch (e) { /* 忽略 */ }
+    box.querySelectorAll('[data-duo]').forEach(b => b.addEventListener('click', () => {
+      box.remove();
+      if (b.dataset.duo !== '') usePet(CHESS_PIDS[+b.dataset.duo]);
+    }));
   }
   function robotGift() {
     const C = window.PuppyClaw;
@@ -2436,6 +2511,7 @@
   //  v3.11.0 老師蓋章：老師用手機掃學生的 QR，手機唸出 3 位數（v3.22.1 起；v3.11.1～v3.22.0 是 2 位數；+1～+10⭐ 各一組不重複），學生打進來
 //  v3.60.0：+1～+15，老師可以勾「加送抽一次禮物盒」（31 組不重複的 3 位數；第 31 組是 v3.61.0 的夾娃娃機），QR 改 PTS3
 //  v3.112.0（老師 12-28）：給星星時可以再勾「加送夾娃娃機 2 次」（61 組），同一位學生一天最多蓋 2 次；QR 改 PTS4
+//  v3.112.1（老師 12-28）：數字從 3 個改成 4 個，QR 改 PTS5（TSTAMP_LEN，teacher_stamp.js 的 codesOf 要一起改）
 //           可以加入兩位老師（教師一 state.tstamp、教師二 state.tstamp2，導師＋科任）：每位一天最多 TSTAMP_DAY 次、兩位合計最多 TSTAMP_TOTAL 次；號碼牌、錯誤次數、鎖定都各自分開
 //           下面函式的 i：0＝教師一、1＝教師二
 //  v3.22.1：錯 5 次鎖 5 小時（t.fails、t.lock），QR 改 PTS2（老師頁看到 PTS1 會給舊的 2 位數）
@@ -2443,9 +2519,9 @@
   // ════════════════════════════════════════════════════════════════════
   const TSTAMP_XP = 5;
   const tsEsc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TSTAMP_TRIES = 5;          // 3 位數、61 組，錯 5 次鎖 5 小時（亂猜 5 次約 27% 機會；想更安全可以改 4 位數，teacher_stamp.js 要一起改）
+  const TSTAMP_TRIES = 5;          // 4 位數、61 組，錯 5 次鎖 5 小時（亂猜 5 次約 3% 機會）
   const TSTAMP_LOCK_MS = 5 * 3600 * 1000;
-  const TSTAMP_LEN = 3;
+  const TSTAMP_LEN = 4;
   const TSTAMP_MAX = 15;
   const TSTAMP_DAY = 2;            // v3.112.0：每位老師一天最多幫同一位學生蓋幾次（teacher_stamp.js 的 DAY_MAX 要一起改）
   const TSTAMP_TOTAL = 3;          // v3.112.0：兩位老師合計一天最多幾次（老師 12-28 決定；想各自分開算就改成 4）
@@ -2524,7 +2600,7 @@
     }
     const w = (state.typing && state.typing.who) || {};
     const who = w.g && w.c && w.s ? `${w.g}-${w.c}-${w.s}` : '';
-    return { text: ['PTS4', t.fp, t.dev, day, t.pending.nonce, who].join('.'), tag: tsTag(t.pending.nonce) };
+    return { text: ['PTS5', t.fp, t.dev, day, t.pending.nonce, who].join('.'), tag: tsTag(t.pending.nonce) };
   }
   // 錯太多次鎖住：回傳還要等幾毫秒（0＝沒鎖）；時間到了自動解鎖、錯誤次數歸零
   function tsLockLeft(i) {
@@ -2538,7 +2614,7 @@
     return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`;
   }
   const tsFullText = (td, i) => (tsDone(td, i).length >= TSTAMP_DAY ? `今天${tsT(i).name || '老師'}的 ${TSTAMP_DAY} 次都蓋完了，明天再來！` : `今天兩位老師一共蓋了 ${TSTAMP_TOTAL} 次，蓋滿了，明天再來！`);
-  // 學生打 3 位數：看是哪一組（幾顆星、有沒有加送禮物盒）
+  // 學生打 4 位數：看是哪一組（幾顆星、有沒有加送禮物盒）
   function tryTeacherStamp(input, i) {
     const t = tsT(i), td = todayStr(), day = tsDay();
     if (!tsJoined(i)) return [false, '還沒有加入老師。'];
@@ -2644,12 +2720,12 @@
       <div style="text-align:center;font-size:2rem;font-weight:900;margin:4px 0;">你的號碼牌：${tsEsc(req.tag)}</div>
       <ol class="stamp-steps">
         <li>請老師用手機掃這個 QR Code。</li>
-        <li>老師的手機會唸：「${tsEsc(req.tag.replace(/^\S+\s/, ''))}，請輸入 ○○○」。</li>
-        <li>把那 3 個數字打在下面，打完就會自動送出。（錯 ${TSTAMP_TRIES} 次會鎖 5 小時）</li>
+        <li>老師的手機會唸：「${tsEsc(req.tag.replace(/^\S+\s/, ''))}，請輸入 ${'○'.repeat(TSTAMP_LEN)}」。</li>
+        <li>把那 ${TSTAMP_LEN} 個數字打在下面，打完就會自動送出。（錯 ${TSTAMP_TRIES} 次會鎖 5 小時）</li>
       </ol>
       <div class="stamp-qr">${svg || '<p>這台裝置畫不出 QR Code，請重新整理頁面再試一次。</p>'}</div>
-      <label class="stamp-label" for="stampCodeInput">老師手機唸的 3 個數字</label>
-      <input id="stampCodeInput" class="stamp-input" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]*" style="max-width:190px;font-size:2.4rem;letter-spacing:.3em;text-align:center;">
+      <label class="stamp-label" for="stampCodeInput">老師手機唸的 ${TSTAMP_LEN} 個數字</label>
+      <input id="stampCodeInput" class="stamp-input" inputmode="numeric" autocomplete="off" maxlength="${TSTAMP_LEN}" pattern="[0-9]*" style="max-width:230px;font-size:2.4rem;letter-spacing:.3em;text-align:center;">
       <div id="stampMsg" class="stamp-msg" role="alert"></div>
       <button class="btn btn-green" id="btnStampSubmit" style="width:100%;">送出</button>
     `);
@@ -2662,7 +2738,7 @@
     document.getElementById('btnCloseModal').addEventListener('click', () => { closeModal(); renderCheckinTab(); });
     document.getElementById('btnStampSubmit').addEventListener('click', submit);
     input.addEventListener('keydown', ev => { if (ev.key === 'Enter') submit(); });
-    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, TSTAMP_LEN); if (input.value.length === TSTAMP_LEN) submit(); });   // 打滿 3 個數字就送出
+    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, TSTAMP_LEN); if (input.value.length === TSTAMP_LEN) submit(); });   // 打滿就送出
     try { input.focus(); } catch (e) { /* 忽略 */ }
   }
 
@@ -3087,6 +3163,16 @@
     try { if (activeTab === 'dex') renderDexTab(); updatePetSidebar(); } catch (e) { /* 忽略 */ }
   });
 
+  function usePet(pid) {   // 換上一隻夥伴
+    state.pets.current = pid;
+    const row = PETS.find(x => x[0] === pid) || PETS[0];
+    saveState();
+    petSay(`${row[1]} 我是${row[2]}！一起開心地學習吧！`, 'happy');
+    if (window.PuppyInteractive) window.PuppyInteractive.react('pat');   // v3.15.1：走動的狗狗也跟著換，跳一下
+    updatePetSidebar();
+    if (activeTab === 'dex') renderDexTab();
+  }
+
   function renderDexTab() {
     const wrap = document.getElementById('tab-dex');
     const curPet = state.pets.current || 'dog:威爾斯柯基';
@@ -3121,7 +3207,7 @@
                     ${isCurrent ? '✓ 目前陪伴中' : '換上牠'}
                   </button>
                 ` : `
-                  <div style="font-size:0.84rem;margin:6px 0;">條件：${condDesc}（${got} / ${need}）</div>
+                  <div style="font-size:0.84rem;margin:6px 0;">條件：${condDesc}（${got} / ${need}）</div>${condKey === 'chess2' ? chessStatusHtml() : ''}
                   <div class="bar-track"><div class="bar-fill" style="width:${Math.round((got / Math.max(1, need)) * 100)}%;background:var(--purple);"></div></div>
                 `}
               </div>
@@ -3162,13 +3248,7 @@
     }));
     wrap.querySelectorAll('[data-use-pet]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const pid = btn.dataset.usePet;
-        state.pets.current = pid;
-        const row = PETS.find(x => x[0] === pid) || PETS[0];
-        saveState();
-        petSay(`${row[1]} 我是${row[2]}！一起開心地學習吧！`, 'happy');
-        if (window.PuppyInteractive) window.PuppyInteractive.react('pat');   // v3.15.1：走動的狗狗也跟著換，跳一下
-        renderDexTab();
+        usePet(btn.dataset.usePet);
       });
     });
 
@@ -3713,7 +3793,7 @@
       wearButtons: (slot, attr, cls, pre) => wearButtons(slot, attr, cls, pre),
       ITEMS, DOG_ACC, DOG_COAT, PETS, QQ_PID,
       qqColor: () => window.Puppy3D && (window.Puppy3D.paletteOf(QQ_MODEL, qqLook().variant) || {}).main,   // v3.47.0
-      C3D_PIDS: Object.keys(C3D_PETS).filter(pid => c3dReady(pid)),   // v3.50.0：3D 夥伴（QQ龍、虎斑喵、麻糬龍）
+      C3D_PIDS: Object.keys(C3D_PETS).filter(pid => c3dReady(pid) && PETS.some(p => p[0] === pid)),   // v3.50.0：3D 夥伴（QQ龍、虎斑喵、麻糬龍）
       c3dColor: pid => c3dReady(pid) && (window.Puppy3D.paletteOf(C3D_PETS[pid].model, c3dLook(pid).variant) || {}).main
     });
   }
@@ -4004,6 +4084,8 @@
       save: () => saveState(),
       award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: msg => petSay(msg, 'happy'),
+      won: () => { checkNewUnlocks(); saveState(); },   // v3.113.0：沒有星星的那一盤也要檢查解鎖
+      hubCard: hub => chessCardHtml(hub), hubCardDraw: el => drawChessDuo(el.querySelector('#cduoCv'), 0, false),
       focus: () => syncFocusMode()
     });
   }
@@ -4301,7 +4383,7 @@
       // v3.11.0 老師蓋章（固定數字和 teacher.html 的自動測試一樣）
       {
         const K = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-        ok(tsFp(K) === '401874' && tsCodes(K, 'abcdef', '261124', '1a2b').join(',') === '539,140,129,149,737,124,884,282,222,760,233,739,671,383,752,010,096,582,679,190,014,446,020,805,863,461,638,269,110,812,043,318,359,586,003,908,374,609,132,499,447,324,465,903,170,218,036,533,103,471,082,098,697,395,191,798,651,277,926,061,547', '老師蓋章 3 位數算法和老師端相同（61 組不重複）');
+        ok(tsFp(K) === '401874' && tsCodes(K, 'abcdef', '261124', '1a2b').join(',') === '7539,4140,6129,5149,0737,2124,8884,0282,5222,8760,3233,2739,1671,6383,8752,3010,8096,5582,2679,3190,1014,9446,3020,9805,0863,3461,8638,7149,7110,1812,2043,9318,7359,7586,4003,3908,8374,1908,4132,4499,5447,0324,9465,6903,6170,6218,3036,2533,2103,8233,2082,7098,5697,3395,8191,0798,2651,6277,1926,2061,0547', '老師蓋章 4 位數算法和老師端相同（61 組不重複）');
         const t = state.tstamp;
         ok(tryTeacherStamp('123456')[0] === false, '還沒加入老師：不能蓋章');
         adoptTeacher({ name: '林老師', tcode: 'ABCDEF', key: K });
@@ -4309,16 +4391,16 @@
         const hadTyping = !!state.typing; if (!hadTyping) state.typing = {};
         state.typing.who = { g: 4, c: 3, s: 12 };
         const rq = tsRequest();
-        ok(rq.text === ['PTS4', '401874', t.dev, tsDay(), t.pending.nonce, '4-3-12'].join('.') && /^🐶 [A-Z][1-9]$/.test(rq.tag), '請老師蓋章的 QR 內容正確（有座號、號碼牌）');
+        ok(rq.text === ['PTS5', '401874', t.dev, tsDay(), t.pending.nonce, '4-3-12'].join('.') && /^🐶 [A-Z][1-9]$/.test(rq.tag), '請老師蓋章的 QR 內容正確（有座號、號碼牌）');
         const s0 = state.stars;
         const good = tsCode(K, t.dev, tsDay(), t.pending.nonce, 7);
         const all30 = tsCodes(K, t.dev, tsDay(), t.pending.nonce);
-        const pick = all => Array.from({ length: 40 }, (_, i) => String(i).padStart(3, '0')).find(c => !all.includes(c));
+        const pick = all => Array.from({ length: 40 }, (_, i) => String(i).padStart(4, '0')).find(c => !all.includes(c));
         const bad = pick(all30);
-        ok(new Set(all30).size === 61 && all30.every(c => /^\d{3}$/.test(c)), '+1～+15、有沒有禮物盒、有沒有加送夾娃娃機、只送夾娃娃機，61 組 3 位數都不一樣');
-        ok(tryTeacherStamp(good.slice(0, 2))[0] === false && t.fails === 0, '只打 2 個數字：提醒要打 3 個，不算錯');
-        ok(tryTeacherStamp(bad)[0] === false && t.fails === 1, '3 位數打錯：不給，記一次');
-        ok(tryTeacherStamp(good)[0] === true && state.stars === s0 + 7 && t.stamps[todayStr()] === 7 && state.totals.teacher_stamps === 1 && t.fails === 0, '老師給 +7：打對 3 位數就 +7⭐（錯誤次數歸零）');
+        ok(new Set(all30).size === 61 && all30.every(c => /^\d{4}$/.test(c)), '+1～+15、有沒有禮物盒、有沒有加送夾娃娃機、只送夾娃娃機，61 組 4 位數都不一樣');
+        ok(tryTeacherStamp(good.slice(0, 3))[0] === false && t.fails === 0, '只打 3 個數字：提醒要打 4 個，不算錯');
+        ok(tryTeacherStamp(bad)[0] === false && t.fails === 1, '4 位數打錯：不給，記一次');
+        ok(tryTeacherStamp(good)[0] === true && state.stars === s0 + 7 && t.stamps[todayStr()] === 7 && state.totals.teacher_stamps === 1 && t.fails === 0, '老師給 +7：打對 4 位數就 +7⭐（錯誤次數歸零）');
         {   // v3.112.0 一天最多 2 次；舊的號碼牌不能再用
           const usedN = t.nonces[todayStr()];
           t.pending = { day: tsDay(), nonce: usedN };   // 雲端同步把舊的號碼牌帶回來
@@ -4329,7 +4411,7 @@
           tsRequest();
           ok(tryTeacherStamp(tsCode(K, t.dev, tsDay(), t.pending.nonce, 2))[0] === false && !/btnTsAsk/.test(teacherCardHtml()), '第 3 次：不能再蓋，按鈕收起來');
           // 教師二：每位最多 2 次、合計最多 3 次，號碼牌和鎖定分開
-          const K2 = K.split('').reverse().join(''), t2 = state.tstamp2, bad2 = () => { const all = tsCodes(K2, t2.dev, tsDay(), t2.pending.nonce); return Array.from({ length: 80 }, (_, i) => String(i).padStart(3, '0')).find(c => !all.includes(c)); };
+          const K2 = K.split('').reverse().join(''), t2 = state.tstamp2, bad2 = () => { const all = tsCodes(K2, t2.dev, tsDay(), t2.pending.nonce); return Array.from({ length: 80 }, (_, i) => String(i).padStart(4, '0')).find(c => !all.includes(c)); };
           ok(/教師一：林老師/.test(teacherCardHtml()) && /id="tsJoinIn2"/.test(teacherCardHtml()) && tryTeacherStamp('123', 1)[0] === false, '教師二還沒加入：有自己的輸入格，不能蓋章');
           adoptTeacher({ name: '陳老師', tcode: 'GHJKMN', key: K2 }, 1);
           const q2 = tsRequest(1).text.split('.');
@@ -4741,6 +4823,47 @@
             state.claw = JSON.parse(kC);
           } else ok(false, '嗶波：找不到夾娃娃機的 roboGive');
           state.puzzle.wins = kW; state.pets.unlocked = kU;
+        }
+        // v3.113.0 ♟️ 棋盤雙俠：帥帥象、騎士小馬（3 種棋至少 2 種：小教室學完＋正式比賽贏 2 次）
+        {
+          const DUO = ['帥帥象', '騎士小馬'], cvD = document.createElement('canvas'); cvD.width = 400; cvD.height = 300;
+          const okData = DUO.every((m, i) => {
+            const cf = C3D_PETS[CHESS_PIDS[i]], row = PETS.find(r => r[0] === CHESS_PIDS[i]);
+            return c3dReady(CHESS_PIDS[i]) && row && row[4] === 'chess2' && P3.actsOf(m).length === 8 && P3.foodsOf(m).length === 4 && cf.colors.length === 6 &&
+              cf.colors.slice(1).every(c => P3.variantsOf(m).includes(c[0])) && P3.outfitsOf(m).length === 8 && P3.outfitsOf(m).every(o => cf.outfitLv[o.id] >= 1);
+          });
+          const okDraw = DUO.every(m => {
+            const A = new P3.Actor(m);
+            return ['walk', 'sit', 'sleep'].concat(P3.actsOf(m).map(a => 'act:' + a.id), P3.foodsOf(m).map(f => 'eat3d:' + f.id)).every(stt => {
+              let inf = null;
+              for (let i = 0; i < 4; i++) inf = A.draw(cvD.getContext('2d'), { x: 200, y: 260, dir: 1, state: stt, state_t: 0.3 + i * 0.1, dur: 3, hx: 200, hy: 80, fx: 200, fy: 80 }, 0.05, { S: 1 });
+              return inf && inf.box[3] > inf.box[1] && (stt.includes(':') ? /^m:/.test(inf.clip) : true);
+            });
+          });
+          ok(okData && okDraw, '棋盤雙俠：帥帥象、騎士小馬的角色資料、6 種顏色、8 件配件、8 種才藝、4 種點心都在，每個動作都畫得出來');
+          const lvIds = id => (window[id].LEVELS || []).map(l => l.id);
+          ok(CHESS_GAMES.every((c, i) => c.lv.join() === lvIds(['PuppyCheckers', 'PuppyXiangqi', 'PuppyChess'][i]).join()), '棋盤雙俠：算的是三種棋正式比賽的關卡（代號和棋類程式一致）');
+          const kW = JSON.parse(JSON.stringify((state.puzzle && state.puzzle.wins) || {})), kU = Object.assign({}, state.pets.unlocked), keepPI3 = window.PuppyInteractive;
+          window.PuppyInteractive = null;
+          if (!state.puzzle) state.puzzle = {};
+          CHESS_PIDS.forEach(p => delete state.pets.unlocked[p]);
+          const t2 = w => { state.puzzle.wins = w; return condProgress('chess2')[0]; };
+          const n1 = t2({ ckt: 1, ck1: 5, xqt: 1, xq1: 1 });                       // 象棋只贏 1 次
+          const n2 = t2({ ckt: 1, ck1: 2, cst: 1, cs1: 3 });                       // 西洋棋的技巧教室還沒學完
+          const n3 = t2({ ck1: 9, xq2: 9, cs3: 9 });                               // 都贏很多次，但是沒上教學
+          const n4 = t2({ ckt: 1, xqt: 1, ckp1: 5, ckp2: 5, xqp1: 5, xqp2: 5 });   // 只贏練習賽、讓子賽
+          checkNewUnlocks();
+          const early = CHESS_PIDS.some(isPetUnlocked) || !!document.getElementById('chessGiftBox');
+          const n5 = t2({ xqt: 1, xq1: 1, xq3: 1, cst: 1, css: 1, cs1: 1, cs2: 1 });   // 不同難度加起來 2 次也算
+          checkNewUnlocks();
+          const gb2 = document.getElementById('chessGiftBox');
+          const pop = !!gb2 && /象棋、西洋棋/.test(gb2.textContent) && gb2.querySelectorAll('[data-duo]').length === 3;
+          if (gb2) gb2.remove();
+          checkNewUnlocks();
+          const again = !!document.getElementById('chessGiftBox');
+          ok(n1 === 1 && n2 === 1 && n3 === 0 && n4 === 0 && !early && n5 === 2 && CHESS_PIDS.every(p => state.pets.unlocked[p]) && pop && !again,
+            '棋盤雙俠：至少 2 種棋「小教室全部學完＋正式比賽贏 2 次」才解鎖（練習賽不算、沒上教學不算），兩隻一起送、領獎畫面只跳一次');
+          state.puzzle.wins = kW; state.pets.unlocked = kU; window.PuppyInteractive = keepPI3;
         }
         // v3.77.0 🥤 可樂瓶小子、☁️ 小雲朵、🦥 樹懶慢慢（老師 12-19：寵物圖鑑新夥伴）
         {
@@ -6030,6 +6153,13 @@
         const fakeCurve = { type: 'curve', pts: u.curvePts([[150, 380], [150, 100], [650, 100], [650, 380]], 40) };
         ok(PP.LESSONS.length >= 40 && PP.CHAPTERS.length === 10 && !!document.querySelector('.nav-tab[data-tab="computer"]') && !!document.querySelector('#tab-computer .pt-app') && n0 === 0 && pts.length === 10 && H.curveOk(fakeCurve, [[150, 380], [150, 100], [650, 100], [650, 380]], 10) && !H.curveOk(fakeCurve, [[120, 250], [300, -20], [500, 520], [680, 250]], 30),
           `電腦教室：小畫家魔法學院 ${PP.LESSONS.length} 關、10 章；畫布、星形、曲線比對都正常`);
+        { // v3.112.2：滑鼠移到顏色上，大字顯示顏色名稱，位置在整個色盤下面（不會被游標擋住）
+          const pal = document.querySelector('#tab-computer .pt-pal'), tip = document.getElementById('ptCname');
+          const over = c => { pal.querySelector(`[data-k="pal:${c}"]`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); return tip.hidden ? '' : tip.textContent; };
+          const n1 = over('#00a2e8'), n2 = over('#22b14c'), gap = tip.getBoundingClientRect().top - pal.getBoundingClientRect().bottom, fs = parseFloat(getComputedStyle(tip.querySelector('b')).fontSize);
+          pal.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+          ok(n1 === '藍色' && n2 === '綠色' && gap >= 30 && fs >= 28 && tip.hidden && !pal.querySelector('[title]'), `小畫家 v3.112.2：顏色名稱用大字（${fs}px）顯示在色盤下方，離開就收起來`);
+        }
         state.paintc = {}; const s0 = state.stars, x0 = state.xp_total;
         const r1 = PP._t.reward(PP.LESSONS[0], 0), r2 = PP._t.reward(PP.LESSONS[0], 0), r3 = PP._t.reward(PP.LESSONS.find(l => l.ch === 10), 1);
         ok(r1.stars === 1 && r2.stars === 0 && r3.stars === 0 && state.stars === s0 + 1 && state.xp_total === x0 + 4 + 2, '電腦教室：第一次過關 +4 經驗值 +1⭐、同一天重玩沒有獎勵、有跳過步驟的作品沒有星星');

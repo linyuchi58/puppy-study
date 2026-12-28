@@ -2211,3 +2211,19 @@ body.ty-exam .who-toast { display: none; }
 .dm-mission .pz-lv-top, [data-toss] .pz-lv-top, [data-nono] .pz-lv-top { flex-wrap: wrap; }
 .dm-mission .pz-lv-name, [data-toss] .pz-lv-name, [data-nono] .pz-lv-name { white-space: nowrap; }
 .dm-mission .pz-lv-desc, [data-toss] .pz-lv-desc, [data-nono] .pz-lv-desc { white-space: normal; }
+
+/* v3.113.0：♟️ 棋盤雙俠（跳棋、象棋、西洋棋高手的獎勵） */
+.cduo-card{display:flex;gap:14px;align-items:center;margin-top:14px;padding:12px 14px;border:3px solid #f0b429;border-radius:20px;background:linear-gradient(120deg,#fff3e4,#fff 50%,#eaf0fb);color:#2b3550}
+.cduo-card canvas{width:200px;height:auto;flex:none}
+.cduo-body{flex:1;min-width:0}
+.cduo-t{font-size:1.12rem;color:#b3402f}
+.cduo-body p{margin:4px 0 8px;line-height:1.5}
+.cduo-st{display:grid;gap:4px;margin:4px 0;font-size:.84rem}
+.cduo-row{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:4px 8px;border-radius:10px;background:#f1f3f9;color:#2b3550}
+.cduo-row.ok{background:#dff6e3}
+.cduo-gift .robo-gift-card{max-width:520px;max-height:calc(100vh - 24px);overflow-y:auto;background:linear-gradient(170deg,#fff0ec 0%,#fff 48%,#eaf0fb 100%);border-color:#f0b429;box-shadow:0 10px 0 #c98a14,0 20px 50px rgba(0,0,0,.3)}
+.cduo-gift .robo-gift-card canvas{width:min(400px,100%);max-height:38vh;object-fit:contain}
+.cduo-gift .robo-gift-card h3{color:#b3402f}
+.cduo-gift .robo-gift-rays{background:repeating-conic-gradient(rgba(240,180,41,.2) 0 12deg,transparent 12deg 24deg)}
+@media (max-width:560px){.cduo-card{flex-direction:column}}
+@media (max-width:480px){.cduo-gift .robo-gift-card h3{font-size:1.3rem}}
