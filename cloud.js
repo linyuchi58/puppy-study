@@ -445,14 +445,15 @@
       };
     });
   }
-  // 打開時顯示幾秒「現在是誰的進度」，不用按
+  // 打開時顯示幾秒「現在是誰的進度」。按「是我沒錯！」馬上關掉；不按也會自己消失（v3.114.1）
   function greet() {
     const old = document.getElementById('whoToast'); if (old) old.remove();
     if (!meta || meta.hold || inExam() || document.getElementById('cloudOverlay')) return;
     const d = document.createElement('div');
     d.id = 'whoToast'; d.className = 'who-toast'; d.setAttribute('role', 'status');
-    d.innerHTML = `<span>👤 現在是 <b>${esc(who())}</b> 的進度</span><button type="button" class="btn btn-soft">不是我，換人</button>`;
-    d.querySelector('button').onclick = () => { d.remove(); if (meta && !inExam()) whoMenu(); };
+    d.innerHTML = `<span>👤 現在是 <b>${esc(who())}</b> 的進度</span><span class="who-btns"><button type="button" class="btn btn-green" data-w="ok">是我沒錯！</button><button type="button" class="btn btn-soft" data-w="no">不是我，換人</button></span>`;
+    d.querySelector('[data-w=ok]').onclick = () => d.remove();
+    d.querySelector('[data-w=no]').onclick = () => { d.remove(); if (meta && !inExam()) whoMenu(); };
     document.body.appendChild(d);
     setTimeout(() => d.remove(), 8000);
   }
