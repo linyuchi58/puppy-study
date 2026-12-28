@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.118.0';
-  const APP_BUILD = '20261229-1';
+  const APP_VERSION = 'v3.119.0';
+  const APP_BUILD = '20261229-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1106,6 +1106,7 @@
     if (window.PuppyStory && window.PuppyStory.isOpen()) return true;
     if (window.PuppyGift && window.PuppyGift.isOpen()) return true;
     if (window.PuppyClaw && window.PuppyClaw.isOpen()) return true;
+    if (window.PuppyVisit && window.PuppyVisit.isOpen()) return true;   // v3.119.0
     if (window.PuppyGacha && window.PuppyGacha.isOpen()) return true;   // v3.99.0
     if (window.PuppyBug && window.PuppyBug.isOpen()) return true;   // v3.101.0
     if (window.PuppyQuiz && window.PuppyQuiz.isOpen()) return true;
@@ -4139,6 +4140,50 @@
       topPet: () => maxBondPet()     // v3.86.1：最高親密度是哪一隻（時間條寫出名字）
     });
   }
+  // v3.119.0：🐾 寵物作客（掃 QR 去同學的平板玩；要在益智挑戰之前掛上，按鈕是第一個）
+  if (window.PuppyVisit && window.PuppyStage) {
+    // 寵物代號寫在 QR 裡，用了就不要改；新增寵物要在這裡補一個
+    const CODES = { 威爾斯柯基: 'wales', 奶油柯基: 'cream', 黑頭三色柯基: 'tri', 柴犬: 'shiba', 米格魯: 'beagle', 哈士奇: 'husky', 大麥町: 'dalma', 巧克力拉布拉多: 'lab' };
+    const list = {};
+    PETS.forEach(([pid, , name]) => {
+      const cf = C3D_PETS[pid], code = cf ? cf.save : pid === 'standee' ? 'standee' : CODES[pid.slice(4)];
+      if (!code) return;
+      const outs = cf && window.Puppy3D && window.Puppy3D.has(cf.model) ? window.Puppy3D.outfitsOf(cf.model) : [];
+      list[pid] = { code, name, variants: cf ? cf.colors.map(c => c[0]) : [], outfits: Object.fromEntries(outs.map(o => [o.id, o.slot])) };
+    });
+    window.PuppyVisit.mount({
+      list,
+      getState: () => state,
+      save: () => saveState(),
+      petSay: msg => petSay(msg, 'happy'),
+      nameOf: pid => (list[pid] || {}).name || '同學的夥伴',
+      guest: () => !!(window.PuppyPlaytime && window.PuppyPlaytime.guest()),
+      // 現在這一隻的樣子
+      look: () => {
+        const pid = list[state.pets.current] ? state.pets.current : PETS[0][0];
+        return Object.assign({ pid, wear: Object.assign({}, curWear()), skin: window.PuppyStandee ? window.PuppyStandee.skin() : '' }, c3dLook(pid));
+      },
+      // 能力簿看的數字
+      stats: () => {
+        const t = state.totals || {}, K = window.PuppyScratch, star = (state.scr && state.scr.star) || {}, n = o => Object.keys(o || {}).filter(k => o[k]).length;
+        return {
+          xp: state.xp_total || 0, stars: Math.max(t.stars_earned || 0, state.stars || 0), eng: t.eng_lessons || 0, hw: t.hw_done || 0, math: t.math_runs || 0,
+          lab: labTaskCounts().filter(x => x.done >= 3).length, type: typingTotals().rounds, days: learnDays(), streak: (state.streak && state.streak.best) || 0,
+          paint: n(state.paintc && state.paintc.star), figs: n(state.gacha && state.gacha.figs),
+          ch: K && K.CHAPTERS ? K.CHAPTERS.map(c => { const L = K.LESSONS.filter(l => l.ch === c.n); return [L.filter(l => star[l.id]).length, L.length || 1]; }) : []
+        };
+      },
+      // 只加星星，不算「今天有學習」（和連續登入禮物盒一樣）
+      addStars: (n, why) => {
+        state.stars = (state.stars || 0) + n;
+        state.totals.stars_earned = (state.totals.stars_earned || 0) + n;
+        ledgerAdd(n, 0);
+        dayLogAdd('寵物作客／' + why, n, n);
+        saveState();
+        updatePetSidebar();
+      }
+    });
+  }
   // v3.14.0：🧩 益智挑戰（魔術方塊）
   if (window.PuppyPuzzle) {
     window.PuppyPuzzle.mount(document.getElementById('tab-puzzle'), {
@@ -6409,6 +6454,40 @@
           PP._t.setView('free'); switchTab('today'); goTab('typing'); const sc2 = activeTab === 'typing' && !!cp.querySelector('.pt-app');
           ok(sc && sc2, '打字捷徑：到電腦教室的打字練習；畫圖畫到一半就直接開打字關卡，圖留著');
           if (keepL) TY._t.common().lastTest = keepL;
+        }
+        if (window.PuppyVisit && window.PuppyVisit._t.site()) { // v3.119.0：🐾 寵物作客
+          const V = window.PuppyVisit, site = V._t.site(), C = site.codec, keepV = JSON.stringify(state.visit || null), x0 = state.xp_total, T = window.PuppyPlaytime, L0 = JSON.stringify(state.daylog || null), stars0 = state.stars, se0 = state.totals.stars_earned, lg0 = JSON.stringify(state.cloud_ledger || null);
+          try {
+            T._t.setGuest(false); switchTab('today'); switchTab('puzzle');
+            const first = () => { state.stars += 0; window.PuppyPuzzle.show(); return document.querySelector('#tab-puzzle .pz-hub > :first-child'); };
+            state.xp_total = 200; const no = first(); no.click(); const shut = !V.isOpen();
+            state.xp_total = 201; const yes = first(); yes.click(); const opened = V.isOpen(); V.close();
+            T._t.setGuest(true); const g = V.locked(); T._t.setGuest(false);
+            ok(no.dataset.visit && no.classList.contains('pz-hub-lock') && /再賺 1 經驗值/.test(no.textContent) && shut && yes.classList.contains('pz-visit') && opened && /同步碼/.test(g),
+              '寵物作客：益智挑戰第一個按鈕，經驗值超過 200 才亮、才打得開，沒登入要先輸入同步碼');
+            const all = V.skills({ eng: 99, hw: 99, math: 99, lab: 9, type: 99, days: 99, streak: 99, paint: 99, figs: 99, xp: 9999, ch: Array(9).fill([5, 5]) }), few = V.skills({});
+            const real = V.skills(site.stats());
+            ok(all.every(a => a.ok) && all.length === 24 && all.filter(a => a.kind === 'scr').length === 9 && all.filter(a => a.kind === 'idea').length === 10 && few.filter(a => a.ok).length === 5 && V.staySec(few) === 40 && V.staySec(all) === 120 && real.length === 24 && real.filter(a => a.kind === 'scr').every(a => a.need > 1),
+              '寵物作客：一開始 5 種、Scratch 9 章多 9 種、創意 10 種，時間 40 秒到 120 秒');
+            const box = {}, st = V.makeStore(Object.assign({}, site, { getState: () => box, save: () => {}, addStars: () => {} }));
+            const bad = Object.keys(site.list).filter(pid => {
+              const p = Object.assign({}, site.look(), { pid, variant: site.list[pid].variants[0] || '', skin: 'dino' }), x = { vid: st.vid(), sec: 80, mask: V.maskOf(all), star: true, rich: true, dueled: false };
+              const a = C.read(C.go('0a', p, x)), b = C.readCode(C.goCode('0a', p, x)), h = { acts: 'bAJ', star: true, win: 'g', vid: st.vid() }, c = C.read(C.home('0a', p, h)), e = C.readCode(C.homeCode('0a', p, h), '0a');
+              return ![a, b].every(r => r && r.pet.pid === pid && r.sec === 80 && r.mask === x.mask && r.star && r.rich) || ![c, e].every(r => r && r.host === pid && r.acts === 'bAJ' && r.star && r.win === 'g');
+            });
+            ok(!bad.length && Object.keys(site.list).length === PETS.length && !C.read('PUPV2|G|<b>') && !C.readCode('AAAAAAAAAA'), '寵物作客：每一隻寵物的 QR Code 和代碼都讀得回來，亂打的不會過 ' + bad.join('、'));
+            const y = new Date().getFullYear(); let n = 0, all365 = 0;
+            for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) { all365++; if (V.duelDay(String(y * 10000 + m * 100 + d))) n++; }
+            ok(n / all365 > 0.5 && n / all365 < 0.7, `寵物作客：猜拳大約 6 成的日子出現（今年 ${Math.round(n / all365 * 100)}%）`);
+            site.addStars(2, '測試'); const log = Object.values(state.daylog || {}).pop() || [], lastL = log[log.length - 1] || {};
+            ok(state.stars === stars0 + 2 && lastL.p === '寵物作客／測試' && lastL.a === 2, '寵物作客：得到的星星有加上去，星星紀錄也寫得出來');
+          } finally {
+            V.close(); T._t.setGuest(null); state.xp_total = x0; state.stars = stars0; state.totals.stars_earned = se0;
+            if (keepV === 'null') delete state.visit; else state.visit = JSON.parse(keepV);
+            if (L0 === 'null') delete state.daylog; else state.daylog = JSON.parse(L0);
+            if (lg0 === 'null') delete state.cloud_ledger; else state.cloud_ledger = JSON.parse(lg0);
+            switchTab('today');
+          }
         }
         PP._t.setView('hub');
         if (window.PuppyScratch && window.PuppyScratch.course) { // v3.118.0：🧩 Scratch 積木教室
