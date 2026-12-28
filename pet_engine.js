@@ -1338,10 +1338,12 @@
     const sy = dog.state === 'held' ? dog.hy : dog.state === 'fall' ? dog.fy : dog.y;
     const alt = Math.max(0, fl - sy);
     const sw = 42 * S * Math.max(0.3, 1 - alt / (500 * S));
-    ctx.beginPath();
-    ctx.ellipse(sx, fl + 2 * S, sw, 5 * S, 0, 0, TAU);
-    ctx.fillStyle = 'rgba(40,30,20,0.18)';
-    ctx.fill();
+    if (!world.noShadow) {   // 寵物作客：飛起來、轉圈圈時由舞台自己畫影子
+      ctx.beginPath();
+      ctx.ellipse(sx, fl + 2 * S, sw, 5 * S, 0, 0, TAU);
+      ctx.fillStyle = 'rgba(40,30,20,0.18)';
+      ctx.fill();
+    }
 
     // v3.47.0：🐲 QQ龍畫真的 3D 角色（pet3d.js），動作跟著狗狗的大腦（走路、坐下、睡覺、被拎起、才藝…）
     // v3.50.0：🐱 虎斑喵、🍡 麻糬龍（融合造型）也一樣，每一隻各有自己的 Actor
@@ -1991,6 +1993,34 @@
     }
     requestAnimationFrame(loop);
   }
+
+  // ── 7.5 寵物作客（visit.js）：同一套畫法和動作，放到另一個小舞台上 ──
+  // w＝那一隻自己的世界（舞台大小、地板、碗、3D 演員…）。借用時換上去，做完馬上換回來，走動的狗狗不受影響
+  const STAGE_KEYS = ['W', 'H', 'floor', 'S', 't', 'mouse', 'particles', 'toys', 'bowl', 'buriedBone', 'fly', 'peekMode', 'speech', 'dog',
+    'c3dActors', 'qqLast', 'standeeMover', 'standeeLast', 'noShadow'];
+  function onStage(w, fn) {
+    const keep = {};
+    STAGE_KEYS.forEach(k => { keep[k] = world[k]; world[k] = w[k]; });
+    try { return fn(); } finally {
+      STAGE_KEYS.forEach(k => { w[k] = world[k]; world[k] = keep[k]; });
+    }
+  }
+  window.PuppyStage = {
+    // 新的一隻：動作做完就站著等，下一步由作客的流程決定
+    newPet(W, H, floor, S, x) {
+      const w = { W, H, floor, S, t: 0, mouse: { x: W / 2, y: H / 2, down: false }, particles: [], toys: [], bowl: null, buriedBone: null, fly: null, peekMode: false, speech: { text: '', timer: 0 }, dog: null };
+      onStage(w, () => {
+        const d = world.dog = new Dog();
+        d.chooseNext = () => { d.y = world.floor; d.setState('idle', 999); };
+        d.x = x; d.y = floor; d.setState('idle', 999); d.animate(0, true);
+      });
+      return w;
+    },
+    step(w, dt) { onStage(w, () => { world.t += dt; world.dog.step(dt, dt * 60); }); },
+    draw(w, ctx, pid, wear) { onStage(w, () => drawDogFull(ctx, world.dog, pid, wear)); },
+    act(w, name, dur) { onStage(w, () => world.dog.setState(name, dur)); },
+    tone: playTone
+  };
 
   // ── 8. 對外公開給 app.js 與互動按鈕呼叫的 API ──
   window.PuppyInteractive = {

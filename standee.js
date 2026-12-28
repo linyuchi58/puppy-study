@@ -70,7 +70,9 @@
   const SK = window.PuppyStandeeSkins;
   const VW = 260, VH = 280, GROUND = 270, STAND = 260, BAKE = 1.5;   // 造型圖的大小；BAKE＝先畫好的那張放大幾倍
   let skinOf = () => SK.DEFAULT;                                      // app.js 接上存檔裡選的那一款
-  const skinNow = () => { const id = skinOf(); return SK.BY_ID[id] ? id : SK.DEFAULT; };
+  let dressed = null;  // 寵物作客：正在畫指定造型的那一隻 { skin, plain }；plain＝不貼照片，只畫笑臉
+  const skinNow = () => { const id = dressed ? dressed.skin : skinOf(); return SK.BY_ID[id] ? id : SK.DEFAULT; };
+  const photoNow = () => (dressed && dressed.plain ? null : img);
   const art = {};      // 代號 → { back, front, left, bad }（向量圖載入後放這裡）
   let face = null;
   const baked = {};    // 代號 → { cv, src }（造型＋照片合成一張，走動時每一格只要貼一次圖）
@@ -106,16 +108,16 @@
   function bake(id) {
     const a = loadArt(id);
     if (a.left > 0 || a.bad || !face.complete || !face.naturalWidth) return null;
-    const src = img || face;
-    if (baked[id] && baked[id].src === src) return baked[id].cv;
-    const cv = baked[id] ? baked[id].cv : document.createElement('canvas');
+    const src = photoNow() || face, slot = dressed && dressed.plain ? id + '~' : id;   // 客人的另外存，才不會和自己的搶同一張
+    if (baked[slot] && baked[slot].src === src) return baked[slot].cv;
+    const cv = baked[slot] ? baked[slot].cv : document.createElement('canvas');
     cv.width = VW * BAKE; cv.height = VH * BAKE;
     const c = cv.getContext('2d');
     c.scale(BAKE, BAKE);
     c.drawImage(a.back, 0, 0, VW, VH);
     drawPhoto(c, id, src);
     c.drawImage(a.front, 0, 0, VW, VH);
-    baked[id] = { cv, src };
+    baked[slot] = { cv, src };
     return cv;
   }
 
@@ -231,8 +233,8 @@
   }
   // 身體＋照片那一張（換照片才重做）
   function bodyPic(id, q) {
-    const src = img || face;
-    if (q.src === src && q.pic) return q.pic;
+    const src = photoNow() || face, had = q.pics && q.pics.find(e => e.src === src);
+    if (had) return had.pic;
     const cv = document.createElement('canvas');
     cv.width = VW * BAKE; cv.height = VH * BAKE;
     const c = cv.getContext('2d');
@@ -240,9 +242,9 @@
     if (q.back) c.drawImage(q.back.pic, 0, 0, VW, VH);
     drawPhoto(c, id, src);
     if (q.front) c.drawImage(q.front.pic, 0, 0, VW, VH);
-    q.src = src;
-    q.pic = { im: cv, x: 0, y: 0, w: VW, h: VH };
-    return q.pic;
+    const pic = { im: cv, x: 0, y: 0, w: VW, h: VH };
+    q.pics = [{ src, pic }].concat((q.pics || []).filter(e => e.src === face || e.src === img)).slice(0, 2);   // 最多留兩張：自己的照片、笑臉
+    return pic;
   }
 
   // 姿勢的數字：hop 跳高、lean 整個傾斜、bx／by 身體移動、br 身體傾斜、sit 蹲坐（0～1）、
@@ -717,6 +719,7 @@
     draw, Mover, openPicker, closePicker,
     skins: SK.LIST, skin: skinNow, isSkin: id => typeof id === 'string' && !!SK.BY_ID[id],
     setSkinSource(fn) { skinOf = fn; },
+    dress(skin, plain, fn) { const was = dressed; dressed = { skin, plain }; try { return fn(); } finally { dressed = was; } },   // v3.119.0 寵物作客
     pick(mode, done) {
       done = done || (() => {});
       if (!this.canUse()) { done(false, '要先在「搬家碼／備份」輸入同步碼登入，才能放立牌照片喔！'); return; }
