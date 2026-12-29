@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.121.0';
-  const APP_BUILD = '20261229-4';
+  const APP_VERSION = 'v3.122.0';
+  const APP_BUILD = '20261229-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1139,6 +1139,7 @@
   const isVip = () => !!(state.vip && state.vip.on);   // 超級 VIP（老師展示用）：道具免費、不看飽不飽
   // 用掉一個道具（餵食或玩具）。回傳 true＝成功
   function useItem(kind) {
+    if (petAway()) return awaySay();
     const it = ITEMS[kind];
     if (!it) return false;
     const [icon, name, cost, fullDelta, cat] = it;
@@ -1192,6 +1193,7 @@
 
   // 表演才藝。回傳 true＝有表演
   function doTrick(cmd) {
+    if (petAway()) return awaySay();
     const row = TRICKS.find(t => t[0] === cmd);
     if (!row) return false;
     const need = row[3];
@@ -1256,6 +1258,7 @@
     return Math.min(8, Math.max(3.2, d || 3.5));   // 一直重複的動作（拍手、害羞）至少做 3 秒多
   };
   function doOwnAct(id) {
+    if (petAway()) return awaySay();
     const a = ownActs().find(x => x.id === id);
     if (!a) return false;
     const now = Date.now();
@@ -1271,6 +1274,7 @@
     return true;
   }
   function useOwnFood(id) {
+    if (petAway()) return awaySay();
     const m = ownModel();
     const f = ownFoods().find(x => x.id === id);
     if (!m || !f) return false;
@@ -1742,6 +1746,22 @@
     if (state.pets.current !== 'standee') return;
     petAnim.act = { st, t0: performance.now(), dur: st === 'roll' ? 1.5 : 3.6 };
   }
+
+  // v3.122.0：🐾 寵物去同學家作客的時候：左邊變灰、不能摸也不能餵，走來走去的那一隻先不見；時間到自動恢復（visit.js 算時間）
+  function petAway() { return window.PuppyVisit && window.PuppyVisit.awayLeft ? window.PuppyVisit.awayLeft() : 0; }
+  function awaySay() { const n = petAway(); petSay(`🐾 牠去朋友家玩了，再 ${n} 秒就回來！`); return false; }
+  let wasAway = false;
+  function syncAway() {
+    const n = petAway(), on = n > 0, note = document.getElementById('petAway');
+    if (on) note.innerHTML = `<b>去朋友家玩了</b><span>再 ${n >= 60 ? Math.floor(n / 60) + ' 分 ' + n % 60 : n} 秒回家</span>`;
+    if (on === wasAway) return;
+    wasAway = on;
+    note.hidden = !on;
+    document.body.classList.toggle('pet-away', on);
+    document.querySelectorAll('#petCanvasWrap, .pet-actions, .pet-playground-box').forEach(e => { e.inert = on; });
+    petSay(on ? '🐾 我去朋友家玩，等一下就回來！' : '🐾 我回來了！', on ? 'normal' : 'happy');
+  }
+  setInterval(syncAway, 500);
 
   // ── 更新頂部與側欄 ──
 
@@ -3218,6 +3238,7 @@
   });
 
   function usePet(pid) {   // 換上一隻夥伴
+    if (petAway()) return awaySay();
     state.pets.current = pid;
     const row = PETS.find(x => x[0] === pid) || PETS[0];
     saveState();
@@ -3733,6 +3754,7 @@
     });
 
     const touchPet = () => {
+      if (petAway()) { awaySay(); return; }
       const pid = state.pets.current || 'dog:威爾斯柯基';
       const row = PETS.find(p => p[0] === pid) || PETS[0];
       const lines = [
@@ -6491,8 +6513,8 @@
               '寵物作客：益智挑戰第一個按鈕，經驗值超過 200 才亮、才打得開，沒登入要先輸入同步碼');
             const all = V.skills({ eng: 99, hw: 99, math: 99, lab: 9, type: 99, days: 99, streak: 99, paint: 99, figs: 99, xp: 9999, ch: Array(9).fill([5, 5]) }), few = V.skills({});
             const real = V.skills(site.stats());
-            ok(all.every(a => a.ok) && all.length === 28 && V.ACTS[27].c === 'v' && all.filter(a => a.kind === 'scr').length === 9 && all.filter(a => a.kind === 'idea').length === 10 && few.filter(a => a.ok).length === 9 && Object.values(V.TALK).every(L => L.length >= 12 && L.every(q => q.slice(-3).every(x => x && x.length <= 27))) && V.staySec(few) === 40 && V.staySec(all) === 120 && real.length === 28 && real.filter(a => a.kind === 'scr').every(a => a.need > 1),
-              '寵物作客：一開始 9 種（有 3 種是聊天）、Scratch 9 章多 9 種、創意 10 種，時間 40 秒到 120 秒');
+            ok(all.every(a => a.ok) && all.length === 28 && V.ACTS[27].c === 'v' && all.filter(a => a.kind === 'scr').length === 9 && all.filter(a => a.kind === 'idea').length === 10 && few.filter(a => a.ok).length === 9 && Object.values(V.TALK).every(L => L.length >= 12 && L.every(q => q.slice(-3).every(x => x && x.length <= 27))) && V.staySec(few) === 60 && V.staySec(all) === 180 && real.length === 28 && real.filter(a => a.kind === 'scr').every(a => a.need > 1),
+              '寵物作客：一開始 9 種（有 3 種是聊天）、Scratch 9 章多 9 種、創意 10 種，時間 1 分鐘到 3 分鐘');
             {   // v3.120.0：🏠 我的家
               const HM = window.PuppyHome, keep = ['gacha', 'totals', 'claw', 'streak'].map(k => [k, state[k]]), closet = state.pets.closet, base = site.home();
               const fake = k => Object.assign(HM.demo(base, k), k ? { pals: base.allPals } : { pals: [] });
@@ -6516,7 +6538,7 @@
                 state.vip = { on: true }; const free2 = V.locked(), before = JSON.stringify([state.gacha || null, state.claw || null, state.pets.closet, state.pets.current, state.pets.wear, state.totals, state.stars]);
                 V.open(); const a = V._t.app(), n0 = site.store.list().filter(q => q.ok).length, rate = HM.rate(site.home()); let steps = 0;
                 ['d:pet', 'd:wear', 'd:home', 'd:home', 'd:party'].forEach(k => a.click(k));
-                const came = !!a.party; while (a.party && steps++ < 5000) a.tick(1 / 30);
+                const came = !!a.party; while (a.party && steps++ < 7000) a.tick(1 / 30);
                 const after = JSON.stringify([state.gacha || null, state.claw || null, state.pets.closet, state.pets.current, state.pets.wear, state.totals, state.stars]);
                 ok(!!shut2 && !free2 && V.isOpen() && n0 === V.ACTS.length && rate === 1 && came && !a.party && a.mode === 'home' && site.store.outLeft() === V.K.DAY_SEC && before === after,
                   '超級 VIP：直接能玩寵物作客、互動和收藏全滿、可以示範，紀錄和星星都沒有變');
@@ -6525,11 +6547,21 @@
             }
             const box = {}, st = V.makeStore(Object.assign({}, site, { getState: () => box, save: () => {}, addStars: () => {} }));
             const bad = Object.keys(site.list).filter(pid => {
-              const p = Object.assign({}, site.look(), { pid, variant: site.list[pid].variants[0] || '', skin: 'dino' }), x = { vid: st.vid(), sec: 80, mask: V.maskOf(all), star: true, rich: true, dueled: false };
-              const a = C.read(C.go('0a', p, x)), b = C.readCode(C.goCode('0a', p, x)), h = { acts: 'bAJ', star: true, win: 'g', vid: st.vid() }, c = C.read(C.home('0a', p, h)), e = C.readCode(C.homeCode('0a', p, h), '0a');
-              return ![a, b].every(r => r && r.pet.pid === pid && r.sec === 80 && r.mask === x.mask && r.star && r.rich) || ![c, e].every(r => r && r.host === pid && r.acts === 'bAJ' && r.star && r.win === 'g');
+              const p = Object.assign({}, site.look(), { pid, variant: site.list[pid].variants[0] || '', skin: 'dino' }), x = { vid: st.vid(), sec: 150, mask: V.maskOf(all), star: true, rich: true, short: true };
+              const a = C.read(C.go('0a', p, x)), code = C.goCode(p, x), b = C.readCode(code);
+              return !/^\d{5}$/.test(code) || ![a, b].every(r => r && r.pet.pid === pid && r.sec === 150 && r.star && r.rich && r.short) || a.mask !== x.mask;
             });
-            ok(!bad.length && Object.keys(site.list).length === PETS.length && !C.read('PUPV2|G|<b>') && !C.readCode('AAAAAAAAAA'), '寵物作客：每一隻寵物的 QR Code 和代碼都讀得回來，亂打的不會過 ' + bad.join('、'));
+            let hit = 0; for (let k = 0; k < 1e5; k += 7) if (C.readCode(String(k).padStart(5, '0'))) hit++;
+            ok(!bad.length && Object.keys(site.list).length === PETS.length && !C.read('PUPV3|G|<b>') && !C.readCode('1234') && hit / (1e5 / 7) < 0.06, `寵物作客：每一隻寵物的 QR Code 和 5 碼數字都讀得回來，亂打的 100 次有 ${Math.round(hit / (1e5 / 700))} 次剛好會過 ` + bad.join('、'));
+            {   // v3.122.0：出門時不能餵、不能換夥伴，時間到自己回家，不用回家代碼
+              state.visit = {}; state.xp_total = 9999; V.open(); const a = V._t.app(); a.click('send'); a.click('left'); V.close(); syncAway();
+              const n = V.awayLeft(), cur = state.pets.current, s1 = state.stars, note = document.getElementById('petAway'), cv = document.getElementById('petCanvasWrap');
+              const lock = !useItem('bowl') && !doTrick('paw') && usePet('dog:柴犬') === false && state.pets.current === cur && state.stars === s1 && document.body.classList.contains('pet-away') && cv.inert && !note.hidden && /去朋友家玩了/.test(note.textContent);
+              V.open(); const out = V._t.app().mode; V.close();
+              Object.values(state.visit.days)[0].until = Date.now() - 1; syncAway();
+              const back = !V.awayLeft() && !document.body.classList.contains('pet-away') && !cv.inert && note.hidden; V.open(); const home = V._t.app().mode; V.close();
+              ok(n > 65 && n <= 70 && lock && out === 'away' && back && home === 'home', '寵物作客：出門時變灰不能動，過了作客時間加 10 秒自己回家');
+            }
             const y = new Date().getFullYear(); let n = 0, all365 = 0;
             for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) { all365++; if (V.duelDay(String(y * 10000 + m * 100 + d))) n++; }
             ok(n / all365 > 0.5 && n / all365 < 0.7, `寵物作客：猜拳大約 6 成的日子出現（今年 ${Math.round(n / all365 * 100)}%）`);

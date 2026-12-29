@@ -1773,7 +1773,7 @@
     }
 
     function onDown(ev) {
-      if (document.body.classList.contains('pet-hidden')) return;   // v3.21.0：學習分頁時狗狗收起來
+      if (document.body.classList.contains('pet-hidden') || document.body.classList.contains('pet-away')) return;   // v3.21.0：學習分頁時狗狗收起來
       const tg = ev.target;
       // 對話框、輸入框裡面不抓狗狗
       if (tg && tg.closest && tg.closest('input, select, textarea, .modal-backdrop.open, #cloudOverlay, #whoToast, #puppyAsk, .bg-ov, .bg-here')) return;
@@ -1824,7 +1824,7 @@
       world.mouse.y = pt.y;
 
       if (!dragMode) {
-        if (document.body.classList.contains('pet-hidden')) return;
+        if (document.body.classList.contains('pet-hidden') || document.body.classList.contains('pet-away')) return;
         // 滑鼠經過狗頭輕輕摸摸
         if (world.dog && world.dog.hitHead(pt.x, pt.y) && Math.hypot(dx, dy) > 3) {
           world.dog.head_pet_time += 0.04;
