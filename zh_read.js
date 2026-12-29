@@ -313,7 +313,7 @@
       // 關卡很多時，一座島收成一列，先打開推薦的那一座
       const lg = logOf(band), played = lg.length && lvOf(lg[lg.length - 1].id).isl;
       const isls = Object.keys(ISL).map(k => [k, LV.filter(l => l.b === band && l.isl === k)]);
-      if (isls.some(x => x[1].length > 5)) [...hm.children].filter(e => e.tagName === 'H4').forEach((h, i) => {
+      if (isls.some(x => x[1].length > 3)) [...hm.children].filter(e => e.tagName === 'H4').forEach((h, i) => {
         const [k, L] = isls[i], ls = h.nextElementSibling, dt = document.createElement('details'), n = L.filter(l => ctx.wins(l.id) > 0).length;
         dt.className = 'rd-isl'; dt.dataset.isl = k; dt.open = (g.l ? g.l.isl === k : i === 0) || k === played;
         dt.innerHTML = `<summary style="--ic:${ISL[k][1]}"><b>${ISL[k][0]}</b><span>${n === L.length ? '🏆 全部過關' : `過關 ${n}／${L.length}`}</span></summary>`;
