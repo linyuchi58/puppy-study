@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.136.0';
-  const APP_BUILD = '20261229-21';
+  const APP_VERSION = 'v3.137.0';
+  const APP_BUILD = '20261229-22';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1782,6 +1782,7 @@
     document.getElementById('topStars').textContent = state.stars || 0;
     document.getElementById('topXp').textContent = state.xp_total || 0;
     if (window.PuppyMe) window.PuppyMe.paint();   // v3.135.0：左上角的學習等級
+    if (window.PuppyGrow) window.PuppyGrow.paint();   // v3.136.0：背景、森林、名牌（沒有變就不重畫）
     const gs = document.getElementById('gradeSelect');
     if (gs && gs.value !== state.grade) gs.value = state.grade;
     updateTodayBadge();
@@ -3751,6 +3752,7 @@
     });
     // v3.21.0：學習活動時（英語、打字、心算、益智）收起左邊狗狗區和走動的狗狗，只在打卡、圖鑑、搬家碼顯示
     document.body.classList.toggle('pet-hidden', PET_TABS.indexOf(tab) < 0);
+    if (window.PuppyGrow) window.PuppyGrow.paint();   // v3.136.0：平板的森林只在「今天」
     if (tab === 'english') renderEnglishTab();
     if (tab === 'today' && window.PuppyToday) window.PuppyToday.show();
     updateTodayBadge();
@@ -3903,6 +3905,13 @@
         return Object.assign({ pid, icon: r[1], name: r[2] }, bondProgress(parseInt((state.pets.bond || {})[pid], 10) || 0));
       },
       grade: () => { const g = document.getElementById('gradeSelect'); return g && g.selectedOptions[0] ? g.selectedOptions[0].textContent : ''; }
+    });
+  }
+  // v3.136.0：🌳 網頁外觀跟著努力成長（grow.js）
+  if (window.PuppyGrow) {
+    window.PuppyGrow.mount({
+      getState: () => state, save: () => saveState(), days: () => learnDays(), tab: () => activeTab,
+      who: () => { const C = window.PuppyCloud; return C && C.on && C.signedIn() ? C._t.who() : '我的名牌'; }
     });
   }
   if (window.PuppyInteractive) window.PuppyInteractive.init();
@@ -6845,6 +6854,25 @@
         const t = card.textContent.replace(/\s+/g, ''); document.getElementById('btnCloseModal').click(); const shut = !bd.classList.contains('open');
         ok(a === '3' && b === '3' && seen.length === 5 && seen.every(Boolean) && shut && /3級/.test(t) && /再140經驗值/.test(t) && /77顆/.test(t) && /Lv3/.test(t) && /還差41/.test(t), '我的資料：花星星、換寵物不會改變學習等級；左上角和右上角每個數字都打得開 ' + [a, b, seen, shut, t.slice(0, 120)].join());
         const k = JSON.parse(keep); state.xp_total = k[0]; state.stars = k[1]; state.pets.current = k[2]; state.pets.bond = k[3]; updateTopBar();
+      }
+      { // v3.136.0：🌳 外觀跟著努力成長
+        const G = window.PuppyGrow, B = document.body, keep = JSON.stringify([state.xp_total, state.history, state.settings, activeTab]), msgs = [];
+        const set = (xp, d) => { state.xp_total = xp; state.history = {}; for (let i = 0; i < d; i++) state.history[todayStr(-i)] = { xp: 5 }; updateTopBar(); };
+        switchTab('today');
+        [[0, 0, 'meadow', 'wood'], [499, 6, 'meadow', 'wood'], [500, 7, 'sea', 'silver'], [2250, 30, 'cloud', 'gold'], [9499, 60, 'cloud', 'gold'], [9500, 100, 'star', 'rainbow'], [99999, 400, 'star', 'rainbow']].forEach(c => {
+          set(c[0], c[1]);
+          if (B.dataset.gw !== c[2] || B.dataset.gwr !== c[3] || document.querySelectorAll('.gw-plate').length !== 1 || document.querySelectorAll('.gw-sky').length !== 1 || !document.querySelector('.gw-band b').textContent.includes('學習 ' + c[1] + ' 天')) msgs.push(c.join());
+        });
+        const L = G._t.STEPS.map(s => G._t.band(s[0], 'meadow').length), P = G._t.STEPS.slice(1).every(s => G._t.band(s[0] - 1, 'meadow') !== G._t.band(s[0], 'meadow') && G._t.side(s[0] - 1, true) !== G._t.side(s[0], true) && G._t.side(s[0] - 1, false) !== G._t.side(s[0], false));
+        if (!P || L.some((x, i) => i && x <= L[i - 1])) msgs.push('森林每一階段都要不一樣 ' + L);
+        switchTab('math'); if (getComputedStyle(document.querySelector('.gw-band')).display !== 'none') msgs.push('其他分頁不該有森林橫幅'); switchTab('today');
+        window.PuppyMe.open(); document.querySelector('#modalCard [data-gwoff]').click();
+        if (document.querySelector('.gw') || B.dataset.gw || !state.settings.plain) msgs.push('關不掉');
+        document.querySelector('#modalCard [data-gwoff]').click();
+        if (!document.querySelector('.gw-sky') || state.settings.plain) msgs.push('打不開');
+        closeModal();
+        const k = JSON.parse(keep); state.xp_total = k[0]; state.history = k[1]; state.settings = k[2]; updateTopBar(); switchTab(k[3]);
+        ok(!msgs.length, '外觀成長：1、5、10、20 級換背景和外框，7 個天數各長大一次，可以關掉再打開' + (msgs.length ? '：' + msgs.join('；') : ''));
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);
     } catch (e) {

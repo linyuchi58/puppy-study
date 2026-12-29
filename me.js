@@ -54,6 +54,7 @@
       ${row('star', '⭐', '星星', `${num(s.stars)} 顆`, '<p>像<b>零用錢</b>。過關、打卡會拿到，買食物、玩具、配件會花掉。</p>')}
       ${row('streak', '🔥', '連續學習', `${days} 天`, `<p>每天完成一個學習活動就多 1 天。中斷了，會從 1 重新算。</p><p>一共學習過 ${num(api.days())} 天，最高連續 ${num(Math.max(+st.best || 0, days))} 天${+st.freeze > 0 ? `，保護卡 ${num(st.freeze)} 張` : ''}。</p>`)}
       ${row('pet', '💕', '寵物親密度', `Lv${p.lv}`, `<p>${esc(p.icon)} <b>${esc(p.name)}</b>和你<b>有多要好</b>，不是你的等級。</p>${bar(p.frac, 'var(--pink)')}<p>${p.frac >= 1 ? '已經是最高的 Lv10 了！' : `再 ${num(p.need - p.cur)} 點親密度，就升到 Lv${p.lv + 1}（最高 Lv10）。`}</p><p>帶著牠學習就會升。每隻寵物分開算，換一隻就看到那一隻的。</p>${top.pid !== p.pid && top.lv > p.lv ? `<p>你最要好的是 ${esc(top.icon)} ${esc(top.name)}，Lv${top.lv}。</p>` : ''}`)}
+      ${window.PuppyGrow ? window.PuppyGrow.html() : ''}
       <p class="me-key">💡 記住這一句：<b>星星拿來花，經驗值看你學了多少，親密度看寵物和你多要好。</b></p>
       <details class="me-more"><summary>每一級要多少經驗值？</summary><ul>${lvs.join('')}</ul></details>`;
   }
@@ -64,6 +65,7 @@
     const c = document.getElementById('modalCard'), b = document.getElementById('btnCloseModal');
     c.scrollTop = 0;
     b.addEventListener('click', api.closeModal);
+    if (window.PuppyGrow) window.PuppyGrow.bind(c);
     b.focus({ preventScroll: true });
   }
 
