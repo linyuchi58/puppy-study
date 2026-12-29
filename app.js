@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.144.1';
-  const APP_BUILD = '20261229-31';
+  const APP_VERSION = 'v3.144.2';
+  const APP_BUILD = '20261229-32';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6704,6 +6704,19 @@
             if (ib) { ib.blur(); tp.querySelector('#tyText').click(); backIn = document.activeElement === ib || !matchMedia('(pointer: fine)').matches; }
             TY._t.quit();
             ok(!low.length && backIn, '打字練習：換過來從最上面開始看，中文打字的游標會回到輸入框 ' + low.join() + '／' + backIn);
+          }
+          { // 不管完成幾關都要打得開（中文打字完成 2 關以上曾經整個打不開）
+            const bad = [], m0 = ['en', 'zh', 'cn'];
+            m0.forEach(k => {
+              TY._t.setMode(k); const d = TY._t.data(), keep = d.prog, L = TY._t.MODES[k].lessons;
+              for (let n = 0; n <= L.length; n++) {
+                d.prog = {}; L.slice(0, n).forEach(l => { d.prog[l.id] = 3; });
+                try { TY.open(k); if (tp.querySelectorAll('.ty-lesson[data-lesson]:not(.weak)').length !== L.length) bad.push(k + n); } catch (e) { bad.push(k + n + e.message); }
+              }
+              d.prog = keep;
+            });
+            TY.open('en');
+            ok(!bad.length, '打字練習：不管完成幾關都打得開 ' + bad.join());
           }
           { // 按了一定要有反應：打不開會跳出說明；題目檔沒下載到不會進到空白關卡；問題回報會附上少了哪些檔案
             const zt = window.PUPPY_ZH_TEXTS; window.PUPPY_ZH_TEXTS = null; tap('cn'); tp.querySelector('[data-lesson="C01"]').click(); const noBlank = TY._t.view() === 'home'; window.PUPPY_ZH_TEXTS = zt;
