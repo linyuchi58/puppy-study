@@ -101,7 +101,7 @@
   function labInfo(bar) {
     const L = window.PuppyLab, id = L && L._t.sel(), l = id && L.LABS && L.LABS.find(x => x.id === id);
     const t = txt(bar, '.lb-title, .sy-title');
-    return { where: id === 'sym' ? MATH : id === 'bpmf' || id === 'idiom' ? ZH : LAB, level: join(l ? l.name : '', t) };
+    return { where: id === 'sym' ? MATH : id === 'bpmf' || id === 'idiom' || id === 'rhet' ? ZH : LAB, level: join(l ? l.name : '', t) };
   }
   // 標題列 → 哪個功能、哪一關。b4＝按鈕放在誰前面（沒寫就放最後面）
   const BARS = [
