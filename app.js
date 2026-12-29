@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.131.0';
-  const APP_BUILD = '20261229-16';
+  const APP_VERSION = 'v3.132.0';
+  const APP_BUILD = '20261229-17';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5631,6 +5631,14 @@
         const PP = window.PuppyPipe._t, okPp = PP.checkAll();
         ok(okPp && window.PuppyPipe.LEVELS.length === 30 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('pipe') < 0, '汪汪接水管：30 關都找得到路、放水管和蓋掉扣分、水流漏水判斷、十字交叉、單行道、傳送洞、花盆、快放水、電腦玩過 3 關' + (okPp ? '' : '：' + (PP.msgs || []).join('；')));
       }
+      if (window.PuppyJigsaw) {
+        // 🧩 拼圖樂園：66 關資料、每一塊都在板子裡而且有介紹、放對會記住、靠近才會吸住；測完把學生拼到一半的紀錄放回去
+        const JP = window.PuppyJigsaw, J = JP._t, badJ = J.checkAll(), cat = window.PuppyPuzzle || {};
+        const oneJ = JP.LEVELS.every((l, i) => l.name && l.stars > 0 && l.xp > 0 && JP.LEVELS.findIndex(x => x.id === l.id) === i);
+        const cnt = q => JP.LEVELS.filter(q).length;
+        ok(!badJ.length && oneJ && JP.LEVELS.length === 66 && J.BY_ID.jgt5.n === 22 && J.BY_ID.jgc5.n === 29 && cnt(l => l.kind === 'ani' && l.n === 100) === 9 && cnt(l => l.kind === 'inst') === 16
+          && (cat.RANDOM_HUBS || []).indexOf('jigsaw') < 0, '拼圖樂園：66 關、台灣 22 縣市、臺中 29 區、動物 9 幅各有 100 片、樂器 16 種，每一塊位置和介紹都正確' + (badJ.length ? '：' + badJ.slice(0, 3).join('；') : ''));
+      } else ok(false, '拼圖樂園沒有載入');
       if (window.PuppyMagnet) {
         const Mg = window.PuppyMagnet._t, L = window.PuppyMagnet.LEVELS;
         ok(Mg.checkAll() && L.length === 17 && Mg.simulate(L[0].pz, {}) !== 'goal',
