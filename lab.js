@@ -24,7 +24,8 @@
     { id: 'bpmf', mod: 'PuppyZhBpmf', ico: 'ㄅ', name: '注音王國', grade: '一～二年級・補救教學也適合', gr: 1, sub: '37 個符號、筆順、二拼三拼、結合韻、聲調、分辨易混淆的音', color: '#d6336c', short: '注音王國', home: 'zh' },
     { id: 'idiom', mod: 'PuppyZhIdiom', ico: '🐉', name: '成語學堂', grade: '三～六年級', gr: 3, sub: '成語圖鑑、故事劇場、看圖猜成語、接龍、消消樂、填字', color: '#c2700a', short: '成語學堂', home: 'zh' },
     { id: 'rhet', mod: 'PuppyZhRhetoric', ico: '🎨', name: '修辭學堂', grade: '三～六年級', gr: 3, sub: '譬喻、擬人、排比、誇飾……13 種修辭，看圖鑑、玩變身、練造句', color: '#7048e8', short: '修辭學堂', home: 'zh' },   // v3.126.0
-    { id: 'read', mod: 'PuppyZhRead', ico: '📖', name: '閱讀島', grade: '低、中、高年級都有', gr: 3, sub: '選年級讀文章，再到文章裡找證據：找訊息、推理、抓重點、評論、查證', color: '#1c7ed6', short: '閱讀島', home: 'zh' }   // v3.127.0
+    { id: 'read', mod: 'PuppyZhRead', ico: '📖', name: '閱讀島', grade: '低、中、高年級都有', gr: 3, sub: '選年級讀文章，再到文章裡找證據：找訊息、推理、抓重點、評論、查證', color: '#1c7ed6', short: '閱讀島', home: 'zh' },   // v3.127.0
+    { id: 'lib', mod: 'PuppyZhLib', ico: '🏛️', name: '圖書館探險隊', grade: '低、中、高年級都有', gr: 3, sub: '幫貓頭鷹館員完成任務：認識書、照索書號找書、查網路上的話是真是假', color: '#a04a12', short: '圖書館探險隊', home: 'zh' }   // v3.139.0
   ];
   // v3.69.2：大廳最後一張卡片連到老師做的「月亮與太陽實驗室」（另一個網站，新分頁打開，不給星星）
   const EXT = [{ url: 'https://linyuchi58.github.io/moon-lab/', ico: '🌙', name: '月亮與太陽實驗室', grade: '🔗 另開新分頁', sub: '連到另一個網站，自由操作看看（這裡沒有星星）', color: '#5c6bc0' }];
