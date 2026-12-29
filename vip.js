@@ -1,6 +1,7 @@
 // -*- coding: utf-8 -*-
 // 《汪汪小精靈 學習小伙伴》網頁版 —— v3.15.0 VIP 驗證碼（老師專用）
 // 輸入正確代碼：解鎖全部夥伴、親密度到最高、星星補到 9999、保護卡 2 張。
+// v3.121.0：老師展示用：寵物作客直接能玩、收藏全滿、道具免費（只看 state.vip.on，不寫進紀錄）；沒登入時輸入的不會合併進學生帳號（cloud.js settle）。
 // 這個檔案是公開的，所以只存「雜湊」，看不出代碼本身。代碼記在老師電腦的 AI交接/VIP驗證碼_只在本機.md。
 // 算法：先把輸入轉大寫、只留英文和數字 → h = sha256(SALT + '|' + 代碼) → 再做 ROUNDS 次 h = sha256(SALT + h)，和 HASH 比對。
 (function () {
@@ -91,7 +92,7 @@
         if (r === 'ok') {
           inp.value = '';
           msg.textContent = lastMsg = '👑 已解鎖全部！';
-          api.petSay('👑 VIP 解鎖！所有夥伴、才藝、配件都可以用了，星星也補滿囉！');
+          api.petSay('👑 VIP 解鎖！所有夥伴、才藝、配件都可以用了，道具免費，也可以直接玩「寵物作客」！');
           api.refresh();
         } else if (r === 'limit') msg.textContent = '今天試太多次了，明天再試。';
         else if (r === 'empty') msg.textContent = '';

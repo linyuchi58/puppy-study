@@ -144,6 +144,14 @@
     }
   };
 
+  // 老師展示用：把家擺成 k（0 剛搬來～1 全部擺滿）的樣子。只是畫面，不會寫進紀錄。d 要有 allPals、allWear
+  function demo(d, k) {
+    const cut = L => L.slice(0, Math.round(L.length * k)), n = q => Math.round(q * k);
+    return Object.assign({}, d, {
+      figs: Object.fromEntries(cut(d.sets.flatMap(s => s.figs.map(f => [f[0], 1])))), pals: k ? cut(d.allPals.slice().reverse()) : d.allPals.slice(0, 1), wear: cut(d.allWear), cups: d.cups.map((q, i) => [q[0], q[1], i < n(d.cups.length), q[3]]),
+      eng: n(50), math: n(50), hw: n(50), days: n(20), streak: n(30), stamps: n(20), paint: n(d.paintAll), dolls: n(20), stars: n(1000)
+    });
+  }
   const hit = (x, y) => { const L = ITEMS.filter(a => x >= a.at[0] - 3 && x <= a.at[0] + a.at[2] + 3 && y >= a.at[1] - 3 && y <= a.at[1] + a.at[3] + 3); return L.length ? L[0].id : ''; };
   // 點一下：名字、有多少、怎麼變多
   function card(d, id) { const a = list(d).find(q => q.id === id); return a && { title: `${a.ico} ${a.name}`, count: `${a.n} ${a.unit}${a.n >= a.need ? '，擺滿了！' : `（滿滿的要 ${a.need} ${a.unit}）`}`, show: a.show ? a.show(d) : [], how: a.how }; }
@@ -156,5 +164,5 @@
     const L = list(d);
     return `<h4>🏠 我的家 <span>${level(d)}</span></h4><p>作客的房間擺的是主人自己的收藏，東西越多越熱鬧。點房間裡的東西，會告訴你怎麼變多。</p><ul>${L.map(a => `<li class="${a.n ? 'ok' : ''}"><span class="ic" aria-hidden="true">${a.ico}</span><div><b>${a.name}</b><small>${a.n} / ${a.need} ${a.unit}</small><span class="bar"><i style="width:${Math.round(a.k * 100)}%"></i></span><small>${a.how}</small></div></li>`).join('')}</ul>`;
   }
-  window.PuppyHome = { ITEMS, list, rate, level, draw, hit, card, tour, html };
+  window.PuppyHome = { ITEMS, list, rate, level, draw, demo, hit, card, tour, html };
 })();

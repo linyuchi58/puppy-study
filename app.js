@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.120.0';
-  const APP_BUILD = '20261229-3';
+  const APP_VERSION = 'v3.121.0';
+  const APP_BUILD = '20261229-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1136,28 +1136,28 @@
   let lastTrickAt = 0;
   let playTab = window.PuppyPetPlay ? 'pet' : 'food';
 
+  const isVip = () => !!(state.vip && state.vip.on);   // 超級 VIP（老師展示用）：道具免費、不看飽不飽
   // 用掉一個道具（餵食或玩具）。回傳 true＝成功
   function useItem(kind) {
     const it = ITEMS[kind];
     if (!it) return false;
     const [icon, name, cost, fullDelta, cat] = it;
     const full = tickFullness();
-    if (cat === 'food' && full >= 95) {
+    if (cat === 'food' && full >= 95 && !isVip()) {
       petSay('😋 我現在好飽，吃不下了～晚一點再餵我吧！（星星幫你留著）', 'normal');
       return false;
     }
-    if (cat === 'toy' && kind !== 'bath' && kind !== 'bury' && full < TIRED_BELOW) {
+    if (cat === 'toy' && kind !== 'bath' && kind !== 'bury' && full < TIRED_BELOW && !isVip()) {
       petSay('🥺 肚子好餓，沒有力氣玩了…先餵我吃點東西好嗎？', 'normal');
       return false;
     }
     // v3.44.0：禮物盒抽到的免費道具先用
-    const free = !!(window.PuppyGift && window.PuppyGift.inv(kind) > 0);
+    const free = isVip() || !!(window.PuppyGift && window.PuppyGift.inv(kind) > 0);
     if (!free && (state.stars || 0) < cost) {
       petSay(`⭐ ${name}要 ${cost} 顆星星，你現在有 ${state.stars || 0} 顆。完成一關英語闖關或自我打卡就能賺到喔！`, 'normal');
       return false;
     }
-    if (free) window.PuppyGift.useFree(kind);
-    else state.stars -= cost;
+    if (free) { if (!isVip()) window.PuppyGift.useFree(kind); } else state.stars -= cost;
     state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), free ? 'gift:' + kind : kind]]);
     state.totals.shop = (state.totals.shop || 0) + 1;
     dayLogPlay(`陪夥伴玩耍／${icon} ${name}${free ? '（免費道具）' : ''}`, free ? 0 : cost);
@@ -1177,7 +1177,7 @@
       bath: '🛁 洗香香泡泡浴～洗完還會甩水喔！'
     };
     saveState();
-    if (!announceBond(res, petRow[2])) petSay(`${lines[kind] || icon + ' 謝謝你！'}（${free ? `🎁 用了免費道具，還剩 ${window.PuppyGift.inv(kind)} 個` : `−${cost}⭐`}、親密度 +2）`, 'normal');
+    if (!announceBond(res, petRow[2])) petSay(`${lines[kind] || icon + ' 謝謝你！'}（${isVip() ? '👑 免費' : free ? `🎁 用了免費道具，還剩 ${window.PuppyGift.inv(kind)} 個` : `−${cost}⭐`}、親密度 +2）`, 'normal');
     const pi = window.PuppyInteractive;
     if (pi) {
       if (kind === 'can' || kind === 'bowl') pi.feedBowl(kind);
@@ -1275,22 +1275,23 @@
     const f = ownFoods().find(x => x.id === id);
     if (!m || !f) return false;
     const full = tickFullness();
-    if (full >= 95) { petSay('😋 我現在好飽，吃不下了～晚一點再餵我吧！（星星幫你留著）', 'normal'); return false; }
-    if ((state.stars || 0) < OWN_FOOD_COST) {
+    if (full >= 95 && !isVip()) { petSay('😋 我現在好飽，吃不下了～晚一點再餵我吧！（星星幫你留著）', 'normal'); return false; }
+    const foodCost = isVip() ? 0 : OWN_FOOD_COST;
+    if ((state.stars || 0) < foodCost) {
       petSay(`⭐ ${f.name}要 ${OWN_FOOD_COST} 顆星星，你現在有 ${state.stars || 0} 顆。完成一關英語闖關或自我打卡就能賺到喔！`, 'normal');
       return false;
     }
-    state.stars -= OWN_FOOD_COST;
+    state.stars -= foodCost;
     state.shop_log = (state.shop_log || []).slice(-40).concat([[todayStr(), 'food3d:' + id]]);
     state.totals.shop = (state.totals.shop || 0) + 1;
-    dayLogPlay(`陪夥伴玩耍／${f.emoji} ${f.name}`, OWN_FOOD_COST);
+    dayLogPlay(`陪夥伴玩耍／${f.emoji} ${f.name}`, foodCost);
     addFullness(Math.max(5, Math.min(45, f.satiety || 20)));
     const pid = state.pets.current;
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
     const liked = window.Puppy3D.likesOf(m).includes(id);
     const res = addBond(liked ? 3 : 2, pid);
     saveState();
-    if (!announceBond(res, petRow[2])) petSay(`${f.emoji} ${liked ? `是我最愛的${f.name}！好開心！` : `${f.name}，好好吃！`}（−${OWN_FOOD_COST}⭐、親密度 +${liked ? 3 : 2}）`, liked ? 'happy' : 'normal');
+    if (!announceBond(res, petRow[2])) petSay(`${f.emoji} ${liked ? `是我最愛的${f.name}！好開心！` : `${f.name}，好好吃！`}（${isVip() ? '👑 免費' : `−${OWN_FOOD_COST}⭐`}、親密度 +${liked ? 3 : 2}）`, liked ? 'happy' : 'normal');
     if (window.PuppyInteractive) window.PuppyInteractive.command('eat3d:' + id);
     return true;
   }
@@ -1324,12 +1325,12 @@
       grid = Object.keys(ITEMS).filter(k => ITEMS[k][4] === playTab).map(k => {
         const [icon, name, cost] = ITEMS[k];
         const fr = window.PuppyGift ? window.PuppyGift.inv(k) : 0;   // v3.44.0：禮物盒的免費道具
-        return `<button class="chip-btn ${!fr && stars < cost ? 'chip-poor' : ''}" data-item="${k}">${icon} ${name}<small>${fr ? `🎁 免費×${fr}` : `⭐ ${cost}`}</small></button>`;
+        return `<button class="chip-btn ${!fr && stars < cost ? 'chip-poor' : ''}" data-item="${k}">${icon} ${name}<small>${isVip() ? '👑 免費' : fr ? `🎁 免費×${fr}` : `⭐ ${cost}`}</small></button>`;
       }).join('');
       // v3.70.0：這隻夥伴的專屬點心（❤＝牠最愛吃的）
       if (playTab === 'food' && oFoods.length) {
         const likes = window.Puppy3D.likesOf(ownModel());
-        grid += `<div class="chip-sep">✨ 專屬點心</div>` + oFoods.map(f => `<button class="chip-btn chip-own ${stars < OWN_FOOD_COST ? 'chip-poor' : ''}" data-food3d="${escapeHtml(f.id)}">${escapeHtml(f.emoji)} ${escapeHtml(f.name)}${likes.includes(f.id) ? ' ❤' : ''}<small>⭐ ${OWN_FOOD_COST}</small></button>`).join('');
+        grid += `<div class="chip-sep">✨ 專屬點心</div>` + oFoods.map(f => `<button class="chip-btn chip-own ${stars < OWN_FOOD_COST ? 'chip-poor' : ''}" data-food3d="${escapeHtml(f.id)}">${escapeHtml(f.emoji)} ${escapeHtml(f.name)}${likes.includes(f.id) ? ' ❤' : ''}<small>${isVip() ? '👑 免費' : `⭐ ${OWN_FOOD_COST}`}</small></button>`).join('');
       }
     }
     const nextTrick = TRICKS.find(t => t[3] > lv);
@@ -3525,7 +3526,7 @@
               <div style="font-size:0.86rem;color:var(--muted);">${desc}</div>
             </div>
             <button class="btn btn-orange" data-buy="${id}" ${state.stars < cost ? 'disabled style="opacity:0.45;"' : ''}>
-              ⭐ ${cost}
+              ${isVip() && ITEMS[id] ? '👑 免費' : `⭐ ${cost}`}
             </button>
           </div>
         `).join('')}
@@ -4153,6 +4154,7 @@
     });
     window.PuppyVisit.mount({
       list,
+      vip: () => isVip(),   // v3.121.0：老師展示用
       getState: () => state,
       save: () => saveState(),
       petSay: msg => petSay(msg, 'happy'),
@@ -4171,7 +4173,8 @@
         const sets = GA ? GA._t.SETS.map(s => ({ name: s.name, color: s.color, figs: s.figs })) : [];
         const wears = PW ? PW.CATALOG.filter(r => r[4] !== 'lv' && r[4] !== 'claw') : [];
         const open = PETS.map(p => p[0]).filter(isPetUnlocked);
-        return {
+        const d = {
+          allPals: PETS.map(p => p[0]).filter(p => p !== 'standee'), allWear: wears.map(r => [r[1], r[2], r[4] === 'star']),
           sets, figs, palAll: PETS.length - 1, pals: open.filter(p => p !== 'standee').sort((a, b) => (+bond[b] || 0) - (+bond[a] || 0)),
           pal: (c, x, y, r, pid) => drawDogOnCanvas(c, x, y, r, pid, 'none', 'happy', 0),
           wear: wears.filter(r => closet[r[0]]).sort((a, b) => String(closet[b[0]]).localeCompare(String(closet[a[0]]))).map(r => [r[1], r[2], r[4] === 'star']), wearAll: wears.length,
@@ -4182,6 +4185,7 @@
           paint: Object.keys((state.paintc && state.paintc.star) || {}).filter(k => state.paintc.star[k]).length, paintAll: P && P.LESSONS ? P.LESSONS.length : 20,
           stars: Math.max(t.stars_earned || 0, state.stars || 0)
         };
+        return isVip() ? window.PuppyHome.demo(d, 1) : d;   // 超級 VIP：全部擺滿給學生看，不寫進紀錄
       },
       // 能力簿看的數字
       stats: () => {
@@ -6491,9 +6495,7 @@
               '寵物作客：一開始 9 種（有 3 種是聊天）、Scratch 9 章多 9 種、創意 10 種，時間 40 秒到 120 秒');
             {   // v3.120.0：🏠 我的家
               const HM = window.PuppyHome, keep = ['gacha', 'totals', 'claw', 'streak'].map(k => [k, state[k]]), closet = state.pets.closet, base = site.home();
-              const fake = k => Object.assign({}, base, {
-                figs: Object.fromEntries(k ? base.sets.flatMap(s => s.figs.map(f => [f[0], 1])) : []), pals: PETS.map(p => p[0]).filter(p => k && p !== 'standee'), wear: k ? Array(base.wearAll).fill(['🎀', '粉紅蝴蝶結', true]) : [],
-                cups: base.cups.map(q => [q[0], q[1], !!k, q[3]]), eng: 50 * k, math: 50 * k, hw: 50 * k, days: 20 * k, streak: 30 * k, stamps: 20 * k, paint: base.paintAll * k, dolls: 20 * k, stars: 1000 * k });
+              const fake = k => Object.assign(HM.demo(base, k), k ? { pals: base.allPals } : { pals: [] });
               const zero = fake(0), fullH = fake(1), x = document.createElement('canvas').getContext('2d'); let live = null, err = '';
               try {
                 [zero, fullH].forEach(d => HM.draw(x, d));
@@ -6506,6 +6508,20 @@
                 '寵物作客的家：空的、全滿都畫得出來，擺的東西和學生的紀錄一樣 ' + err);
               ok(!HM.tour(zero, 1).length && new Set(tours.map(q => q.id)).size === HM.ITEMS.length && tours.every(q => q.say.every(z => z.split('|').every(r => r.length <= 14))) && HM.ITEMS.every(q => HM.hit(q.at[0] + q.at[2] / 2, q.at[1] + q.at[3] / 2) === q.id && HM.card(zero, q.id).how) && !site.home().pals.includes('standee'),
                 '寵物作客的家：每一樣都參觀得到、點得到，有學生照片的立牌不會掛在牆上');
+            }
+            {   // v3.121.0：👑 超級 VIP＝老師展示：沒登入、經驗值 0 也能用，什麼都有，但不寫進紀錄
+              const keepVip = state.vip, HM = window.PuppyHome, full0 = state.pets.fullness;
+              try {
+                state.xp_total = 0; state.vip = { on: false }; T._t.setGuest(true); const shut2 = V.locked();
+                state.vip = { on: true }; const free2 = V.locked(), before = JSON.stringify([state.gacha || null, state.claw || null, state.pets.closet, state.pets.current, state.pets.wear, state.totals, state.stars]);
+                V.open(); const a = V._t.app(), n0 = site.store.list().filter(q => q.ok).length, rate = HM.rate(site.home()); let steps = 0;
+                ['d:pet', 'd:wear', 'd:home', 'd:home', 'd:party'].forEach(k => a.click(k));
+                const came = !!a.party; while (a.party && steps++ < 5000) a.tick(1 / 30);
+                const after = JSON.stringify([state.gacha || null, state.claw || null, state.pets.closet, state.pets.current, state.pets.wear, state.totals, state.stars]);
+                ok(!!shut2 && !free2 && V.isOpen() && n0 === V.ACTS.length && rate === 1 && came && !a.party && a.mode === 'home' && site.store.outLeft() === V.K.DAY_SEC && before === after,
+                  '超級 VIP：直接能玩寵物作客、互動和收藏全滿、可以示範，紀錄和星星都沒有變');
+                V.close(); T._t.setGuest(false); state.pets.fullness = 100; const s1 = state.stars; ok(useItem('bowl') && state.stars === s1, '超級 VIP：道具免費，吃飽了也能示範');
+              } finally { V.close(); T._t.setGuest(false); state.pets.fullness = full0; if (keepVip === undefined) delete state.vip; else state.vip = keepVip; }
             }
             const box = {}, st = V.makeStore(Object.assign({}, site, { getState: () => box, save: () => {}, addStars: () => {} }));
             const bad = Object.keys(site.list).filter(pid => {
