@@ -143,15 +143,16 @@
       }, 500);
     }
   };
-  // v3.74.0（老師 12-18）：📖 解答鈕。只有星星超過 ANSWER_MIN 顆的人看得到（通常是老師輸入代碼的帳號），
+  // v3.74.0（老師 12-18）：📖 解答鈕，平常看不到。v3.135.0（老師 12-29）：不看星星了，改成經驗值滿 ANSWER_MIN 而且累積學習滿 ANSWER_DAYS 天（不用連續）；
+  //   超級 VIP（老師輸入代碼的帳號）經驗值可能很低，一定看得到。
   //   方便學生來問時給答案參考。看過解答的那一局過關不給星星、經驗值，也不算「過關過」（以後自己過還是有第一次的星星）。
   //   每個子遊戲：按鈕用 PuppyAnswer.btn('xxAns')，按下去先呼叫 PuppyAnswer.used()，再把答案畫出來（或用 PuppyAnswer.show 開說明框）。
-  const ANSWER_MIN = 3000;
+  const ANSWER_MIN = 3000, ANSWER_DAYS = 20;
   let answerPeeked = false;
   window.PuppyAnswer = {
-    MIN: ANSWER_MIN,
-    ok() { try { const st = api && api.getState && api.getState(); return !!st && (+st.stars || 0) > ANSWER_MIN; } catch (e) { return false; } },
-    btn(id, label) { return this.ok() ? `<button class="btn btn-soft pz-ans" id="${id}" title="星星超過 ${ANSWER_MIN} 顆才看得到（給老師指導用）">${label || '📖 解答'}</button>` : ''; },
+    MIN: ANSWER_MIN, DAYS: ANSWER_DAYS,
+    ok() { try { const st = api && api.getState && api.getState(); return !!st && (!!(st.vip && st.vip.on) || ((+st.xp_total || 0) >= ANSWER_MIN && api.learnDays() >= ANSWER_DAYS)); } catch (e) { return false; } },
+    btn(id, label) { return this.ok() ? `<button class="btn btn-soft pz-ans" id="${id}" title="經驗值滿 ${ANSWER_MIN}、學習滿 ${ANSWER_DAYS} 天才看得到">${label || '📖 解答'}</button>` : ''; },
     used() { answerPeeked = true; },
     peeked() { return answerPeeked; },
     reset() { answerPeeked = false; },
