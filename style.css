@@ -2223,6 +2223,11 @@ body.nav-top { padding-bottom: 20px; }
 .who-toast .btn { min-height: 48px; font-size: 1.05rem; white-space: nowrap; }
 .who-toast > span:first-child { white-space: nowrap; }
 .who-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.gate-diff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.gate-diff > div { background: #fff; border: 2px solid #f0e0cc; border-radius: 14px; padding: 10px 12px; line-height: 1.5; }
+.gate-diff b, .gate-diff small, .gate-diff span { display: block; }
+.gate-diff b { font-size: 1.1rem; }
+.gate-diff small { font-size: .95rem; margin-bottom: 4px; }
 body.ty-exam .who-toast { display: none; }
 @media (max-width: 600px) { .who-toast { width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; font-size: 1.1rem; } }
 .ask-bg { z-index: 10050; }
@@ -2360,3 +2365,26 @@ body.jg-on .jg-wrap.map .jg-info { min-height: 84px; }
 body.jg-on .jg-card { padding: 7px 12px; } body.jg-on .jg-card p { line-height: 1.45; }
 @media (max-width: 560px) { .jg-play .pz-top { gap: 5px; } .jg-play .pz-title { order: 5; width: 100%; font-size: 1rem; } body.jg-on .jg-tray-head b span { display: none; } .jg-card { flex-wrap: nowrap; } .jg-card .btn { min-width: 48px; padding: 0; font-size: 1.3rem; } .jg-card .btn span { display: none; } .jg-card-pic canvas { width: 72px; height: 72px; } body.jg-on .jg-card p { font-size: .92rem; } .jg-play .btn.pz-quit { padding: 6px 12px; min-height: 44px; } }
 .jg-play .pz-result { margin: 6px auto; padding: 8px 12px; max-width: 760px; width: 100%; box-sizing: border-box; }
+
+/* ── v3.135.0 🎓 學習等級（左上角）和「我的資料」視窗（me.js） ── */
+.lv-chip { font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; padding: 3px 12px; border-radius: 12px; border: 2px solid #2f9e5a; background: #e3f6ea; color: #14532d; font-size: .95rem; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+.lv-chip b { font-weight: 900; }
+.nav-top .lv-chip { flex-direction: column; gap: 0; min-height: 52px; padding: 2px 7px; font-size: .8rem; }
+.nav-top .lv-chip b { font-size: 1rem; }
+@media (max-width: 1079px) { .nav-top .nav-lbl { font-size: .76rem; } .fs-ios.nav-top .nav-lbl { font-size: .66rem; } .nav-top .lv-chip { padding: 2px 5px; } }
+@media (max-width: 600px) { .brand-name { display: none; } }
+.me-open { font-family: inherit; color: inherit; cursor: pointer; }
+.stats-pills { cursor: pointer; }
+.lv-chip:hover, .me-open:hover { filter: brightness(.96); }
+.lv-chip:focus-visible, .me-open:focus-visible { outline: 3px solid #1d5f9e; outline-offset: 2px; }
+.me-who { margin: 0 0 8px; color: var(--muted); font-weight: 700; }
+.me-lv, .me-row { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; margin: 0 0 10px; }
+.me-lv { border: 3px solid #2f9e5a; background: #eefaf2; }
+.me-lv p, .me-row p { margin: 4px 0 0; line-height: 1.55; font-size: 1.02rem; }
+.me-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 1.12rem; }
+.me-val { font-weight: 900; font-size: 1.2rem; white-space: nowrap; }
+.me-big { font-weight: 900; font-size: 1.7rem; color: #14532d; white-space: nowrap; }
+.me-key { background: #fff4c2; border: 2px solid #f2b705; border-radius: 16px; padding: 10px 14px; margin: 0 0 10px; line-height: 1.6; }
+.me-more summary { cursor: pointer; font-weight: 800; min-height: 36px; }
+.me-more ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px 10px; }
+.me-more .on { color: #14532d; font-weight: 900; }

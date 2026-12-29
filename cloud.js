@@ -176,7 +176,7 @@
     const d = document.createElement('div');
     d.id = 'cloudOverlay';
     d.style.cssText = 'position:fixed;inset:0;background:rgba(40,30,20,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
-    d.innerHTML = `<div style="background:#fffaf2;border-radius:22px;max-width:560px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);">${html}</div>`;
+    d.innerHTML = `<div style="background:#fffaf2;border-radius:22px;max-width:560px;width:100%;max-height:100%;overflow:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);">${html}</div>`;
     document.body.appendChild(d);
     if (bind) bind(d);
   }
@@ -399,9 +399,9 @@
     status = '';
     showOverlay(`
       <div style="font-weight:900;font-size:1.5rem;margin-bottom:6px;">👋 你是誰？</div>
-      <p style="margin:0 0 10px;font-size:1.1rem;">輸入<b>帳號</b>（信箱 @ 前面那一段），今天的進度才會記在你的帳號。</p>
+      <p style="margin:0 0 10px;font-size:1.1rem;line-height:1.7;">輸入<b>同步碼</b>或<b>帳號</b>，用哪一個都可以，今天的進度才會記下來。</p>
       <form id="gateForm" style="display:flex;gap:10px;flex-wrap:wrap;">
-        <input id="gateIn" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="帳號或同步碼" placeholder="例如 110234"
+        <input id="gateIn" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="同步碼或帳號" aria-describedby="gateDiff" placeholder="同步碼或帳號"
           style="flex:1;min-width:180px;font-size:1.5rem;padding:10px 14px;border-radius:14px;border:3px solid #2fa86b;">
         <button class="btn btn-green" id="gateGo" style="min-height:58px;font-size:1.2rem;">登入</button>
       </form>
@@ -410,20 +410,25 @@
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <button class="btn btn-soft" id="gateSkip" style="min-height:48px;">🎮 先玩，等一下再登入</button>
         <button class="btn btn-soft" id="gateHelp" style="min-height:48px;">🔑 第一次用，或忘記了</button>
+      </div>
+      <div id="gateDiff" class="gate-diff">
+        <div><b>🔑 用同步碼</b><small>像 7KQM-2XPA</small><span>✅ 進度會存起來</span><span>✅ 可以放立牌照片</span><span>✅ 可以換回舊進度</span></div>
+        <div><b>🙋 用帳號</b><small>信箱 @ 前面，像 110234</small><span>✅ 進度一樣會存起來</span><span>❌ 不能放立牌照片</span><span>❌ 不能換回舊進度</span></div>
       </div>`, el => {
       const q = i => el.querySelector(i);
       const leave = () => { ssSet(SKIP_KEY, today()); hideOverlay(); };
       q('#gateForm').onsubmit = async ev => {
         ev.preventDefault();
-        const v = q('#gateIn').value.normalize('NFKC').trim(), go = q('#gateGo');
-        if (!v) { setStatus('請先輸入帳號'); q('#gateIn').focus(); return; }
+        const v = q('#gateIn').value.normalize('NFKC').replace(/[‐-―−]/g, '-').trim(), go = q('#gateGo');
+        if (!v) { setStatus('請先輸入同步碼或帳號'); q('#gateIn').focus(); return; }
         if (go.disabled) return;
         go.disabled = true;
-        // 也可以直接打同步碼：有「-」的一定是；8 個英文數字的先當帳號，找不到再當同步碼
-        const sh = q('#gateShared').checked, code = /^[a-z0-9]{4}[-\s]?[a-z0-9]{4}$/i.test(v);
-        if (/^[a-z0-9]{4}[-\s][a-z0-9]{4}$/i.test(v)) await codeLogin(v, sh);
-        else if (!await acctLogin(v, sh) && code && !meta && status === ERR.bad_acct) await codeLogin(v, sh);
-        if (!meta && /^⚠️ 找不到/.test(status)) setStatus('⚠️ 找不到這個帳號。請再檢查一次；第一次用請按下面的「🔑 第一次用，或忘記了」');
+        // v3.131.1 同一格可以打同步碼或帳號：長得像同步碼的（8 個字，沒有 0 1 I L O）先當同步碼，
+        // 登入後功能才完整；找不到、又沒有「-」的，再當帳號
+        const sh = q('#gateShared').checked, code = /^[2-9a-hjkmnp-z]{4}[-\s]*[2-9a-hjkmnp-z]{4}$/i.test(v), dash = /[-\s]/.test(v);
+        if (!code) await acctLogin(v, sh);
+        else if (!await codeLogin(v, sh) && !dash && !meta && status === ERR.bad_sync) await acctLogin(v, sh);
+        if (!meta && /^⚠️ 找不到/.test(status)) setStatus('⚠️ 找不到這組同步碼或帳號。請再檢查一次；第一次用請按下面的「🔑 第一次用，或忘記了」');
         go.disabled = false;
       };
       q('#gateSkip').onclick = leave;

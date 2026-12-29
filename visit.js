@@ -462,7 +462,7 @@
         const f = v % 4, q = Math.floor(v / 4), l = looks[Math.floor(q / SECS)], st = l[0] === 'standee';
         return { kind: 'go', code: s, sec: BASE_SEC + q % SECS * STEP_SEC, mask: 0, star: (f & 1) > 0, short: (f & 2) > 0, pet: { pid: l[0], variant: st ? '' : l[1], outfits: {}, wear: naked(), skin: st ? l[1] : skins[0] || '', guest: true } };
       },
-      // x：{ vid, sec, mask, star, short（自己選比較短的，不是等級不夠） }
+      // x：{ vid, sec, mask, star, short（自己選比較短的，不是絕招不夠） }
       go: (id, p, x) => [MARK, 'G', id, today(), x.vid, x.sec, x.mask.toString(36), flags(x)].concat(pet(p)).join('|'),
       read(text) {
         const a = String(text || '').split('|');
@@ -1055,7 +1055,7 @@
       this.btnKey = ''; this.demoing = !!r.demo;
       this.party = new Party(this.st, r.pet, {
         sec, acts, nameOf: pid => (pid === 'standee' ? '立牌小夥伴' : this.o.nameOf(pid)), gift,
-        bye: sec < r.sec ? '不好意思，今天的時間用完了，|我要回去了！' : r.short ? `說好只玩${cut(sec)}，|時間到了，我要回去了！` : sec < DAY_SEC ? `不好意思，我的等級不夠，|只能待${cut(sec)}，要回去了！` : `玩滿${cut(sec)}了，好開心！|我要回去了！`,
+        bye: sec < r.sec ? '不好意思，今天的時間用完了，|我要回去了！' : r.short ? `說好只玩${cut(sec)}，|時間到了，我要回去了！` : sec < DAY_SEC ? `不好意思，我會的絕招還不夠多，|只能待${cut(sec)}，要回去了！` : `玩滿${cut(sec)}了，好開心！|我要回去了！`,
         tour: () => { const v = S0.next(); return this.st.home ? window.PuppyHome.tour(this.st.home, v) : []; },
         talk: kind => { const q = S0.talk(kind, both); S0.save(); return q; },
         onEnd: () => {
