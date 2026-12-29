@@ -6,7 +6,7 @@
 // ・v3.110.2：剛部署新版雲端時，打開會自動重新整理一次（不然會看到舊版整理的結果）。
 // ・v3.110.0：小畫家成績依序列出最近一次、前一次……的分數和日期時間、進步、🏆 多練習排行、鼓勵標章（雲端第 14 版）。
 // ・v3.83.0：⑤ 🎨 小畫家成績（雲端第 10 版）＋下載 CSV＋開啟 Google 試算表。
-// ・v3.134.0：⑦ 🔥 近七天熱衷排行（雲端第 17 版）：使用天數 40＋經驗值 40＋星星 20，只看七天內增加的。
+// ・v3.134.0：⑧ 🔥 近七天熱衷排行（雲端第 17 版）：使用天數 40＋經驗值 40＋星星 20，只看七天內增加的。
 // ・?apptest=1：用假資料自我測試，結果寫在 <body data-stats-selftest>。
 (function () {
   'use strict';
@@ -481,7 +481,7 @@
     document.querySelectorAll('[data-tbr]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.tbr.split(',').map(Number), s = tbRes.list[x]; tbRestore(s, s.bk[y]); });
   }
 
-  // ⑦ 🔥 近七天熱衷排行（v3.134.0，老師 12-29；雲端第 17 版 hotRank_ 算好的 res.hot）
+  // ⑧ 🔥 近七天熱衷排行（v3.134.0，老師 12-29；雲端第 17 版 hotRank_ 算好的 res.hot）
   const favTxt = x => (x.fav || []).map(k => (SUBJ[k] || k).replace(/^\S+\s/, '')).join('、');
   function hot(res) {
     const H = res.hot;
