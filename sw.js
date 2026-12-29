@@ -1,8 +1,11 @@
 // 《汪汪小精靈 學習小伙伴》離線快取
 // v3.8.1：改成「先上網拿最新版，連不上才用快取」。
 //   以前是「先用快取」，學生打開時會拿到之前存的舊版（全班測驗時有人是舊版，沒有測驗模式）。
-//   新版啟用時，會把已經打開的頁面自動重新整理一次，確保全班都是同一版。
-const CACHE_NAME = 'puppy-study-web-v3.130.0-20261229-14';
+//   新版啟用時，會先問已經打開的頁面是哪一版（index.html 最上面那段會回答）：
+//     已經是新版＝不動它；舊版＝由那一頁自己等學生沒在用時再換；沒有回答（很舊的版本）＝直接重新整理。
+//   以前是一律重新整理，學生剛打開、正要按功能時會被丟回「今天」。
+//   網站回「太多人」（429）或壞掉（5xx）時改用存好的檔案；以前會把錯誤直接交給網頁，那個檔案的功能就按了沒反應。
+const CACHE_NAME = 'puppy-study-web-v3.130.1-20261229-15';
 const ASSETS = [
   './',
   './index.html',
@@ -24,8 +27,15 @@ const ASSETS = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => Promise.all(ASSETS.map(u => fetch(new Request(u, { cache: 'reload' }))
-        .then(r => (r.ok ? cache.put(u, r) : null)).catch(() => null))))
+      .then(cache => {
+        // 一次最多抓 6 個；沒改過的檔案只問一下、不重抓（no-cache）。抓不到就先沿用上一版存的，不要留空
+        const todo = ASSETS.slice();
+        const one = u => fetch(new Request(u, { cache: 'no-cache' })).catch(() => null)
+          .then(r => (r && r.ok ? r : r && r.status === 404 ? null : caches.match(u)))
+          .then(r => (r ? cache.put(u, r) : null)).catch(() => null);
+        const run = () => (todo.length ? one(todo.shift()).then(run) : null);
+        return Promise.all([1, 2, 3, 4, 5, 6].map(run));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -36,15 +46,25 @@ self.addEventListener('activate', event => {
       const hadOld = keys.some(k => k !== CACHE_NAME);
       return Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
         .then(() => self.clients.claim())
-        .then(() => {
-          // 換新版時，把已經打開的頁面重新整理，避免有人停在舊版
-          if (!hadOld) return null;
-          // v3.67.1：不可以「等」重新整理完成。頁面要等這裡做完才載得進來，兩邊互相等就會整頁卡住。
-          return self.clients.matchAll({ type: 'window' }).then(cs => { cs.forEach(c => { c.navigate(c.url).catch(() => null); }); });
-        });
+        // v3.67.1：不可以「等」頁面。頁面要等這裡做完才載得進來，兩邊互相等就會整頁卡住。
+        .then(() => { if (hadOld) askPages(); });
     })
   );
 });
+
+// 問每一頁是哪一版；8 秒沒有回答就是很舊的版本，直接重新整理
+function askPages() {
+  const build = (/\d{8}-\d+$/.exec(CACHE_NAME) || [''])[0];
+  self.clients.matchAll({ type: 'window' }).then(cs => cs.forEach(c => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => { c.navigate(c.url).catch(() => null); }, 8000);
+    ch.port1.onmessage = () => clearTimeout(t);
+    c.postMessage({ puppyBuild: build }, [ch.port2]);
+  }));
+}
+
+// 存好的檔案：先找同一版的（網址有 ?v=），沒有再找不分版本的
+const saved = req => caches.match(req).then(c => c || caches.match(req, { ignoreSearch: true }));
 
 self.addEventListener('fetch', event => {
   const req = event.request;
@@ -57,8 +77,10 @@ self.addEventListener('fetch', event => {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
         }
+        if (res && (res.status === 429 || res.status === 403 || res.status >= 500)) return saved(req).then(c => c || res);
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(c => c || caches.match('./index.html')))
+      // 只有「打開網頁」才用首頁代替；程式檔不可以拿首頁充數，不然網頁不知道少了檔案
+      .catch(() => saved(req).then(c => c || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
 });

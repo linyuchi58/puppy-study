@@ -73,7 +73,7 @@
     if (!F.id) { F.id = newId(); keep(); }                    // 網路斷掉再送一次，用同一個編號就不會重複
     busy = true; tell('');
     let r = null;
-    try { r = await post({ a: 'bugSend', sub: m.sub, key: m.key, id: F.id, where: F.where, level: F.level, text: F.text.trim() + (F.auto ? `\n〔自動記下的畫面〕${F.auto}` : ''), dev: `${H.ver()}｜${window.innerWidth}×${window.innerHeight}｜${navigator.userAgent}` }); } catch (e) { /* 沒網路 */ }
+    try { r = await post({ a: 'bugSend', sub: m.sub, key: m.key, id: F.id, where: F.where, level: F.level, text: F.text.trim() + (F.auto ? `\n〔自動記下的畫面〕${F.auto}` : ''), dev: `${H.ver()}｜${window.innerWidth}×${window.innerHeight}${window.PuppyDiag ? window.PuppyDiag.text() : ''}｜${navigator.userAgent}` }); } catch (e) { /* 沒網路 */ }
     busy = false;
     const now = H.login();
     if (!now || now.sub !== m.sub) { paint(); return; }     // 送出的時候換人登入了

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.130.0';
-  const APP_BUILD = '20261229-14';
+  const APP_VERSION = 'v3.130.1';
+  const APP_BUILD = '20261229-15';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3704,7 +3704,17 @@
   // v3.104.0：打字練習的按鈕都在 💻 電腦教室首頁。捷徑（今天任務、故事、賺時間）先到那一區；
   // 小畫家畫到一半時不打斷，直接開打字的關卡畫面。goTyping('zy') 之類可以直接開某一種
   function goTyping(k) {
-    if (k) { window.PuppyTyping.open(k); switchTab('typing'); }
+    if (k) {
+      // 打不開時一定要讓學生和老師看得到原因，不可以按了沒反應
+      let bad = '';
+      try { window.PuppyTyping.open(k); switchTab('typing'); } catch (e) { bad = String((e && e.message) || e); }
+      const tp = document.getElementById('tab-typing');
+      if (!bad && !(tp && tp.style.display === 'block' && tp.firstElementChild)) bad = '畫面沒有出現';
+      if (bad) {
+        if (window.PuppyDiag) window.PuppyDiag.note('打字 ' + k + ' ' + bad);
+        PuppyAsk.tell(`打字練習打不開。請重新整理網頁再試一次。\n\n還是不行，請把這個畫面拍給老師看：\n${bad.slice(0, 120)}\n${APP_VERSION}（${APP_BUILD}）${window.PuppyDiag ? window.PuppyDiag.text() : ''}`);
+      }
+    }
     else if (window.PuppyPaint && window.PuppyPaint.home && window.PuppyPaint.home('pcCatType')) switchTab('computer');
     else switchTab('typing');
   }
@@ -6519,6 +6529,13 @@
             if (ib) { ib.blur(); tp.querySelector('#tyText').click(); backIn = document.activeElement === ib || !matchMedia('(pointer: fine)').matches; }
             TY._t.quit();
             ok(!low.length && backIn, '打字練習：換過來從最上面開始看，中文打字的游標會回到輸入框 ' + low.join() + '／' + backIn);
+          }
+          { // 按了一定要有反應：打不開會跳出說明；題目檔沒下載到不會進到空白關卡；問題回報會附上少了哪些檔案
+            const zt = window.PUPPY_ZH_TEXTS; window.PUPPY_ZH_TEXTS = null; tap('cn'); tp.querySelector('[data-lesson="C01"]').click(); const noBlank = TY._t.view() === 'home'; window.PUPPY_ZH_TEXTS = zt;
+            const DG = window.PuppyDiag; DG.miss.push('./x/abc.js?v=1'); const t1 = DG.text(); DG.miss.pop();
+            const op = TY.open, k0 = DG.errs.length, tell0 = window.PuppyAsk.tell; let said = ''; TY.open = () => { throw new Error('自我測試'); }; window.PuppyAsk.tell = m => { said = m; };
+            switchTab('computer'); cp.querySelector('[data-ty="cn"]').click(); TY.open = op; window.PuppyAsk.tell = tell0; const noted = DG.errs.length > k0 || k0 >= 5; DG.errs.length = k0;
+            ok(/打字練習打不開/.test(said) && said.includes(APP_BUILD) && noted && noBlank && /少了 abc\.js/.test(t1) && DG.build === APP_BUILD, '打字按鈕：打不開會說原因，題目沒下載到不會進空白關卡，回報會附上少了的檔案 ' + [said, noted, noBlank, t1, DG.build]);
           }
           switchTab('today'); goTab('typing'); const sc = activeTab === 'computer';
           PP._t.setView('free'); switchTab('today'); goTab('typing'); const sc2 = activeTab === 'typing' && !!cp.querySelector('.pt-app');

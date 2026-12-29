@@ -280,6 +280,18 @@
 
   function zhTexts() { return window.PUPPY_ZH_TEXTS || { words: [], sentences: [], passages: [], punct: [] }; }
 
+  // 題目檔沒有下載成功時：再下載一次，好了就接著開始（以前會進到空白的關卡，打一個字就過關）
+  let textsBusy = false;
+  function loadTexts(then) {
+    if (textsBusy) return;
+    textsBusy = true;
+    const s = document.createElement('script');
+    s.src = './zh_texts.js?r=' + Date.now();
+    s.onload = () => { textsBusy = false; if (window.PUPPY_ZH_TEXTS) then(); };
+    s.onerror = () => { textsBusy = false; s.remove(); PuppyAsk.tell('中文打字的題目沒有下載成功。\n\n請等一下再按一次，還是不行就重新整理網頁。'); };
+    document.head.appendChild(s);
+  }
+
   // 中文題目：把同一類的句子或短文洗牌後接起來，直到夠長
   function cnText(kind, len, rnd) {
     const r = rnd || Math.random;
@@ -575,6 +587,7 @@
       if (!lesson) return;
       const symbols = M().before[lesson.id] || '';
       if (mode === 'cn') {
+        if (!(zhTexts()[lesson.kind] || []).length) { loadTexts(() => startLesson(lessonId)); return; }
         text = cnText(lesson.kind, { words: 14, sentences: 36, passages: 55, punct: 55 }[lesson.kind]);
       } else if (mode === 'en') {
         const len = symbols.length <= 4 ? 30 : symbols.length <= 10 ? 40 : 52;
@@ -724,6 +737,7 @@
   function prepareTest(code, self) {
     const info = parseCode(code);
     if (!info) return false;
+    if (info.mode === 'cn' && !zhTexts().words.length) { loadTexts(() => prepareTest(code, self)); return false; }
     const who = common().who;
     if (!self && !(who.g && who.c && who.s)) {
       setupMsg = '請先選好年級、班級和座號。';
