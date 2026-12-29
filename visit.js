@@ -1005,7 +1005,7 @@
       // 兩個人會的加在一起，都可以玩
       const mine = maskOf(S0.list()), both = mine | r.mask, acts = ACTS.filter(a => a.bit == null || hasBit(mine, a.bit) || hasBit(r.mask, a.bit)).map(a => a.c);
       const cut = n => mins(n).replace(' ', '');
-      this.key = ''; this.demoing = !!r.demo;
+      this.btnKey = ''; this.demoing = !!r.demo;
       this.party = new Party(this.st, r.pet, {
         sec, acts, nameOf: pid => (pid === 'standee' ? '立牌小夥伴' : this.o.nameOf(pid)), gift,
         bye: sec < r.sec ? '不好意思，今天的時間用完了，|我要回去了！' : r.short ? `說好只玩${cut(sec)}，|時間到了，我要回去了！` : sec < DAY_SEC ? `不好意思，我的等級不夠，|只能待${cut(sec)}，要回去了！` : `玩滿${cut(sec)}了，好開心！|我要回去了！`,
@@ -1020,14 +1020,14 @@
       this.acts = acts; this.actsPanel();
     }
     actsPanel() {
-      this.key = '';
+      this.btnKey = '';
       this.panel.innerHTML = `<p class="vz-msg"></p><div class="vz-acts">${this.acts.map(c => `<button type="button" class="vz-b act" data-v="a:${c}"><span aria-hidden="true">${ACT[c].ico}</span>${ACT[c].name}</button>`).join('')}</div>${this.demoing ? '<div class="vz-demo"><button type="button" class="vz-b soft" data-v="stop">結束示範</button></div>' : ''}`;
     }
     buttons() {
       const p = this.party; if (!p) return;
       const none = p.bye || !this.acts.some(c => p.fits(c)), key = [p.now, p.free > 0, p.queue.join(''), p.done.join(''), none, this.acts.filter(c => p.fits(c)).length].join('/');
-      if (key === this.key) return;
-      this.key = key;
+      if (key === this.btnKey) return;
+      this.btnKey = key;
       this.panel.querySelectorAll('.act').forEach(b => {
         const c = b.dataset.v.slice(2);
         b.classList.toggle('now', p.now === c); b.classList.toggle('next', p.queue.includes(c)); b.classList.toggle('did', p.done.includes(c));
