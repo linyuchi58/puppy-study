@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.138.1';
-  const APP_BUILD = '20261229-24';
+  const APP_VERSION = 'v3.139.0';
+  const APP_BUILD = '20261229-25';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5968,10 +5968,10 @@
         const GT = RT.GM._t, dA = ['low', 'mid', 'high'].map(b => GT.daily(b, 20500)), dB = GT.daily('mid', 20500);   // v3.132.0：挑戰遊戲
         ok(['low', 'mid', 'high'].every(b => RT.GM[b].LEVELS.length === 8 && RT.GM[b].FREES.length === 1) && dA.every(d => d.Q.length === 4) && dB.art === dA[1].art && dB.Q.every((q, i) => q === dA[1].Q[i]) && GT.daily('mid', 20501).art !== dB.art, '閱讀島・挑戰遊戲：每個年級 8 關加雙人閱讀王；每日一篇同一天大家都一樣、隔天會換');
         window.PuppyMandarin.show();
-        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 4;
+        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 5;
         md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
         md.querySelector('[data-go="task:0"]').click(); const md3 = window.PuppyMandarin.isPlaying();
-        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 4 && !window.PuppyMandarin.isPlaying();
+        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 5 && !window.PuppyMandarin.isPlaying();
         window.PuppyLab._t.hall(); const md5 = !document.querySelector('#tab-lab [data-lab="bpmf"]') && !labTaskCounts().some(x => x.id === 'bpmf');
         let rdKeep = null; try { rdKeep = localStorage.getItem('puppy_read_band'); } catch (e) { /* 忽略 */ }
         window.PuppyMandarin.open('read'); const rdBand = b => { md.querySelector(`[data-band="${b}"]`).click(); return md.querySelectorAll('[data-go^="task:"]').length; };
@@ -5982,7 +5982,14 @@
         rdBand('low'); md.querySelector('[data-go="free:zoo"]').click(); const rd2 = md.querySelectorAll('.rd-s').length === 7 && (md.querySelectorAll('.zc').length > 50 || localStorage.getItem('puppy_read_zy') === '0');
         md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); try { if (rdKeep === null) localStorage.removeItem('puppy_read_band'); else localStorage.setItem('puppy_read_band', rdKeep); } catch (e) { /* 忽略 */ }
         RT.band(null); ok(rd1 && rd2, '閱讀島：低、中、高年級三個按鈕各換成自己的關卡，低年級文章有注音');
-        ok(md1 && md2 && md3 && md4 && md5, '國語教室分頁：有 4 門課、進得去、玩的時候算「正在玩」、可以回國語教室；沒有混進互動實驗室，也不算嗶波的解鎖條件');
+        {   // v3.139.0：圖書館探險隊（試做 3 堂）
+          const LQ = window.PuppyZhLib, QT = LQ._t, st = i => { QT.MOD[i]._t.startTask(0); return QT.MOD[i]._t.state(); };
+          ok(QT.checkAll() && LQ.LEVELS.length === 3 && QT.cmp('shark', 'bird') < 0 && QT.cmp('shark', 'fish') > 0 && QT.cmp('s31', 's3') < 0 && QT.cmp('s2', 's4') < 0 && /第 1 位/.test(QT.because('shark', 'bird')) && !QT.sorted(['bird', 'shark']), '圖書館探險隊：3 堂課；索書號 388.5＜388.591＜388.8，再比作者號、第幾集；每一車只有一種正確順序；題目完整、低年級每一句都有注音' + (QT.errs.length ? '：' + QT.errs.join('、') : ''));
+          window.PuppyMandarin.open('lib'); const q1 = md.querySelectorAll('[data-lq]').length === 3, q2 = [0, 1, 2].every(i => { const g = st(i), a = md.querySelectorAll('.lq-steps li').length === 4 && window.PuppyMandarin.isPlaying(); g.st.go(1); const b = md.querySelectorAll('#lqMain [data-pt], #lqMain [data-l], #lqMain .lq-ln').length >= 3; md.querySelector('#lbBack').click(); return a && b; });
+          md.querySelector('[data-fr]').click(); const q3 = md.querySelectorAll('.lq-cart [data-bk]').length === 3 && md.querySelectorAll('[data-sl]').length === 5; md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click();
+          ok(q1 && q2 && q3, '圖書館探險隊：選單有 3 堂課、每一堂四個步驟都打得開，排書練習場每次出 3 本');
+        }
+        ok(md1 && md2 && md3 && md4 && md5, '國語教室分頁：有 5 門課、進得去、玩的時候算「正在玩」、可以回國語教室；沒有混進互動實驗室，也不算嗶波的解鎖條件');
       }
       if (window.PuppySym) {
         ok(window.PuppySym._t.checkAll() && window.PuppySym.LEVELS.length === 4, '對稱魔法工坊：題庫答案用程式驗算都對（斜線陣列只是點對稱、長方形對角線不是對稱軸、正 n 邊形 n 條軸、剪紙選項不重複）');

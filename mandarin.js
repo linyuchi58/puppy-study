@@ -1,5 +1,5 @@
 // 《汪汪小精靈 學習小伙伴》📚 國語教室（v3.95.0）
-// 大廳：ㄅ 注音王國（zh_bpmf.js）、🐉 成語學堂（zh_idiom.js）、🎨 修辭學堂（zh_rhetoric.js，v3.126.0）、📖 閱讀島（zh_read.js，v3.127.0）、⌨️ 注音打字小教室（連到電腦教室的打字練習）。
+// 大廳：ㄅ 注音王國（zh_bpmf.js）、🐉 成語學堂（zh_idiom.js）、🎨 修辭學堂（zh_rhetoric.js，v3.126.0）、📖 閱讀島（zh_read.js，v3.127.0）、🏛️ 圖書館探險隊（zh_lib.js，v3.139.0）、⌨️ 注音打字小教室（連到電腦教室的打字練習）。
 // 課程畫面借用互動實驗室的框架（PuppyLab.openIn），星星和經驗值也一起用。以後加新主題：在 lab.js 的 LABS 加一筆 home: 'zh'。
 (function () {
   'use strict';
