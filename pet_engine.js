@@ -2163,6 +2163,10 @@
     getFat() {
       return fatOf();
     },
+    // 畫面上這一點是不是按得到狗狗（自動測試用）
+    hitAt(x, y) {
+      return !!world.dog && world.dog.hitLoose(x, y);
+    },
     isPeek() {
       return world.peekMode;
     },

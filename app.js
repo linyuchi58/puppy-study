@@ -1367,6 +1367,9 @@
       if (btn.id === 'btnPlayToggle') {
         state.settings.play_open = state.settings.play_open === false;
         saveState();
+        // 收起、打開後按鈕會換位置，狗狗剛好站在上面就請牠走開，才看得到字
+        const q = box.getBoundingClientRect(), PI = window.PuppyInteractive;
+        if (PI && PI.stepAside) PI.stepAside(q.left, q.right);
       } else if (btn.dataset.playtab) {
         playTab = btn.dataset.playtab;
         if (window.PuppyPetPlay) window.PuppyPetPlay.reset();
@@ -4796,6 +4799,25 @@
           PP.click('item:ball');
           ok(state.stars === 8, '寵物互動「丟皮球」照樣花 2⭐');
           ok(PP.click('tidy') === false && PI.clearToys() === 0, '收玩具：地上的玩具都收起來');
+          // 百寶箱收起後，狗狗站在「打開」上面也要按得到（學生回報 2026-12-29）
+          {
+            const bc = document.body.classList, had = ['pet-hidden', 'pet-away'].filter(c => bc.contains(c));
+            had.forEach(c => bc.remove(c));
+            let at = null;
+            for (let y = window.innerHeight - 4; y > 0 && !at; y -= 8) for (let x = 4; x < window.innerWidth && !at; x += 8) if (PI.hitAt(x, y)) at = [x, y];
+            const tog = () => document.getElementById('btnPlayToggle'), shown = () => tog().getAttribute('aria-expanded');
+            const fire = (el, type) => { const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: at[0], clientY: at[1] }); el.dispatchEvent(ev); return ev; };
+            const press = () => { const el = tog(); fire(el, 'mousedown'); fire(el, 'mouseup'); fire(el, 'click'); };   // 在狗狗身上輕點一下
+            const o0 = shown();
+            if (at) press();
+            const o1 = shown();
+            if (at) press();
+            ok(!!at && o0 !== o1 && shown() === o0, '百寶箱：狗狗站在按鈕上面，收起後也可以再打開');
+            const held = !!at && fire(document.body, 'mousedown').defaultPrevented;
+            if (at) fire(document.body, 'mouseup');
+            ok(held, '百寶箱：按旁邊空的地方，照樣摸得到狗狗');
+            had.forEach(c => bc.add(c));
+          }
           PP.click('size:大');
           ok(state.settings.pet_size === '大' && Math.abs(PI.getScale() - 1.4) < 1e-6, '大小：選「大」狗狗變大，而且記下來');
           PP.click('size:中');
