@@ -1113,7 +1113,7 @@
     const list = store.list(), st = staySec(list), row = a => `<li class="${a.ok ? 'ok' : ''}"><span class="ic" aria-hidden="true">${a.ico}</span><div><b>${a.name}</b>${a.ok ? '<small>學會了</small>' : `<small>${a.how}</small><span class="bar"><i style="width:${Math.round(a.got / a.need * 100)}%"></i></span><small>${a.got} / ${a.need}</small>`}</div></li>`;
     const part = (k, t, sub) => { const L = list.filter(a => a.kind === k); return `<h4>${t} <span>${L.filter(a => a.ok).length} / ${L.length}</span></h4>${sub ? `<p>${sub}</p>` : ''}<ul>${L.map(row).join('')}</ul>`; };
     return `<h3>📖 能力簿</h3><p>每次最長可以玩 <b>${mins(st)}</b>${st < DAY_SEC ? `，再學會 ${STEP_N - list.filter(a => a.kind === 'idea' && a.ok).length % STEP_N} 種創意絕招就多 ${STEP_SEC} 秒` : ''}。</p>
-      ${part('idea', '創意絕招', `每學會 ${STEP_N} 種，作客時間多 ${STEP_SEC} 秒，最長 ${mins(DAY_SEC)}。`)}${part('scr', 'Scratch 才藝', '積木教室每完成 1 章，多 1 種。')}${part('base', '一開始就會的', '參觀收藏會介紹主人家裡的東西。笑話、心情、妙招每次都不一樣。學完 Scratch 的章節，會多出新的妙招。')}
+      ${part('idea', '創意絕招', `每學會 ${STEP_N} 種，作客時間多 ${STEP_SEC} 秒，最長 ${mins(DAY_SEC)}。`)}${part('scr', 'Scratch 才藝', '積木教室第 1 到 9 章，每完成 1 章，多 1 種。')}${part('base', '一開始就會的', '參觀收藏會介紹主人家裡的東西。笑話、心情、妙招每次都不一樣。學完 Scratch 的章節，會多出新的妙招。')}
       <h4>🎁 紀念品</h4><p>每次回家隨機帶一樣，看運氣！每天第一次回家，有機會帶回 1 到 3 顆星星，或 1 枚夾娃娃機代幣。</p>${home && window.PuppyHome ? window.PuppyHome.html(home) : ''}`;
   }
 
