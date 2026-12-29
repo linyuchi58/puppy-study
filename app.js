@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.127.0';
-  const APP_BUILD = '20261229-11';
+  const APP_VERSION = 'v3.128.0';
+  const APP_BUILD = '20261229-12';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5897,7 +5897,9 @@
         const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
         ok(ZR.checkAll() && window.PuppyZhRhetoric.LEVELS.length === 19 && ZR.T.length === 13 && ZR.S.length === 104, '國語教室・修辭學堂：13 種修辭各 8 個例句、每句都標出線索、錯的選項不會剛好也對、對偶字數一樣、頂真頭尾相接、題目選項不重複；19 關' + (ZR.errs.length ? '：' + ZR.errs.join('、') : ''));
         const RD = window.PuppyZhRead, RT = RD._t, rdN = b => RT.LV.filter(l => l.b === b).length;   // v3.127.0：閱讀島
-        ok(RT.checkAll() && RD.LEVELS.length === 28 && rdN('low') === 8 && rdN('mid') === 12 && rdN('high') === 8 && Object.keys(RT.ART).length === 11, '國語教室・閱讀島：低（8 關）、中（12 關）、高年級（8 關）各有 8 座島，11 篇文章，證據句都在文章裡、選項不重複、每個錯的選項都有陷阱提示、低年級每一句都有注音' + (RT.errs.length ? '：' + RT.errs.join('、') : ''));
+        ok(RT.checkAll() && RD.LEVELS.length === 56 && rdN('low') === 8 && rdN('mid') === 40 && rdN('high') === 8 && Object.keys(RT.ART).length === 21, '國語教室・閱讀島：低（8 關）、中（40 關）、高年級（8 關）各有 8 座島，21 篇文章，證據句都在文章裡、選項不重複、每個錯的選項都有陷阱提示、低年級每一句都有注音' + (RT.errs.length ? '：' + RT.errs.join('、') : ''));
+        const no = () => false, sg = (lg, w) => RT.suggest('mid', w || no, lg), dd = x => RT.dOf(x.l);   // v3.128.0：推薦下一關
+        ok(dd(sg([])) === 1 && dd(sg([{ id: 'rdw1', p: .9 }, { id: 'rds1', p: .8 }])) === 2 && dd(sg([{ id: 'rdw3', p: .3 }, { id: 'rds3', p: .4 }])) === 1 && dd(sg([{ id: 'rdw3', p: .9 }, { id: 'rds3', p: .4 }])) === 2 && RT.needHelp('mid', [{ id: 'rdw3', p: .4 }]) && !RT.needHelp('mid', [{ id: 'rdw3', p: .6 }]) && !RT.needHelp('low', [{ id: 'rdw3', p: .4 }]) && sg([], () => true).done && sg([], id => id !== 'rdc5').l.id === 'rdc5' && ['word', 'sent', 'find', 'infer', 'main', 'form', 'judge', 'check'].every(k => RT.LV.filter(l => l.b === 'mid' && l.isl === k).length === 5), '閱讀島：連續兩關八成以上推薦難一點、連續兩關不到五成推薦簡單一點、一關不到五成先多給提示、全部過關不再推薦；中年級每座島 5 關');
         window.PuppyMandarin.show();
         const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 4;
         md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
@@ -5906,7 +5908,7 @@
         window.PuppyLab._t.hall(); const md5 = !document.querySelector('#tab-lab [data-lab="bpmf"]') && !labTaskCounts().some(x => x.id === 'bpmf');
         let rdKeep = null; try { rdKeep = localStorage.getItem('puppy_read_band'); } catch (e) { /* 忽略 */ }
         window.PuppyMandarin.open('read'); const rdBand = b => { md.querySelector(`[data-band="${b}"]`).click(); return md.querySelectorAll('[data-go^="task:"]').length; };
-        const rd1 = rdBand('low') === 8 && rdBand('mid') === 12 && rdBand('high') === 8;
+        const rd1 = rdBand('low') === 8 && rdBand('mid') === 40 && rdBand('high') === 8;
         rdBand('low'); md.querySelector('[data-go="free:zoo"]').click(); const rd2 = md.querySelectorAll('.rd-s').length === 7 && (md.querySelectorAll('.zc').length > 50 || localStorage.getItem('puppy_read_zy') === '0');
         md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); try { if (rdKeep === null) localStorage.removeItem('puppy_read_band'); else localStorage.setItem('puppy_read_band', rdKeep); } catch (e) { /* 忽略 */ }
         RT.band(null); ok(rd1 && rd2, '閱讀島：低、中、高年級三個按鈕各換成自己的關卡，低年級文章有注音');
