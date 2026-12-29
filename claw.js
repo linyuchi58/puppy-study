@@ -54,6 +54,7 @@
   const teacherLeft = () => { const k = teacherDay(); return k ? TEACHER_TRIES - int(data().ts[k]) : 0; };
   // v3.112.0：老師蓋章「加送 2 次」還剩幾次（好幾次蓋章送的加在一起）
   const extraKey = () => { const D = data(); return Object.keys(D.tx).sort().find(k => alive(k) && int(D.tx[k]) < EXTRA_PLAYS) || ''; };
+  const petCoin = () => /@v$/.test(extraKey());   // 下一次用的是寵物帶回來的代幣
   const extraLeft = () => { if (!H) return 0; const D = data(); return Object.keys(D.tx).filter(alive).reduce((s, k) => s + Math.max(0, EXTRA_PLAYS - int(D.tx[k])), 0); };
   const caught = () => int(data().days[todayStr()]);
   const full = () => caught() >= DAY_MAX;
@@ -87,8 +88,8 @@
   // 老師蓋章選「夾娃娃機」
   // key＝蓋章代號（同一天第 2 次蓋章是「日期#2」，不會和第 1 次混在一起）
   function teacherGive(key) { if (!H) return false; const D = data(), k = key || todayStr(); if (D.ts[k] === undefined) D.ts[k] = 0; prune(); H.save(); return true; }
-  // v3.112.0：老師蓋章給星星，加送 2 次
-  function extraGive(key) { if (!H) return false; const D = data(), k = key || todayStr(); if (D.tx[k] === undefined) D.tx[k] = 0; prune(); H.save(); return true; }
+  // v3.112.0：老師蓋章給星星，加送 2 次。v3.123.0：plays＝只送幾次（寵物作客帶回來的代幣 1 次，代號是「日期@v」）
+  function extraGive(key, plays) { if (!H) return false; const D = data(), k = key || todayStr(); if (D.tx[k] === undefined) D.tx[k] = EXTRA_PLAYS - (plays || EXTRA_PLAYS); prune(); H.save(); return true; }
   // 用掉一次，回傳是哪一輪（'tx|代號'、'ts|代號' 或 'rs|代號'）
   function use() { if (roboOn()) return 'rb|1'; if (paintOn()) return 'pt|1'; if (bugOn()) return 'bg|1'; if (!left()) return ''; const D = data(), e = extraKey(); if (e) { D.tx[e] = int(D.tx[e]) + 1; H.save(); return 'tx|' + e; } const t = teacherDay(), g = t ? 'ts' : 'rs', k = t || rounds()[0]; D[g][k] = int(D[g][k]) + 1; H.save(); return g + '|' + k; }
   // 夾到了：發獎，這一輪結束；今天第 3 個再給高手帽。回傳獎品文字
@@ -134,7 +135,7 @@
     if (paintOn()) return `<div class="card-box cl-ban"><span class="cl-ban-i">🎨</span><div><b>小畫家魔法學院送的娃娃機</b><br>通過超過 42 關的獎勵：不限次數，一直夾到夾中一個盒子為止！（只送一次）</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
     if (bugOn()) return `<div class="card-box cl-ban"><span class="cl-ban-i">🐞</span><div><b>回報問題送的娃娃機${bugLeft() > 1 ? `（${bugLeft()} 次）` : ''}</b><br>謝謝你幫忙找到問題！不限次數，一直夾到夾中一個盒子為止！</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
     const x = extraLeft(), t = teacherLeft(), n = left(), m = roundsLeft();
-    if (x) return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>老師加送的夾娃娃機</b><br>還可以夾 <b>${x}</b> 次！這是額外送的，不算在每天 ${DAY_MAX} 個裡面${m ? `（後面還有 ${m} 輪）` : ''}</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
+    if (x) return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>${petCoin() ? '寵物帶回來的娃娃機代幣' : '老師加送的夾娃娃機'}</b><br>還可以夾 <b>${x}</b> 次！這是額外送的，不算在每天 ${DAY_MAX} 個裡面${m ? `（後面還有 ${m} 輪）` : ''}</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
     if (!n && !always) return '';
     const cnt = `<br><small>今天夾到 ${caught()}／${DAY_MAX} 個${caught() < DAY_MAX ? `，夾滿 ${DAY_MAX} 個可以得到「娃娃機高手帽」` : ''}</small>`;
     return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${full() ? `今天已經夾到 ${DAY_MAX} 個，明天再來！${m ? `（還有 ${m} 輪留著）` : ''}` : n ? `${t ? '老師送的' : ''}這一輪可以夾 <b>${n}</b> 次，夾到就結束${m > 1 ? `（後面還有 ${m - 1} 輪）` : ''}` : `英語答對 7 成以上：新關卡可以夾 ${ENG_PLAYS} 次，舊關卡 ${OLD_PLAYS} 次`}${cnt}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
@@ -317,7 +318,7 @@ const BUSY=()=>phase!='aim'&&phase!='show';
 function setPhase(n){phase=n;wt=0;const b=$('go');b.textContent={drop:'下降中',aim:'下爪',carry:'放開'}[n]||'…';b.disabled=!(n=='drop'||n=='carry'||(n=='aim'&&left()>0));$('x').disabled=BUSY()}
 function ready(){tm=40;fin.forEach(f=>f.want=RO);setPhase('aim');count();const t=teacherLeft(),x=extraLeft();$('eng').hidden=left()>0;
  if(full())$('eng').hidden=true;
- say(bugOn()&&!roboOn()&&!paintOn()?'🐞 回報問題的獎勵：不限次數，一直夾到夾中一個盒子為止！移到盒子上面按「下爪」':roboOn()?'🤖 嗶波的保證夾娃娃機：不限次數，夾到一個為止！移到盒子上面按「下爪」':paintOn()?'🎨 小畫家魔法學院送的：不限次數，一直夾到夾中為止！對準紅圈按「下爪」':x?`老師加送的：還可以夾 ${x} 次，不算在每天 ${DAY_MAX} 個裡面。對準紅圈按「下爪」`:full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡答對 7 成以上，可以再夾 ${ENG_PLAYS} 次`)}
+ say(bugOn()&&!roboOn()&&!paintOn()?'🐞 回報問題的獎勵：不限次數，一直夾到夾中一個盒子為止！移到盒子上面按「下爪」':roboOn()?'🤖 嗶波的保證夾娃娃機：不限次數，夾到一個為止！移到盒子上面按「下爪」':paintOn()?'🎨 小畫家魔法學院送的：不限次數，一直夾到夾中為止！對準紅圈按「下爪」':x?`${petCoin()?'寵物帶回來的代幣':'老師加送的'}：還可以夾 ${x} 次，不算在每天 ${DAY_MAX} 個裡面。對準紅圈按「下爪」`:full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡答對 7 成以上，可以再夾 ${ENG_PLAYS} 次`)}
 function count(){$('plays').textContent=freeOn()?'∞':left()}
 function press(){if(phase=='aim'&&left()>0){tone(0);src=use();rim=null;count();fin.forEach(f=>f.want=RO);solid(false);setPhase('drop');say('爪子下降中…')}
  else if(phase=='drop'){if(judge())shut();else say('爪子還在下降，等一下喔！')}   // 學生回報「按了沒有動，再按一次卻說沒抓到」：還夾不到盒子的時候，多按不會提早收爪
