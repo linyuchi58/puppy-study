@@ -477,7 +477,7 @@
   function upToSymbols() {
     const lessons = M().lessons;
     const idx = Math.max(1, unlockedIndex());
-    return M().before[lessons[Math.min(idx, lessons.length) - 1].id];
+    return M().before[lessons[Math.min(idx, lessons.length) - 1].id] || '';   // 中文打字沒有「學過的鍵」
   }
 
   // ── 開始練習／測驗 ─────────────────────────────────────────
@@ -1183,7 +1183,7 @@
     const doneN = lessons.filter(l => (t.prog[l.id] || 0) > 0).length;
     const firstTodo = lessons.findIndex(l => !(t.prog[l.id] || 0));
     const pickI = mode === 'cn' ? (firstTodo < 0 ? 0 : firstTodo) : lessons.length - 1;
-    const weak = doneN >= 2 ? weakKeys(upToSymbols(), 3) : [];
+    const weak = doneN >= 2 && mode !== 'cn' ? weakKeys(upToSymbols(), 3) : [];
     const coarse = noKeyboard();
     const intro = mode === 'cn'
       ? '請把輸入法切到<strong>微軟注音（中文）</strong>，把上面的字打進輸入框。打錯可以繼續往下打，最後一起算；標點符號要用<strong>全形</strong>（，。？），半形算錯。不能貼上。'

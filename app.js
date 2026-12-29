@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.144.0';
-  const APP_BUILD = '20261229-30';
+  const APP_VERSION = 'v3.144.2';
+  const APP_BUILD = '20261229-32';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4538,6 +4538,8 @@
         ok(by('world').z === '世界' && /^地球/.test(by('earth').z) && shortGloss(by('school')) === '學校' && !vocabDB.tracks.kid.some(id => /魚群|女婿|修女|壞蛋|下流|支索|區域性/.test(shortGloss(vocabDB.byid[id]))), '英語解釋：world 是世界、earth 是地球，國小入門沒有會誤導的解釋');
         // v3.116.3：學生回報 hard 漏了「困難的」
         ok(shortGloss(by('hard')).includes('困難') && meaningClash(by('hard'), by('difficult')) && shortGloss(by('call')).includes('打電話') && shortGloss(by('find')).includes('找到'), '英語解釋：hard 有「困難的」，常用意思排在前面');
+        // v3.144.1：學生回報 week 寫成「周」（圓周、周圍才用這個字）
+        ok(by('week').z === '星期；週' && !vocabDB.words.some(w => /(^|[；，])周($|[；，])|[每上下本一]周|周[末日]/.test(w.z || '')) && by('bell').z === '鈴；鐘' && shortGloss(by('please')) === '請；拜託' && !/週日/.test(by('weekday').z), '英語解釋：星期的「週」沒有寫成「周」，please 有「拜託」');
         ok(TRACKS.every(([t]) => vocabDB.tracks[t].every(id => {
           const w = vocabDB.byid[id], d = pickDistractors(w, vocabDB.tracks[t], 3);
           return d.length === 3 && !d.some(x => meaningClash(w, x)) && new Set([w, ...d].map(shortGloss)).size === 4;
@@ -6661,6 +6663,19 @@
             if (ib) { ib.blur(); tp.querySelector('#tyText').click(); backIn = document.activeElement === ib || !matchMedia('(pointer: fine)').matches; }
             TY._t.quit();
             ok(!low.length && backIn, '打字練習：換過來從最上面開始看，中文打字的游標會回到輸入框 ' + low.join() + '／' + backIn);
+          }
+          { // 不管完成幾關都要打得開（中文打字完成 2 關以上曾經整個打不開）
+            const bad = [], m0 = ['en', 'zh', 'cn'];
+            m0.forEach(k => {
+              TY._t.setMode(k); const d = TY._t.data(), keep = d.prog, L = TY._t.MODES[k].lessons;
+              for (let n = 0; n <= L.length; n++) {
+                d.prog = {}; L.slice(0, n).forEach(l => { d.prog[l.id] = 3; });
+                try { TY.open(k); if (tp.querySelectorAll('.ty-lesson[data-lesson]:not(.weak)').length !== L.length) bad.push(k + n); } catch (e) { bad.push(k + n + e.message); }
+              }
+              d.prog = keep;
+            });
+            TY.open('en');
+            ok(!bad.length, '打字練習：不管完成幾關都打得開 ' + bad.join());
           }
           { // 按了一定要有反應：打不開會跳出說明；題目檔沒下載到不會進到空白關卡；問題回報會附上少了哪些檔案
             const zt = window.PUPPY_ZH_TEXTS; window.PUPPY_ZH_TEXTS = null; tap('cn'); tp.querySelector('[data-lesson="C01"]').click(); const noBlank = TY._t.view() === 'home'; window.PUPPY_ZH_TEXTS = zt;
