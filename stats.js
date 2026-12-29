@@ -6,6 +6,7 @@
 // ・v3.110.2：剛部署新版雲端時，打開會自動重新整理一次（不然會看到舊版整理的結果）。
 // ・v3.110.0：小畫家成績依序列出最近一次、前一次……的分數和日期時間、進步、🏆 多練習排行、鼓勵標章（雲端第 14 版）。
 // ・v3.83.0：⑤ 🎨 小畫家成績（雲端第 10 版）＋下載 CSV＋開啟 Google 試算表。
+// ・v3.134.0：⑦ 🔥 近七天熱衷排行（雲端第 17 版）：使用天數 40＋經驗值 40＋星星 20，只看七天內增加的。
 // ・?apptest=1：用假資料自我測試，結果寫在 <body data-stats-selftest>。
 (function () {
   'use strict';
@@ -75,7 +76,7 @@
     </div>${hourly === false ? '<p class="note">要每小時自動更新：在 Apps Script 編輯器上方選 <b>setupAnalysis</b>，按「執行」一次（第一次會要求授權）。沒設定也可以按「立刻更新」。</p>' : ''}
     ${res.left ? `<p class="note">這次還有 ${res.left} 位學生沒整理完（一次最多 150 位），下一小時會接著整理。</p>` : ''}
     <p class="note">資料只包含<b>有登入雲端（同步碼、信箱、Google）</b>的學生；只在自己平板玩、沒登入的學生雲端看不到（<b>檢定例外</b>：小畫家、Scratch 檢定沒登入也收得到成績）。</p></div>
-    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績'], ['scr', '⑥ 🧩 Scratch 成績'], ['restore', '⑦ 🕘 還原學生進度']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
+    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績'], ['scr', '⑥ 🧩 Scratch 成績'], ['restore', '⑦ 🕘 還原學生進度'], ['hot', '⑧ 🔥 近七天熱衷排行']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
   }
 
   // ① 總覽
@@ -480,10 +481,34 @@
     document.querySelectorAll('[data-tbr]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.tbr.split(',').map(Number), s = tbRes.list[x]; tbRestore(s, s.bk[y]); });
   }
 
+  // ⑦ 🔥 近七天熱衷排行（v3.134.0，老師 12-29；雲端第 17 版 hotRank_ 算好的 res.hot）
+  const favTxt = x => (x.fav || []).map(k => (SUBJ[k] || k).replace(/^\S+\s/, '')).join('、');
+  function hot(res) {
+    const H = res.hot;
+    if (!H || !H.list) return `<div class="card"><h2>🔥 近七天最熱衷的前 30 名</h2><p class="note">⚠️ 還沒有排行資料。請先按上面的「🔄 立刻更新」。${H && H.err ? '雲端這次沒有算成功：' + esc(H.err) : '還是沒有的話，表示雲端程式是舊版，要把第 17 版的 Code.gs 貼到 Apps Script 並部署新版本。'}</p></div>`;
+    const md = d => esc(String(d).slice(5).replace('-', '/')), approx = H.list.some(x => x.ap);
+    return `<div class="card"><h2>🔥 近七天最熱衷的前 30 名（${md(H.from)}～${md(H.to)}）</h2>
+      <p class="note">這七天有使用的學生一共 <b>${H.n}</b> 位。只算<b>這七天內增加的</b>，不看累積總數，所以新學生和老學生一樣公平。<b>名單是學生個資，請不要截圖外流。</b></p>
+      <div class="row noprint"><button id="hotCsv" ${H.list.length ? '' : 'disabled'}>⬇️ 下載排行（Excel 可開）</button><button id="hotMail" ${H.list.length ? '' : 'disabled'}>📋 複製這些信箱</button></div>
+      ${H.left ? `<p class="note">⚠️ 還有 ${H.left} 位學生的星星沒算完，下一小時會接著算，名次可能會變。</p>` : ''}
+      <div class="tablewrap"><table><tr><th class="n">名次</th><th>信箱</th><th>年班座號</th><th class="n">熱衷分數</th><th class="n">用了幾天</th><th class="n">經驗值</th><th class="n">星星</th><th class="n">登入次數（參考）</th><th>最常做的</th></tr>
+      ${H.list.map(x => `<tr><td class="n"><b>${x.no}</b></td><td>${esc(x.em)}</td><td>${esc(x.who)}</td><td class="n main"><b>${x.sc.toFixed(1)}</b><div class="small">${x.p[0]}＋${x.p[1]}＋${x.p[2]}</div></td><td class="n">${x.d} 天</td><td class="n">+${x.xp}</td><td class="n">+${x.st}${x.ap ? `<div class="small">※ 從 ${md(x.ap)} 起</div>` : ''}</td><td class="n">${x.lg}</td><td>${esc(favTxt(x))}</td></tr>`).join('') || '<tr><td colspan="9">這七天還沒有人使用</td></tr>'}</table></div>
+      ${approx ? '<p class="note">※ 這位學生沒有七天以前的備份，星星只能從那一天開始算，實際可能更多。每天有備份以後就會準。</p>' : ''}
+      <h3>分數怎麼算（滿分 100，表格裡的小字依序是三項得分）</h3>
+      <ul class="note"><li><b>使用天數 40 分</b>：七天裡有幾天在用，7 天都用拿滿分。</li><li><b>經驗值 40 分</b>：看這七天增加的經驗值，贏過越多同學分數越高。經驗值最能反映練習了多少。</li><li><b>星星 20 分</b>：看這七天賺到的星星，花掉的不扣。有些星星是禮物盒或扭蛋抽到的，有運氣成分，所以比重較低。</li>
+        <li><b>登入次數不計分</b>：學生登入過就會一直保持登入，天天用的學生可能只登入 1 次，用公用電腦的學生卻每次都要登入。所以改用「使用天數」，登入次數只列出來參考${H.lf ? `（從 ${md(H.lf)} 開始記錄）` : '（還沒有紀錄）'}。</li></ul>
+      ${(H.ex || []).length ? `<details class="noprint"><summary>沒有排進去的帳號（${H.ex.length} 個）</summary><p class="small">${H.ex.map(e => esc(e[0]) + '（' + esc(e[1]) + '）').join('、')}</p></details>` : ''}</div>`;
+  }
+  function hotCsv(res) {
+    const H = res.hot;
+    return saveCsv(`近七天熱衷排行_${H.from}_${H.to}.csv`, ['名次', '信箱', '年班座號', '熱衷分數', '七天用了幾天', '七天增加的經驗值', '七天賺到的星星', '七天登入次數（參考）', '天數得分（40）', '經驗值得分（40）', '星星得分（20）', '最後使用日', '最常做的', '備註'],
+      H.list.map(x => [x.no, x.em, x.who, x.sc, x.d, x.xp, x.st, x.lg, x.p[0], x.p[1], x.p[2], x.last, favTxt(x), x.ap ? '星星從 ' + x.ap + ' 起算' : '']));
+  }
+
   function render() {
     if (!RES) return;
     const res = RES.res;
-    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'paint' ? paint(res) : tab === 'scr' ? scr(res) : tab === 'restore' ? restore() : overview(res);
+    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'paint' ? paint(res) : tab === 'scr' ? scr(res) : tab === 'restore' ? restore() : tab === 'hot' ? hot(res) : overview(res);
     show(header(res, RES.hourly) + `<div class="pane">${body}</div>`);
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
     document.querySelectorAll('[data-sort]').forEach(th => th.onclick = () => { const k = th.dataset.sort; stuSort = { k, desc: stuSort.k === k ? !stuSort.desc : true }; render(); });
@@ -495,6 +520,8 @@
     const sc = $('scCls'); if (sc) { sc.onchange = () => { scrCls = sc.value; render(); }; $('scCsvD').onclick = () => scrCsv(res, 'd'); $('scCsvS').onclick = () => scrCsv(res, 's'); }
     const pc = $('stPcCsv'); if (pc) pc.onclick = () => paintCsv(res, 's');
     const pq = $('stPqCsv'); if (pq) pq.onclick = () => paintCsv(res, 'q');
+    const hc = $('hotCsv'); if (hc) hc.onclick = () => hotCsv(res);
+    const hm = $('hotMail'); if (hm) hm.onclick = async () => { const t = res.hot.list.map(x => x.em).join('\n'); try { await navigator.clipboard.writeText(t); hm.textContent = '✅ 複製好了'; } catch (e) { window.prompt('請按 Ctrl＋C 複製：', t.replace(/\n/g, ', ')); } };
     const sb = $('stSug'); if (sb) sb.onclick = async () => { const t = sugText(res); try { await navigator.clipboard.writeText(t); sb.textContent = '✅ 複製好了，貼給 Claude 吧'; } catch (e) { window.prompt('請按 Ctrl＋C 複製：', t); } };
     $('stRun').onclick = runNow;
   }
@@ -508,6 +535,7 @@
   };
   // v3.110.2：剛換新版雲端時，存著的還是舊程式整理的結果 → 打開這頁就自動重新整理一次（只試一次）。v3.111.0 起看 res.paint.att（第 15 版才有）
   let autoTried = false;
+  // （雲端第 17 版起另有 res.hot：每小時整理會自動算，或按「立刻更新」）
   function needsRefresh(res) { return !!(res && res.paint && !res.paint.att); }
   async function runNow() {
     const b = $('stRun'); if (b) { b.disabled = true; b.textContent = '整理中…（可能要 1 分鐘）'; }
@@ -630,6 +658,17 @@
         const c4 = scrCsv(fake, 'd'); scrCls = ''; const c5 = scrCsv(fake, 's'); ok(c4.length === 3 && /"待加強","精熟","待加強","精熟","舞台（第 1 章）"/.test(c4[2]) && c5.length === 5 && /192\.168\.1\.10/.test(c5[2]), 'Scratch：下載學習診斷、每次成績'); delete fake.scr;
       }
       delete fake.paint; RES.url = '';
+    }
+    { // 近七天熱衷排行
+      tab = 'hot'; render();
+      ok(/第 17 版/.test($('app').innerHTML) && !$('hotCsv'), '熱衷排行：雲端還沒第 17 版 → 說明要怎麼做');
+      fake.hot = { v: 1, from: '2026-12-13', to: '2026-12-19', n: 45, left: 0, lf: '2026-12-18', ex: [['vip@x.tw', '超級 VIP 展示帳號']], b: {},
+        list: [{ no: 1, em: 'a@x.tw', who: '4-3-12', sc: 100, d: 7, xp: 700, st: 80, lg: 1, last: '2026-12-19', ap: '', p: [40, 40, 20], fav: ['math', 'puzzle'] }, { no: 2, em: '<b>@x.tw', who: '', sc: 50.5, d: 3, xp: 90, st: 9, lg: 4, last: '2026-12-18', ap: '2026-12-16', p: [17.1, 23.4, 10], fav: [] }] };
+      render();
+      const h7 = $('app').innerHTML, c7 = hotCsv(fake);
+      ok(h7.includes('12/13～12/19') && h7.indexOf('a@x.tw') < h7.indexOf('&lt;b&gt;@x.tw') && h7.includes('從 12/16 起') && h7.includes('<b>45</b>') && h7.includes('數學教室、益智挑戰') && h7.includes('vip@x.tw（超級 VIP') && $('hotMail'), '熱衷排行：名次、日期範圍、從哪天起算、沒排進去的帳號');
+      ok(c7.length === 3 && /^"1","a@x.tw","4-3-12","100","7","700","80","1","40","40","20"/.test(c7[1]) && /星星從 2026-12-16 起算/.test(c7[2]), '熱衷排行：下載');
+      delete fake.hot;
     }
     tab = 'overview'; stuSort = { k: 'd', desc: true }; RES = null; show(''); topMsg('');
     const bad = out.filter(x => !x[0]);
