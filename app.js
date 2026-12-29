@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.141.0';
-  const APP_BUILD = '20261229-28';
+  const APP_VERSION = 'v3.144.0';
+  const APP_BUILD = '20261229-30';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1703,6 +1703,9 @@
     const pid = state.pets.current || 'dog:威爾斯柯基';
     // v3.116.0：🖼 我的立牌：表演才藝、被摸、吃東西時，左邊這一隻也跟著動
     const act = pid === 'standee' && window.PuppyStandee ? petAnim.act : null;
+    const fat = window.PuppyPetPlay ? window.PuppyPetPlay.fat() : 1;   // v3.144.0：胖瘦
+    ctx.save();
+    ctx.translate(110, 0); ctx.scale(fat, 1); ctx.translate(-110, 0);
     let moved = null;
     if (act) {
       const now = performance.now(), t = (now - act.t0) / 1000;
@@ -1712,6 +1715,7 @@
       act.last = now;
     }
     if (!moved) drawDogOnCanvas(ctx, 110, 108, 60, pid, curWear(), petAnim.mood, petAnim.bounce);
+    ctx.restore();
 
     // 飄動愛心
     petAnim.hearts.forEach(h => {
@@ -3726,9 +3730,11 @@
   function openExam(kind) {
     const P = window.PuppyPaint; if (!P || !P.openExam || P.inExam()) return;
     const RX = kind === 'read' && window.PuppyZhRead && window.PuppyZhRead._t.EX; if (kind === 'read' && (!RX || RX.isPlaying())) return;   // v3.138.0：閱讀評量
+    const LX = /^(go)?lib(low|mid|high)?$/.exec(kind), LM = window.PuppyZhLib; if (LX && (!LM || !LM.EXM || LM.EXM.isPlaying())) return;   // v3.143.0：圖書館探險隊、點燈任務
     if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
     if (RX) { switchTab('mandarin'); window.PuppyMandarin.open('read'); const x = document.getElementById('rdExam'); if (x) x.scrollIntoView({ block: 'center' }); return; }
+    if (LX) { switchTab('mandarin'); window.PuppyMandarin.open('lib'); if (LX[1]) LM.goBand(LX[2]); else LM.openExam(LX[2]); return; }
     switchTab('computer'); P.openExam(kind);
   }
   window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); });
@@ -3926,6 +3932,7 @@
       useItem: k => useItem(k),
       setPlayTab: k => { playTab = k; renderPlayground(); },
       petSay: (msg, mood) => petSay(msg, mood || 'normal'),
+      redraw: () => drawPetStage(),
       maxDogLevel: () => maxDogLevel(),
       isPetUnlocked: pid => isPetUnlocked(pid),
       wearAction: (id, after) => wearAction(id, () => { after(); renderPlayground(); }),          // v3.22.0：衣櫃
@@ -4793,6 +4800,27 @@
           ok(state.settings.pet_size === '大' && Math.abs(PI.getScale() - 1.4) < 1e-6, '大小：選「大」狗狗變大，而且記下來');
           PP.click('size:中');
           ok(Math.abs(PI.getScale() - 1.05) < 1e-6, '大小：「中」回到原本大小');
+          {   // v3.144.0：累積 500 顆星開放自己調大小（最大 2 倍）和胖瘦
+            const vip0 = state.vip, t0 = state.totals, s0 = state.stars, near = (a, b) => Math.abs(a - b) < 1e-6;
+            delete state.vip; state.totals = Object.assign({}, t0, { stars_earned: 499 }); state.stars = 3;
+            PP.click('size');
+            const h1 = PP.grid(); PP.click('fit:s:5'); PP.click('fit:w:5');
+            ok(h1.includes('還差 1 顆') && !h1.includes('data-ppfit') && !state.settings.pet_fit && near(PI.getFat(), 1), '大小胖瘦：累積 499 顆還不能調，會說還差幾顆');
+            state.totals.stars_earned = 500;
+            const h2 = PP.grid();
+            for (let i = 0; i < 40; i++) { PP.click('fit:s:5'); PP.click('fit:w:5'); }
+            ok(h2.includes('data-ppfit="s"') && near(PI.getScale(), 2.1) && near(PI.getFat(), 1.4), '大小胖瘦：累積 500 顆開放（花掉也算），最大 2 倍、最胖 140%');
+            const pk = PI.isPeek(); PI.setPeek(true); const big = PI.getScale(); PI.setPeek(false);
+            ok(near(big, 2.1) && near(PI.getScale(), 2.1), '大小胖瘦：坐角落再回來，還是學生選的大小'); PI.setPeek(pk);
+            for (let i = 0; i < 60; i++) { PP.click('fit:s:-5'); PP.click('fit:w:-5'); }
+            ok(near(PI.getScale(), 0.63) && near(PI.getFat(), 0.7), '大小胖瘦：最小 60%、最瘦 70%');
+            PP.click('size:大');
+            ok(near(PI.getScale(), 1.4) && near(PI.getFat(), 0.7), '大小胖瘦：按「大」就用固定大小，胖瘦留著');
+            PP.click('fit:reset');
+            ok(!state.settings.pet_fit && near(PI.getScale(), 1.05) && near(PI.getFat(), 1), '大小胖瘦：可以變回原本的樣子');
+            state.totals = t0; state.stars = s0; if (vip0) state.vip = vip0;
+            PP.reset(); PP.apply();
+          }
           PP.click('mute');
           ok(state.settings.pet_mute === true && window.PUPPY_SOUND_OFF === true, '寵物靜音：打開後狗狗不出聲');
           PP.click('mute');
@@ -5992,6 +6020,18 @@
           try { if (lbKeep === null) localStorage.removeItem('puppy_lib_band'); else localStorage.setItem('puppy_lib_band', lbKeep); } catch (e) { /* 忽略 */ }
           ok(q1 && q2 && q3, '圖書館探險隊：三個年級各有自己的課，每一堂都先有教材再練習、五個步驟都打得開；排書練習場每次出 3 本');
         }
+        {   // v3.143.0：圖書館點燈任務（30 分鐘檢測）
+          const EM = window.PuppyZhLib.EXM, ET = EM._t, PX = window.PuppyExams, kl = [ET.LIVE, ET.HIST, PX._t.KEY].map(k => localStorage.getItem(k)), lx = state.libx, s0 = state.stars, si = PX.signedIn; localStorage.removeItem(ET.LIVE); localStorage.removeItem(ET.HIST); delete state.libx; PX.signedIn = () => false;
+          window.PuppyMandarin.open('lib'); const out = ['low', 'mid', 'high'].map(b => {
+            ET.begin(b, '5年3班7號 測試甲'); const E = ET.exam(), lamps = md.querySelectorAll('.lx-lamps button').length === 5; ET.best(b).forEach((a, i) => { E.L.a[i] = Array.isArray(a) ? a.slice() : a; });
+            for (let i = 0; i < 20; i++) ET.move(i); const all = md.querySelectorAll('.lx-lamps .lit').length === 5; ET.finish('submit'); const r = ET.res(); return lamps && all && r.score === 100 && r.stars === 5 && r.ok === 20 && Object.values(r.cats).every(x => x === 20) && r.a.every(x => x === 0) && !r.qk.length && /100/.test(md.querySelector('.lx-score').textContent);
+          });
+          ET.begin('mid', '5年3班7號 測試甲'); const E2 = ET.exam(); E2.L.a[0] = 1; E2.L.a[2] = [1, 0, 2, 3, 4]; ET.finish('time'); const r2 = ET.res(), q = PX._t.get().slice(-1)[0], cl = !!(window.PUPPY_CLOUD || {}).scriptUrl;
+          ok(out.every(Boolean) && state.stars === s0 + 15, '圖書館點燈任務：三份全對都是 100 分、五盞燈都亮、第一次做完各 5 顆星星 ' + out.map(Number).join(''));
+          ok(r2.score === 3 && r2.a[0] === 1 && r2.a[2] === 2 && r2.a[1] === -1 && r2.qk.length === 18 && !r2.stars && ET.hist().every(h => !/測試甲/.test(h.who)) && !localStorage.getItem(ET.LIVE) && (!cl || (q && q.t === 'lib' && q.rec.f === 1)), '圖書館點燈任務：排順序照對的位置給分、沒作答記得出來、紀錄不留姓名、原本網址的成績會送給老師');
+          const mid0 = md.querySelector('#lxQuit'); if (mid0) mid0.click(); md.querySelector('#lbHall').click();
+          [ET.LIVE, ET.HIST, PX._t.KEY].forEach((k, i) => { if (kl[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, kl[i]); }); if (lx) state.libx = lx; else delete state.libx; state.stars = s0; PX.signedIn = si; saveState();
+        }
         ok(md1 && md2 && md3 && md4 && md5, '國語教室分頁：有 5 門課、進得去、玩的時候算「正在玩」、可以回國語教室；沒有混進互動實驗室，也不算嗶波的解鎖條件');
       }
       if (window.PuppySym) {
@@ -6551,6 +6591,14 @@
             T.startExam('5年3班7號 測試甲'); T.finishExam('submit'); const r = T.data().exam.hist.slice(-1)[0], q = PX._t.get().slice(-1)[0];
             const has = !!(window.PUPPY_CLOUD || {}).scriptUrl && !!q && q.id === r.gid && q.t === 'paint' && q.rec.who === '5年3班7號 測試甲' && q.rec.q.length === 24 && !!q.rec.dv && !('gid' in q.rec);
             ok(blank && (has || !(window.PUPPY_CLOUD || {}).scriptUrl) && PX.showWho('5年3班7號 測試甲') === '5年3班7號', '沒登入的檢定 v3.136.0：姓名欄是空白、成績放進待送匣、歷次紀錄不顯示姓名');
+            { // v3.143.0：分享版只顯示在螢幕；圖書館點燈任務
+              const sh0 = PX.shared(), n1 = PX._t.get().length; PX.setShare(1); const rs = PX.submit('paint', { who: '5年3班7號 測試甲' }), rl = PX.submit('lib', { who: '5年3班7號 測試甲' }, true);
+              T.setView('examIntro'); const nt = document.querySelector('#tab-computer [data-exnote]');
+              ok(PX.shared() && rs.sh === 1 && !rs.gid && !rs.dv && !rl.gid && PX._t.get().length === n1 && /沒有送出去/.test(PX.html(rs)) && nt && /只會顯示在螢幕上/.test(nt.textContent), '分享版 v3.143.0：沒登入交卷不送、不記裝置，畫面寫「只顯示在螢幕」');
+              PX.signedIn = () => true; const own = !PX.shared(); PX.signedIn = () => false; PX.setShare(0); T.setView('examIntro'); const bt = document.querySelector('#tab-computer [data-exshare]'); if (bt) bt.click();
+              ok(own && bt && PX.shared() && /只會顯示在螢幕上/.test(document.querySelector('#tab-computer [data-exnote]').textContent), '分享版 v3.143.0：有登入的學生不受影響；原本的網址可以改成只顯示在螢幕');
+              PX.setShare(sh0);
+            }
             PX.signedIn = () => true; const n0 = PX._t.get().length, r2 = PX.submit('paint', { who: 'x' }); ok(!r2.gid && !!r2.dv && PX._t.get().length === n0, '有登入的檢定 v3.136.0：成績跟著進度走，不會另外送一次');
             ok(PX._t.pickIp(['a.local', '127.0.0.1', '169.254.1.2', '8.8.8.8', '192.168.1.23']) === '192.168.1.23' && PX._t.pickIp(['abc.local']) === '', '電腦內部 IP v3.136.0：讀得到就挑內部位址，被瀏覽器藏起來就空白');
           } finally { PX.signedIn = si0; if (keepQ === null) localStorage.removeItem(PX._t.KEY); else localStorage.setItem(PX._t.KEY, keepQ); state.paintc = JSON.parse(keep); T.setView('hub'); }

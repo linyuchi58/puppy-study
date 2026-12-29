@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>圖書館探險隊｜給老師的分享說明</title>
+<meta name="description" content="國小圖書資訊利用教育自學教材：33 堂課和 30 分鐘檢測，不用登入、免費使用。">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8ec;color:#33291f;font:500 1.1rem/1.8 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}h1{font-size:2rem;line-height:1.4;margin:0 0 6px;color:#7a3e16}h2{font-size:1.4rem;margin:34px 0 8px;color:#7a3e16}
+p{margin:0 0 10px}a{color:#0b5cad}ul,ol{margin:0 0 10px;padding-left:1.5em}li{margin:4px 0}
+.l{background:#fff;border:2px solid #ecd3a8;border-radius:16px;padding:12px 16px;margin:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}.l b{font-size:1.15rem}.l code{display:block;font:500 .95rem/1.5 Consolas,monospace;overflow-wrap:anywhere;color:#5b4a3a}
+.l div:last-child{display:flex;gap:8px;flex-wrap:wrap}.b{font:inherit;font-weight:700;border:2px solid #8a4b2a;border-radius:12px;background:#fff;color:#7a3e16;min-height:48px;padding:6px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}.b.m{background:#8a4b2a;color:#fff}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #e3cda6;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f6e6cd}
+@media(max-width:640px){.l{grid-template-columns:1fr}h1{font-size:1.6rem}table{font-size:1rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>🏛️ 圖書館探險隊：給老師的分享說明</h1>
+<p>這是給國小學生自學的圖書資訊利用教材，一共 33 堂課，分低、中、高年級，還有每個年級一份 30 分鐘檢測。打開連結就能用，學生不用登入，也不用安裝。</p>
+
+<h2>把這兩個連結給學生</h2>
+<div class="l"><div><b>上課、自學</b><code data-u="#go=lib"></code></div><div><a class="b m" data-o="#go=lib">打開</a><button class="b" data-c="#go=lib">複製連結</button></div></div>
+<div class="l"><div><b>30 分鐘檢測（圖書館點燈任務）</b>
+<code>低年級、中年級、高年級各一個連結</code></div><div><button class="b" data-c="#exam=liblow">複製低年級</button><button class="b" data-c="#exam=libmid">複製中年級</button><button class="b" data-c="#exam=libhigh">複製高年級</button></div></div>
+<p id="m" role="status" style="font-weight:700;color:#1b5e20;min-height:1.8em"></p>
+
+<h2>成績怎麼收</h2>
+<ul>
+<li>學生做完會看到大大的分數，還有自己填的班級、座號、姓名。請老師走過去抄下來，或請學生把畫面拍給您。</li>
+<li>從上面的連結進來，成績<b>只會顯示在學生的螢幕上</b>，不會送到任何地方。學生填資料的那一頁會寫「這是分享版」；沒有看到這幾個字，請重新用上面的連結打開。</li>
+<li>「這台裝置最近的成績」留著最近 20 次的班級座號和分數，學生不小心關掉也找得回來。</li>
+</ul>
+
+<h2>一堂課怎麼上</h2>
+<ol><li>學生選自己的年級，再選一堂課。每堂大約 15 分鐘（估計）。</li><li>先看教材和示範，再動手玩，最後自己試幾題。</li><li>每完成一堂，自己的小圖書館就會亮起一座書架。</li></ol>
+<p>低年級的課文和檢測都有注音，也可以按 🔊 聽朗讀。</p>
+
+<h2>33 堂課</h2>
+<table><thead><tr><th>單元</th><th>低年級</th><th>中年級</th><th>高年級</th></tr></thead><tbody id="t"></tbody></table>
+
+<h2>檢測的內容</h2>
+<p>五個單元各 4 題，一共 20 題，滿分 100 分。題目不難，會用到選擇、分類和排順序。全部做完會列出每個單元的分數、答錯的題目和說明，也會建議可以再玩哪一堂。這是課堂用的小檢測，不是標準化測驗。</p>
+
+<h2>其他要知道的事</h2>
+<ul>
+<li>教材、故事、圖和題目都是另外編寫的，學習目標參考<a href="https://cirn.k12ea.gov.tw/web1186/List.aspx?fid=12453" rel="noopener">《國小圖書資訊利用教育教學綱要》</a>。</li>
+<li>同一個網站還有數學、電腦等其他活動。小畫家、Scratch 和閱讀的檢測，從分享連結進來也一樣只顯示成績。</li>
+<li>學生如果自己登入帳號，進度會存到這個網站的雲端。別的學校使用時，不需要登入。</li>
+<li><a href="./privacy.html">隱私權政策</a></li>
+</ul>
+</main>
+<script src="./zh_lib_data.js"></script><script src="./zh_lib_data2.js"></script><script src="./zh_lib_data3.js"></script><script src="./zh_lib_data4.js"></script>
+<script>
+(function () {
+  'use strict';
+  var base = location.origin + location.pathname.replace(/[^/]*$/, '') + '?share=1', m = document.getElementById('m');
+  document.querySelectorAll('[data-u]').forEach(function (e) { e.textContent = base + e.dataset.u; });
+  document.querySelectorAll('[data-o]').forEach(function (e) { e.href = base + e.dataset.o; e.target = '_blank'; e.rel = 'noopener'; });
+  document.querySelectorAll('[data-c]').forEach(function (e) { e.addEventListener('click', function () {
+    var u = base + e.dataset.c, ok = function () { m.textContent = '已複製：' + u; }, no = function () { m.textContent = '請自己選起來複製：' + u; };
+    try { navigator.clipboard.writeText(u).then(ok, no); } catch (x) { no(); }
+  }); });
+  var A = [{ b: 'low', unit: '圖書資源', topic: '書的結構' }, { b: 'mid', unit: '認識圖書館', topic: '索書號' }, { b: 'high', unit: '媒體識讀', topic: '網路資料評估' }].concat((window.PUPPY_LIB && window.PUPPY_LIB.more) || []);
+  document.getElementById('t').innerHTML = ['認識圖書館', '圖書資源', '媒體識讀', '閱讀課', '探究'].map(function (u) {
+    return '<tr><th>' + u + '</th>' + ['low', 'mid', 'high'].map(function (b) { return '<td>' + A.filter(function (l) { return l.b === b && l.unit === u; }).map(function (l) { return l.topic; }).join('<br>') + '</td>'; }).join('') + '</tr>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

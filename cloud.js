@@ -36,7 +36,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function app() { return window.PuppyApp; }
   function inExam() { return !!(window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()); }
-  const inTest = () => { const P = window.PuppyPaint; const R = window.PuppyZhRead; return inExam() || !!(P && P.inExam && P.inExam()) || !!(R && R._t.EX && R._t.EX.isPlaying()); };   // v3.136.0：小畫家、Scratch 檢定中也不跳出登入
+  const inTest = () => { const P = window.PuppyPaint; const R = window.PuppyZhRead; return inExam() || !!(P && P.inExam && P.inExam()) || !!(R && R._t.EX && R._t.EX.isPlaying()) || !!(window.PuppyZhLib && window.PuppyZhLib.EXM && window.PuppyZhLib.EXM.isPlaying()); };   // v3.136.0：小畫家、Scratch 檢定中也不跳出登入
   // 畫面上只顯示信箱的第一個字（同步碼給別人時，別人看不到完整信箱）
   function maskEmail(e) { const m = String(e || '').match(/^(.)[^@]*(@.+)$/); return m ? m[1] + '***' + m[2] : String(e || ''); }
   function hhmm(d) { const z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
@@ -394,10 +394,11 @@
   }
   const today = () => new Date().toDateString();
   // v3.136.0（老師 12-29）：來考檢定的不用登入，直接進去填班級座號
-  const examBtns = () => (window.PuppyExams ? `<div style="margin-top:14px;padding-top:12px;border-top:2px dashed #e6d8c8;"><div style="font-weight:900;margin-bottom:8px;">🎓 今天是來考檢定的？不用登入，直接考！</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-orange" data-gexam="paint" style="min-height:48px;">🎨 小畫家檢定</button><button class="btn btn-orange" data-gexam="scr" style="min-height:48px;">🧩 Scratch 檢測</button><button class="btn btn-orange" data-gexam="read" style="min-height:48px;">📖 閱讀評量</button></div></div>` : '');
+  const examBtns = () => (window.PuppyExams ? `<div style="margin-top:14px;padding-top:12px;border-top:2px dashed #e6d8c8;"><div style="font-weight:900;margin-bottom:8px;">🎓 今天是來考檢定的？不用登入，直接考！</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-orange" data-gexam="paint" style="min-height:48px;">🎨 小畫家檢定</button><button class="btn btn-orange" data-gexam="scr" style="min-height:48px;">🧩 Scratch 檢測</button><button class="btn btn-orange" data-gexam="read" style="min-height:48px;">📖 閱讀評量</button><button class="btn btn-orange" data-gexam="lib" style="min-height:48px;">🏮 圖書館檢測</button></div></div>` : '');
   // force＝學生自己按的；不然今天按過「先玩」、沒網路、測驗中都不問
   function gate(force) {
     if (!ON || meta || inTest() || document.getElementById('cloudOverlay')) return;
+    if (!force && window.PuppyExams && window.PuppyExams.shared()) return;   // v3.143.0：從分享連結來的別校學生，不問登入
     if (!force && (ssGet(SKIP_KEY) === today() || navigator.onLine === false || document.querySelector('#modalBackdrop.open'))) return;
     status = '';
     showOverlay(`
