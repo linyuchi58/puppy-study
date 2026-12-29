@@ -1,5 +1,5 @@
-// 《汪汪小精靈 學習小伙伴》📚 國語教室：🏛️ 圖書館探險隊（v3.139.0，先試做低、中、高年級各 1 堂）
-// 一堂課四步：接任務 → 動手玩 → 自己試 → 帶著走，大約 10 分鐘。內容在 zh_lib_data.js，低年級的注音在 zh_lib_zy.js。
+// 《汪汪小精靈 學習小伙伴》📚 國語教室：🏛️ 圖書館探險隊（v3.141.0：33 堂，分低、中、高年級）
+// 一堂課五步：接任務 → 先學會（圖解、例子、示範）→ 動手玩 → 自己試 → 帶著走，大約 15 分鐘。內容在 zh_lib_data.js（最早的 3 堂）和 zh_lib_data2.js 以後（用資料寫，玩法在 zh_lib_act.js），低年級的注音在 zh_lib_zy.js。
 // 星星只看「自己試」和要下判斷的題目第一次有沒有答對（R.one）；「動手玩」放錯沒有關係。
 // 每個年級各是一個 PuppyLabKit 模組，外面包一層選單（寫法和 zh_read.js 一樣）。
 (function () {
@@ -8,7 +8,7 @@
   const { shuffle, starsBy } = K, ZY = window.PUPPY_LIB_ZY || {};
   const plain = s => String(s).replace(/<[^>]*>/g, '');
 
-  const css = { id: 'lqCss', text: `
+  const css = { id: 'lqCss', text: window.PuppyLibActCss + `
 .lq{max-width:980px;margin:0 auto;color:#3b3229;font-size:1.15rem;line-height:1.75;text-align:left}
 .lq.low{font-size:1.4rem;line-height:1.95}
 .lq-steps{list-style:none;display:flex;gap:6px;margin:0 0 10px;padding:0;font-size:1rem;line-height:1.4}
@@ -65,6 +65,7 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
 .lq-chat{display:grid;gap:8px;margin:8px 0}.lq-chat div{border-radius:16px;padding:8px 14px;font-weight:700;max-width:80%}.lq-chat .me{background:#d0ebff;justify-self:end}.lq-chat .ai{background:#f1f3f5}
 .lq-map{width:100%;height:auto;display:block;border-radius:22px;margin-bottom:12px}
 .lq-hall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.lq-u{margin:16px 0 8px;font-size:1.35rem}
 .lq-go{font-family:inherit;text-align:left;border:3px solid var(--c);border-radius:20px;background:#fff;color:#3b3229;padding:14px 16px;cursor:pointer;line-height:1.6;box-shadow:0 5px 0 var(--c);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 .lq-go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--c)}
 .lq-go b{display:block;font-size:1.3rem;color:var(--c)}.lq-go em{font-style:normal;font-weight:900;background:var(--c);color:#fff;border-radius:99px;padding:1px 12px;font-size:.9rem}.lq-go small{display:block;font-size:.98rem;font-weight:700}
@@ -84,14 +85,14 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     return s.replace(/<[^>]*>|(「?)([\u4e00-\u9fff])([，。！？：；、」…]*)/g, (x, l, c, e) => { if (!c) return x; const h = l + zc(c, a[k++] || '') + e; return l || e ? `<span class="zn">${h}</span>` : h; });
   }
 
-  // ── 一堂課的外殼 ──：steps＝四個函式 (main, next)；R.one(ok) 記一題第一次有沒有答對
-  const NAMES = ['接任務', '動手玩', '自己試', '帶著走'];
+  // ── 一堂課的外殼 ──：steps＝五個函式 (main, next)；R.one(ok) 記一題第一次有沒有答對
+  const NAMES = ['接任務', '先學會', '動手玩', '自己試', '帶著走'];
   function run(g, low, steps) {
     const R = { n: 0, ok: 0, step: 0, one(ok) { R.n++; if (ok) R.ok++; } }, t = low ? z : (s => s);
     g.body.innerHTML = `<div class="lq${low ? ' low' : ''}"><ol class="lq-steps"></ol><div id="lqMain"></div></div>`;
     { const w = g.body.parentNode; w.classList.add('lq-on'); if (low) w.classList.add('lq-lo'); }
     const go = i => {
-      R.step = i; g.say(''); g.box.innerHTML = '';
+      R.step = i; R.key = null; g.say(''); g.box.innerHTML = '';
       g.q('.lq-steps').innerHTML = NAMES.map((n, k) => `<li class="${k === i ? 'on' : k < i ? 'ok' : ''}"${k === i ? ' aria-current="step"' : ''}>${k < i ? '✓ ' : k + 1 + ' '}${n}</li>`).join('');
       steps[i](g.q('#lqMain'), () => { if (i + 1 < steps.length) go(i + 1); else g.finish(starsBy(R.n - R.ok, 1, Math.ceil(R.n * .4))); }, R, t);
       if (i) top(g);
@@ -161,6 +162,7 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
   }
   const playBook = g => run(g, true, [
     tale(g, D.book, z, z(D.book.go) + ' ▶'),
+    teach(g, D.book, z),
     (el, next) => tags(g, el, OUT, D.book.out, () => tags(g, el, INN, D.book.inn, next)),
     (el, next, R) => guests(g, el, R, () => asks(g, el, [Object.assign({ pic: `<div class="lq-pg" style="grid-template-columns:min(320px,80vw);margin:0">${bookPart('toc').replace('role="button" tabindex="0"', '')}</div>` }, D.book.try1), D.book.try2], R, z, next)),
     card(g, D.book, z, z(D.book.done) + ' 🎉', z(D.book.cardTip))
@@ -238,6 +240,7 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
   }
   const playCall = g => run(g, false, [
     tale(g, D.call, s => s, '看懂書的地址 ▶'),
+    teach(g, D.call, same),
     (el, next, R) => label(g, el, R, () => { let i = 0; const nx = () => { if (i >= D.call.rounds.length) { next(); return; } const r = D.call.rounds[i++]; shelve(g, el, Object.assign({ btn: i < D.call.rounds.length ? '下一車 ▶' : '圖書館開門了 ▶' }, r), nx); }; nx(); }),
     (el, next, R) => hunt(g, el, R, next),
     card(g, D.call, s => s, '完成任務 🎉', '可以先抄下來。這是去圖書館做的，現在不用打勾。')
@@ -279,7 +282,6 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     };
     nx();
   }
-  const same = s => s;
   function aiAsk(g, el, R, done) { const a = D.web.ai; ask(g, el, Object.assign({ pic: `<div class="lq-chat" style="width:100%;text-align:left"><div class="me">🙋 ${a.ask}</div><div class="ai">🤖 ${a.say}</div></div>` }, a), R, same, done, { head: '小安也問了聊天機器人' }); }
   function lateral(g, el, R, done) {
     const n = D.web.inst;
@@ -290,28 +292,77 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     }, { head: '小安又找到一個網頁' });
   }
   const playWeb = g => run(g, false, [
-    tale(g, D.web, same, '開始查證 ▶'),
+    tale(g, D.web, same, '先學會怎麼查證 ▶'),
+    teach(g, D.web, same),
     (el, next, R) => pages(g, el, R, () => aiAsk(g, el, R, () => lateral(g, el, R, () => ask(g, el, D.web.cite, R, same, next)))),
     (el, next, R) => asks(g, el, D.web.more, R, same, next),
     card(g, D.web, same, '完成任務 🎉', '可以先抄下來。寫報告、查資料的時候再用。')
   ]);
 
+  // ── 「先學會」的圖 ──
+  const same = s => s;
+  const fig = h => `<div style="font-size:1.1rem;width:100%;pointer-events:none">${h}</div>`;
+  const still = h => h.replace(/ role="button" tabindex="0"/g, '');
+  const rowPic = ids => () => fig(`<div class="lq-row" style="padding-left:10px;padding-right:10px">${ids.map(i => bk(i)).join('')}</div>`);
+  const art = {
+    lb: () => fig(`<div style="display:grid;grid-template-columns:max-content max-content;gap:6px 16px;justify-content:center;align-items:center;font-weight:900">${[['388.5', '分類號：哪一類'], ['2610', '作者號：誰寫的'], ['v.2', '冊次號：第幾集']].map(x => `<span class="lq-want" style="font-size:1.5rem;text-align:center">${x[0]}</span><span style="text-align:left">👈 ${x[1]}</span>`).join('')}</div>`),
+    r1: rowPic(['star', 'leaf', 'cook']), r2: rowPic(['fish', 'shark', 'bird']), r3: rowPic(['s1', 's31', 's3', 's4']),
+    zig: () => `<svg viewBox="0 0 420 170" style="width:420px" aria-hidden="true">${[0, 1, 2].map(r => `<rect x="20" y="${46 + r * 52}" width="380" height="8" fill="#a0683a"/>${Array.from({ length: 15 }, (_, k) => `<rect x="${28 + k * 25}" y="${10 + r * 52}" width="19" height="36" rx="2" fill="${['#ffa8a8', '#ffe066', '#8ce99a', '#a5d8ff'][(k + r) % 4]}"/>`).join('')}`).join('')}<path d="M34 28H386L34 80H386L34 132H378" fill="none" stroke="#c92a2a" stroke-width="5" stroke-linejoin="round"/><path d="M392 132l-18-10v20z" fill="#c92a2a"/></svg>`,
+    six: () => fig(six({ who: 1, when: 1, where: 1, what: 1, why: 1, how: 1 }))
+  };
+  OUT.forEach(p => { art['bk-' + p] = () => fig(`<div class="lq-two"><div class="lq-cv">${OUT.map(q => still(bookPart(q)).replace('class="lq-pt', `style="${q === p ? '' : 'opacity:.3'}" class="lq-pt${q === p ? ' open' : ''}`)).join('')}</div></div>`); });
+  INN.forEach(p => { art['bk-' + p] = () => fig(`<div class="lq-pg" style="grid-template-columns:min(300px,80vw);justify-content:center;margin:0 auto">${still(bookPart(p))}</div>`); });
+  const ACT = window.PuppyLibAct({ btn, voice, V, asks, shuffle, art, U: D.ui, plain, same });
+  const teach = (g, D0, t) => (el, next, R) => ACT.teach(g, el, R, t, D0.teach, next);
+
+  // 第 2 期以後用的圖（圖裡沒有字，不用注音）
+  const svg = (w, h, x, W) => `<svg viewBox="0 0 ${w} ${h}" style="width:${W || w}px" aria-hidden="true">${x}</svg>`;
+  Object.assign(art, {
+    marker: () => svg(360, 130, `<rect y="112" width="360" height="12" fill="#a0683a"/>${[0, 1, 2, 5, 6, 7].map((k, i) => `<rect x="${40 + k * 34}" y="${22 + i % 3 * 6}" width="30" height="${90 - i % 3 * 6}" rx="3" fill="${['#ff8787', '#ffd43b', '#69db7c', '#74c0fc', '#b197fc', '#ffa94d'][i]}"/>`).join('')}<rect x="146" y="6" width="16" height="106" rx="3" fill="#fff" stroke="#c92a2a" stroke-width="4"/><path d="M180 96c30-60 60-70 110-60" fill="none" stroke="#8a4b2a" stroke-width="4" stroke-dasharray="7 6"/><rect x="292" y="24" width="34" height="80" rx="3" fill="#20c997" transform="rotate(14 309 64)"/>`),
+    knot: () => svg(360, 110, `<path d="M10 55H60M90 55H150M190 55H250M280 55H350" stroke="#a0683a" stroke-width="10" stroke-linecap="round"/>${[[75, 16], [170, 22], [265, 14]].map(k => `<circle cx="${k[0]}" cy="55" r="${k[1]}" fill="none" stroke="#a0683a" stroke-width="10"/><path d="M${k[0] - k[1]} 55l${k[1] * 2} ${k[1] - 6}" stroke="#7a4a22" stroke-width="8"/>`).join('')}`),
+    bone: () => svg(300, 140, '<ellipse cx="150" cy="72" rx="112" ry="62" fill="#ead9b5" stroke="#b79b6b" stroke-width="5"/><path d="M150 12v120M80 40q70 24 140 0M62 76q88 24 176 0M88 108q62 16 124 0" fill="none" stroke="#c9b184" stroke-width="4"/><g fill="none" stroke="#5b3a1a" stroke-width="5" stroke-linecap="round"><path d="M104 54v22M94 62h20M96 80l8-8 8 8"/><path d="M186 54a11 11 0 1 0 .1 0M186 60v10"/><path d="M116 100q10-14 20 0M170 98h22M181 90v18"/></g>'),
+    bamboo: () => svg(320, 140, `${Array.from({ length: 9 }, (_, k) => `<rect x="${16 + k * 32}" y="10" width="28" height="120" rx="4" fill="#e2c383" stroke="#9a7738" stroke-width="2"/><g stroke="#4a3416" stroke-width="4" stroke-linecap="round"><path d="M${24 + k * 32} 36h12M${30 + k * 32} 30v16M${24 + k * 32} 62h12M${25 + k * 32} 72h10M${30 + k * 32} 86v14M${24 + k * 32} 92h12"/></g>`).join('')}<path d="M10 24H306M10 116H306" stroke="#7a3e16" stroke-width="5"/>`),
+    ten: () => fig(`<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;font-weight:900;font-size:.95rem;line-height:1.4">${['總類', '哲學', '宗教', '科學', '應用科學', '社會科學', '中國史地', '世界史地', '語言文學', '藝術'].map((x, k) => `<div style="background:#f3e6d6;border-radius:10px;padding:5px 2px"><span style="font-size:1.4rem;color:#a34700">${k}00</span><br>${x}</div>`).join('')}</div>`),
+    opac: () => fig('<table class="lq-dt" style="max-width:520px;margin:0 auto"><tr><th>書名</th><td>一起打球</td></tr><tr><th>索書號</th><td>528.9 1160</td></tr><tr><th>放在哪裡</th><td>兒童書架</td></tr><tr><th>狀態</th><td style="background:#fff3bf">在架上　👈 先看這裡</td></tr></table>'),
+    cc: () => fig(`<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-weight:900">${[['BY', '姓名標示'], ['NC', '非商業性'], ['ND', '禁止改作'], ['SA', '相同方式分享']].map(x => `<div><span style="display:inline-block;width:56px;height:56px;line-height:48px;border:4px solid #222;border-radius:50%;font:900 1.25rem/48px Arial;background:#fff;box-sizing:border-box">${x[0]}</span><br>${x[1]}</div>`).join('')}</div>`)
+  });
+
+  // 第 3 期用的圖（只有中、高年級用，圖裡的字不用注音）
+  Object.assign(art, {
+    six2: () => fig(`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:520px;margin:0 auto">${[['何人', '是誰？'], ['何時', '什麼時候？'], ['何地', '在哪裡？'], ['何事', '發生什麼事？'], ['為何', '為什麼？'], ['如何', '怎麼做到的？']].map(x => `<div style="background:#1f6f8b;color:#fff;border-radius:12px;padding:6px 4px;line-height:1.5"><b style="color:#fff">${x[0]}</b><br>${x[1]}</div>`).join('')}</div>`),
+    shots: () => fig(`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:620px;margin:0 auto;font-weight:900">${[['遠景：看環境', '<g font-size="22"><text x="10" y="80">🌲</text><text x="34" y="84">🌲</text><text x="120" y="80">🌲</text></g><text x="82" y="88" font-size="16">👧</text>'], ['中景：看動作', '<text x="40" y="92" font-size="66">👧</text><text x="104" y="92" font-size="34">🐕</text>'], ['特寫：看表情', '<text x="14" y="106" font-size="112">👧</text>']].map(x => `<div><svg viewBox="0 0 160 100" style="width:100%;border:4px solid #222;border-radius:8px;background:#bfe6f5;box-sizing:border-box" aria-hidden="true">${x[1]}</svg>${x[0]}</div>`).join('')}</div>`),
+    hill: () => svg(420, 170, '<path d="M10 150H70L200 40L300 130H410" fill="none" stroke="#a0683a" stroke-width="8" stroke-linejoin="round"/><g font-size="17" font-weight="900" fill="#3b3229" text-anchor="middle"><text x="42" y="135">開始</text><text x="100" y="90">遇到問題</text><text x="205" y="26">最緊張</text><text x="305" y="90">想出辦法</text><text x="365" y="120">結果</text></g>'),
+    paper: () => fig(`<div class="lq-paper" style="margin:0 auto;font-size:1rem;line-height:1.5;text-align:left"><div class="s f" style="font-size:1.5rem;font-weight:900">① 老榕樹生日 全校唱歌慶祝</div><div class="s f" style="color:#5f5348">② 記者小安／學校報導</div><div class="s f"><b>③ 星光國小昨天在操場，替一百歲的老榕樹過生日。</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="s f">④ 三百多位學生圍著老樹唱歌，還送上自己畫的卡片⋯⋯</div><div class="s f" style="text-align:center"><span style="font-size:2.6rem">🌳🎂</span><br>⑤ 學生替老榕樹掛上卡片</div></div></div>`),
+    bar90: () => window.PuppyLibBars([['甲牌', 92], ['乙牌', 96]], 90, 98, '分'), bar0: () => window.PuppyLibBars([['甲牌', 92], ['乙牌', 96]], 0, 100, '分'),
+    table: () => fig('<table class="lq-dt" style="max-width:560px;margin:0 auto"><tr><th></th><th>住在哪裡</th><th>吃什麼</th></tr><tr><th>海馬</th><td>海草床、珊瑚礁</td><td>很小的蝦</td></tr><tr><th>水獺</th><td>河邊、水塘</td><td>魚、蝦、蟹</td></tr></table>')
+  });
+
+  // ════════════ 用資料寫的課（zh_lib_data2.js 以後）════════════
+  const seq = (g, t, list) => (el, next, R) => { let i = 0; const nx = () => { if (i >= list.length) { next(); return; } const a = list[i++]; el.innerHTML = ''; ACT[a.k](g, el, R, t, a, nx); }; nx(); };
+  const playMore = l => g => { const low = l.b === 'low', t = low ? z : same; run(g, low, [tale(g, l, t, t(l.go) + ' ▶'), teach(g, l, t), seq(g, t, l.play), seq(g, t, l.tr), card(g, l, t, low ? z(D.book.done) + ' 🎉' : '完成任務 🎉', low ? z(D.book.cardTip) : '可以先抄下來。這是離開電腦以後做的，現在不用打勾。')]); };
+
   // ════════════ 選單 ════════════
-  const L3 = [
-    { b: 'low', gr: '低年級', c: '#c2560c', id: 'lqBook', ico: '📖', short: '把書拼回去', unit: '書的結構', desc: '認識封面、書背、目次和版權頁', learn: z(D.book.learn), play: playBook, free: [] },
-    { b: 'mid', gr: '中年級', c: '#2b7a3a', id: 'lqCall', ico: '🚚', short: '送書回家', unit: '索書號', desc: '看懂書標，把書排回書架', learn: D.call.learn, play: playCall, free: [{ id: 'shelf', name: '📚 排書練習場', desc: '每次都不一樣，可以一直練', tip: '沒有分數，老師上課示範也好用。', play: playFree }] },
-    { b: 'high', gr: '高年級', c: '#5f3dc4', id: 'lqWeb', ico: '🔎', short: '小記者查證記', unit: '網路資料評估', desc: '用六何找線索，看看別人怎麼說', learn: D.web.learn, play: playWeb, free: [] }
-  ];
-  const MOD = L3.map(l => K.make({ pre: '圖書館探險隊・' + l.gr, voice: true, css, check: l.b === 'low' ? check : () => {}, intro: '', frees: l.free, groups: [{ h: l.gr, ids: [l.id] }], tasks: [{ id: l.id, ico: l.ico, short: l.short, desc: `${l.unit}：${l.desc}`, goal: `${l.unit}　大約 10 分鐘`, learn: l.learn, xp: 10, play: l.play }] }));
-  // 自己的小圖書館：完成一堂，那一區就亮燈
+  const BAND = { low: ['低年級', '#c2560c'], mid: ['中年級', '#2b7a3a'], high: ['高年級', '#5f3dc4'] }, UNITS = ['認識圖書館', '圖書資源', '媒體識讀', '閱讀課', '探究'];
+  const ALL = [
+    { b: 'low', id: 'lqBook', ico: '📖', short: '把書拼回去', unit: '圖書資源', topic: '書的結構', desc: '認識封面、書背、目次和版權頁', learn: D.book.learn, play: playBook },
+    { b: 'mid', id: 'lqCall', ico: '🚚', short: '送書回家', unit: '認識圖書館', topic: '索書號', desc: '看懂書標，把書排回書架', learn: D.call.learn, play: playCall },
+    { b: 'high', id: 'lqWeb', ico: '🔎', short: '小記者查證記', unit: '媒體識讀', topic: '網路資料評估', desc: '用六何找線索，看看別人怎麼說', learn: D.web.learn, play: playWeb }
+  ].concat((D.more || []).map(l => Object.assign({}, l, { play: playMore(l) })));
+  const BS = Object.keys(BAND);
+  const OFB = BS.map(b => UNITS.reduce((a, u) => a.concat(ALL.filter(l => l.b === b && l.unit === u)), []));
+  const MOD = BS.map((b, i) => K.make({ pre: '圖書館探險隊・' + BAND[b][0], voice: true, css, check: b === 'low' ? check : () => {}, intro: '', frees: b === 'mid' ? [{ id: 'shelf', name: '📚 排書練習場', desc: '每次都不一樣，可以一直練', tip: '沒有分數，老師上課示範也好用。', play: playFree }] : [], groups: [{ h: BAND[b][0], ids: OFB[i].map(l => l.id) }], tasks: OFB[i].map(l => ({ id: l.id, ico: l.ico, short: l.short, desc: `${l.topic}：${l.desc}`, goal: `${l.topic}　大約 15 分鐘`, learn: b === 'low' ? z(l.learn) : l.learn, xp: 10, play: l.play })) }));
+  let band = 'low'; try { const x = localStorage.getItem('puppy_lib_band'); if (BAND[x]) band = x; } catch (e) { /* 忽略 */ }
+  // 自己的小圖書館：一堂課一座書架，完成就亮燈
   function map(done) {
-    const x0 = [30, 330, 630];
-    return `<svg class="lq-map" viewBox="0 0 900 210" role="img" aria-label="我的小圖書館，${done.filter(Boolean).length} 區亮燈"><rect width="900" height="210" fill="#4a3528"/><rect y="182" width="900" height="28" fill="#7a5a3c"/>${L3.map((l, i) => { const x = x0[i], on = done[i], cs = ['#ff8787', '#ffd43b', '#69db7c', '#74c0fc', '#b197fc', '#ffa94d']; return `<g><rect x="${x}" y="34" width="240" height="150" rx="8" fill="${on ? '#fff3bf' : '#5e4a3c'}"/>${[0, 1].map(r => `${Array.from({ length: 9 }, (_, k) => `<rect x="${x + 14 + k * 24}" y="${52 + r * 66 + (k * 7) % 12}" width="18" height="${46 - (k * 7) % 12}" rx="2" fill="${on ? cs[(k + r * 2 + i) % 6] : '#7a685b'}"/>`).join('')}<rect x="${x + 6}" y="${98 + r * 66}" width="228" height="7" fill="${on ? '#a0683a' : '#463427'}"/>`).join('')}<path d="M${x + 120} 0v14" stroke="#ddd" stroke-width="3"/><path d="M${x + 98} 30q22-34 44 0z" fill="${on ? '#ffd43b' : '#8c7b6e'}"/>${on ? `<path d="M${x + 98} 30h44l50 150h-144z" fill="#ffe066" opacity=".22"/><text x="${x + 205}" y="178" font-size="34">${['🐰', '🐻', '🐱'][i]}</text>` : ''}</g>`; }).join('')}</svg>`;
+    const n = done.length, w = 860 / n, cs = ['#ff8787', '#ffd43b', '#69db7c', '#74c0fc', '#b197fc', '#ffa94d'], m = Math.floor((w - 22) / 15);
+    return `<svg class="lq-map" viewBox="0 0 900 200" role="img" aria-label="我的小圖書館，${n} 座書架，${done.filter(Boolean).length} 座亮燈"><rect width="900" height="200" fill="#4a3528"/><rect y="176" width="900" height="24" fill="#7a5a3c"/>${done.map((on, i) => { const x = 20 + i * w; return `<g><path d="M${x + w / 2} 0v10" stroke="#ddd" stroke-width="3"/><path d="M${x + w / 2 - 15} 24q15-28 30 0z" fill="${on ? '#ffd43b' : '#8c7b6e'}"/><rect x="${x + 4}" y="30" width="${w - 8}" height="146" rx="6" fill="${on ? '#fff3bf' : '#5e4a3c'}"/>${[0, 1, 2].map(r => `${Array.from({ length: m }, (_, k) => { const h = 34 - (k * 7 + r * 5) % 11; return `<rect x="${x + 11 + k * 15}" y="${72 + r * 46 - h}" width="12" height="${h}" rx="2" fill="${on ? cs[(k + r * 2 + i) % 6] : '#7a685b'}"/>`; }).join('')}<rect x="${x + 6}" y="${72 + r * 46}" width="${w - 12}" height="6" fill="${on ? '#a0683a' : '#463427'}"/>`).join('')}</g>`; }).join('')}</svg>`;
   }
-  function lowTexts() { const o = [], w = (x, k) => { if (typeof x === 'string') { if (!/^(front|spine|back|title|toc|copy)$/.test(x) && /[\u4e00-\u9fff]/.test(x)) o.push(x); } else if (x && typeof x === 'object') Object.keys(x).forEach(i => w(x[i], i)); }; w(D.book); return o; }
+  function lowTexts() { const o = [], w = (x, k) => { if (typeof x === 'string') { if (!/^(front|spine|back|title|toc|copy)$/.test(x) && /[\u4e00-\u9fff]/.test(x)) o.push(x); } else if (x && typeof x === 'object') Object.keys(x).forEach(i => w(x[i], i)); }; w(D.book); w(D.ui); (D.more || []).filter(l => l.b === 'low').forEach(w); return o; }
   function check(e) {
     lowTexts().forEach(s => { const t = plain(s), m = ZY[t]; if (!m || m.split(' ').length !== (t.match(/[\u4e00-\u9fff]/g) || []).length) e.push('少注音：' + t.slice(0, 10)); });
-    const qs = [D.book.try1, D.book.try2, D.call.last, D.web.ai, D.web.inst, D.web.cite].concat(D.call.lq, D.web.more);
+    [D.book, D.call, D.web].concat(D.more || []).forEach(x => { if (!x.teach || x.teach.length < 4 || x.teach.some(p => !p.h || !p.t.length) || !x.teach.some(p => p.dm)) e.push('少了先學會的教材：' + (x.short || '')); });
+    const qs = [D.book.try1, D.book.try2, D.call.last, D.web.ai, D.web.inst, D.web.cite].concat(D.call.lq, D.web.more, ...(D.more || []).map(l => [].concat(...l.play.concat(l.tr).filter(a => a.k === 'qs').map(a => a.list))));
+    checkMore(e);
     qs.forEach(q => { if (new Set(q.ch).size !== 3 || !q.why || q.bad.length !== 3 || q.bad[0] || !q.bad[1] || !q.bad[2]) e.push('題目不完整：' + q.q.slice(0, 10)); });
     if (qs.filter(q => q.ch[1].length < q.ch[0].length && q.ch[2].length < q.ch[0].length).length > qs.length / 2 + 1) e.push('正確答案太常是最長的');
     if (!['387.7', '388.5', '388.591', '388.8', '389'].every((x, i, a) => !i || parseFloat(a[i - 1]) < parseFloat(x))) e.push('分類號順序');
@@ -320,6 +371,27 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     D.web.pages.forEach(p => { if (p.L.filter(l => l[1]).length !== 3 || p.L.some(l => l[1] && (!D.SIX[l[1]] || !l[3]))) e.push('網頁線索：' + p.id); });
     if (D.book.guests.some(x => x[2].some(k => !D.book.parts[k]))) e.push('客人的答案');
   }
+  // 用資料寫的課：玩法存在、分類的答案有籃子、查詢題查得到、釣魚題的解答剛好釣到要的
+  function checkMore(e) {
+    const bad = (l, m) => e.push(l.short + '：' + m);
+    (D.more || []).forEach(l => {
+      if (!BAND[l.b] || !UNITS.includes(l.unit) || !l.learn || !l.todo.length || !l.tale.length) bad(l, '資料不完整');
+      if (!l.tr.some(a => a.k === 'qs')) bad(l, '沒有自己試的題目');
+      l.play.concat(l.tr).forEach(a => {
+        if (!ACT[a.k]) { bad(l, '沒有這種玩法 ' + a.k); return; }
+        if (a.k === 'sort') { a.items.forEach(x => { if (!a.bins.some(b => b[0] === x[2]) || !x[3]) bad(l, '分類 ' + x[1].slice(0, 8)); }); if (a.bins.length < 6 && a.bins.some(b => !a.items.some(x => x[2] === b[0]))) bad(l, '有空的籃子'); }
+        if (a.k === 'map' && !a.walk) a.qs.forEach(x => { if (!x[2].every(p => a.places[p])) bad(l, '地圖 ' + x[1]); });
+        if (a.k === 'sim') a.steps.forEach(x => { if (x.b.filter(b => b[1]).length !== 1) bad(l, '畫面 ' + x.h); });
+        if (a.k === 'opac') a.qs.forEach(x => { const b = a.books[x.ok]; if (!b || !x.kw.includes(x.k) || !(x.f === 0 ? b[0].includes(x.k) : x.f === 1 ? b[1] === x.k : b[3].includes(x.k))) bad(l, '查不到 ' + x.ok); });
+        if (a.k === 'fish') a.rounds.forEach(x => { const h = x.docs.filter(d => x.ok.every(w => d[1].includes(w))); if (!h.length || h.some(d => !d[2]) || h.length > (x.max || 4) || !x.ok.every(w => x.words.includes(w))) bad(l, '釣魚 ' + x.ok.join()); });
+        if (a.k === 'note' && (!a.rows.length || a.rows.some(r => !a.paras.some(p => p.includes(`{${r[1]}|`)) || !r[2]) || new Set(a.rows.map(r => r[1])).size !== a.rows.length)) bad(l, '筆記 ' + a.title);
+        if (a.k === 'story' && a.pages.some(p => !p.t.length || (p.find && (p.s.filter(x => x[4] === p.find.id).length !== 1 || !p.find.why || !p.find.hint)))) bad(l, '故事書');
+        if (a.k === 'build' && (!a.fin || a.slots.some(x => x.b.length < 3 || x.b.filter(b => b[1]).length !== 1 || x.b.some(b => !b[2])))) bad(l, '海報 ' + a.title);
+        if (a.k === 'week' && (a.ok.filter(x => x === 1).length !== a.need || a.ok.some((x, k) => x && a.days[k][2]) || a.ok.indexOf(2) < a.ok.lastIndexOf(1))) bad(l, '一週計畫');
+      });
+    });
+    if (new Set(ALL.map(l => l.id)).size !== ALL.length) e.push('關卡代號重複');
+  }
   let ctx = null;
   const allOf = k => [].concat(...MOD.map(m => m[k]));
   const api = {
@@ -327,19 +399,24 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     home(el) {
       if (!document.getElementById(css.id)) { const s = document.createElement('style'); s.id = css.id; s.textContent = css.text; document.head.appendChild(s); }
       MOD.forEach(m => m.leave());
-      const done = L3.map(l => ctx.wins(l.id) > 0);
-      el.innerHTML = `<p class="section-sub" style="margin-top:0">幫貓頭鷹館員完成任務，學會找書、認識書和查資料。每完成一堂，你的小圖書館就會<b>亮起一區</b>。</p>${map(done)}
-        <div class="lq-hall">${L3.map((l, i) => `<button class="lq-go" data-lq="${i}" style="--c:${l.c}"><em>${l.gr}</em><b>${l.ico} ${l.short}</b><small>${l.unit}：${l.desc}</small><small>⏱️ 約 10 分鐘　${done[i] ? '💡 已亮燈' : '還沒亮燈'}</small></button>`).join('')}</div>
-        <div class="lb-row"><button class="btn btn-soft" data-fr="1">📚 排書練習場（每次都不一樣）</button></div>
-        <p class="lk-note">這是試做的 3 堂課。學習目標參考<a href="https://cirn.k12ea.gov.tw/web1186/List.aspx?fid=12453" target="_blank" rel="noopener">《國小圖書資訊利用教育教學綱要》</a>，故事、圖和題目都是另外編寫的；故事裡的書、網站和醫院都不是真的。</p>`;
-      el.querySelectorAll('[data-lq]').forEach(b => b.addEventListener('click', () => { ctx.snd('tap'); MOD[+b.dataset.lq]._t.startTask(0); }));
-      el.querySelector('[data-fr]').addEventListener('click', () => { ctx.snd('tap'); MOD[1]._t.startFree('shelf'); });
+      const bi = BS.indexOf(band), Ls = OFB[bi], done = Ls.map(l => ctx.wins(l.id) > 0), n = done.filter(Boolean).length, c = BAND[band][1];
+      const total = ALL.filter(l => ctx.wins(l.id) > 0).length;
+      el.innerHTML = `<p class="section-sub" style="margin-top:0">每一堂都先教再練：先看教材和示範，再動手玩。每完成一堂，你的小圖書館就會<b>亮起一座書架</b>。</p>
+        <div class="lb-row" style="margin:0 0 10px">${BS.map(b => `<button class="btn ${b === band ? 'btn-orange' : 'btn-soft'}" data-lb="${b}"${b === band ? ' aria-pressed="true"' : ''}>${BAND[b][0]}</button>`).join('')}</div>
+        ${map(done)}<p class="section-sub" style="margin:0 0 6px">💡 ${BAND[band][0]}亮燈 ${n}／${Ls.length}　全部年級 ${total}／${ALL.length}</p>
+        ${UNITS.map(u => { const a = Ls.filter(l => l.unit === u); if (!a.length) return ''; return `<h3 class="lq-u" style="color:${c}">${u}${a.every(l => ctx.wins(l.id) > 0) ? ' 🏅' : ''}</h3><div class="lq-hall">${a.map(l => { const k = Ls.indexOf(l); return `<button class="lq-go" data-lq="${k}" style="--c:${c}"><em>${l.topic}</em><b>${l.ico} ${l.short}</b><small>${l.desc}</small><small>⏱️ 約 15 分鐘　${done[k] ? '💡 已亮燈' : '還沒亮燈'}</small></button>`; }).join('')}</div>${u === '閱讀課' ? '<div class="lb-row"><button class="btn btn-soft" data-rd="1">📖 想讀更多文章？去閱讀島練習</button></div>' : ''}`; }).join('')}
+        ${band === 'mid' ? '<div class="lb-row"><button class="btn btn-soft" data-fr="1">📚 排書練習場（每次都不一樣）</button></div>' : ''}
+        <p class="lk-note">學習目標參考<a href="https://cirn.k12ea.gov.tw/web1186/List.aspx?fid=12453" target="_blank" rel="noopener">《國小圖書資訊利用教育教學綱要》</a>，教材、故事、圖和題目都是另外編寫的；故事裡的書、網站和小鎮都是想像的；名人傳記那一堂的人物是真的。</p>`;
+      el.querySelectorAll('[data-lb]').forEach(b => b.addEventListener('click', () => { band = b.dataset.lb; try { localStorage.setItem('puppy_lib_band', band); } catch (e) { /* 忽略 */ } ctx.snd('tap'); api.home(el); }));
+      el.querySelectorAll('[data-lq]').forEach(b => b.addEventListener('click', () => { ctx.snd('tap'); MOD[bi]._t.startTask(+b.dataset.lq); }));
+      const rd = el.querySelector('[data-rd]'); if (rd) rd.addEventListener('click', () => { ctx.snd('tap'); window.PuppyMandarin.open('read'); });
+      const fr = el.querySelector('[data-fr]'); if (fr) fr.addEventListener('click', () => { ctx.snd('tap'); MOD[1]._t.startFree('shelf'); });
     },
     render() { const m = MOD.find(x => x._t.state()); if (m) m.render(); else ctx.back(); },
     isPlaying: () => MOD.some(m => m.isPlaying()),
     hide() { MOD.forEach(m => m.hide()); }, leave() { MOD.forEach(m => m.leave()); },
     LEVELS: allOf('LEVELS'), TASKS: allOf('TASKS'), FREES: allOf('FREES'),
-    _t: { errs: [], MOD, cmp, because, sorted, lowTexts, CASE, checkAll() { const e = []; MOD.forEach(m => { m._t.checkAll(); e.push(...m._t.errs); }); api._t.errs = e; return !e.length; } }
+    _t: { errs: [], MOD, ALL, OFB, cmp, because, sorted, lowTexts, CASE, checkAll() { const e = []; MOD.forEach(m => { m._t.checkAll(); e.push(...m._t.errs); }); api._t.errs = e; return !e.length; } }
   };
   window.PuppyZhLib = api;
 })();
