@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.144.0';
-  const APP_BUILD = '20261229-30';
+  const APP_VERSION = 'v3.144.1';
+  const APP_BUILD = '20261229-31';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1367,6 +1367,9 @@
       if (btn.id === 'btnPlayToggle') {
         state.settings.play_open = state.settings.play_open === false;
         saveState();
+        // 收起、打開後按鈕會換位置，狗狗剛好站在上面就請牠走開，才看得到字
+        const q = box.getBoundingClientRect(), PI = window.PuppyInteractive;
+        if (PI && PI.stepAside) PI.stepAside(q.left, q.right);
       } else if (btn.dataset.playtab) {
         playTab = btn.dataset.playtab;
         if (window.PuppyPetPlay) window.PuppyPetPlay.reset();
@@ -4550,6 +4553,8 @@
         ok(by('world').z === '世界' && /^地球/.test(by('earth').z) && shortGloss(by('school')) === '學校' && !vocabDB.tracks.kid.some(id => /魚群|女婿|修女|壞蛋|下流|支索|區域性/.test(shortGloss(vocabDB.byid[id]))), '英語解釋：world 是世界、earth 是地球，國小入門沒有會誤導的解釋');
         // v3.116.3：學生回報 hard 漏了「困難的」
         ok(shortGloss(by('hard')).includes('困難') && meaningClash(by('hard'), by('difficult')) && shortGloss(by('call')).includes('打電話') && shortGloss(by('find')).includes('找到'), '英語解釋：hard 有「困難的」，常用意思排在前面');
+        // v3.144.1：學生回報 week 寫成「周」（圓周、周圍才用這個字）
+        ok(by('week').z === '星期；週' && !vocabDB.words.some(w => /(^|[；，])周($|[；，])|[每上下本一]周|周[末日]/.test(w.z || '')) && by('bell').z === '鈴；鐘' && shortGloss(by('please')) === '請；拜託' && !/週日/.test(by('weekday').z), '英語解釋：星期的「週」沒有寫成「周」，please 有「拜託」');
         ok(TRACKS.every(([t]) => vocabDB.tracks[t].every(id => {
           const w = vocabDB.byid[id], d = pickDistractors(w, vocabDB.tracks[t], 3);
           return d.length === 3 && !d.some(x => meaningClash(w, x)) && new Set([w, ...d].map(shortGloss)).size === 4;
@@ -4815,6 +4820,25 @@
             ok(o1 && o2, '窄畫面：寵物卡片按一下打開，換分頁就收起來');
           }
           ok(PP.click('tidy') === false && PI.clearToys() === 0, '收玩具：地上的玩具都收起來');
+          // 百寶箱收起後，狗狗站在「打開」上面也要按得到（學生回報 2026-12-29）
+          {
+            const bc = document.body.classList, had = ['pet-hidden', 'pet-away'].filter(c => bc.contains(c));
+            had.forEach(c => bc.remove(c));
+            let at = null;
+            for (let y = window.innerHeight - 4; y > 0 && !at; y -= 8) for (let x = 4; x < window.innerWidth && !at; x += 8) if (PI.hitAt(x, y)) at = [x, y];
+            const tog = () => document.getElementById('btnPlayToggle'), shown = () => tog().getAttribute('aria-expanded');
+            const fire = (el, type) => { const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: at[0], clientY: at[1] }); el.dispatchEvent(ev); return ev; };
+            const press = () => { const el = tog(); fire(el, 'mousedown'); fire(el, 'mouseup'); fire(el, 'click'); };   // 在狗狗身上輕點一下
+            const o0 = shown();
+            if (at) press();
+            const o1 = shown();
+            if (at) press();
+            ok(!!at && o0 !== o1 && shown() === o0, '百寶箱：狗狗站在按鈕上面，收起後也可以再打開');
+            const held = !!at && fire(document.body, 'mousedown').defaultPrevented;
+            if (at) fire(document.body, 'mouseup');
+            ok(held, '百寶箱：按旁邊空的地方，照樣摸得到狗狗');
+            had.forEach(c => bc.add(c));
+          }
           PP.click('size:大');
           ok(state.settings.pet_size === '大' && Math.abs(PI.getScale() - 1.4) < 1e-6, '大小：選「大」狗狗變大，而且記下來');
           PP.click('size:中');
