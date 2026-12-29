@@ -285,6 +285,8 @@
   }
   const HUBS = [
     { id: 'cube', ico: '🟥', name: '魔術方塊', sub: '轉回六面同色' },
+    // v3.132.0（老師 12-29）：拼圖樂園：縣市、臺中各區、動物、樂器、世界、自己的圖
+    { id: 'jigsaw', ico: '🧩', name: '拼圖樂園', sub: '地圖、動物、樂器拼圖' },
     { id: 'tangram', ico: '🔺', name: '七巧板', sub: '7 片拼出圖形' },
     { id: 'gomoku', ico: '⚫', name: '五子棋', sub: '先連成 5 顆就贏' },
     // v3.71.0（老師 12-18）：跳棋、象棋（有小教室、跟狗狗下、兩人下）
@@ -329,7 +331,7 @@
     { id: 'quickdraw', ico: '✏️', name: '猜畫小遊戲', sub: 'Quick, Draw!（新分頁、不計獎勵）', url: 'https://quickdraw.withgoogle.com/?locale=zh_TW' }
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
-  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', checkers: 'PuppyCheckers', xiangqi: 'PuppyXiangqi', chess: 'PuppyChess', reversi: 'PuppyReversi', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet', domino: 'PuppyDomino', bubble: 'PuppyBubble', mech: 'PuppyMech', pipe: 'PuppyPipe' };
+  const SUBS = { jigsaw: 'PuppyJigsaw', tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', checkers: 'PuppyCheckers', xiangqi: 'PuppyXiangqi', chess: 'PuppyChess', reversi: 'PuppyReversi', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet', domino: 'PuppyDomino', bubble: 'PuppyBubble', mech: 'PuppyMech', pipe: 'PuppyPipe' };
   // v3.52.0：正在玩的遊戲叫什麼（今天紀錄用）
   function hubName() {
     const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);

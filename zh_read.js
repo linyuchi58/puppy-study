@@ -1,4 +1,4 @@
-// 《汪汪小精靈 學習小伙伴》📚 國語教室：🗺️ 閱讀島（低年級 8 關、中年級 40 關、高年級 8 關）
+// 《汪汪小精靈 學習小伙伴》📚 國語教室：🗺️ 閱讀島（低年級 24 關、中年級 80 關、高年級 40 關，加上挑戰遊戲 zh_read_game.js）
 // 8 座島：詞語、句子、尋寶（找訊息）、推理、重點、結構、評論、查證。選低、中、高年級，各有自己的文章和題目（zh_read_data.js）；低年級的字旁邊有注音（zh_read_zy.js）。文章和題目都是為這個網站新寫的原創內容，沒有取自任何書籍或網站。
 // 一關的流程：認識關鍵詞 → 一段一段讀（可以畫重點、聽）→ 答題（很確定／有點猜）→ 推理題要在文章裡點出證據 → 看看這次掉進哪些陷阱。
 // 答錯時先說明掉進哪一種陷阱、把要重讀的那一段標出來，再試一次；不直接給答案，也不比誰讀得快。
@@ -58,6 +58,10 @@
 .rd-isl summary::before{content:'▶';font-size:13px}.rd-isl[open] summary::before{content:'▼'}.rd-isl summary b{flex:1}.rd-isl summary::-webkit-details-marker{display:none}.rd-isl .pz-levels{margin-top:8px}
 .rd-lib summary{cursor:pointer;font-weight:900;color:#0b6e61;background:#e6f7f4;border-radius:14px;padding:10px 14px;margin-bottom:8px}
 .rd-sug{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:#fff9db;border:2px solid #ffe066;border-radius:16px;padding:8px 14px;margin:0 0 12px;font-weight:800;color:#5c4400}
+.rd-boss{display:flex;align-items:center;gap:12px;background:#2b2140;color:#fff;border-radius:18px;padding:8px 14px;margin-bottom:12px;text-align:left}
+.rd-boss>div{flex:1;min-width:0}.rd-boss small{font-weight:700;color:#ffe8a3;font-size:.95rem}.rd-bi{font-size:2.8rem;line-height:1.1}.rd-ht{white-space:nowrap}
+.rd-hp{display:flex;gap:3px;margin:4px 0}.rd-hp i{flex:1;max-width:44px;height:12px;border-radius:5px;background:#5a4d78}.rd-hp i.on{background:#ff6b6b}
+@media (max-width:560px){.rd-ht{white-space:normal;width:4.2em;font-size:.9rem;line-height:1.3}}
 @media (max-width:560px){.rd-band button small span{display:none}}
 @media (max-width:900px){.rd{grid-template-columns:minmax(0,1fr)}.rd.qs .rd-art{max-height:44vh;overflow:auto;-webkit-overflow-scrolling:touch}}` };
 
@@ -125,9 +129,23 @@
     S.show(1); draw();
   }
 
+  // 魔王長文上面的血條：答對一題魔王掉一格血；答錯少一顆愛心，愛心用完小狗會補，不會失敗
+  function hud(g, lv) {
+    const n = lv.Q.length, e = document.createElement('div'); let hp = n, h = 5, say = '答對一題，牠就掉一格血！';
+    e.className = 'rd-boss'; g.body.prepend(e);
+    const draw = k => { e.innerHTML = `<span class="rd-bi${k ? ' ' + k : ''}" aria-hidden="true">${hp ? lv.boss.ico : '💫'}</span><div><b>${lv.boss.name}</b><div class="rd-hp" role="img" aria-label="魔王還有 ${hp} 格血">${'<i class="on"></i>'.repeat(hp)}${'<i></i>'.repeat(n - hp)}</div><small>${say}</small></div><span class="rd-ht" role="img" aria-label="還有 ${h} 顆愛心">${'❤️'.repeat(h)}${'🤍'.repeat(5 - h)}</span>`; };
+    draw();
+    return {
+      hit() { hp--; say = hp ? '打中了！' : '你讀懂了整篇文章，魔王被打敗了！'; draw('lk-shake'); },
+      hurt() { h--; say = '小心，再看一次文章！'; if (h < 1) { h = 3; say = '🐶 小狗幫你補了 3 顆愛心，先回頭讀文章，再慢慢答。'; } draw(); },
+      get hp() { return hp; }, get hearts() { return h; }
+    };
+  }
+
   function play(lv) {
     return g => {
       const a = lv.art ? ART[lv.art] : null, low = lv.b === 'low', S = setup(g, a, low), z = S.z, help = needHelp(lv.b), R = g.st = { trap: {}, sureNo: 0, guessOk: 0, first: 0, i: 0 };
+      const boss = lv.boss ? hud(g, lv) : null;
       const start = () => { if (a) { S.show(a.P.length); g.q('.rd').classList.add('qs'); } ask(0); };
       const end = () => {
         const n = lv.Q.length, tr = Object.keys(R.trap).sort((x, y) => R.trap[y] - R.trap[x]);
@@ -135,17 +153,18 @@
           ${tr.length ? `<br>這次掉進的陷阱：${tr.map(k => `<b>${TRAP[k][0]}</b>（${R.trap[k]} 次）`).join('、')}<br>💡 ${TRAP[tr[0]][1]}` : '<br>一個陷阱都沒有掉進去，太棒了！'}
           ${R.sureNo ? `<br>🔎 有 ${R.sureNo} 題你說「很確定」，但第一次沒答對。下次選完再回頭看一次文章。` : ''}
           ${R.guessOk ? `<br>💪 有 ${R.guessOk} 題你說「有點猜」，其實第一次就答對了，可以對自己更有信心！` : ''}</div>`;
-        S.look && S.look(0); note(lv.id, R.first / n);
-        g.finish(starsBy(n - R.first, 1, Math.ceil(n / 2)));
+        S.look && S.look(0); if (!lv.game) note(lv.id, R.first / n);
+        (lv.end || ((x, s) => x.finish(s)))(g, starsBy(n - R.first, 1, Math.ceil(n / 2)));
       };
       const ask = i => {
         if (i >= lv.Q.length) { if (a && lv.gist) gist(g, S, a, end); else end(); return; }
         R.i = i; S.look && S.look(0); g.say('');
         let clean = true, opt0 = null;
         const q = lv.Q[i], head = `<div class="rd-no">第 ${i + 1}／${lv.Q.length} 題 <button class="lk-b" id="rdSay" style="padding:2px 10px;min-height:38px" title="唸題目" aria-label="唸題目">🔊</button></div><div>${z(q.q)}</div>`;
-        const slip = trap => { if (clean) { clean = false; g.misses++; } if (trap) R.trap[trap] = (R.trap[trap] || 0) + 1; g.ctx.snd('bad'); };
+        const slip = trap => { if (clean) { clean = false; g.misses++; } if (boss) boss.hurt(); if (trap) R.trap[trap] = (R.trap[trap] || 0) + 1; g.ctx.snd('bad'); };
         const next = why => {
           if (clean) R.first++;
+          if (boss) boss.hit();
           g.ctx.snd('hit'); S.pickOn && S.on && (S.on = () => {});
           hint(`✅ ${z(why)}`, 'ok');
           const r = document.createElement('div'); r.className = 'lb-row'; r.innerHTML = `<button class="btn btn-orange" id="rdNext">${i + 1 < lv.Q.length ? '下一題 ▶' : '完成 ▶'}</button>`; S.side.querySelector('.rd-q').appendChild(r);
@@ -196,7 +215,7 @@
           const m0 = g.misses, items = q.items.map((x, k) => ({ id: 'x' + k, name: z(x[0]), bin: x[1] }));
           g.sorter(g.q('#rdBin'), items, q.b.map(b => ({ id: b[0], name: z(b[1]), color: b[2] })), () => {
             const bad = g.misses - m0; g.misses = m0; g.say('');
-            if (bad) { clean = false; g.misses++; R.trap.mix = (R.trap.mix || 0) + bad; }
+            if (bad) { clean = false; g.misses++; if (boss) boss.hurt(); R.trap.mix = (R.trap.mix || 0) + bad; }
             next(q.why);
           });
         }
@@ -221,8 +240,8 @@
   // 每篇文章第一次出現的那一關，最後加「一句話說重點」
   { const seen = {}; LV.forEach(l => { if (l.art && !seen[l.art]) { seen[l.art] = 1; l.gist = true; } }); }
 
-  function check(e) {
-    LV.forEach(l => {
+  function checkLv(e, L) {
+    L.forEach(l => {
       const a = l.art && ART[l.art], ids = a ? sents(a) : {};
       if (l.art && !a) { e.push(`${l.short} 找不到文章`); return; }
       if (!ISL[l.isl]) e.push(`${l.short} 沒有島`);
@@ -237,12 +256,15 @@
         if (q.k === 'bins' && q.items.some(x => !q.b.some(b => b[0] === x[1]))) e.push(`${w} 分類籃子不對`);
       });
     });
+    // 低年級每一句都要有注音，而且數量和國字一樣多
+    const zc1 = (s, w) => { const t = plain(s), m = ZY[t]; if (!m || m.split(' ').length !== (t.match(/[\u4e00-\u9fff]/g) || []).length) e.push(`${w} 少注音：${t.slice(0, 8)}`); };
+    L.filter(l => l.b === 'low').forEach(l => { const a = l.art && ART[l.art]; if (a) [].concat(a.t, a.gist, ...a.w, ...a.P, a.h || []).forEach(s => zc1(s, l.short)); l.Q.forEach(q => [].concat(q.q, q.why, q.hint || [], q.k === 'c' ? [q.ok].concat(...q.bad.map(b => [b[0], b[2]])) : [], q.list || [], (q.b || []).map(b => b[1]), (q.items || []).map(x => x[0])).forEach(s => zc1(s, l.short))); });
+  }
+  function check(e) {
+    checkLv(e, LV);
     // 表格每一列的格數要和標題一樣，真的畫出來也要一樣
     Object.keys(ART).forEach(k => { const a = ART[k], n = a.tb && a.tb.head.length; if (n && (a.tb.rows.some(x => x.length !== n) || (artHtml(a, a.P.length).match(/<td>/g) || []).length !== n * a.tb.rows.length)) e.push(`《${a.t}》表格少一欄`); if (a.h && a.h.length !== a.P.length) e.push(`《${a.t}》小標題數量不對`); });
     if (new Set(LV.map(l => l.id)).size !== LV.length) e.push('關卡代號重複');
-    // 低年級每一句都要有注音，而且數量和國字一樣多
-    const zc1 = (s, w) => { const t = plain(s), m = ZY[t]; if (!m || m.split(' ').length !== (t.match(/[\u4e00-\u9fff]/g) || []).length) e.push(`${w} 少注音：${t.slice(0, 8)}`); };
-    LV.filter(l => l.b === 'low').forEach(l => { const a = l.art && ART[l.art]; if (a) [].concat(a.t, a.gist, ...a.w, ...a.P, a.h || []).forEach(s => zc1(s, l.short)); l.Q.forEach(q => [].concat(q.q, q.why, q.hint || [], q.k === 'c' ? [q.ok].concat(...q.bad.map(b => [b[0], b[2]])) : [], q.list || [], (q.b || []).map(b => b[1]), (q.items || []).map(x => x[0])).forEach(s => zc1(s, l.short))); });
     const all = [].concat(...LV.map(l => l.Q.map(q => l.b + (l.art || '') + plain(q.q)))); if (new Set(all).size !== all.length) e.push('題目重複');
     if (Object.keys(ISL).some(k => BANDS.some(b => !LV.some(l => l.isl === k && l.b === b[0])))) e.push('有的島沒有關卡');
     // 正確答案不能老是最長的那一個，不然不讀文章也猜得到
@@ -290,6 +312,9 @@
       tasks: L.map(l => ({ id: l.id, ico: l.ico, short: l.short, desc: (L.length > 8 ? `【${DN[dOf(l)]}】` : `${ISL[l.isl][0]}　`) + (l.art ? `《${ART[l.art].t}》` : '') + l.desc, goal: `${ISL[l.isl][0]}　${l.desc}`, learn: l.learn, xp: 8, play: play(l) }))
     });
   });
+  // 挑戰遊戲（zh_read_game.js）：每個年級也各是一個模組
+  const GM = window.PUPPY_READ_GAMES ? window.PUPPY_READ_GAMES({ K, DATA, css, setup, artHtml, play, zy, plain, ZY, check: checkLv, ctx: () => ctx }) : null;
+  const MODS = [].concat(...BANDS.map(x => GM ? [MOD[x[0]], GM[x[0]]] : [MOD[x[0]]]));
   // 先看上次選的；沒選過就照網站上面選的年級（國中以上從高年級開始）
   let band = null, ctx = null;
   function pickBand() {
@@ -297,15 +322,16 @@
     if (!MOD[v]) { const gs = document.getElementById('gradeSelect'); v = gs && gs.value; if (v === 'jh' || v === 'sh') v = 'high'; }
     return MOD[v] ? v : 'mid';
   }
-  const all = k => [].concat(...BANDS.map(x => MOD[x[0]][k]));
+  const all = k => [].concat(...MODS.map(m => m[k]));
   const api = {
-    attach(c) { ctx = c; BANDS.forEach(x => MOD[x[0]].attach(c)); },
+    attach(c) { ctx = c; MODS.forEach(m => m.attach(c)); },
     home(el) {
       band = band || pickBand();
       if (!document.getElementById(css.id)) { const s = document.createElement('style'); s.id = css.id; s.textContent = css.text; document.head.appendChild(s); }
-      el.innerHTML = `<div class="rd-band" role="group" aria-label="選年級">${BANDS.map(x => { const L = MOD[x[0]].LEVELS, n = L.filter(l => ctx.wins(l.id) > 0).length; return `<button data-band="${x[0]}" class="${x[0] === band ? 'on' : ''}" aria-pressed="${x[0] === band}" style="--bc:${x[4]}"><b>${x[1]}</b><small>${x[2]}<span>・${x[3]}</span></small><small>🏆 ${n}／${L.length} 關</small></button>`; }).join('')}</div><div id="rdSug"></div><div id="rdHome"></div>`;
+      el.innerHTML = `<div class="rd-band" role="group" aria-label="選年級">${BANDS.map(x => { const L = MOD[x[0]].LEVELS, n = L.filter(l => ctx.wins(l.id) > 0).length; return `<button data-band="${x[0]}" class="${x[0] === band ? 'on' : ''}" aria-pressed="${x[0] === band}" style="--bc:${x[4]}"><b>${x[1]}</b><small>${x[2]}<span>・${x[3]}</span></small><small>🏆 ${n}／${L.length} 關</small></button>`; }).join('')}</div><div id="rdSug"></div><div id="rdGame"></div><div id="rdHome"></div>`;
       el.querySelectorAll('[data-band]').forEach(b => b.addEventListener('click', () => { band = b.dataset.band; try { localStorage.setItem('puppy_read_band', band); } catch (e) { /* 忽略 */ } ctx.snd('tap'); api.home(el); }));
       MOD[band].home(el.querySelector('#rdHome'));
+      if (GM) GM[band].tiles(el.querySelector('#rdGame'));
       // 文章多的時候，圖書館先收起來，關卡才不會被擠到下面
       const hm = el.querySelector('#rdHome'), fh = hm.querySelector('h4'), fl = hm.querySelector('.pz-levels');
       if (MOD[band].FREES.length > 6 && fh && fl) { const dt = document.createElement('details'); dt.className = 'rd-lib'; dt.innerHTML = `<summary>${fh.innerHTML}　共 ${MOD[band].FREES.length} 篇，點這裡打開</summary>`; fh.replaceWith(dt); dt.appendChild(fl); }
@@ -324,11 +350,11 @@
         box.querySelector('#rdSugGo').addEventListener('click', () => { ctx.snd('tap'); MOD[band]._t.startTask(MOD[band].TASKS.findIndex(t => t.id === g.l.id)); });
       } else box.innerHTML = `<div class="rd-sug"><span>🎉 這個年級的關卡全部過關了！${band === 'high' ? '可以回頭挑戰還沒拿到三顆星的。' : '可以試試上面更高的年級。'}</span></div>`;
     },
-    render() { MOD[band || pickBand()].render(); },
-    isPlaying: () => BANDS.some(x => MOD[x[0]].isPlaying()),
-    hide() { BANDS.forEach(x => MOD[x[0]].hide()); }, leave() { BANDS.forEach(x => MOD[x[0]].leave()); },
+    render() { (MODS.find(m => m._t.state()) || MOD[band || pickBand()]).render(); },
+    isPlaying: () => MODS.some(m => m.isPlaying()),
+    hide() { MODS.forEach(m => m.hide()); }, leave() { MODS.forEach(m => m.leave()); },
     LEVELS: all('LEVELS'), TASKS: all('TASKS'), FREES: all('FREES'),
-    _t: { ART, LV, TRAP, ISL, MOD, BANDS, ZY, zy, suggest, needHelp, dOf, errs: [], band: b => { band = b; }, checkAll() { const e = []; BANDS.forEach(x => { const t = MOD[x[0]]._t; t.checkAll(); e.push(...t.errs); }); api._t.errs = e; return !e.length; } }
+    _t: { ART, LV, TRAP, ISL, MOD, GM, BANDS, ZY, zy, suggest, needHelp, dOf, errs: [], band: b => { band = b; }, checkAll() { const e = []; MODS.forEach(m => { m._t.checkAll(); e.push(...m._t.errs); }); api._t.errs = e; return !e.length; } }
   };
   window.PuppyZhRead = api;
 })();
