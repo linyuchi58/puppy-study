@@ -253,6 +253,7 @@
         if (t.type === 'pick') { if (Q.opts.length !== 4 || t.mis.length !== 3) bad.push(`${at} 選項數不對`); if (Q.opts.every(o => o.t) && new Set(Q.opts.map(o => o.t)).size !== 4) bad.push(`${at} 有重複的選項`); }
         if (t.type === 'code') { if (score(k, f, Q.code()).g) bad.push(`${at} 原本的程式就有分數`); const S = Q.test(Q.code()); if (Q.items.some(i => i[2](S))) bad.push(`${at} 原本的程式已經做到某一項`); if (Q.items.length !== t.mis.length || sum(Q.items, i => i[1]) !== t.pts) bad.push(`${at} 評分項目不對`); }
         if (/data_(add|delete|item|length)/.test(JSON.stringify([Q.code && typeof Q.code === 'function' ? Q.code() : Q.code, Q.codes]))) bad.push(`${at} 用到清單`);
+        if (t.type === 'spot' && !(Q.at[0] % 50 === 0 && Q.at[1] % 50 === 0 && Math.abs(Q.at[0]) <= 200 && Math.abs(Q.at[1]) <= 150)) bad.push(`${at} 答案不在格線的交叉點上`);
       });
     });
     return bad;

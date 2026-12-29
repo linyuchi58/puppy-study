@@ -154,13 +154,28 @@
     el.insertAdjacentHTML('beforeend', '<p class="sx-tip">👈 先點左邊的積木，再點右邊的說明。數字一樣的就是配成一對，可以重新配。</p>'); sel = leftO.find(i => a[i] < 0); if (sel == null) sel = -1; show();
   }
   // ── 📍 點舞台 ──
+  // v3.138.1（老師 12-29）：圖釘的尖端和滑鼠位置對不起來、很難點準 → 改成準星，中心就是滑鼠的位置，自動對齊格線的交叉點；可以點、拖、按方向鍵。
+  // 故意不顯示座標數字：這一題考的就是「會不會看座標」，寫出數字就變成對答案了；只拉出兩條線，讓學生自己對軸上的數字。答案都要在交叉點上（自動測試會檢查）
+  const SNAP = 50, snap = (v, m) => Math.max(-m, Math.min(m, Math.round(v / SNAP) * SNAP)) || 0;
   function spot(el, q, k) {
-    el.innerHTML = '<div class="sx-two"><div class="sx-codeb"></div><div><div class="sx-stage"><canvas class="sk-cv" width="960" height="720" role="img" aria-label="舞台，請點出位置"></canvas><b class="sx-pin" hidden>📍</b></div><p class="sx-tip">在舞台上點一下就會插上圖釘，點別的地方可以改。</p></div></div>';
+    el.innerHTML = `<div class="sx-two sx-spot"><div class="sx-codeb"></div><div><div class="sx-stage"><canvas class="sk-cv" width="960" height="720" tabindex="0" role="application" aria-label="舞台，請點出位置，也可以用方向鍵移動"></canvas><svg class="sx-aim" viewBox="-240 -180 480 360" aria-hidden="true"><circle class="hov" r="9" hidden></circle><g class="on" hidden><path class="ln"></path><circle r="11"></circle><path class="cr" d="M-17 0H-5M5 0H17M0 -17V-5M0 5V17"></path><circle class="dot" r="2.6"></circle></g></svg></div><p class="sx-tip">點一下，準星會自動對齊格線的交叉點。也可以按住拖${matchMedia('(pointer: fine)').matches ? '，或按方向鍵移動' : ''}。</p></div></div>`;
     el.querySelector('.sx-codeb').appendChild(blocks(q.code, names(q), 1.1));
-    const cv = el.querySelector('canvas'), pin = el.querySelector('.sx-pin'), L = { back: q.back, grid: true, actors: q.actor ? [q.actor] : [] }, w = K.World(L, {}, {});
-    const show = () => { const a = X && X.ans[k]; pin.hidden = !a; if (a) { pin.style.left = (a[0] + 240) / 4.8 + '%'; pin.style.top = (180 - a[1]) / 3.6 + '%'; } };
-    let n = 0; const go = () => { if (!cv.isConnected) return; K.draw(cv, w, L); if (++n < 20) setTimeout(go, 100); }; go(); show();
-    cv.addEventListener('click', ev => { const r = cv.getBoundingClientRect(); setAns([Math.round((ev.clientX - r.left) / r.width * 480 - 240), Math.round(180 - (ev.clientY - r.top) / r.height * 360)]); show(); });
+    const cv = el.querySelector('canvas'), S = el.querySelector('.sx-aim'), on = S.querySelector('.on'), hov = S.querySelector('.hov'), L = { back: q.back, grid: true, actors: q.actor ? [q.actor] : [] }, w = K.World(L, {}, {});
+    const vis = (e, v) => { if (v) e.removeAttribute('hidden'); else e.setAttribute('hidden', ''); };
+    const show = () => {
+      const a = X && X.ans[k]; vis(on, !!a); if (!a) return;
+      on.setAttribute('transform', `translate(${a[0]} ${-a[1]})`); on.querySelector('.ln').setAttribute('d', `M0 0H${-a[0]}M0 0V${a[1]}`);   // 兩條線拉到 x 軸、y 軸
+    };
+    const at = ev => { const r = S.getBoundingClientRect(); return [snap((ev.clientX - r.left) / r.width * 480 - 240, 200), snap(180 - (ev.clientY - r.top) / r.height * 360, 150)]; };
+    const put = p => { const a = X.ans[k]; if (a && a[0] === p[0] && a[1] === p[1]) return; setAns(p); show(); };
+    let n = 0, drag = false; const go = () => { if (!cv.isConnected) return; K.draw(cv, w, L); if (++n < 20) setTimeout(go, 100); }; go(); show();
+    cv.addEventListener('pointerdown', ev => { if (ev.button) return; drag = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ } vis(hov, false); put(at(ev)); });
+    cv.addEventListener('pointermove', ev => { const p = at(ev); if (drag) { put(p); return; } if (ev.pointerType !== 'mouse') return; hov.setAttribute('cx', p[0]); hov.setAttribute('cy', -p[1]); vis(hov, true); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => cv.addEventListener(t, () => { drag = false; })); cv.addEventListener('pointerleave', () => vis(hov, false));
+    cv.addEventListener('keydown', ev => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key]; if (!d) return; ev.preventDefault();
+      const a = X.ans[k]; put(a ? [snap(a[0] + d[0] * SNAP, 200), snap(a[1] + d[1] * SNAP, 150)] : [0, 0]);
+    });
   }
 
   // ── ↕️ 排順序 ──
@@ -384,7 +399,7 @@
 .sx-form{background:#fff1cc;color:#6a4a00;border-radius:10px;padding:3px 10px;font-weight:bold}
 .sx-play .pc-qdots button.sx-a{background:#4c6ef5;border-color:#4c6ef5;color:#fff}.sx-play .pc-qdots{max-width:700px}.sx-play .pc-qdots button{width:29px;height:29px}
 .sx-items{margin:4px 0 0;padding-left:1.3em;line-height:1.7;display:flex;flex-wrap:wrap;gap:0 28px}
-.sx-nav{position:sticky;bottom:0;z-index:5;background:#fff;padding:8px 0 4px;box-shadow:0 24px 0 #fff;display:flex;gap:10px;justify-content:space-between;margin-top:12px}.sx-nav .btn{min-height:48px;min-width:130px}.sx-nav .btn:disabled{opacity:.4}
+.sx-nav{position:sticky;bottom:0;z-index:5;background:#fff;padding:8px 0 4px;box-shadow:0 12px 0 #fff;display:flex;gap:10px;justify-content:space-between;margin-top:12px}.sx-nav .btn{min-height:48px;min-width:130px}.sx-nav .btn:disabled{opacity:.4}
 .sx-code .sx-nav{position:static;box-shadow:none}
 .sx-tip{margin:8px 0 0;color:#6a5a7a;font-size:.95rem}
 .sx-bl{display:block;position:static;height:auto;overflow:visible;line-height:0;min-width:0}.sx-bl .blocklySvg{position:static;background:none;border:0;display:block;overflow:visible}.sx-bl *{cursor:inherit!important}
@@ -397,7 +412,9 @@
 .sx-codeb,.sx-tapb,.sx-order>section{background:#faf8ff;border:2px solid #e4dcef;border-radius:16px;padding:14px;min-width:0;overflow-x:auto}
 .sx-codes{display:flex;flex-wrap:wrap;gap:18px 30px}.sx-codes h4,.sx-order h4,.sx-dia h4{margin:0 0 10px;display:flex;align-items:center;gap:8px;font-size:1.05rem}.sx-codes h4 img{width:40px;height:32px;object-fit:contain}
 .sx-opts{display:grid;gap:10px}.sx-opts.g2{grid-template-columns:1fr 1fr}.sx-o.sel i{background:#e07a00;border:2px solid #e07a00;color:#fff}.sx-pic{flex-direction:column;align-items:center;position:relative}.sx-pic i{width:32px;position:absolute;left:10px;top:10px}.sx-svg{width:150px;max-width:80%;display:flex;justify-content:center}.sx-svg svg{width:100%}
-.sx-stage{position:relative}.sx-stage canvas{cursor:crosshair}.sx-pin{position:absolute;transform:translate(-50%,-92%);font-size:2.4rem;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.sx-stage{position:relative}.sx-stage canvas{cursor:crosshair}.sx-stage canvas[tabindex]{touch-action:none}@media(max-width:599px){.sx-stage canvas[tabindex]{touch-action:pan-y}}.sx-aim{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none;overflow:visible}.sx-aim [hidden]{display:none}.sx-aim .hov{fill:rgba(224,40,90,.15);stroke:#e0285a;stroke-width:1.5;stroke-dasharray:4 3}.sx-aim .on{fill:none;stroke:#e0285a;stroke-width:2.6}.sx-aim .on circle{fill:rgba(255,255,255,.55)}.sx-aim .on .dot{fill:#e0285a;stroke:none}.sx-aim .ln{stroke-width:1.8;stroke-dasharray:6 5;opacity:.75}
+/* 整個舞台都要看得到，不要被下面的按鈕蓋住，也不用捲動 */
+.sx-spot .sx-stage{width:clamp(300px,calc((100vh - 445px)*4/3),100%)}@media(min-width:600px){#tab-computer .sx-two.sx-spot{grid-template-columns:minmax(170px,1fr) minmax(0,1.5fr)}}
 .sx-pool{display:flex;flex-direction:column;gap:8px}.sx-seq{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;counter-reset:n}.sx-seq li{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #cfe3ff;border-radius:12px;padding:6px 10px;counter-increment:n}.sx-seq li:before{content:counter(n);font-weight:bold;color:#2a6fb0}.sx-seq .sx-bl{flex:1}.sx-mv{display:flex;gap:4px}.sx-mv button{width:44px;height:44px;border-radius:10px;border:2px solid #d8cfe6;background:#fff;font-size:1rem;cursor:pointer}.sx-mv button:disabled{opacity:.3}.sx-empty{color:#7a6a85;border:2px dashed #cbbfe0;border-radius:12px;padding:20px;text-align:center;margin:0}
 .sx-tapb [data-bt]{cursor:pointer!important}.sx-tapb [data-bt] *{cursor:pointer!important}
 .sx-vars{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sx-vars span{background:#fff3e3;border:2px solid #db6e00;border-radius:10px;padding:2px 12px;font-weight:bold;color:#7a3c00}.sx-vars b{margin-left:8px;font-size:1.3rem;color:#2b3445}
