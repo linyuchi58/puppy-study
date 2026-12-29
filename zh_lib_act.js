@@ -15,10 +15,11 @@
 .lq-card1{background:#fff;border:3px solid #ffa94d;border-radius:20px;padding:12px 18px;margin:8px auto;max-width:640px;min-height:84px;display:flex;gap:14px;align-items:center;justify-content:center;font-weight:900;cursor:grab;touch-action:none;font-family:inherit;font-size:1.05em;line-height:1.7;color:inherit;width:100%;box-sizing:border-box;user-select:none;-webkit-user-select:none}.lq-card1>i{font-style:normal;font-size:2.6rem;line-height:1.2;flex:0 0 auto}.lq-card1>span{text-align:left}
 .lq-bins{display:grid;gap:10px;margin:10px 0}.lq-bin{border:3px solid var(--c);background:#fff;border-radius:16px;min-height:76px;padding:8px 8px;font-family:inherit;font-weight:900;font-size:1em;line-height:1.5;color:#3b3229;cursor:pointer}.lq-bin>i{display:block;font-style:normal;font-size:1.8rem;line-height:1.25}.lq-bin small{display:block;font-size:.76em;font-weight:700}.lq-bin.ok{background:#e6f6e6;border-color:#2e7d32}.lq-bin.no{background:#fdeeee}.lq-bin:hover{filter:brightness(.97)}
 .lq-od{display:grid;gap:8px;margin:8px 0}.lq-od>div{display:flex;gap:12px;align-items:center;min-height:52px;border:3px dashed #d8b98a;border-radius:14px;padding:4px 14px;font-weight:800;background:#fffdf7}.lq-od>div.ok{border:3px solid #69b56b;background:#eef9ee}.lq-od b{flex:0 0 34px;height:34px;border-radius:50%;background:#8a4b2a;color:#fff;text-align:center;line-height:34px;font-size:1.1rem}
+.lq-o2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.lq-o2 .lq-pool{grid-template-columns:1fr}
 .lq-pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:8px 0}.lq-pool button,.lq-mt button{border:3px solid #ffa94d;border-radius:16px;background:#fff;font-family:inherit;font-weight:800;font-size:1em;line-height:1.6;color:#3b3229;padding:8px 12px;min-height:58px;cursor:pointer;text-align:left}.lq-pool button.no{border-color:#c62828;background:#fdeeee}
-.lq-pool i,.lq-od i{font-style:normal;font-size:1.7rem;margin-right:8px}
-.lq-mt{display:grid;gap:10px;margin:8px 0}.lq-mt button{text-align:center;border-color:#74b3c7}.lq-mt button i{display:block;font-style:normal;font-size:2.2rem;line-height:1.25}.lq-mt button.on{background:#fff3bf}.lq-mt button.seen::after{content:'✓ 看過了';display:block;font-size:.8rem;color:#2e7d32}
-.lq-plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:#efe3d0;border:6px solid #8a5a3a;border-radius:18px;padding:12px;margin:8px 0}.lq-plan button{border:3px solid #b98f68;border-radius:14px;background:#fffaf0;min-height:104px;font-family:inherit;font-weight:900;font-size:.9em;color:#3b3229;cursor:pointer;line-height:1.5;padding:6px 4px}.lq-plan button i{display:block;font-style:normal;font-size:2.3rem;line-height:1.25}.lq-plan button.on{background:#fff3bf;border-color:#e8590c}.lq-plan button.ok{background:#d9f2d9;border-color:#2e7d32}.lq-plan button.no{background:#fdeeee;border-color:#c62828}.lq-plan button.seen{border-color:#2e7d32}.lq-plan .wide{grid-column:span 2}
+.lq-pool button>i,.lq-od>div>i{font-style:normal;font-size:1.7rem;margin-right:8px}
+.lq-mt{display:grid;gap:10px;margin:8px 0}.lq-mt button{text-align:center;border-color:#74b3c7}.lq-mt button>i{display:block;font-style:normal;font-size:2.2rem;line-height:1.25}.lq-mt button.on{background:#fff3bf}.lq-mt button.seen::after{content:'✓ 看過了';display:block;font-size:.8rem;color:#2e7d32}
+.lq-plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:#efe3d0;border:6px solid #8a5a3a;border-radius:18px;padding:12px;margin:8px 0}.lq-plan button{border:3px solid #b98f68;border-radius:14px;background:#fffaf0;min-height:104px;font-family:inherit;font-weight:900;font-size:.9em;color:#3b3229;cursor:pointer;line-height:1.5;padding:6px 4px}.lq-plan button>i{display:block;font-style:normal;font-size:2.3rem;line-height:1.25}.lq-plan button.on{background:#fff3bf;border-color:#e8590c}.lq-plan button.ok{background:#d9f2d9;border-color:#2e7d32}.lq-plan button.no{background:#fdeeee;border-color:#c62828}.lq-plan button.seen{border-color:#2e7d32}.lq-plan .wide{grid-column:span 2}
 .lq-op{border:4px solid #1f6f8b;border-radius:18px;background:#f4fafc;padding:12px 16px;margin:8px 0}.lq-op .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0;font-weight:900}.lq-op .r button,.lq-chip{border:2px solid #1f6f8b;border-radius:99px;background:#fff;font-family:inherit;font-weight:900;font-size:1.05rem;min-height:46px;padding:4px 16px;cursor:pointer;color:#14556c;line-height:1.4}.lq-op .r button.on,.lq-chip.on{background:#1f6f8b;color:#fff}
 .lq-op .q{background:#fff;border:2px solid #9cc3d0;border-radius:10px;padding:6px 12px;font-weight:800;min-height:30px}
 .lq-rs{display:grid;gap:8px;margin:8px 0}.lq-rs>button,.lq-rs>div{display:block;width:100%;box-sizing:border-box;text-align:left;border:2px solid #9cc3d0;border-radius:12px;background:#fff;font-family:inherit;font-weight:800;font-size:1.05rem;line-height:1.55;padding:8px 14px;color:#22323f}.lq-rs>button{cursor:pointer}.lq-rs small{display:block;font-weight:700;font-size:.95rem;color:#4a5b66}.lq-rs .g{border-color:#69b56b;background:#eef9ee}.lq-rs .b{border-color:#f0a07a;background:#fff4ec}
@@ -26,7 +27,7 @@
 .lq-sea{background:linear-gradient(#bfe6f5,#4aa3c7);border-radius:18px;padding:12px 16px;margin:8px 0}.lq-sea .n{font-weight:900;font-size:1.25rem;color:#0b3e52}
 .lq-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:10px 0}.lq-wk button{border:3px solid #9775fa;border-radius:14px;background:#fff;font-family:inherit;font-weight:900;font-size:1rem;line-height:1.45;min-height:132px;padding:6px 4px;color:#3b3229;cursor:pointer}.lq-wk small{display:block;font-size:.88rem;font-weight:700}.lq-wk i{display:block;font-style:normal;font-size:1.8rem;line-height:1.4;min-height:1.4em}.lq-wk .p{background:#e5dbff}.lq-wk .c{background:#fff3bf}
 .lq-mat{display:block;width:100%;max-width:600px;margin:8px auto;border:0;background:none;padding:0;cursor:pointer;font-family:inherit}.lq-mat>div{display:flex;justify-content:center;gap:10px;min-height:150px;align-items:center;border-radius:20px;padding:12px;box-sizing:border-box}.lq-mat span.ch{display:flex;align-items:center;justify-content:center;width:84px;height:112px;font-weight:900;font-size:2.1rem;border-radius:8px;box-sizing:border-box;color:#3b2a1a;white-space:nowrap}
-@media (max-width:760px){.lq-plan{grid-template-columns:repeat(2,minmax(0,1fr))}.lq-wk{grid-template-columns:repeat(2,minmax(0,1fr))}.lq-wk button{min-height:96px}.lq-mat span.ch{width:62px;height:90px;font-size:1.5rem}.lq-bins.many{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lq-mt{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lq-sd{padding:12px}}`;
+@media (max-width:760px){.lq-o2{grid-template-columns:1fr;gap:4px}.lq-plan{grid-template-columns:repeat(2,minmax(0,1fr))}.lq-wk{grid-template-columns:repeat(2,minmax(0,1fr))}.lq-wk button{min-height:96px}.lq-mat span.ch{width:62px;height:90px;font-size:1.5rem}.lq-bins.many{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lq-mt{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lq-sd{padding:12px}}`;
 
   window.PuppyLibAct = function (H) {
     const { btn, voice, V, asks, shuffle, art, U } = H;
@@ -48,7 +49,7 @@
       };
       draw();
     };
-    A.qs = (g, el, R, t, o, done) => asks(g, el, o.list, R, t, done);
+    A.qs = (g, el, R, t, o, done) => { R.key = () => '.lk-c[data-i="0"]'; asks(g, el, o.list, R, t, done); };
 
     // ── 分類：一次一張卡，點籃子或拖過去 ──
     A.sort = (g, el, R, t, o, done) => {
@@ -56,8 +57,8 @@
       const nx = () => {
         if (i >= L.length) { done(); return; }
         const [e, txt, bin, why, hint] = L[i++]; let clean = true, over = false;
-        const many = o.bins.length > 5;
-        el.innerHTML = `${head(t, o.h)}<div class="lk-prog">${i}／${L.length}</div><button class="lq-card1"><i aria-hidden="true">${e}</i><span>${t(txt)}</span></button><div class="lq-bins${many ? ' many' : ''}" style="grid-template-columns:repeat(${many ? 5 : o.bins.length},minmax(0,1fr))">${o.bins.map(b => `<button class="lq-bin" data-b="${b[0]}" style="--c:${b[3] || '#1f6f8b'}"><i aria-hidden="true">${b[1]}</i>${t(b[2])}${b[4] ? `<small>${t(b[4])}</small>` : ''}</button>`).join('')}</div>`;
+        const n = o.bins.length, many = n > 5;
+        el.innerHTML = `${head(t, o.h)}<div class="lk-prog">${i}／${L.length}</div><button class="lq-card1"><i aria-hidden="true">${e}</i><span>${t(txt)}</span></button><div class="lq-bins${n > 3 ? ' many' : ''}" style="grid-template-columns:repeat(${many ? (o.bins.length > 6 ? 5 : 3) : o.bins.length},minmax(0,1fr))">${o.bins.map(b => `<button class="lq-bin" data-b="${b[0]}" style="--c:${b[3] || '#1f6f8b'}"><i aria-hidden="true">${b[1]}</i>${t(b[2])}${b[4] ? `<small>${t(b[4])}</small>` : ''}</button>`).join('')}</div>`;
         voice(el, g, [o.h, txt]);
         const put = b => {
           if (over) return; const id = b.dataset.b;
@@ -75,7 +76,7 @@
     A.order = (g, el, R, t, o, done) => {
       const pool = shuffle(o.items.map((_, k) => k)); let n = 0, clean = true;
       const draw = () => {
-        el.innerHTML = `${head(t, o.h)}<div class="lq-pool">${pool.map(k => `<button data-o="${k}"><i aria-hidden="true">${o.items[k][0]}</i>${t(o.items[k][1])}</button>`).join('')}</div><div class="lq-od">${o.items.map((x, k) => `<div class="${k < n ? 'ok' : ''}"><b>${k + 1}</b>${k < n ? `<i aria-hidden="true">${x[0]}</i><span>${t(x[1])}</span>` : ''}</div>`).join('')}</div>`;
+        el.innerHTML = `${head(t, o.h)}<div class="lq-o2"><div class="lq-pool">${pool.map(k => `<button data-o="${k}"><i aria-hidden="true">${o.items[k][0]}</i>${t(o.items[k][1])}</button>`).join('')}</div><div class="lq-od">${o.items.map((x, k) => `<div class="${k < n ? 'ok' : ''}"><b>${k + 1}</b>${k < n ? `<i aria-hidden="true">${x[0]}</i><span>${t(x[1])}</span>` : ''}</div>`).join('')}</div></div>`;
         voice(el, g, [o.h].concat(pool.map(k => o.items[k][1])));
         el.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => {
           const k = +b.dataset.o;

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.139.1';
-  const APP_BUILD = '20261229-26';
+  const APP_VERSION = 'v3.140.0';
+  const APP_BUILD = '20261229-27';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5982,12 +5982,15 @@
         rdBand('low'); md.querySelector('[data-go="free:zoo"]').click(); const rd2 = md.querySelectorAll('.rd-s').length === 7 && (md.querySelectorAll('.zc').length > 50 || localStorage.getItem('puppy_read_zy') === '0');
         md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); try { if (rdKeep === null) localStorage.removeItem('puppy_read_band'); else localStorage.setItem('puppy_read_band', rdKeep); } catch (e) { /* 忽略 */ }
         RT.band(null); ok(rd1 && rd2, '閱讀島：低、中、高年級三個按鈕各換成自己的關卡，低年級文章有注音');
-        {   // v3.139.0：圖書館探險隊（試做 3 堂）
-          const LQ = window.PuppyZhLib, QT = LQ._t, st = i => { QT.MOD[i]._t.startTask(0); return QT.MOD[i]._t.state(); };
-          ok(QT.checkAll() && LQ.LEVELS.length === 3 && QT.cmp('shark', 'bird') < 0 && QT.cmp('shark', 'fish') > 0 && QT.cmp('s31', 's3') < 0 && QT.cmp('s2', 's4') < 0 && /第 1 位/.test(QT.because('shark', 'bird')) && !QT.sorted(['bird', 'shark']), '圖書館探險隊：3 堂課；索書號 388.5＜388.591＜388.8，再比作者號、第幾集；每一車只有一種正確順序；題目完整、低年級每一句都有注音' + (QT.errs.length ? '：' + QT.errs.join('、') : ''));
-          window.PuppyMandarin.open('lib'); const q1 = md.querySelectorAll('[data-lq]').length === 3, q2 = [0, 1, 2].every(i => { const g = st(i), a = md.querySelectorAll('.lq-steps li').length === 5 && window.PuppyMandarin.isPlaying(); g.st.go(1); const c = !!md.querySelector('#lqMain .lq-sd'); g.st.go(2); const b = md.querySelectorAll('#lqMain [data-pt], #lqMain [data-l], #lqMain .lq-ln').length >= 3; md.querySelector('#lbBack').click(); return a && b && c; });
-          md.querySelector('[data-fr]').click(); const q3 = md.querySelectorAll('.lq-cart [data-bk]').length === 3 && md.querySelectorAll('[data-sl]').length === 5; md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click();
-          ok(q1 && q2 && q3, '圖書館探險隊：選單有 3 堂課、每一堂都先有教材再練習、五個步驟都打得開，排書練習場每次出 3 本');
+        {   // v3.139.0：圖書館探險隊（v3.140.0：分年級，每堂課先教再練）
+          const LQ = window.PuppyZhLib, QT = LQ._t, N = QT.ALL.length;
+          ok(QT.checkAll() && LQ.LEVELS.length === N && N >= 15 && QT.cmp('shark', 'bird') < 0 && QT.cmp('shark', 'fish') > 0 && QT.cmp('s31', 's3') < 0 && QT.cmp('s2', 's4') < 0 && /第 1 位/.test(QT.because('shark', 'bird')) && !QT.sorted(['bird', 'shark']), '圖書館探險隊：' + N + ' 堂課都有教材、玩法和題目；索書號排序正確；低年級每一句都有注音' + (QT.errs.length ? '：' + QT.errs.join('、') : ''));
+          let lbKeep = null; try { lbKeep = localStorage.getItem('puppy_lib_band'); } catch (e) { /* 忽略 */ }
+          window.PuppyMandarin.open('lib'); const q1 = ['low', 'mid', 'high'].every((b, i) => { md.querySelector(`[data-lb="${b}"]`).click(); return md.querySelectorAll('[data-lq]').length === QT.OFB[i].length; });
+          const q2 = QT.MOD.every((m, i) => QT.OFB[i].every((l, k) => { m._t.startTask(k); const g = m._t.state(), a = md.querySelectorAll('.lq-steps li').length === 5 && window.PuppyMandarin.isPlaying(); g.st.go(1); const c = !!md.querySelector('#lqMain .lq-sd'); g.st.go(2); const b = md.querySelectorAll('#lqMain button, #lqMain [data-pt]').length >= 2; g.st.go(3); const d = md.querySelectorAll('#lqMain button, #lqMain [data-pt]').length >= 2; md.querySelector('#lbBack').click(); return a && b && c && d; }));
+          md.querySelector('[data-lb="mid"]').click(); md.querySelector('[data-fr]').click(); const q3 = md.querySelectorAll('.lq-cart [data-bk]').length === 3 && md.querySelectorAll('[data-sl]').length === 5; md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click();
+          try { if (lbKeep === null) localStorage.removeItem('puppy_lib_band'); else localStorage.setItem('puppy_lib_band', lbKeep); } catch (e) { /* 忽略 */ }
+          ok(q1 && q2 && q3, '圖書館探險隊：三個年級各有自己的課，每一堂都先有教材再練習、五個步驟都打得開；排書練習場每次出 3 本');
         }
         ok(md1 && md2 && md3 && md4 && md5, '國語教室分頁：有 5 門課、進得去、玩的時候算「正在玩」、可以回國語教室；沒有混進互動實驗室，也不算嗶波的解鎖條件');
       }
