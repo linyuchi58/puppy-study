@@ -238,7 +238,7 @@
         ${historyHtml()}
       </div></div>`;
   }
-  const guestNote = () => '<p class="pc-note" style="margin:8px 0 0">🙂 沒有登入也可以考，成績一樣會送給老師，所以班級、座號、姓名要填對喔！（有登入的話，成績也會記在自己的帳號裡）</p>';
+  const guestNote = () => EX().note();   // v3.143.0：說明和「只顯示在螢幕」都在 exam_send.js
   function historyHtml() {
     const h = data().exam.hist; if (!h.length) return '';
     return `<details class="pc-hist"><summary>📚 歷次檢定紀錄（${h.length} 次）</summary><table><tr><th>日期時間</th><th>當時填的班級座號姓名</th><th>分數</th><th>用時</th><th>完成題數</th><th>星星</th></tr>
