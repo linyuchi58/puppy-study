@@ -27,7 +27,16 @@
 .lq-sea{background:linear-gradient(#bfe6f5,#4aa3c7);border-radius:18px;padding:12px 16px;margin:8px 0}.lq-sea .n{font-weight:900;font-size:1.25rem;color:#0b3e52}
 .lq-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:10px 0}.lq-wk button{border:3px solid #9775fa;border-radius:14px;background:#fff;font-family:inherit;font-weight:900;font-size:1rem;line-height:1.45;min-height:132px;padding:6px 4px;color:#3b3229;cursor:pointer}.lq-wk small{display:block;font-size:.88rem;font-weight:700}.lq-wk i{display:block;font-style:normal;font-size:1.8rem;line-height:1.4;min-height:1.4em}.lq-wk .p{background:#e5dbff}.lq-wk .c{background:#fff3bf}
 .lq-mat{display:block;width:100%;max-width:600px;margin:8px auto;border:0;background:none;padding:0;cursor:pointer;font-family:inherit}.lq-mat>div{display:flex;justify-content:center;gap:10px;min-height:150px;align-items:center;border-radius:20px;padding:12px;box-sizing:border-box}.lq-mat span.ch{display:flex;align-items:center;justify-content:center;width:84px;height:112px;font-weight:900;font-size:2.1rem;border-radius:8px;box-sizing:border-box;color:#3b2a1a;white-space:nowrap}
-@media (max-width:760px){.lq-o2{grid-template-columns:1fr;gap:4px}.lq-plan{grid-template-columns:repeat(2,minmax(0,1fr))}.lq-wk{grid-template-columns:repeat(2,minmax(0,1fr))}.lq-wk button{min-height:96px}.lq-mat span.ch{width:62px;height:90px;font-size:1.5rem}.lq-bins.many{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lq-mt{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lq-sd{padding:12px}}`;
+.lq-nt{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}.lq-doc{background:#fff;border:3px solid #b9a58a;border-radius:14px;padding:10px 16px}.lq-doc h5{margin:0 0 4px;font-size:1.15em;color:#5b3a1a}.lq-doc p{margin:0 0 8px;font-weight:600;line-height:2.15}.lq-doc small{display:block;color:#5f5348;font-weight:700}.lq-doc button{border:0;border-bottom:3px solid #1f6f8b;background:#e8f4f8;border-radius:6px 6px 0 0;font:inherit;font-weight:800;color:#123f50;padding:4px 6px;cursor:pointer;text-align:left}.lq-doc button.ok{background:#d3f0d3;border-color:#2e7d32}.lq-doc button.no{background:#fdeeee;border-color:#c62828}
+.lq-ro{display:grid;gap:8px}.lq-ro>div{border:3px dashed #d8b98a;border-radius:12px;padding:6px 12px;background:#fffdf7;font-weight:800}.lq-ro>div.on{border:3px solid #e8590c;background:#fff3bf}.lq-ro>div.ok{border:3px solid #69b56b;background:#eef9ee}.lq-ro b{color:#7a3e16}.lq-ro span{display:block}
+.lq-nt>.lq-paper{margin:8px 0;width:100%;box-sizing:border-box}.lq-paper{background:#fffef8;border:3px solid #3b3229;border-radius:6px;padding:12px 18px;margin:8px auto;max-width:680px}.lq-paper .m{text-align:center;font-weight:900;border-bottom:4px double #3b3229;margin-bottom:8px;letter-spacing:.1em}.lq-paper .s{border:2px dashed #cdbfae;border-radius:8px;padding:4px 10px;margin:6px 0;font-weight:700;color:#6d5c50}.lq-paper .s.on{border-color:#e8590c;background:#fff3bf}.lq-paper .s.f{border-color:transparent;padding:2px 4px;color:#22201c}.lq-paper .s.f.big{font-size:1.35em;font-weight:900;line-height:1.5}
+.lq-sc{--u:min(6.4px,.86vw);position:relative;width:min(640px,100%);aspect-ratio:2/1;margin:6px auto;border:4px solid #8a5a3a;border-radius:16px;overflow:hidden;box-sizing:border-box}.lq-sc>*{position:absolute;transform:translate(-50%,-50%);line-height:1;border:0;background:none;padding:0;font-family:inherit}.lq-sc>button{cursor:pointer;min-width:44px;min-height:44px}.lq-sc>button.ok{outline:4px solid #2e7d32;outline-offset:4px;border-radius:16px;background:rgba(255,255,255,.6)}
+.lq-tx{background:#fffdf7;border:2px solid #ecd3a8;border-radius:16px;padding:8px 18px;margin:8px auto;max-width:640px;box-sizing:border-box}.lq-tx p{margin:0 0 4px;font-weight:700}
+.lq-ref{border:2px solid #b9a58a;border-radius:14px;background:#fff;padding:6px 14px;margin:0 0 10px}.lq-ref summary{font-weight:900;cursor:pointer;min-height:40px;line-height:40px;color:#7a3e16}.lq-ref p{margin:0 0 6px;font-weight:600}
+@media (max-width:760px){.lq-nt{grid-template-columns:1fr}.lq-o2{grid-template-columns:1fr;gap:4px}.lq-plan{grid-template-columns:repeat(2,minmax(0,1fr))}.lq-wk{grid-template-columns:repeat(2,minmax(0,1fr))}.lq-wk button{min-height:96px}.lq-mat span.ch{width:62px;height:90px;font-size:1.5rem}.lq-bins.many{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lq-mt{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lq-sd{padding:12px}}`;
+
+  // 長條圖：from 是直軸的起點（不是 0 就會把差別放大）
+  window.PuppyLibBars = (bars, from, max, unit) => { const H = 150, y = v => 175 - H * (v - from) / (max - from), tk = [from, (from + max) / 2, max]; return `<svg viewBox="0 0 420 212" style="width:420px;max-width:100%" role="img" aria-label="${bars.map(b => b[0] + b[1] + unit).join('，')}">${tk.map(v => `<path d="M58 ${y(v)}H410" stroke="#d5dde1" stroke-width="2"/><text x="50" y="${y(v) + 6}" text-anchor="end" font-size="17" font-weight="700" fill="#33444f">${v}</text>`).join('')}${bars.map((b, i) => { const w = 340 / bars.length, x = 64 + i * w; return `<rect x="${x + w * .18}" y="${y(b[1])}" width="${w * .64}" height="${Math.max(2, 175 - y(b[1]))}" fill="${['#1f6f8b', '#e8590c', '#2b7a3a'][i % 3]}"/><text x="${x + w / 2}" y="${y(b[1]) - 6}" text-anchor="middle" font-size="17" font-weight="900" fill="#22201c">${b[1]}</text><text x="${x + w / 2}" y="200" text-anchor="middle" font-size="18" font-weight="900" fill="#22201c">${b[0]}</text>`; }).join('')}</svg>`; };
 
   window.PuppyLibAct = function (H) {
     const { btn, voice, V, asks, shuffle, art, U } = H;
@@ -49,7 +58,12 @@
       };
       draw();
     };
-    A.qs = (g, el, R, t, o, done) => { R.key = () => '.lk-c[data-i="0"]'; asks(g, el, o.list, R, t, done); };
+    A.qs = (g, el, R, t, o, done) => {
+      R.key = () => '.lk-c[data-i="0"]';
+      if (!o.read) { asks(g, el, o.list, R, t, done); return; }   // read：先看一段短文，再答題；短文可以一直打開來看
+      el.innerHTML = `<details class="lq-ref" open><summary>📄 ${t(o.read.h)}</summary>${o.read.t.map(x => `<p>${t(x)}</p>`).join('')}</details><div></div>`;
+      asks(g, el.lastElementChild, o.list, R, t, done);
+    };
 
     // ── 分類：一次一張卡，點籃子或拖過去 ──
     A.sort = (g, el, R, t, o, done) => {
@@ -211,6 +225,60 @@
         over = true; if (R.step >= 3) R.one(clean); g.good(o.why); btn(el.lastElementChild, '繼續 ▶', done, g);
       });
       R.key = () => { const k = o.ok.findIndex((x, j) => x !== st[j]); return k < 0 ? '[data-ck]' : `[data-d="${k}"]`; };
+    };
+
+    // ── 做筆記：讀短文，把答案的詞點下來，放進筆記表 ──　paras 裡 {代號|文字} 是可以點的詞；rows：[問題, 代號, 說明]
+    A.note = (g, el, R, t, o, done) => {
+      let n = 0, clean = true; const word = {};
+      const body = o.paras.map(p => `<p>${p.replace(/\{(\w+)\|([^}]*)\}/g, (_, id, w) => { word[id] = w; return `<button data-n="${id}">${w}</button>`; })}</p>`).join('');
+      el.innerHTML = `${head(t, o.h)}<div class="lq-tip" data-ask="1"></div><div class="lq-nt"><div class="lq-doc"><h5>${o.title}</h5>${body}${o.src ? `<small>${o.src}</small>` : ''}</div><div class="lq-ro">${o.rows.map(r => `<div><b>${r[0]}</b><span></span></div>`).join('')}</div></div><div></div>`;
+      voice(el, g, [o.h]);
+      const rs = el.querySelectorAll('.lq-ro>div'), draw = () => { rs.forEach((d, k) => { d.className = k < n ? 'ok' : k === n ? 'on' : ''; if (k < n) d.querySelector('span').textContent = '✏️ ' + word[o.rows[k][1]]; }); el.querySelector('[data-ask]').innerHTML = n < o.rows.length ? `✏️ 第 ${n + 1}／${o.rows.length} 格：<b>${o.rows[n][0]}</b>　在文章裡點出答案。` : '筆記完成了！只記重要的詞，一眼就能看懂。'; };
+      el.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => {
+        if (n >= o.rows.length) return; const r = o.rows[n];
+        if (b.dataset.n === r[1]) { b.classList.add('ok'); if (R.step >= 3) R.one(clean); clean = true; n++; draw(); g.good(r[2] + (n < o.rows.length ? `　下一格：${o.rows[n][0]}` : '')); if (n === o.rows.length) btn(el.lastElementChild, t(U.go) + ' ▶', done, g); }
+        else { clean = false; b.classList.add('no'); g.after(600, () => b.classList.remove('no')); g.miss(`「${word[b.dataset.n]}」不是在回答「${r[0]}」。再讀一次那一句的前後。`); }
+      }));
+      R.key = () => `[data-n="${o.rows[n][1]}"]`; draw();
+    };
+
+    // ── 做一張海報或報紙：每一格選一個，成品慢慢長出來 ──　slots：{ n 名稱, q 問題, big, b:[[文字, 1 對／0 不對, 說明, 印出來的樣子（可省略，可以是圖）]] }
+    A.build = (g, el, R, t, o, done) => {
+      let i = 0; const got = [];
+      const nx = () => {
+        const end = i >= o.slots.length, s = o.slots[i]; let clean = true, over = false;
+        el.innerHTML = `${head(t, end ? o.fin : o.h)}<div class="${end ? '' : 'lq-nt'}"><div class="lq-paper"><div class="m">${t(o.title)}</div>${o.slots.map((x, k) => `<div class="s${k < i ? ' f' : k === i ? ' on' : ''}${x.big ? ' big' : ''}">${k < i ? got[k] : `${k + 1}. ${t(x.n)}`}</div>`).join('')}</div>${end ? '' : `<div class="lq-op"><div class="q">${i + 1}／${o.slots.length}　${t(s.q)}</div><div class="lq-rs">${shuffle(s.b.map((_, k) => k)).map(k => `<button data-s="${k}">${t(s.b[k][0])}</button>`).join('')}</div></div>`}</div><div></div>`;
+        voice(el, g, end ? [o.fin] : [s.q]);
+        if (end) { R.key = () => '.lb-row .btn-orange'; btn(el.lastElementChild, t(U.go) + ' ▶', done, g); return; }
+        el.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { if (over || b.disabled) return; const x = s.b[+b.dataset.s]; if (x[1]) { over = true; b.classList.add('g'); if (R.step >= 3) R.one(clean); got[i] = typeof x[3] === 'function' ? x[3]() : x[3] || t(x[0]); g.good(t(x[2])); btn(el.lastElementChild, t(U.go) + ' ▶', () => { i++; nx(); }, g); } else { clean = false; b.disabled = true; b.classList.add('b'); g.miss(t(x[2])); } }));
+        R.key = () => `[data-s="${s.b.findIndex(x => x[1])}"]`;
+      };
+      nx();
+    };
+
+    // ── 翻故事書 ──　pages：{ bg 底色, s:[[圖, 橫%, 直%, 大小, 代號]], t:[文字], find:{ q 找什麼, id, why, hint } }
+    A.story = (g, el, R, t, o, done) => {
+      let i = 0;
+      const nx = () => {
+        if (i >= o.pages.length) { done(); return; }
+        const p = o.pages[i++], f = p.find, tag = f ? 'button' : 'span'; let clean = true, over = !f;
+        el.innerHTML = `${head(t, o.h)}<div class="lk-prog">${i}／${o.pages.length}</div><div class="lq-sc" style="background:${p.bg}">${p.s.map((x, k) => `<${tag}${f ? ` data-z="${x[4] || 'x' + k}" aria-label="圖裡的東西 ${k + 1}"` : ' aria-hidden="true"'} style="left:${x[1]}%;top:${x[2]}%;font-size:calc(var(--u)*${x[3]});z-index:${f && x[4] === f.id ? 99 : k + 1}">${x[0]}</${tag}>`).join('')}</div><div class="lq-tx">${p.t.map(x => `<p>${t(x)}</p>`).join('')}</div>${f ? `<div class="lq-tip">👆 ${t(f.q)}</div>` : ''}<div></div>`;
+        voice(el, g, [o.h].concat(p.t, f ? [f.q] : []));
+        const nxb = () => btn(el.lastElementChild, t(U.next) + ' ▶', nx, g);
+        if (!f) { R.key = () => '.lb-row .btn-orange'; nxb(); return; }
+        el.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { if (over) return; if (b.dataset.z === f.id) { over = true; b.classList.add('ok'); if (R.step >= 3) R.one(clean); g.good(t(f.why)); if (t !== H.same) g.talk(H.plain(f.why), .85); nxb(); } else { clean = false; g.miss(t(f.hint)); } }));
+        R.key = () => `[data-z="${f.id}"]`;
+      };
+      nx();
+    };
+
+    // ── 會騙人的長條圖：換一換起點，看看同一組數字變成什麼樣子 ──　bars：[[名字, 數字]]；cuts：[[起點, 按鈕, 說明]]
+    A.chart = (g, el, R, t, o, done) => {
+      const seen = {}; let fin = false;
+      el.innerHTML = `${head(t, o.h)}<div class="lq-op"><div class="r">${o.cuts.map((c, k) => `<button data-c="${k}">${c[1]}</button>`).join('')}</div><div data-pic="1" style="text-align:center"></div></div><div class="lq-tip" data-ex="1"></div><div></div>`; voice(el, g, o.h);
+      const show = k => { const c = o.cuts[k]; seen[k] = 1; el.querySelectorAll('[data-c]').forEach((b, j) => { b.classList.toggle('on', j === k); if (seen[j]) b.classList.add('seen'); }); el.querySelector('[data-pic]').innerHTML = window.PuppyLibBars(o.bars, c[0], o.max, o.unit); el.querySelector('[data-ex]').innerHTML = c[2]; if (!fin && Object.keys(seen).length === o.cuts.length) { fin = true; btn(el.lastElementChild, t(U.go) + ' ▶', done, g); } };
+      el.querySelectorAll('[data-c]').forEach((b, k) => b.addEventListener('click', () => { g.ctx.snd('tap'); show(k); })); show(0);
+      R.key = () => '[data-c]:not(.seen)';
     };
 
     // ── 書的演變：在不同的材料上寫同一句話 ──　mats：[圖, 名字, 每個字要點幾下, 說明, 底色, 字框]

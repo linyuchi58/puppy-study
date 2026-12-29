@@ -1,4 +1,4 @@
-// 《汪汪小精靈 學習小伙伴》📚 國語教室：🏛️ 圖書館探險隊（v3.140.0：15 堂，分低、中、高年級）
+// 《汪汪小精靈 學習小伙伴》📚 國語教室：🏛️ 圖書館探險隊（v3.141.0：33 堂，分低、中、高年級）
 // 一堂課五步：接任務 → 先學會（圖解、例子、示範）→ 動手玩 → 自己試 → 帶著走，大約 15 分鐘。內容在 zh_lib_data.js（最早的 3 堂）和 zh_lib_data2.js 以後（用資料寫，玩法在 zh_lib_act.js），低年級的注音在 zh_lib_zy.js。
 // 星星只看「自己試」和要下判斷的題目第一次有沒有答對（R.one）；「動手玩」放錯沒有關係。
 // 每個年級各是一個 PuppyLabKit 模組，外面包一層選單（寫法和 zh_read.js 一樣）。
@@ -327,6 +327,16 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     cc: () => fig(`<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-weight:900">${[['BY', '姓名標示'], ['NC', '非商業性'], ['ND', '禁止改作'], ['SA', '相同方式分享']].map(x => `<div><span style="display:inline-block;width:56px;height:56px;line-height:48px;border:4px solid #222;border-radius:50%;font:900 1.25rem/48px Arial;background:#fff;box-sizing:border-box">${x[0]}</span><br>${x[1]}</div>`).join('')}</div>`)
   });
 
+  // 第 3 期用的圖（只有中、高年級用，圖裡的字不用注音）
+  Object.assign(art, {
+    six2: () => fig(`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:520px;margin:0 auto">${[['何人', '是誰？'], ['何時', '什麼時候？'], ['何地', '在哪裡？'], ['何事', '發生什麼事？'], ['為何', '為什麼？'], ['如何', '怎麼做到的？']].map(x => `<div style="background:#1f6f8b;color:#fff;border-radius:12px;padding:6px 4px;line-height:1.5"><b style="color:#fff">${x[0]}</b><br>${x[1]}</div>`).join('')}</div>`),
+    shots: () => fig(`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:620px;margin:0 auto;font-weight:900">${[['遠景：看環境', '<g font-size="22"><text x="10" y="80">🌲</text><text x="34" y="84">🌲</text><text x="120" y="80">🌲</text></g><text x="82" y="88" font-size="16">👧</text>'], ['中景：看動作', '<text x="40" y="92" font-size="66">👧</text><text x="104" y="92" font-size="34">🐕</text>'], ['特寫：看表情', '<text x="14" y="106" font-size="112">👧</text>']].map(x => `<div><svg viewBox="0 0 160 100" style="width:100%;border:4px solid #222;border-radius:8px;background:#bfe6f5;box-sizing:border-box" aria-hidden="true">${x[1]}</svg>${x[0]}</div>`).join('')}</div>`),
+    hill: () => svg(420, 170, '<path d="M10 150H70L200 40L300 130H410" fill="none" stroke="#a0683a" stroke-width="8" stroke-linejoin="round"/><g font-size="17" font-weight="900" fill="#3b3229" text-anchor="middle"><text x="42" y="135">開始</text><text x="100" y="90">遇到問題</text><text x="205" y="26">最緊張</text><text x="305" y="90">想出辦法</text><text x="365" y="120">結果</text></g>'),
+    paper: () => fig(`<div class="lq-paper" style="margin:0 auto;font-size:1rem;line-height:1.5;text-align:left"><div class="s f" style="font-size:1.5rem;font-weight:900">① 老榕樹生日 全校唱歌慶祝</div><div class="s f" style="color:#5f5348">② 記者小安／學校報導</div><div class="s f"><b>③ 星光國小昨天在操場，替一百歲的老榕樹過生日。</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="s f">④ 三百多位學生圍著老樹唱歌，還送上自己畫的卡片⋯⋯</div><div class="s f" style="text-align:center"><span style="font-size:2.6rem">🌳🎂</span><br>⑤ 學生替老榕樹掛上卡片</div></div></div>`),
+    bar90: () => window.PuppyLibBars([['甲牌', 92], ['乙牌', 96]], 90, 98, '分'), bar0: () => window.PuppyLibBars([['甲牌', 92], ['乙牌', 96]], 0, 100, '分'),
+    table: () => fig('<table class="lq-dt" style="max-width:560px;margin:0 auto"><tr><th></th><th>住在哪裡</th><th>吃什麼</th></tr><tr><th>海馬</th><td>海草床、珊瑚礁</td><td>很小的蝦</td></tr><tr><th>水獺</th><td>河邊、水塘</td><td>魚、蝦、蟹</td></tr></table>')
+  });
+
   // ════════════ 用資料寫的課（zh_lib_data2.js 以後）════════════
   const seq = (g, t, list) => (el, next, R) => { let i = 0; const nx = () => { if (i >= list.length) { next(); return; } const a = list[i++]; el.innerHTML = ''; ACT[a.k](g, el, R, t, a, nx); }; nx(); };
   const playMore = l => g => { const low = l.b === 'low', t = low ? z : same; run(g, low, [tale(g, l, t, t(l.go) + ' ▶'), teach(g, l, t), seq(g, t, l.play), seq(g, t, l.tr), card(g, l, t, low ? z(D.book.done) + ' 🎉' : '完成任務 🎉', low ? z(D.book.cardTip) : '可以先抄下來。這是離開電腦以後做的，現在不用打勾。')]); };
@@ -374,6 +384,9 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
         if (a.k === 'sim') a.steps.forEach(x => { if (x.b.filter(b => b[1]).length !== 1) bad(l, '畫面 ' + x.h); });
         if (a.k === 'opac') a.qs.forEach(x => { const b = a.books[x.ok]; if (!b || !x.kw.includes(x.k) || !(x.f === 0 ? b[0].includes(x.k) : x.f === 1 ? b[1] === x.k : b[3].includes(x.k))) bad(l, '查不到 ' + x.ok); });
         if (a.k === 'fish') a.rounds.forEach(x => { const h = x.docs.filter(d => x.ok.every(w => d[1].includes(w))); if (!h.length || h.some(d => !d[2]) || h.length > (x.max || 4) || !x.ok.every(w => x.words.includes(w))) bad(l, '釣魚 ' + x.ok.join()); });
+        if (a.k === 'note' && (!a.rows.length || a.rows.some(r => !a.paras.some(p => p.includes(`{${r[1]}|`)) || !r[2]) || new Set(a.rows.map(r => r[1])).size !== a.rows.length)) bad(l, '筆記 ' + a.title);
+        if (a.k === 'story' && a.pages.some(p => !p.t.length || (p.find && (p.s.filter(x => x[4] === p.find.id).length !== 1 || !p.find.why || !p.find.hint)))) bad(l, '故事書');
+        if (a.k === 'build' && (!a.fin || a.slots.some(x => x.b.length < 3 || x.b.filter(b => b[1]).length !== 1 || x.b.some(b => !b[2])))) bad(l, '海報 ' + a.title);
         if (a.k === 'week' && (a.ok.filter(x => x === 1).length !== a.need || a.ok.some((x, k) => x && a.days[k][2]) || a.ok.indexOf(2) < a.ok.lastIndexOf(1))) bad(l, '一週計畫');
       });
     });
@@ -391,11 +404,12 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
       el.innerHTML = `<p class="section-sub" style="margin-top:0">每一堂都先教再練：先看教材和示範，再動手玩。每完成一堂，你的小圖書館就會<b>亮起一座書架</b>。</p>
         <div class="lb-row" style="margin:0 0 10px">${BS.map(b => `<button class="btn ${b === band ? 'btn-orange' : 'btn-soft'}" data-lb="${b}"${b === band ? ' aria-pressed="true"' : ''}>${BAND[b][0]}</button>`).join('')}</div>
         ${map(done)}<p class="section-sub" style="margin:0 0 6px">💡 ${BAND[band][0]}亮燈 ${n}／${Ls.length}　全部年級 ${total}／${ALL.length}</p>
-        ${UNITS.map(u => { const a = Ls.filter(l => l.unit === u); if (!a.length) return ''; return `<h3 class="lq-u" style="color:${c}">${u}${a.every(l => ctx.wins(l.id) > 0) ? ' 🏅' : ''}</h3><div class="lq-hall">${a.map(l => { const k = Ls.indexOf(l); return `<button class="lq-go" data-lq="${k}" style="--c:${c}"><em>${l.topic}</em><b>${l.ico} ${l.short}</b><small>${l.desc}</small><small>⏱️ 約 15 分鐘　${done[k] ? '💡 已亮燈' : '還沒亮燈'}</small></button>`; }).join('')}</div>`; }).join('')}
+        ${UNITS.map(u => { const a = Ls.filter(l => l.unit === u); if (!a.length) return ''; return `<h3 class="lq-u" style="color:${c}">${u}${a.every(l => ctx.wins(l.id) > 0) ? ' 🏅' : ''}</h3><div class="lq-hall">${a.map(l => { const k = Ls.indexOf(l); return `<button class="lq-go" data-lq="${k}" style="--c:${c}"><em>${l.topic}</em><b>${l.ico} ${l.short}</b><small>${l.desc}</small><small>⏱️ 約 15 分鐘　${done[k] ? '💡 已亮燈' : '還沒亮燈'}</small></button>`; }).join('')}</div>${u === '閱讀課' ? '<div class="lb-row"><button class="btn btn-soft" data-rd="1">📖 想讀更多文章？去閱讀島練習</button></div>' : ''}`; }).join('')}
         ${band === 'mid' ? '<div class="lb-row"><button class="btn btn-soft" data-fr="1">📚 排書練習場（每次都不一樣）</button></div>' : ''}
-        <p class="lk-note">學習目標參考<a href="https://cirn.k12ea.gov.tw/web1186/List.aspx?fid=12453" target="_blank" rel="noopener">《國小圖書資訊利用教育教學綱要》</a>，教材、故事、圖和題目都是另外編寫的；故事裡的書、網站和人物都不是真的。其他單元還在製作中。</p>`;
+        <p class="lk-note">學習目標參考<a href="https://cirn.k12ea.gov.tw/web1186/List.aspx?fid=12453" target="_blank" rel="noopener">《國小圖書資訊利用教育教學綱要》</a>，教材、故事、圖和題目都是另外編寫的；故事裡的書、網站和小鎮都是想像的；名人傳記那一堂的人物是真的。</p>`;
       el.querySelectorAll('[data-lb]').forEach(b => b.addEventListener('click', () => { band = b.dataset.lb; try { localStorage.setItem('puppy_lib_band', band); } catch (e) { /* 忽略 */ } ctx.snd('tap'); api.home(el); }));
       el.querySelectorAll('[data-lq]').forEach(b => b.addEventListener('click', () => { ctx.snd('tap'); MOD[bi]._t.startTask(+b.dataset.lq); }));
+      const rd = el.querySelector('[data-rd]'); if (rd) rd.addEventListener('click', () => { ctx.snd('tap'); window.PuppyMandarin.open('read'); });
       const fr = el.querySelector('[data-fr]'); if (fr) fr.addEventListener('click', () => { ctx.snd('tap'); MOD[1]._t.startFree('shelf'); });
     },
     render() { const m = MOD.find(x => x._t.state()); if (m) m.render(); else ctx.back(); },

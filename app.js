@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.140.0';
-  const APP_BUILD = '20261229-27';
+  const APP_VERSION = 'v3.141.0';
+  const APP_BUILD = '20261229-28';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5982,7 +5982,7 @@
         rdBand('low'); md.querySelector('[data-go="free:zoo"]').click(); const rd2 = md.querySelectorAll('.rd-s').length === 7 && (md.querySelectorAll('.zc').length > 50 || localStorage.getItem('puppy_read_zy') === '0');
         md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); try { if (rdKeep === null) localStorage.removeItem('puppy_read_band'); else localStorage.setItem('puppy_read_band', rdKeep); } catch (e) { /* 忽略 */ }
         RT.band(null); ok(rd1 && rd2, '閱讀島：低、中、高年級三個按鈕各換成自己的關卡，低年級文章有注音');
-        {   // v3.139.0：圖書館探險隊（v3.140.0：分年級，每堂課先教再練）
+        {   // v3.139.0：圖書館探險隊（v3.140.0：分年級，每堂課先教再練；v3.141.0：33 堂做完）
           const LQ = window.PuppyZhLib, QT = LQ._t, N = QT.ALL.length;
           ok(QT.checkAll() && LQ.LEVELS.length === N && N >= 15 && QT.cmp('shark', 'bird') < 0 && QT.cmp('shark', 'fish') > 0 && QT.cmp('s31', 's3') < 0 && QT.cmp('s2', 's4') < 0 && /第 1 位/.test(QT.because('shark', 'bird')) && !QT.sorted(['bird', 'shark']), '圖書館探險隊：' + N + ' 堂課都有教材、玩法和題目；索書號排序正確；低年級每一句都有注音' + (QT.errs.length ? '：' + QT.errs.join('、') : ''));
           let lbKeep = null; try { lbKeep = localStorage.getItem('puppy_lib_band'); } catch (e) { /* 忽略 */ }
