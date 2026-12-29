@@ -1827,7 +1827,7 @@
     const subj = subjLabel(petRow, ['⏱', '專注讀書']);
 
     document.getElementById('petNameLabel').textContent = `${petRow[1]} ${petRow[2]}`;
-    document.getElementById('petFoldName').textContent = `${petRow[1]} ${petRow[2]}　💕 Lv${bp.lv}　🍖 ${Math.round(tickFullness())}%`;
+    document.getElementById('petFoldName').textContent = `${petRow[1]} ${petRow[2]}　💕\u00a0Lv${bp.lv}　🍖\u00a0${Math.round(tickFullness())}%`;
     document.getElementById('petSubLabel').textContent = `💕 親密度 Lv${bp.lv} ｜ 拿手：${subj[0]} ${subj[1]}（+25% XP）`;
     document.getElementById('bondMeterText').textContent = bp.lv >= 10 ? `Lv10 滿級 (${pts})` : `${pts} / ${bp.need}`;
     document.getElementById('bondBarFill').style.width = `${Math.max(6, Math.round(bp.frac * 100))}%`;

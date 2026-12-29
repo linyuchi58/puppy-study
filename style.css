@@ -127,7 +127,8 @@ body {
   .pet-fold:focus-visible { outline: 3px solid #1d5f9e; outline-offset: 2px; }
   .pet-stage:not(.pet-open) { padding: 4px; }
   .pet-stage:not(.pet-open) > :not(.pet-fold):not(.pet-away-note) { display: none; }
-  .pet-stage.pet-open .pet-fold { margin-bottom: 12px; }
+  .pet-stage.pet-open { display: flex; flex-direction: column; }
+  .pet-stage.pet-open .pet-fold { order: -1; margin-bottom: 12px; }
 }
 
 .pet-bubble {
