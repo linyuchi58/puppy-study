@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.122.0';
-  const APP_BUILD = '20261229-5';
+  const APP_VERSION = 'v3.123.0';
+  const APP_BUILD = '20261229-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1751,15 +1751,25 @@
   function petAway() { return window.PuppyVisit && window.PuppyVisit.awayLeft ? window.PuppyVisit.awayLeft() : 0; }
   function awaySay() { const n = petAway(); petSay(`🐾 牠去朋友家玩了，再 ${n} 秒就回來！`); return false; }
   let wasAway = false;
+  // 作客畫面關著的時候回家：紀念品寫在左邊，拿到代幣就問要不要去玩（v3.123.0）
+  function showGift(g) {
+    const note = document.getElementById('petAway'), row = PETS.find(p => p[0] === state.pets.current) || PETS[0];
+    window.PuppyVisit.css();
+    note.innerHTML = `<div class="vz" style="background:none;box-shadow:none;border-radius:0">${window.PuppyVisit.giftHtml(row[2], g, isVip())}${g.kind === 'claw' ? '' : '<div class="vz-row"><button type="button" class="vz-b soft" data-v="keep">知道了</button></div>'}</div>`;
+    note.hidden = false;
+    note.onclick = ev => { const b = ev.target.closest('[data-v]'); if (!b) return; note.hidden = true; note.innerHTML = ''; note.onclick = null; if (b.dataset.v === 'claw') window.PuppyClaw.open(); };
+    petSay(`🎁 我回來了！帶了${g.n ? ' ' : ''}${g.text}給你！`, 'happy');
+  }
   function syncAway() {
-    const n = petAway(), on = n > 0, note = document.getElementById('petAway');
+    const n = petAway(), on = n > 0, note = document.getElementById('petAway'), g = !on && window.PuppyVisit && window.PuppyVisit.settle ? window.PuppyVisit.settle() : null;
     if (on) note.innerHTML = `<b>去朋友家玩了</b><span>再 ${n >= 60 ? Math.floor(n / 60) + ' 分 ' + n % 60 : n} 秒回家</span>`;
-    if (on === wasAway) return;
+    if (on === wasAway) { if (g) showGift(g); return; }
     wasAway = on;
-    note.hidden = !on;
+    note.hidden = true; if (on) note.hidden = false;
     document.body.classList.toggle('pet-away', on);
     document.querySelectorAll('#petCanvasWrap, .pet-actions, .pet-playground-box').forEach(e => { e.inert = on; });
     petSay(on ? '🐾 我去朋友家玩，等一下就回來！' : '🐾 我回來了！', on ? 'normal' : 'happy');
+    if (g) showGift(g);
   }
   setInterval(syncAway, 500);
 
@@ -4177,6 +4187,8 @@
     window.PuppyVisit.mount({
       list,
       vip: () => isVip(),   // v3.121.0：老師展示用
+      clawGive: key => { const C = window.PuppyClaw, c = state.claw; return !!C && !(c && c.tx && c.tx[key] !== undefined) && C.extraGive(key, 1); },   // v3.123.0：代幣 1 枚＝夾 1 次，一天最多 1 枚
+      clawOpen: () => window.PuppyClaw && window.PuppyClaw.open(),
       getState: () => state,
       save: () => saveState(),
       petSay: msg => petSay(msg, 'happy'),
@@ -6547,24 +6559,33 @@
             }
             const box = {}, st = V.makeStore(Object.assign({}, site, { getState: () => box, save: () => {}, addStars: () => {} }));
             const bad = Object.keys(site.list).filter(pid => {
-              const p = Object.assign({}, site.look(), { pid, variant: site.list[pid].variants[0] || '', skin: 'dino' }), x = { vid: st.vid(), sec: 150, mask: V.maskOf(all), star: true, rich: true, short: true };
+              const p = Object.assign({}, site.look(), { pid, variant: site.list[pid].variants[0] || '', skin: 'dino' }), x = { vid: st.vid(), sec: 150, mask: V.maskOf(all), star: true, short: true };
               const a = C.read(C.go('0a', p, x)), code = C.goCode(p, x), b = C.readCode(code);
-              return !/^\d{5}$/.test(code) || ![a, b].every(r => r && r.pet.pid === pid && r.sec === 150 && r.star && r.rich && r.short) || a.mask !== x.mask;
+              return !/^\d{5}$/.test(code) || ![a, b].every(r => r && r.pet.pid === pid && r.sec === 150 && r.star && r.short) || a.mask !== x.mask;
             });
             let hit = 0; for (let k = 0; k < 1e5; k += 7) if (C.readCode(String(k).padStart(5, '0'))) hit++;
-            ok(!bad.length && Object.keys(site.list).length === PETS.length && !C.read('PUPV3|G|<b>') && !C.readCode('1234') && hit / (1e5 / 7) < 0.06, `寵物作客：每一隻寵物的 QR Code 和 5 碼數字都讀得回來，亂打的 100 次有 ${Math.round(hit / (1e5 / 700))} 次剛好會過 ` + bad.join('、'));
+            ok(!bad.length && Object.keys(site.list).length === PETS.length && !C.read('PUPV4|G|<b>') && !C.readCode('1234') && hit / (1e5 / 7) < 0.03, `寵物作客：每一隻寵物的 QR Code 和 5 碼數字都讀得回來，亂打的 100 次有 ${Math.round(hit / (1e5 / 700))} 次剛好會過 ` + bad.join('、'));
             {   // v3.122.0：出門時不能餵、不能換夥伴，時間到自己回家，不用回家代碼
               state.visit = {}; state.xp_total = 9999; V.open(); const a = V._t.app(); a.click('send'); a.click('left'); V.close(); syncAway();
               const n = V.awayLeft(), cur = state.pets.current, s1 = state.stars, note = document.getElementById('petAway'), cv = document.getElementById('petCanvasWrap');
               const lock = !useItem('bowl') && !doTrick('paw') && usePet('dog:柴犬') === false && state.pets.current === cur && state.stars === s1 && document.body.classList.contains('pet-away') && cv.inert && !note.hidden && /去朋友家玩了/.test(note.textContent);
               V.open(); const out = V._t.app().mode; V.close();
-              Object.values(state.visit.days)[0].until = Date.now() - 1; syncAway();
-              const back = !V.awayLeft() && !document.body.classList.contains('pet-away') && !cv.inert && note.hidden; V.open(); const home = V._t.app().mode; V.close();
-              ok(n > 65 && n <= 70 && lock && out === 'away' && back && home === 'home', '寵物作客：出門時變灰不能動，過了作客時間加 10 秒自己回家');
+              Object.assign(Object.values(state.visit.days)[0], { until: Date.now() - 1, luck: 1 }); syncAway();
+              const back = !V.awayLeft() && !document.body.classList.contains('pet-away') && !cv.inert && !note.hidden && /帶回來的紀念品/.test(note.textContent); note.querySelector('[data-v=keep]').click(); V.open(); const home = V._t.app().mode; V.close();
+              ok(n > 65 && n <= 70 && lock && out === 'away' && back && note.hidden && home === 'home', '寵物作客：出門時變灰不能動，過了作客時間加 10 秒自己回家');
             }
-            const y = new Date().getFullYear(); let n = 0, all365 = 0;
-            for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) { all365++; if (V.duelDay(String(y * 10000 + m * 100 + d))) n++; }
-            ok(n / all365 > 0.5 && n / all365 < 0.7, `寵物作客：猜拳大約 6 成的日子出現（今年 ${Math.round(n / all365 * 100)}%）`);
+            {   // v3.123.0：紀念品：每天第一次回家才抽星星和代幣
+              const seen = {}, keepC = JSON.stringify(state.claw || null), rnd = Math.random; let sum = 0, again = 0, giveN = 0;
+              try {
+                for (let k = 0; k < 400; k++) {
+                  const S = {}, s2 = V.makeStore({ getState: () => S, save: () => {}, stats: () => ({}), vip: () => false, addStars: n => { sum += n; }, clawGive: () => { giveN++; return true; } });
+                  for (let m = 0; m < 3; m++) { const d = s2.day(); d.trips['0' + m] = 1; d.last = '0' + m; d.until = Date.now() - 1; const g = s2.settle(); if (!m) seen[g.kind + g.n] = (seen[g.kind + g.n] || 0) + 1; else if (g.kind !== 'thing') again++; if (s2.settle()) again++; }
+                }
+                delete state.claw; const c1 = site.clawGive('2099-01-01@v'), c2 = site.clawGive('2099-01-01@v'), left = window.PuppyClaw.extraLeft();
+                ok(Object.keys(seen).sort().join() === 'claw1,star1,star2,star3,thing0' && !again && giveN === seen.claw1 && sum === seen.star1 + seen.star2 * 2 + seen.star3 * 3 && c1 && !c2 && left === 1 && window.PuppyClaw._t.use() === 'tx|2099-01-01@v' && window.PuppyClaw.extraLeft() === 0,
+                  '寵物作客：紀念品有小東西、1 到 3 顆星星、娃娃機代幣，星星和代幣一天只抽一次，代幣可以夾 1 次 ' + JSON.stringify(seen));
+              } finally { Math.random = rnd; if (keepC === 'null') delete state.claw; else state.claw = JSON.parse(keepC); }
+            }
             site.addStars(2, '測試'); const log = Object.values(state.daylog || {}).pop() || [], lastL = log[log.length - 1] || {};
             ok(state.stars === stars0 + 2 && lastL.p === '寵物作客／測試' && lastL.a === 2, '寵物作客：得到的星星有加上去，星星紀錄也寫得出來');
           } finally {
