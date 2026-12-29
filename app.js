@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.144.0';
-  const APP_BUILD = '20261229-30';
+  const APP_VERSION = 'v3.144.1';
+  const APP_BUILD = '20261229-31';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4538,6 +4538,8 @@
         ok(by('world').z === '世界' && /^地球/.test(by('earth').z) && shortGloss(by('school')) === '學校' && !vocabDB.tracks.kid.some(id => /魚群|女婿|修女|壞蛋|下流|支索|區域性/.test(shortGloss(vocabDB.byid[id]))), '英語解釋：world 是世界、earth 是地球，國小入門沒有會誤導的解釋');
         // v3.116.3：學生回報 hard 漏了「困難的」
         ok(shortGloss(by('hard')).includes('困難') && meaningClash(by('hard'), by('difficult')) && shortGloss(by('call')).includes('打電話') && shortGloss(by('find')).includes('找到'), '英語解釋：hard 有「困難的」，常用意思排在前面');
+        // v3.144.1：學生回報 week 寫成「周」（圓周、周圍才用這個字）
+        ok(by('week').z === '星期；週' && !vocabDB.words.some(w => /(^|[；，])周($|[；，])|[每上下本一]周|周[末日]/.test(w.z || '')) && by('bell').z === '鈴；鐘' && shortGloss(by('please')) === '請；拜託' && !/週日/.test(by('weekday').z), '英語解釋：星期的「週」沒有寫成「周」，please 有「拜託」');
         ok(TRACKS.every(([t]) => vocabDB.tracks[t].every(id => {
           const w = vocabDB.byid[id], d = pickDistractors(w, vocabDB.tracks[t], 3);
           return d.length === 3 && !d.some(x => meaningClash(w, x)) && new Set([w, ...d].map(shortGloss)).size === 4;
