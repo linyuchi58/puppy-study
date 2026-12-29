@@ -1763,6 +1763,7 @@
     let dragMode = null; // 'dog' | 'rub' | 'toy'
     let draggedToy = null;
     let downPt = { x: 0, y: 0, t: 0 };
+    let underBtn = null;   // v3.144.4：按到寵物時，寵物底下的那顆按鈕
     let lastPt = { x: 0, y: 0 };
     let vxTrack = 0, vyTrack = 0;
 
@@ -1801,7 +1802,9 @@
       const pt = getPt(ev);
       // v3.21.1：狗狗畫在最上層，所以先看有沒有按到狗狗或玩具；都沒有才讓底下的按鈕正常運作
       const onPet = world.toys.some(t => Math.hypot(pt.x - t.x, pt.y - t.y) <= 30 * world.S) || world.dog.hitLoose(pt.x, pt.y);
-      if (!onPet && tg && tg.closest && tg.closest('button, a, label, .checkin-item')) return;
+      underBtn = tg && tg.closest ? tg.closest('button, a, label, summary, [role="button"], .checkin-item') : null;
+      if (!onPet && underBtn) return;
+      downPt = { x: pt.x, y: pt.y, t: performance.now() };
       world.mouse.x = pt.x;
       world.mouse.y = pt.y;
       world.mouse.down = true;
@@ -1823,7 +1826,6 @@
 
       // 檢查是否點到狗狗
       if (world.dog.hitLoose(pt.x, pt.y)) {
-        downPt = { x: pt.x, y: pt.y, t: performance.now() };
         lastPt = pt;
         vxTrack = 0;
         vyTrack = 0;
@@ -1896,6 +1898,18 @@
       if (!dragMode) return;
       const pt = getPt(ev);
       const dist = Math.hypot(pt.x - downPt.x, pt.y - downPt.y);
+
+      // v3.144.4（學生回報：寵物擋住自我打卡）：輕點一下＝按到寵物底下的按鈕；要抱寵物、丟玩具就按住拖，要摸牠就點沒有按鈕的地方
+      if (underBtn && dragMode !== 'dog' && dist < 14 && performance.now() - downPt.t < 600) {
+        const b = underBtn;
+        if (draggedToy) { draggedToy.held = false; draggedToy = null; }
+        dragMode = null;
+        underBtn = null;
+        suppressClickUntil = 0;
+        if (b.isConnected) b.click();
+        suppressClickUntil = ev.type === 'mouseup' ? performance.now() + 60 : 0;   // 滑鼠放開後瀏覽器還會再送一次 click，不要按兩次
+        return;
+      }
 
       if (dragMode === 'toy' && draggedToy) {
         draggedToy.held = false;

@@ -114,6 +114,22 @@ body {
   }
 }
 
+/* v3.144.4（學生回報）：窄畫面的寵物卡片先縮成一條，按「打開」才展開 */
+.pet-fold { display: none; }
+@media (max-width: 820px) {
+  .pet-fold {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 48px; padding: 4px 6px 4px 12px; border: 0; border-radius: 14px;
+    background: none; color: var(--text); font: inherit; font-weight: 800; text-align: left; cursor: pointer;
+  }
+  .pet-fold span { min-width: 0; }
+  .pet-fold b { flex: none; padding: 7px 14px; border-radius: 999px; background: #a34a0c; color: #fff; font-size: .95rem; }
+  .pet-fold:focus-visible { outline: 3px solid #1d5f9e; outline-offset: 2px; }
+  .pet-stage:not(.pet-open) { padding: 4px; }
+  .pet-stage:not(.pet-open) > :not(.pet-fold):not(.pet-away-note) { display: none; }
+  .pet-stage.pet-open .pet-fold { margin-bottom: 12px; }
+}
+
 .pet-bubble {
   background: var(--green-l);
   border: 2px solid #bce8ce;

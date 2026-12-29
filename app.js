@@ -1810,6 +1810,15 @@
     return { due, mistakes };
   }
 
+  // v3.144.4：窄畫面的寵物卡片收合（寬畫面看不到這顆按鈕，也不受影響）。換分頁就收起來，才看得到那一頁的內容
+  function foldPet(open) {
+    const box = document.querySelector('.pet-stage'), b = document.getElementById('btnPetFold');
+    if (!box || !b) return;
+    box.classList.toggle('pet-open', open);
+    b.setAttribute('aria-expanded', String(open));
+    document.getElementById('petFoldAct').textContent = open ? '▲ 收起' : '▼ 打開';
+  }
+
   function updatePetSidebar() {
     const pid = state.pets.current || 'dog:威爾斯柯基';
     const petRow = PETS.find(p => p[0] === pid) || PETS[0];
@@ -1818,6 +1827,7 @@
     const subj = subjLabel(petRow, ['⏱', '專注讀書']);
 
     document.getElementById('petNameLabel').textContent = `${petRow[1]} ${petRow[2]}`;
+    document.getElementById('petFoldName').textContent = `${petRow[1]} ${petRow[2]}　💕 Lv${bp.lv}　🍖 ${Math.round(tickFullness())}%`;
     document.getElementById('petSubLabel').textContent = `💕 親密度 Lv${bp.lv} ｜ 拿手：${subj[0]} ${subj[1]}（+25% XP）`;
     document.getElementById('bondMeterText').textContent = bp.lv >= 10 ? `Lv10 滿級 (${pts})` : `${pts} / ${bp.need}`;
     document.getElementById('bondBarFill').style.width = `${Math.max(6, Math.round(bp.frac * 100))}%`;
@@ -3751,6 +3761,7 @@
     if (window.PuppyMath && window.PuppyMath.hideSym && activeTab === 'math' && tab !== 'math') window.PuppyMath.hideSym();   // v3.45.0：數學教室裡的對稱魔法工坊
     if (window.PuppyMandarin && activeTab === 'mandarin' && tab !== 'mandarin') window.PuppyMandarin.hide();   // v3.95.0：📚 國語教室
     activeTab = tab;
+    foldPet(false);
     ['today', 'english', 'checkin', 'typing', 'math', 'mandarin', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
       const pane = document.getElementById('tab-' + t);
       if (pane) pane.style.display = t === tab ? 'block' : 'none';
@@ -3811,6 +3822,7 @@
     };
 
     document.getElementById('petCanvasWrap').addEventListener('click', touchPet);
+    document.getElementById('btnPetFold').addEventListener('click', ev => foldPet(ev.currentTarget.getAttribute('aria-expanded') !== 'true'));
     document.getElementById('btnPetTouch').addEventListener('click', touchPet);
     // v3.12.0 SEL：🌈 心情小站
     if (window.PuppySEL) {
@@ -4795,6 +4807,13 @@
           state.stars = 10; state.pets.fullness = 50;
           PP.click('item:ball');
           ok(state.stars === 8, '寵物互動「丟皮球」照樣花 2⭐');
+          {   // v3.144.4：窄畫面寵物卡片收合，換分頁就收起來
+            const fb = document.getElementById('btnPetFold'), ps = document.querySelector('.pet-stage'), t9 = activeTab;
+            foldPet(false); fb.click(); const o1 = ps.classList.contains('pet-open') && fb.getAttribute('aria-expanded') === 'true';
+            switchTab('checkin'); const o2 = !ps.classList.contains('pet-open') && fb.getAttribute('aria-expanded') === 'false';
+            switchTab(t9);
+            ok(o1 && o2, '窄畫面：寵物卡片按一下打開，換分頁就收起來');
+          }
           ok(PP.click('tidy') === false && PI.clearToys() === 0, '收玩具：地上的玩具都收起來');
           PP.click('size:大');
           ok(state.settings.pet_size === '大' && Math.abs(PI.getScale() - 1.4) < 1e-6, '大小：選「大」狗狗變大，而且記下來');

@@ -111,6 +111,8 @@
   <main class="layout">
     <!-- 左側／上方：寵物陪伴舞台 -->
     <aside class="pet-stage">
+      <!-- v3.144.4：手機、平板直放時寵物卡片先縮成這一條，按一下才打開，不會擋住下面的內容 -->
+      <button type="button" class="pet-fold" id="btnPetFold" aria-expanded="false"><span id="petFoldName">🐕 我的寵物</span><b id="petFoldAct">▼ 打開</b></button>
       <div id="petBubble" class="pet-bubble">汪！歡迎回來，今天想先學英語還是完成好習慣打卡呢？</div>
       <div class="pet-canvas-wrap" id="petCanvasWrap" title="點我摸摸頭！">
         <canvas id="petCanvas" width="220" height="190"></canvas>
