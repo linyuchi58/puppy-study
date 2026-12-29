@@ -355,6 +355,8 @@ function step(dt){wt+=dt;let x=0,z=0,s=2.3;
   if(p.x<CH.x1+.6&&p.z>CH.z0-.6&&p.y-FL<cw+.1)hit=true;if(hit)shut();else $('go').textContent=judge()?'收爪':'下降中'}
  if(phase=='close'&&wt>.75)setPhase('lift');
  if(phase=='lift'){L=Math.max(L0,L-1.9*dt);if(hold)strain(dt,DROP.lift*(1+.5*hold.off)/2);if(phase=='lift'&&L==L0){if(hold){tm=CARRY;setPhase('carry');say('搖到出口上面，圈圈變綠色就按「放開」。慢慢移，晃太大會掉喔！')}else setPhase('open')}}
+ /* 學生回報「爪子下垂了」（2026-12-29）：上升到一半盒子滑掉、或下降時別的盒子掉進出口，都會直接跳到 open，繩子就停在半路。不在下降、合爪、上升時，一律收回最上面 */
+ if(!/drop|close|lift/.test(phase))L=Math.max(L0,L-1.9*dt);
  if(phase=='carry'){x=inp.x;z=inp.z;tm-=dt;strain(dt,DROP.time);if(tm<=0&&hold){tm=0;setPhase('return');say('時間到！自動送到出口…')}}
  if(phase=='return'){const dx=CC.x-T.x,dz=CC.z-T.z,d=Math.hypot(dx,dz);s=1.6;strain(dt,DROP.time);if(d>.03){const k=Math.min(1,d*1.6);x=dx/d*k;z=dz/d*k;wt=Math.min(wt,.3)}
   else if(hold&&wt>.8&&(wt>2.4||Math.hypot(v.x,v.z)<.35))letGo()}
@@ -363,6 +365,7 @@ function step(dt){wt+=dt;let x=0,z=0,s=2.3;
   if(fall&&fallT>3)fall.b.position.set(CC.x,-1,CC.z);   // 保險：放進洞口了就一定拿得到
 if(wt>.8&&!fall)solid(true);
   if(wt>1.5&&!fall){if(won){const o=won;won=null;setPhase('show');$('wsmall').textContent={s:'小盒子',m:'中盒子',l:'大盒子',g:'金色大獎'}[o.k]+'打開是…';$('wbig').textContent=o.text;$('win').hidden=false;try{$('wok').focus({preventScroll:true})}catch(e){/* 忽略 */}tone(2)}
+   else if(L>L0);   // 先把爪子收上去，再移回中間、換下一次
    else if(Math.hypot(T.x+.2,T.z)>.05){const dx=-.2-T.x,dz=-T.z,d=Math.hypot(dx,dz);x=dx/d*Math.min(1,d*2);z=dz/d*Math.min(1,d*2)}else if(!wait()){restock();ready()}}}
  const was=fin.map((f,i)=>tipW(i,f.r,-FL)),wp=p.clone();
  swing(dt,x,z,s);
