@@ -27,7 +27,7 @@
     party: '派對；聚會', guy: '傢伙；男生', stay: '停留；留下', son: '兒子',
     daughter: '女兒', mother: '母親；媽媽', father: '父親；爸爸', club: '社團；俱樂部',
     blue: '藍色的；藍色', dog: '狗', eat: '吃', hold: '握住；舉行',
-    stop: '停止；阻止', please: '請；使高興', person: '人', type: '類型；打字',
+    stop: '停止；阻止', please: '請；拜託；使高興', person: '人', type: '類型；打字',
     child: '孩子；小孩', born: '出生的；天生的', pick: '挑選；摘', past: '過去的；經過',
     first: '第一；首先', time: '時間；次數', easy: '容易的；簡單的', ground: '地面；土地',
     word: '字；單字', sorry: '抱歉的；難過的', video: '影片；影像', break: '打破；休息',
@@ -42,7 +42,12 @@
     space: '空間；太空', lose: '失去；輸', learn: '學習；學會', cover: '覆蓋；封面',
     people: '人；人們', office: '辦公室', idea: '主意；想法', friend: '朋友',
     art: '藝術；美術', young: '年輕的', early: '早的', low: '低的',
-    police: '警察'
+    police: '警察',
+    // v3.144.1：詞庫轉繁體時留下的錯字（學生回報：week 是「週」不是「周」）；weekday 原本寫「週日」會被當成星期天
+    week: '星期；週', weekday: '平日；上班日', bell: '鈴；鐘', tie: '帶子；線；繫',
+    chocolate: '巧克力；巧克力製的', loose: '寬鬆的；鬆的；發射', wrap: '包裝；捲；纏繞', hay: '乾草；製乾草；曬乾草',
+    ginger: '薑；精力；薑黃色的', horn: '角；角質；角製的', ivory: '象牙；乳白色；象牙製的', porcelain: '瓷器；瓷；瓷製的',
+    linen: '亞麻布；亞麻線；亞麻布製的', batch: '一次所烘的麵包；一次所製之量；成批', curl: '拳曲；鬈髮；弄捲', slipper: '拖鞋'
   };
   const V = window.VOCAB_CEEC;
   if (!V || !Array.isArray(V.words)) return;
