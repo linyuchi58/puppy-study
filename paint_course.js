@@ -157,6 +157,7 @@
       if (b.dataset.go === 'map' && view === 'lesson' && cur && cur.i > 0 && !cur.finished) { const c0 = cur; ask('要離開這一關嗎？（進度不會保留）', () => { if (cur === c0) go(); }, { ok: '離開', no: '繼續畫' }); return; }
       if (view === 'exam' && X && !X.finished) { const x0 = X; ask('檢定還沒結束！離開的話這次檢定不算成績，確定要離開嗎？', () => { if (X === x0 && !X.finished) go(); }, { ok: '離開', no: '繼續檢定' }); return; }
       go(); }));
+    host.querySelectorAll('[data-goexam]').forEach(b => b.addEventListener('click', () => { FS.enter(); P.openExam('scr'); }));
     host.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { FS.enter(); startLesson(b.dataset.l); }));
     host.querySelectorAll('[data-ty]').forEach(b => b.addEventListener('click', () => api.goTyping(b.dataset.ty)));
     if (view === 'free') mountFree();
@@ -167,9 +168,11 @@
   }
 
   // ══════════════ 🎓 小畫家能力檢定 ══════════════
+  const EX = () => window.PuppyExams, guest = () => !!EX() && !EX().signedIn();   // v@@V@@：沒登入也能考，成績由 exam_send.js 送出去
   let X = null;   // { i, t0, end, got:[], C, timer, finished, res }
   const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function whoTxt() {
+    if (guest()) return '';                                  // 沒登入：電腦可能是大家共用的，不要帶出上一位的名字
     const e = data().exam, st = api.getState(), w = st.typing && st.typing.who;
     return e.who || (w && w.g ? `${w.g} 年 ${w.c} 班 ${w.s} 號` : '');
   }
@@ -191,8 +194,13 @@
     return m;
   }
   const selHtml = (id, label, max, val, unit) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${Array.from({ length: max }, (_, i) => `<option value="${i + 1}"${val === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select> ${unit}`;
+  const whoHtml = w => `<div class="pc-who"><b>✍️ 先填好才能開始（會印在成績單上）</b><div class="pc-whorow"><label>${selHtml('pcG', '選年級', 6, w.g, '年')}</label><label>${selHtml('pcC', '選班級', CLS_MAX, w.c, '班')}</label><label>${selHtml('pcS', '選座號', SEAT_MAX, w.s, '號')}</label><label>姓名 <input id="pcName" maxlength="10" autocomplete="off" value="${esc(w.n)}" placeholder="輸入姓名"></label></div><div class="pc-whotip" id="pcWhoTip" role="alert"></div>${guest() ? guestNote() : ''}</div>`;
   function bindIntro() {
-    const q = id => host.querySelector('#' + id), go = q('pcExamGo'); if (!go) return;
+    bindWho(host, () => { const e = data().exam, h = e.hist; return (h.length && h[h.length - 1].who) || e.who || ''; }, nw => { if (!guest()) { data().exam.who = nw; api.save(); } FS.enter(); startExam(nw); });
+  }
+  // 各種檢定共用：填年級、班級、座號、姓名，都填好才能按開始（#pcExamGo）。prevWho() 這個帳號上次填的；ok(班級座號姓名)
+  function bindWho(root, prevWho, ok) {
+    const q = id => root.querySelector('#' + id), go = q('pcExamGo'); if (!go) return;
     const read = () => ({ g: +q('pcG').value, c: +q('pcC').value, s: +q('pcS').value, n: q('pcName').value.replace(/\s+/g, ' ').trim() });
     const check = show => {
       const v = read(), miss = whoMissing(v), t = q('pcWhoTip');
@@ -204,8 +212,7 @@
     check(false);
     go.addEventListener('click', () => {
       const v = check(true); if (!v) { q(whoMissing(read())[0][0]).focus(); return; }
-      const nw = makeWho(v), e = data().exam, h = e.hist, prev = (h.length && h[h.length - 1].who) || e.who || '';
-      const begin = () => { data().exam.who = nw; api.save(); FS.enter(); startExam(); };
+      const nw = makeWho(v), prev = guest() ? '' : prevWho(), begin = () => ok(nw);
       // v3.111.0：同一個帳號和上次填的班級座號姓名不一樣 → 先確認，避免填錯（老師 12-28）
       if (prev && prev.replace(/\s+/g, '') !== nw.replace(/\s+/g, '')) { ask(`這個帳號上次檢定填的是「${prev}」，這次是「${nw}」。確定沒有填錯嗎？`, begin, { ok: '沒錯，開始檢定', no: '我再看一下' }); return; }
       begin();
@@ -224,20 +231,22 @@
           <li>🚪 中途離開（按離開、換到別的分頁、關掉網頁）或時間到，都會<b>自動交卷存檔</b>，已經做完的題目照樣算分。</li>
         </ul></div>
         <div class="pc-excats">${E.cats.map(([k, n, p]) => `<div><span>${n}</span><b>${p} 分</b></div>`).join('')}</div>
-        <div class="pc-who"><b>✍️ 先填好才能開始（會印在成績單上）</b><div class="pc-whorow"><label>${selHtml('pcG', '選年級', 6, w.g, '年')}</label><label>${selHtml('pcC', '選班級', CLS_MAX, w.c, '班')}</label><label>${selHtml('pcS', '選座號', SEAT_MAX, w.s, '號')}</label><label>姓名 <input id="pcName" maxlength="10" autocomplete="off" value="${esc(w.n)}" placeholder="輸入姓名"></label></div><div class="pc-whotip" id="pcWhoTip" role="alert"></div></div>
+        ${whoHtml(w)}
         <button class="btn btn-orange pc-exgo" id="pcExamGo">🚀 開始檢定（計時 ${E.minutes} 分鐘）</button>
         ${historyHtml()}
       </div></div>`;
   }
+  const guestNote = () => '<p class="pc-note" style="margin:8px 0 0">🙂 沒有登入也可以考，成績一樣會送給老師，所以班級、座號、姓名要填對喔！（有登入的話，成績也會記在自己的帳號裡）</p>';
   function historyHtml() {
     const h = data().exam.hist; if (!h.length) return '';
     return `<details class="pc-hist"><summary>📚 歷次檢定紀錄（${h.length} 次）</summary><table><tr><th>日期時間</th><th>當時填的班級座號姓名</th><th>分數</th><th>用時</th><th>完成題數</th><th>星星</th></tr>
-      ${h.slice().reverse().map(r => `<tr><td>${esc(r.d)}</td><td>${esc(r.who || '—')}</td><td><b>${r.score}</b>${r.how === 'leave' ? '<small class="pc-leave">中途離開</small>' : ''}</td><td>${fmtT(r.sec)}</td><td>${r.ok}／${r.n}</td><td>${r.stars ? '⭐' + r.stars : '—'}</td></tr>`).join('')}</table></details>`;
+      ${h.slice().reverse().map(r => `<tr><td>${esc(r.d)}</td><td>${esc((EX() ? EX().showWho(r.who) : r.who) || '—')}</td><td><b>${r.score}</b>${r.how === 'leave' ? '<small class="pc-leave">中途離開</small>' : ''}</td><td>${fmtT(r.sec)}</td><td>${r.ok}／${r.n}</td><td>${r.stars ? '⭐' + r.stars : '—'}</td></tr>`).join('')}</table></details>`;
   }
-  function startExam() {
+  function startExam(who) {
     const E = P.EXAM;
     clearInterval(X && X.timer);
-    X = { i: 0, t0: Date.now(), end: Date.now() + E.minutes * 60000, got: E.tasks.map(() => null), C: {}, Cs: {}, freePng: '', finished: false, taskT: [], qt: E.tasks.map(() => 0), qk: [], who: whoTxt().slice(0, 20) };
+    X = { i: 0, t0: Date.now(), end: Date.now() + E.minutes * 60000, got: E.tasks.map(() => null), C: {}, Cs: {}, freePng: '', finished: false, taskT: [], qt: E.tasks.map(() => 0), qk: [], who: (who || whoTxt()).slice(0, 20) };
+    if (EX()) EX().readIp();
     saveLive();
     view = 'exam'; render();
   }
@@ -360,6 +369,7 @@
     const rec = { d: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`, score, sec, cats, ok: got.filter((g, k) => g >= E.tasks[k].pts).length, n: E.tasks.length, stars, how,
       // v3.83.0：每一題得幾分（q）、花幾秒（qt）、跳過後到交卷都沒做的題目（qk，從 0 算）、題目版本（qv）、當時填的座號姓名 → 雲端試算表「小畫家檢定成績」
       q: got.map(g => Math.round(g * 10) / 10), qt: qt.map(t => Math.round(t)), qk: qk.slice(), qv: E.ver || 1, who: String(who || '').slice(0, 20) };
+    if (EX()) EX().submit('paint', rec);
     e.hist.push(rec); e.hist = e.hist.slice(-30); e.best = Math.max(+e.best || 0, score);
     e.liveDone = Math.max(+e.liveDone || 0, +t0 || 0); delete e.live;
     return rec;
@@ -369,7 +379,7 @@
     const lvl = r.score >= 90 ? ['🏆', '小畫家大師！'] : r.score >= 75 ? ['🥇', '非常熟練！'] : r.score >= 60 ? ['🥈', '大部分都會了！'] : r.score >= 40 ? ['🥉', '再多練習幾關！'] : ['🌱', '回魔法學院多練習吧！'];
     const miss = E.tasks.map((T, k) => [T, X.got[k]]).filter(([T, g]) => g < T.pts);
     return `<div class="card-box pc-root"><div class="pc-top pc-noprint"><button class="btn btn-soft" data-go="map">← 魔法學院</button><h2>🎓 檢定成績單</h2><span class="pc-grow"></span><button class="btn btn-soft" id="pcPdf">📄 存成 PDF</button><button class="btn btn-orange" data-go="examIntro">🔁 再測一次</button></div>
-      <div class="pc-report">
+      ${EX() ? EX().html(r) : ''}<div class="pc-report">
         <div class="pc-rhead"><div><b>🎨 小畫家能力檢定 成績單</b><small>${esc(r.who || whoTxt() || '（未填座號姓名）')}　｜　${esc(r.d)}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${HOWTXT[r.how] || ''}</small></div>
           <div class="pc-score"><span>${r.score}</span><small>／100 分</small></div></div>
         <div class="pc-rlevel">${lvl[0]} ${lvl[1]}　${r.stars ? `<b class="pc-gotstar">第一次檢定：獲得 ⭐×${r.stars}</b>` : `<span class="pc-nostar">（檢定星星只有第一次會給${e.starScore != null ? `，你第一次是 ${e.starScore} 分` : ''}；這次只記錄成績）</span>`}</div>
@@ -398,7 +408,7 @@
     let y = M + 30;
     T('🎨 小畫家能力檢定 成績單', M, y, 44, '#2b3445', true);
     T(String(r.score), PW - M - 130, y + 30, 110, '#d0628a', true, 'right'); T('／100 分', PW - M, y + 30, 30, '#8a7a9a', false, 'right');
-    y += 52; T(whoTxt() || '（未填座號姓名）', M, y, 28, '#4a3f5a', true);
+    y += 52; T(r.who || whoTxt() || '（未填座號姓名）', M, y, 28, '#4a3f5a', true);
     y += 40; T(`${r.d}　｜　用時 ${fmtT(r.sec)}／${E.minutes}:00${HOWTXT[r.how] || ''}`, M, y, 24, '#7a6a85');
     const lvl = r.score >= 90 ? '🏆 小畫家大師！' : r.score >= 75 ? '🥇 非常熟練！' : r.score >= 60 ? '🥈 大部分都會了！' : r.score >= 40 ? '🥉 再多練習幾關！' : '🌱 回魔法學院多練習吧！';
     y += 54; T(lvl, M, y, 30, '#2b3445', true);
@@ -463,7 +473,7 @@
   function savePdf() {
     const go = () => {
       try {
-        const blob = canvasToPdf(reportCanvas()), r = X.res, who = (whoTxt() || '').replace(/[\\/:*?"<>|\s]+/g, '');
+        const blob = canvasToPdf(reportCanvas()), r = X.res, who = (r.who || whoTxt() || '').replace(/[\\/:*?"<>|\s]+/g, '');
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
         a.download = `小畫家檢定成績單_${who ? who + '_' : ''}${r.d.slice(0, 10)}_${r.score}分.pdf`;
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -669,6 +679,7 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
 .pc-qdots button:not(:disabled):hover{border-color:#ff8fb6}.pc-leave{display:inline-block;margin-left:6px;color:#b26a00;font-size:12px}
 .pc-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pc-items span{background:#f3f0f8;border-radius:999px;padding:3px 10px;font-size:.92rem}.pc-items span.on{background:#e3f6e5;color:#2e7d32;font-weight:bold}
 .pc-hist{margin-top:6px}.pc-hist table,.pc-rtab{border-collapse:collapse;width:100%;margin-top:6px;font-size:.92rem}.pc-hist td,.pc-hist th,.pc-rtab td,.pc-rtab th{border-bottom:1px solid #eee;padding:5px 8px;text-align:left}
+.px-send{background:#fff8e1;border-radius:12px;padding:10px 14px;font-weight:bold;margin:0 0 10px}.px-send.ok{background:#e7f8e9;color:#2e7d32}.px-send:empty{display:none}
 .pc-report{background:#fff;border:2px solid #f0e6ff;border-radius:18px;padding:16px}
 .pc-rhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pc-rhead b{font-size:1.25rem}.pc-rhead small{display:block;color:#7a6a85;margin-top:4px}
 .pc-score{text-align:right}.pc-score span{font-size:3.2rem;font-weight:900;color:#d0628a;line-height:1}.pc-score small{color:#8a7a9a}
@@ -744,9 +755,9 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
       if (fb) fb.addEventListener('click', () => { if (visible) FS.off = FS.on(); }, true);
       window.addEventListener('pagehide', () => { if (X && !X.finished && view === 'exam') finishExam('leave'); });   // v3.111.0：關網頁、重新整理＝交卷
     }
-    try { recoverLive(); } catch (e) { console.error(e); }
+    try { recoverLive(); if (SC() && SC().recover) SC().recover(api); } catch (e) { console.error(e); }
   };
-  P.show = function () { visible = true; try { recoverLive(); } catch (e) { console.error(e); } syncFull(); if (view !== 'hub') FS.lock(); if (host && (!host.firstChild || view === 'hub' || view === 'map' || (view === 'scratch' && !SC().inLesson()))) render(); else if (view === 'scratch') SC().resume();
+  P.show = function () { visible = true; try { recoverLive(); if (SC() && SC().recover) SC().recover(api); } catch (e) { console.error(e); } syncFull(); if (view !== 'hub') FS.lock(); if (host && (!host.firstChild || view === 'hub' || view === 'map' || (view === 'scratch' && !SC().inLesson()))) render(); else if (view === 'scratch') SC().resume();
     if (jump && view === 'hub') { const el = document.getElementById(jump); if (el) el.scrollIntoView({ block: 'start' }); }
     jump = ''; };
   // v3.104.0：回到電腦教室首頁，捲到指定的分類。畫圖、闖關、檢定做到一半時不動它（回傳 false）
@@ -759,6 +770,14 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
   P.hide = function () { if (view === 'scratch') SC().pause();
     if (view === 'exam' && X && !X.finished) finishExam('leave');   // v3.111.0：換到別的分頁＝交卷
     visible = false; FS.off = false; FS.unlock(); syncFull(); const a = document.getElementById('pcAsk'); if (a) a.remove(); try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
+  // v@@V@@：直接打開某一個檢定的填寫頁（首頁的登入視窗、#exam=paint 連結）；考到一半不會被打斷
+  P.openExam = kind => {
+    if (view === 'exam' && X && !X.finished) return false;
+    if (kind === 'paint') { view = 'examIntro'; cur = null; } else if (kind === 'scr' && SC() && SC().goExam) { if (SC().busy()) return false; view = 'scratch'; cur = null; SC().goExam(); } else return false;
+    render(); return true;
+  };
+  P.inExam = () => !!(view === 'exam' && X && !X.finished) || !!(SC() && SC().inExam && SC().inExam());   // 考試中不要跳出登入視窗
   P.isPlaying = () => visible && ((view === 'lesson' && cur && !cur.finished) || (view === 'exam' && X && !X.finished) || (view === 'scratch' && SC().busy()));
+  P.whoForm = { html: whoHtml, bind: bindWho, parse: parseWho, guest };
   P._t = { reportCanvas, canvasToPdf, exam: () => X, startExam, finishExam, onExamEvent, nextTask, goTask, nextOpen, saveLive, recoverLive, devId, historyHtml, data, reward, startLesson, cur: () => cur, studio: () => studio, setView: v => { view = v; render(); }, onEvent, next, parseWho, makeWho, whoMissing, ask, FS };
 })();

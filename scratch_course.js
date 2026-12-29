@@ -38,12 +38,14 @@
   }
 
   // ── 首頁卡片、地圖 ──
+  const UI = () => K.examUI;             // 🎓 能力檢測（scratch_exam_ui.js）
   K.course = {};
   K.course.hubHtml = function (api) {
     addStyle();
     const m = (api.getState().scr || {}).done || {}, n = K.LESSONS.filter(l => m[l.id]).length;
     return `<section class="pc-cat sk-cat" id="pcCatScratch"><h3 class="pc-cath">🧩 Scratch 程式設計</h3><div class="pc-cards">
-      <button class="pc-card sk-card" data-go="scratch"><span class="pc-ci">🧩</span><b>Scratch 積木教室</b><small>先猜、再看、自己動手修！從認識舞台到廣播、分身、清單，再到動畫和遊戲，${K.CHAPTERS.length} 章 ${K.LESSONS.length} 關，最後做出自己的遊戲。</small><span class="pc-prog">已完成 ${n}／${K.LESSONS.length} 關</span></button></div></section>`;
+      <button class="pc-card sk-card" data-go="scratch"><span class="pc-ci">🧩</span><b>Scratch 積木教室</b><small>先猜、再看、自己動手修！從認識舞台到廣播、分身、清單，再到動畫和遊戲，${K.CHAPTERS.length} 章 ${K.LESSONS.length} 關，最後做出自己的遊戲。</small><span class="pc-prog">已完成 ${n}／${K.LESSONS.length} 關</span></button>
+      ${UI() ? UI().card(api) : ''}</div></section>`;
   };
   function mapHtml() {
     const m = data();
@@ -56,6 +58,7 @@
           <div class="pc-ls">${ls.map(l => `<button class="pc-l${m.done[l.id] ? ' done' : ''}${l.proj ? ' sk-proj' : ''}" data-sk="${l.id}"><span class="pc-li">${l.icon}</span><span class="pc-lt">${esc(l.t)}<small>${esc(l.goal)}</small></span>${mark(l.id)}</button>`).join('')}
           <button class="pc-l sk-real${m.done[r] ? ' done' : ''}" data-real="${c.n}"><span class="pc-li">🏠</span><span class="pc-lt">到真的 Scratch 做一次<small>${esc(K.REAL[c.n].t)}，做完把檔案拿回來檢查</small></span>${mark(r)}</button></div></section>`;
       }).join('')}</div>
+      ${UI() ? UI().mapCard(H.api) : ''}
       <p class="pc-note">Scratch 是 Scratch 基金會的作品，可以在 scratch.mit.edu 免費使用。這裡是汪汪做的練習場，不是 Scratch 官方網站。</p></div>`;
   }
 
@@ -351,7 +354,7 @@
 
   // ── 換畫面 ──
   function leave() {
-    K.hush();
+    K.hush(); if (UI()) UI().stop('leave');
     if (cur) { if (ws) stash(true); if (view === 'lesson') keep(); }
     cancelAnimationFrame(raf); if (ws) { try { ws.dispose(); } catch (e) { /* 忽略 */ } ws = null; }
     const a = document.getElementById('skAsk'); if (a) a.remove(); cur = null; xs = '';
@@ -361,8 +364,10 @@
     if (!host) return;
     addStyle();
     if (ws) { try { ws.dispose(); } catch (e) { /* 忽略 */ } ws = null; }
+    if (view === 'exam' && UI()) { UI().render(host, H, { map: () => go('map'), lesson: id => start(id) }); H.sync(); return; }
     host.innerHTML = view === 'lesson' && cur ? lessonHtml(cur.L) : view === 'real' ? realHtml() : mapHtml();
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { leave(); if (b.dataset.go === 'hub') { view = 'map'; H.back(); } else go('map'); }));
+    host.querySelectorAll('[data-skexam]').forEach(b => b.addEventListener('click', () => { H.fs(); K.course.goExam(); paint(); }));
     host.querySelectorAll('[data-sk]').forEach(b => b.addEventListener('click', () => { H.fs(); start(b.dataset.sk); }));
     host.querySelectorAll('[data-real]').forEach(b => b.addEventListener('click', () => { realNo = +b.dataset.real; realRes = null; go('real'); }));
     H.sync();
@@ -390,10 +395,14 @@
     }
     paint();
   };
-  K.course.inLesson = () => view === 'lesson' && !!cur;
-  K.course.busy = () => view === 'lesson' && !!cur && cur.phase !== 'done';
+  const testing = () => view === 'exam' && !!UI() && UI().playing();
+  K.course.inLesson = () => (view === 'lesson' && !!cur) || testing();
+  K.course.busy = () => (view === 'lesson' && !!cur && cur.phase !== 'done') || testing();
+  K.course.inExam = testing;
+  K.course.goExam = () => { if (testing()) return; leave(); view = 'exam'; UI().intro(); };
+  K.course.recover = api => { if (UI()) UI().recover(api); };
   K.course.leave = () => { leave(); view = 'map'; };
-  K.course.pause = () => { if (!cur) return; if (ws) stash(true); keep(); stopRun(); };
+  K.course.pause = () => { if (UI()) UI().stop('leave'); if (!cur) return; if (ws) stash(true); keep(); stopRun(); };
   K.course.resume = () => { if (cur && view === 'lesson') { loop(); fit(); } };
   K.course._t = { start, cur: () => cur, ws: () => ws, run, judge, reveal, reward, digest, station, data, go, stash, setSlow: v => { slow = v; }, setReal: n => { realNo = n; realRes = null; } };
 

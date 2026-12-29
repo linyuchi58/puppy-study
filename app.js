@@ -3718,6 +3718,14 @@
     else if (window.PuppyPaint && window.PuppyPaint.home && window.PuppyPaint.home('pcCatType')) switchTab('computer');
     else switchTab('typing');
   }
+  // v@@V@@：直接打開檢定的填寫頁（登入視窗的按鈕、老師給的連結）
+  function openExam(kind) {
+    const P = window.PuppyPaint; if (!P || !P.openExam || P.inExam()) return;
+    if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
+    switchTab('computer'); P.openExam(kind);
+  }
+  window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); });
   const goTab = t => (t === 'typing' ? goTyping() : switchTab(t));
   function switchTab(tab) {
     // v3.7.6：打字測驗模式中（含測驗結束等老師解除），不能切到別的分頁
@@ -4308,6 +4316,7 @@
   if (saveWarning) petSay(saveWarning, 'normal');
   // v3.27.1：老師決定一打開先停在「🌟 今天」（原本是英語闖關）
   if (window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) switchTab('typing');
+  else if (window.PuppyExams && window.PuppyExams.want()) openExam(window.PuppyExams.want());   // v@@V@@：#exam=paint 直接打開檢定
   else goTab(location.hash === '#typing' ? 'typing' : (window.PuppyToday ? 'today' : 'english'));
   const START_TAB = activeTab;
   setInterval(() => { tickFullness(); updatePetSidebar(); }, 60000);
@@ -4391,6 +4400,7 @@
   window.PuppyApp = {
     getState: () => state,
     saveNow: () => saveState(),
+    openExam: k => openExam(k),
     openLogin: () => { switchTab('transfer'); const b = document.getElementById('cloudBox'); if (b) b.scrollIntoView({ block: 'start' }); },
     handoff,
     earn: (xp, stars) => { award(xp, stars, '', '測試'); },
