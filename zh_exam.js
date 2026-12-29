@@ -133,7 +133,7 @@
         <li>沒有朗讀，也沒有提示。不會的可以猜，答錯不會扣分。</li>
         <li>不小心關掉網頁，在時間內回到閱讀島，可以接著做。</li></ul></div>
         <div class="rx-card"><b>先練習一次（不算分）</b><div class="rd-q" style="margin-top:6px">「小狗搖著尾巴跑過來。」是誰跑過來？<div class="rd-ch" id="rxTry"><button class="lk-c">小貓</button><button class="lk-c" data-y="1">小狗</button></div></div><div id="rxTryMsg" aria-live="polite" class="rx-note">點一個答案。點了以後還可以改。</div></div>
-        <div class="rx-card"><b>填好班級、座號、姓名才能開始（老師看成績時用）</b><div class="rx-who" style="margin-top:8px">${sel('rxG', '年級', 6, w.g)}${sel('rxC', '班級', 20, w.c)}${sel('rxS', '座號', 45, w.s)}<label>姓名 <input id="rxN" maxlength="10" autocomplete="off" value="${esc(w.n)}"></label></div><div class="rx-err" id="rxErr" aria-live="polite"></div></div>
+        <div class="rx-card"><b>填好班級、座號、姓名才能開始（會寫在成績單上）</b><div class="rx-who" style="margin-top:8px">${sel('rxG', '年級', 6, w.g)}${sel('rxC', '班級', 20, w.c)}${sel('rxS', '座號', 45, w.s)}<label>姓名 <input id="rxN" maxlength="10" autocomplete="off" value="${esc(w.n)}"></label></div><div class="rx-err" id="rxErr" aria-live="polite"></div>${guest() ? EX().note() : ''}</div>
         <div class="rx-row"><button class="btn btn-soft" id="rxQuit">← 回閱讀島</button><button class="btn btn-orange" id="rxGo">開始評量，計時 ${MIN} 分鐘 ▶</button></div></div>`;
     }
     function bindIntro(p) {

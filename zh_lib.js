@@ -334,6 +334,7 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     hill: () => svg(420, 170, '<path d="M10 150H70L200 40L300 130H410" fill="none" stroke="#a0683a" stroke-width="8" stroke-linejoin="round"/><g font-size="17" font-weight="900" fill="#3b3229" text-anchor="middle"><text x="42" y="135">開始</text><text x="100" y="90">遇到問題</text><text x="205" y="26">最緊張</text><text x="305" y="90">想出辦法</text><text x="365" y="120">結果</text></g>'),
     paper: () => fig(`<div class="lq-paper" style="margin:0 auto;font-size:1rem;line-height:1.5;text-align:left"><div class="s f" style="font-size:1.5rem;font-weight:900">① 老榕樹生日 全校唱歌慶祝</div><div class="s f" style="color:#5f5348">② 記者小安／學校報導</div><div class="s f"><b>③ 星光國小昨天在操場，替一百歲的老榕樹過生日。</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="s f">④ 三百多位學生圍著老樹唱歌，還送上自己畫的卡片⋯⋯</div><div class="s f" style="text-align:center"><span style="font-size:2.6rem">🌳🎂</span><br>⑤ 學生替老榕樹掛上卡片</div></div></div>`),
     bar90: () => window.PuppyLibBars([['甲牌', 92], ['乙牌', 96]], 90, 98, '分'), bar0: () => window.PuppyLibBars([['甲牌', 92], ['乙牌', 96]], 0, 100, '分'),
+    opac2: () => fig('<table class="lq-dt" style="max-width:560px;margin:0 auto"><tr><th>東區分館</th><td>已借出，20 天後才要還</td></tr><tr><th>總館</th><td>在架上（搭車要一小時）</td></tr><tr><th>服務</th><td>可以申請送書到分館，大約 3 天</td></tr></table>'),
     table: () => fig('<table class="lq-dt" style="max-width:560px;margin:0 auto"><tr><th></th><th>住在哪裡</th><th>吃什麼</th></tr><tr><th>海馬</th><td>海草床、珊瑚礁</td><td>很小的蝦</td></tr><tr><th>水獺</th><td>河邊、水塘</td><td>魚、蝦、蟹</td></tr></table>')
   });
 
@@ -357,12 +358,12 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     const n = done.length, w = 860 / n, cs = ['#ff8787', '#ffd43b', '#69db7c', '#74c0fc', '#b197fc', '#ffa94d'], m = Math.floor((w - 22) / 15);
     return `<svg class="lq-map" viewBox="0 0 900 200" role="img" aria-label="我的小圖書館，${n} 座書架，${done.filter(Boolean).length} 座亮燈"><rect width="900" height="200" fill="#4a3528"/><rect y="176" width="900" height="24" fill="#7a5a3c"/>${done.map((on, i) => { const x = 20 + i * w; return `<g><path d="M${x + w / 2} 0v10" stroke="#ddd" stroke-width="3"/><path d="M${x + w / 2 - 15} 24q15-28 30 0z" fill="${on ? '#ffd43b' : '#8c7b6e'}"/><rect x="${x + 4}" y="30" width="${w - 8}" height="146" rx="6" fill="${on ? '#fff3bf' : '#5e4a3c'}"/>${[0, 1, 2].map(r => `${Array.from({ length: m }, (_, k) => { const h = 34 - (k * 7 + r * 5) % 11; return `<rect x="${x + 11 + k * 15}" y="${72 + r * 46 - h}" width="12" height="${h}" rx="2" fill="${on ? cs[(k + r * 2 + i) % 6] : '#7a685b'}"/>`; }).join('')}<rect x="${x + 6}" y="${72 + r * 46}" width="${w - 12}" height="6" fill="${on ? '#a0683a' : '#463427'}"/>`).join('')}</g>`; }).join('')}</svg>`;
   }
-  function lowTexts() { const o = [], w = (x, k) => { if (typeof x === 'string') { if (!/^(front|spine|back|title|toc|copy)$/.test(x) && /[\u4e00-\u9fff]/.test(x)) o.push(x); } else if (x && typeof x === 'object') Object.keys(x).forEach(i => w(x[i], i)); }; w(D.book); w(D.ui); (D.more || []).filter(l => l.b === 'low').forEach(w); return o; }
+  function lowTexts() { const o = [], w = (x, k) => { if (typeof x === 'string') { if (!/^(front|spine|back|title|toc|copy)$/.test(x) && /[\u4e00-\u9fff]/.test(x)) o.push(x); } else if (x && typeof x === 'object') Object.keys(x).forEach(i => w(x[i], i)); }; w(D.book); w(D.ui); if (D.exam) w(D.exam.low); (D.more || []).filter(l => l.b === 'low').forEach(w); return o; }
   function check(e) {
     lowTexts().forEach(s => { const t = plain(s), m = ZY[t]; if (!m || m.split(' ').length !== (t.match(/[\u4e00-\u9fff]/g) || []).length) e.push('少注音：' + t.slice(0, 10)); });
     [D.book, D.call, D.web].concat(D.more || []).forEach(x => { if (!x.teach || x.teach.length < 4 || x.teach.some(p => !p.h || !p.t.length) || !x.teach.some(p => p.dm)) e.push('少了先學會的教材：' + (x.short || '')); });
     const qs = [D.book.try1, D.book.try2, D.call.last, D.web.ai, D.web.inst, D.web.cite].concat(D.call.lq, D.web.more, ...(D.more || []).map(l => [].concat(...l.play.concat(l.tr).filter(a => a.k === 'qs').map(a => a.list))));
-    checkMore(e);
+    checkMore(e); if (EXM) EXM._t.errs(e);
     qs.forEach(q => { if (new Set(q.ch).size !== 3 || !q.why || q.bad.length !== 3 || q.bad[0] || !q.bad[1] || !q.bad[2]) e.push('題目不完整：' + q.q.slice(0, 10)); });
     if (qs.filter(q => q.ch[1].length < q.ch[0].length && q.ch[2].length < q.ch[0].length).length > qs.length / 2 + 1) e.push('正確答案太常是最長的');
     if (!['387.7', '388.5', '388.591', '388.8', '389'].every((x, i, a) => !i || parseFloat(a[i - 1]) < parseFloat(x))) e.push('分類號順序');
@@ -392,10 +393,15 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
     });
     if (new Set(ALL.map(l => l.id)).size !== ALL.length) e.push('關卡代號重複');
   }
+  // 🏮 30 分鐘檢測（zh_lib_exam.js）
+  const playId = id => { OFB.forEach((L, i) => { const k = L.findIndex(l => l.id === id); if (k < 0) return; ctx.back(); band = BS[i]; MOD[i]._t.startTask(k); }); };
+  const EXM = window.PuppyLibExam ? window.PuppyLibExam({ z, zyOn, art, V, voice, plain, talk: K.talk, lessons: (b, u) => ALL.filter(l => l.b === b && l.unit === u), play: playId }) : null;
   let ctx = null;
   const allOf = k => [].concat(...MOD.map(m => m[k]));
   const api = {
-    attach(c) { ctx = c; MOD.forEach(m => m.attach(c)); },
+    attach(c) { ctx = c; MOD.forEach(m => m.attach(c)); if (EXM) EXM.attach(c); },
+    goBand(b) { if (BAND[b]) { band = b; ctx.back(); } },   // 網址 #go=liblow…
+    openExam(b) { if (EXM) EXM.open(BAND[b] ? b : band); },   // 網址 #exam=lib、#exam=libmid…
     home(el) {
       if (!document.getElementById(css.id)) { const s = document.createElement('style'); s.id = css.id; s.textContent = css.text; document.head.appendChild(s); }
       MOD.forEach(m => m.leave());
@@ -406,16 +412,19 @@ button.lq-bk{cursor:pointer}.lq-bk.on{outline:5px solid #ffca28;transform:transl
         ${map(done)}<p class="section-sub" style="margin:0 0 6px">💡 ${BAND[band][0]}亮燈 ${n}／${Ls.length}　全部年級 ${total}／${ALL.length}</p>
         ${UNITS.map(u => { const a = Ls.filter(l => l.unit === u); if (!a.length) return ''; return `<h3 class="lq-u" style="color:${c}">${u}${a.every(l => ctx.wins(l.id) > 0) ? ' 🏅' : ''}</h3><div class="lq-hall">${a.map(l => { const k = Ls.indexOf(l); return `<button class="lq-go" data-lq="${k}" style="--c:${c}"><em>${l.topic}</em><b>${l.ico} ${l.short}</b><small>${l.desc}</small><small>⏱️ 約 15 分鐘　${done[k] ? '💡 已亮燈' : '還沒亮燈'}</small></button>`; }).join('')}</div>${u === '閱讀課' ? '<div class="lb-row"><button class="btn btn-soft" data-rd="1">📖 想讀更多文章？去閱讀島練習</button></div>' : ''}`; }).join('')}
         ${band === 'mid' ? '<div class="lb-row"><button class="btn btn-soft" data-fr="1">📚 排書練習場（每次都不一樣）</button></div>' : ''}
-        <p class="lk-note">學習目標參考<a href="https://cirn.k12ea.gov.tw/web1186/List.aspx?fid=12453" target="_blank" rel="noopener">《國小圖書資訊利用教育教學綱要》</a>，教材、故事、圖和題目都是另外編寫的；故事裡的書、網站和小鎮都是想像的；名人傳記那一堂的人物是真的。</p>`;
+        <div id="lqExam"></div>
+        <p class="lk-note">🏫 給老師：想分享給別的學校用，看<a href="./share.html" target="_blank" rel="noopener">分享說明</a>。學習目標參考<a href="https://cirn.k12ea.gov.tw/web1186/List.aspx?fid=12453" target="_blank" rel="noopener">《國小圖書資訊利用教育教學綱要》</a>，教材、故事、圖和題目都是另外編寫的；故事裡的書、網站和小鎮都是想像的；名人傳記那一堂的人物是真的。</p>`;
       el.querySelectorAll('[data-lb]').forEach(b => b.addEventListener('click', () => { band = b.dataset.lb; try { localStorage.setItem('puppy_lib_band', band); } catch (e) { /* 忽略 */ } ctx.snd('tap'); api.home(el); }));
       el.querySelectorAll('[data-lq]').forEach(b => b.addEventListener('click', () => { ctx.snd('tap'); MOD[bi]._t.startTask(+b.dataset.lq); }));
+      if (EXM) EXM.tile(el.querySelector('#lqExam'), band);
       const rd = el.querySelector('[data-rd]'); if (rd) rd.addEventListener('click', () => { ctx.snd('tap'); window.PuppyMandarin.open('read'); });
       const fr = el.querySelector('[data-fr]'); if (fr) fr.addEventListener('click', () => { ctx.snd('tap'); MOD[1]._t.startFree('shelf'); });
     },
-    render() { const m = MOD.find(x => x._t.state()); if (m) m.render(); else ctx.back(); },
-    isPlaying: () => MOD.some(m => m.isPlaying()),
-    hide() { MOD.forEach(m => m.hide()); }, leave() { MOD.forEach(m => m.leave()); },
+    render() { if (EXM && EXM.isPlaying()) { EXM.render(); return; } const m = MOD.find(x => x._t.state()); if (m) m.render(); else ctx.back(); },
+    isPlaying: () => MOD.some(m => m.isPlaying()) || !!(EXM && EXM.isPlaying()),
+    hide() { MOD.forEach(m => m.hide()); if (EXM) EXM.hide(); }, leave() { MOD.forEach(m => m.leave()); if (EXM) EXM.leave(); },
     LEVELS: allOf('LEVELS'), TASKS: allOf('TASKS'), FREES: allOf('FREES'),
+    EXM,
     _t: { errs: [], MOD, ALL, OFB, cmp, because, sorted, lowTexts, CASE, checkAll() { const e = []; MOD.forEach(m => { m._t.checkAll(); e.push(...m._t.errs); }); api._t.errs = e; return !e.length; } }
   };
   window.PuppyZhLib = api;

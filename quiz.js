@@ -48,7 +48,7 @@
   const loadAns = () => { try { const x = JSON.parse(localStorage.getItem(SAVE) || 'null'); return x && x.k === Z.me.id + '|' + Z.id && x.ans.length === Z.qs.length ? x.ans : null; } catch (e) { return null; } };
 
   function cardHtml() {
-    if (!CFG.scriptUrl || !H) return '';
+    if (!CFG.scriptUrl || !H || (window.PuppyExams && window.PuppyExams.shared())) return '';   // 分享版不放：線上測驗會送到這位老師的試算表
     return `<div class="card-box qz-card"><span class="qz-i">📝</span><div><b>線上測驗</b><br>老師說開始時，點進來作答，答對有星星</div><button type="button" class="btn btn-orange" data-quiz-open>看測驗</button></div>`;
   }
 
