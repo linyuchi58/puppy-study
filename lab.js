@@ -286,6 +286,7 @@
   const ctx = {
     get pane() { return pane; },
     get backLabel() { return backLabel(); },
+    host: () => api,   // 要自己存紀錄的模組（例如閱讀評量）用：getState、save、award
     esc, fmtTime, grant, dayLeft, wins, best, bar, bindBar, snd, svgPt, chk, triesStars, resultHtml, isFs,
     get mute() { return mute; },
     enter(mod, id) {

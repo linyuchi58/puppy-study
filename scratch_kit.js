@@ -22,7 +22,7 @@
   K.load = () => loading || (loading = (window.Blockly ? Promise.resolve() : loadJs('blockly.min.js')).then(() => loadJs('blockly_zh.js')).then(defineBlocks).catch(e => { loading = null; throw e; }));
 
   // ── 積木 ──
-  const COL = { mo: '#4C97FF', so: '#B8479F', mu: '#0B8E69', lo: '#9966FF', ev: '#D99E00', co: '#E08E00', op: '#3E9B3E', se: '#2E8EB8', pe: '#0B8E69', va: '#DB6E00', li: '#E0520F', my: '#E64D68' };
+  const COL = { mo: '#4C97FF', so: '#B8479F', mu: '#0B8E69', lo: '#9966FF', ev: '#D99E00', co: '#E08E00', op: '#3E9B3E', se: '#2E8EB8', pe: '#0B8E69', va: '#DB6E00', li: '#E0520F', my: '#E64D68', ho: '#6b7280' };
   K.COL = COL;
   const KEYS = [['空白', 'space'], ['向上', 'up arrow'], ['向下', 'down arrow'], ['向右', 'right arrow'], ['向左', 'left arrow']];
   // 這一關會用到的名字（訊息、變數、清單、自訂積木、其他角色），換關卡時由 setNames() 換掉
@@ -124,7 +124,8 @@
     ['procedures_definition', '定義', 'my', [], 'hat'],
     ['procedures_call', '', 'my', ['N:A0', 'N:A1']],
     ['argument_0', '', 'my', [], 'o'],
-    ['argument_1', '', 'my', [], 'o']
+    ['argument_1', '', 'my', [], 'o'],
+    ['exam_hole', '　　？　　', 'ho', []]          // 能力檢測題目裡的空格（不會真的執行）
   ];
   const DEF = {}; DEFS.forEach(d => { DEF[d[0]] = d; });
   K.DEFS = DEFS;

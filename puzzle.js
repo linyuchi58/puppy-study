@@ -143,15 +143,16 @@
       }, 500);
     }
   };
-  // v3.74.0（老師 12-18）：📖 解答鈕。只有星星超過 ANSWER_MIN 顆的人看得到（通常是老師輸入代碼的帳號），
+  // v3.74.0（老師 12-18）：📖 解答鈕，平常看不到。v3.135.0（老師 12-29）：不看星星了，改成經驗值滿 ANSWER_MIN 而且累積學習滿 ANSWER_DAYS 天（不用連續）；
+  //   超級 VIP（老師輸入代碼的帳號）經驗值可能很低，一定看得到。
   //   方便學生來問時給答案參考。看過解答的那一局過關不給星星、經驗值，也不算「過關過」（以後自己過還是有第一次的星星）。
   //   每個子遊戲：按鈕用 PuppyAnswer.btn('xxAns')，按下去先呼叫 PuppyAnswer.used()，再把答案畫出來（或用 PuppyAnswer.show 開說明框）。
-  const ANSWER_MIN = 3000;
+  const ANSWER_MIN = 3000, ANSWER_DAYS = 20;
   let answerPeeked = false;
   window.PuppyAnswer = {
-    MIN: ANSWER_MIN,
-    ok() { try { const st = api && api.getState && api.getState(); return !!st && (+st.stars || 0) > ANSWER_MIN; } catch (e) { return false; } },
-    btn(id, label) { return this.ok() ? `<button class="btn btn-soft pz-ans" id="${id}" title="星星超過 ${ANSWER_MIN} 顆才看得到（給老師指導用）">${label || '📖 解答'}</button>` : ''; },
+    MIN: ANSWER_MIN, DAYS: ANSWER_DAYS,
+    ok() { try { const st = api && api.getState && api.getState(); return !!st && (!!(st.vip && st.vip.on) || ((+st.xp_total || 0) >= ANSWER_MIN && api.learnDays() >= ANSWER_DAYS)); } catch (e) { return false; } },
+    btn(id, label) { return this.ok() ? `<button class="btn btn-soft pz-ans" id="${id}" title="經驗值滿 ${ANSWER_MIN}、學習滿 ${ANSWER_DAYS} 天才看得到">${label || '📖 解答'}</button>` : ''; },
     used() { answerPeeked = true; },
     peeked() { return answerPeeked; },
     reset() { answerPeeked = false; },
@@ -285,6 +286,8 @@
   }
   const HUBS = [
     { id: 'cube', ico: '🟥', name: '魔術方塊', sub: '轉回六面同色' },
+    // v3.132.0（老師 12-29）：拼圖樂園：縣市、臺中各區、動物、樂器、世界、自己的圖
+    { id: 'jigsaw', ico: '🧩', name: '拼圖樂園', sub: '地圖、動物、樂器拼圖' },
     { id: 'tangram', ico: '🔺', name: '七巧板', sub: '7 片拼出圖形' },
     { id: 'gomoku', ico: '⚫', name: '五子棋', sub: '先連成 5 顆就贏' },
     // v3.71.0（老師 12-18）：跳棋、象棋（有小教室、跟狗狗下、兩人下）
@@ -329,7 +332,7 @@
     { id: 'quickdraw', ico: '✏️', name: '猜畫小遊戲', sub: 'Quick, Draw!（新分頁、不計獎勵）', url: 'https://quickdraw.withgoogle.com/?locale=zh_TW' }
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
-  const SUBS = { tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', checkers: 'PuppyCheckers', xiangqi: 'PuppyXiangqi', chess: 'PuppyChess', reversi: 'PuppyReversi', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet', domino: 'PuppyDomino', bubble: 'PuppyBubble', mech: 'PuppyMech', pipe: 'PuppyPipe' };
+  const SUBS = { jigsaw: 'PuppyJigsaw', tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', checkers: 'PuppyCheckers', xiangqi: 'PuppyXiangqi', chess: 'PuppyChess', reversi: 'PuppyReversi', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet', domino: 'PuppyDomino', bubble: 'PuppyBubble', mech: 'PuppyMech', pipe: 'PuppyPipe' };
   // v3.52.0：正在玩的遊戲叫什麼（今天紀錄用）
   function hubName() {
     const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);

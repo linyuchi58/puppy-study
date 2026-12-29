@@ -36,6 +36,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function app() { return window.PuppyApp; }
   function inExam() { return !!(window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()); }
+  const inTest = () => { const P = window.PuppyPaint; const R = window.PuppyZhRead; return inExam() || !!(P && P.inExam && P.inExam()) || !!(R && R._t.EX && R._t.EX.isPlaying()); };   // v3.136.0：小畫家、Scratch 檢定中也不跳出登入
   // 畫面上只顯示信箱的第一個字（同步碼給別人時，別人看不到完整信箱）
   function maskEmail(e) { const m = String(e || '').match(/^(.)[^@]*(@.+)$/); return m ? m[1] + '***' + m[2] : String(e || ''); }
   function hhmm(d) { const z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
@@ -176,7 +177,7 @@
     const d = document.createElement('div');
     d.id = 'cloudOverlay';
     d.style.cssText = 'position:fixed;inset:0;background:rgba(40,30,20,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
-    d.innerHTML = `<div style="background:#fffaf2;border-radius:22px;max-width:560px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);">${html}</div>`;
+    d.innerHTML = `<div style="background:#fffaf2;border-radius:22px;max-width:560px;width:100%;max-height:100%;overflow:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);">${html}</div>`;
     document.body.appendChild(d);
     if (bind) bind(d);
   }
@@ -387,21 +388,23 @@
     b.classList.toggle('off', !meta);
     b.textContent = meta ? '👤 ' + who() : '🔑 還沒登入';
     b.title = meta ? '現在記在這個帳號。按一下可以登出、換人' : '按一下登入，進度才會記在你的帳號';
-    b.onclick = () => { if (inExam()) return; if (meta) { if (meta.hold) settle(); else whoMenu(); } else gate(true); };
+    b.onclick = () => { if (inTest()) return; if (meta) { if (meta.hold) settle(); else whoMenu(); } else gate(true); };
     const A = window.PuppyA2HS;
     if (A && A.refresh) A.refresh();                 // iPad「加到主畫面」登入後才出現
   }
   const today = () => new Date().toDateString();
+  // v3.136.0（老師 12-29）：來考檢定的不用登入，直接進去填班級座號
+  const examBtns = () => (window.PuppyExams ? `<div style="margin-top:14px;padding-top:12px;border-top:2px dashed #e6d8c8;"><div style="font-weight:900;margin-bottom:8px;">🎓 今天是來考檢定的？不用登入，直接考！</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-orange" data-gexam="paint" style="min-height:48px;">🎨 小畫家檢定</button><button class="btn btn-orange" data-gexam="scr" style="min-height:48px;">🧩 Scratch 檢測</button><button class="btn btn-orange" data-gexam="read" style="min-height:48px;">📖 閱讀評量</button></div></div>` : '');
   // force＝學生自己按的；不然今天按過「先玩」、沒網路、測驗中都不問
   function gate(force) {
-    if (!ON || meta || inExam() || document.getElementById('cloudOverlay')) return;
+    if (!ON || meta || inTest() || document.getElementById('cloudOverlay')) return;
     if (!force && (ssGet(SKIP_KEY) === today() || navigator.onLine === false || document.querySelector('#modalBackdrop.open'))) return;
     status = '';
     showOverlay(`
       <div style="font-weight:900;font-size:1.5rem;margin-bottom:6px;">👋 你是誰？</div>
-      <p style="margin:0 0 10px;font-size:1.1rem;">輸入<b>帳號</b>（信箱 @ 前面那一段），今天的進度才會記在你的帳號。</p>
+      <p style="margin:0 0 10px;font-size:1.1rem;line-height:1.7;">輸入<b>同步碼</b>或<b>帳號</b>，用哪一個都可以，今天的進度才會記下來。</p>
       <form id="gateForm" style="display:flex;gap:10px;flex-wrap:wrap;">
-        <input id="gateIn" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="帳號或同步碼" placeholder="例如 110234"
+        <input id="gateIn" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="同步碼或帳號" aria-describedby="gateDiff" placeholder="同步碼或帳號"
           style="flex:1;min-width:180px;font-size:1.5rem;padding:10px 14px;border-radius:14px;border:3px solid #2fa86b;">
         <button class="btn btn-green" id="gateGo" style="min-height:58px;font-size:1.2rem;">登入</button>
       </form>
@@ -410,24 +413,30 @@
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <button class="btn btn-soft" id="gateSkip" style="min-height:48px;">🎮 先玩，等一下再登入</button>
         <button class="btn btn-soft" id="gateHelp" style="min-height:48px;">🔑 第一次用，或忘記了</button>
+      </div>${examBtns()}
+      <div id="gateDiff" class="gate-diff">
+        <div><b>🔑 用同步碼</b><small>像 7KQM-2XPA</small><span>✅ 進度會存起來</span><span>✅ 可以放立牌照片</span><span>✅ 可以換回舊進度</span></div>
+        <div><b>🙋 用帳號</b><small>信箱 @ 前面，像 110234</small><span>✅ 進度一樣會存起來</span><span>❌ 不能放立牌照片</span><span>❌ 不能換回舊進度</span></div>
       </div>`, el => {
       const q = i => el.querySelector(i);
       const leave = () => { ssSet(SKIP_KEY, today()); hideOverlay(); };
       q('#gateForm').onsubmit = async ev => {
         ev.preventDefault();
-        const v = q('#gateIn').value.normalize('NFKC').trim(), go = q('#gateGo');
-        if (!v) { setStatus('請先輸入帳號'); q('#gateIn').focus(); return; }
+        const v = q('#gateIn').value.normalize('NFKC').replace(/[‐-―−]/g, '-').trim(), go = q('#gateGo');
+        if (!v) { setStatus('請先輸入同步碼或帳號'); q('#gateIn').focus(); return; }
         if (go.disabled) return;
         go.disabled = true;
-        // 也可以直接打同步碼：有「-」的一定是；8 個英文數字的先當帳號，找不到再當同步碼
-        const sh = q('#gateShared').checked, code = /^[a-z0-9]{4}[-\s]?[a-z0-9]{4}$/i.test(v);
-        if (/^[a-z0-9]{4}[-\s][a-z0-9]{4}$/i.test(v)) await codeLogin(v, sh);
-        else if (!await acctLogin(v, sh) && code && !meta && status === ERR.bad_acct) await codeLogin(v, sh);
-        if (!meta && /^⚠️ 找不到/.test(status)) setStatus('⚠️ 找不到這個帳號。請再檢查一次；第一次用請按下面的「🔑 第一次用，或忘記了」');
+        // v3.131.1 同一格可以打同步碼或帳號：長得像同步碼的（8 個字，沒有 0 1 I L O）先當同步碼，
+        // 登入後功能才完整；找不到、又沒有「-」的，再當帳號
+        const sh = q('#gateShared').checked, code = /^[2-9a-hjkmnp-z]{4}[-\s]*[2-9a-hjkmnp-z]{4}$/i.test(v), dash = /[-\s]/.test(v);
+        if (!code) await acctLogin(v, sh);
+        else if (!await codeLogin(v, sh) && !dash && !meta && status === ERR.bad_sync) await acctLogin(v, sh);
+        if (!meta && /^⚠️ 找不到/.test(status)) setStatus('⚠️ 找不到這組同步碼或帳號。請再檢查一次；第一次用請按下面的「🔑 第一次用，或忘記了」');
         go.disabled = false;
       };
       q('#gateSkip').onclick = leave;
       q('#gateHelp').onclick = () => { leave(); app().openLogin(); };
+      el.querySelectorAll('[data-gexam]').forEach(b => { b.onclick = () => { leave(); app().openExam(b.dataset.gexam); }; });
       setTimeout(() => { if (q('#gateIn').isConnected && !/iP(hone|ad|od)|Android/.test(navigator.userAgent)) q('#gateIn').focus(); }, 50);
     });
   }
@@ -453,7 +462,7 @@
   // 打開時顯示幾秒「現在是誰的進度」。按「是我沒錯！」馬上關掉；不按也會自己消失（v3.114.1）
   function greet() {
     const old = document.getElementById('whoToast'); if (old) old.remove();
-    if (!meta || meta.hold || inExam() || document.getElementById('cloudOverlay')) return;
+    if (!meta || meta.hold || inTest() || document.getElementById('cloudOverlay')) return;
     const d = document.createElement('div');
     d.id = 'whoToast'; d.className = 'who-toast'; d.setAttribute('role', 'status');
     d.innerHTML = `<span>👤 現在是 <b>${esc(who())}</b> 的進度</span><span class="who-btns"><button type="button" class="btn btn-green" data-w="ok">是我沒錯！</button><button type="button" class="btn btn-soft" data-w="no">不是我，換人</button></span>`;
@@ -489,7 +498,7 @@
           </div>
           <p class="section-sub" style="margin-top:8px;font-size:.85rem;">登出後，這台裝置會回到你登入前的樣子；你的進度留在雲端，下次登入就拿回來。</p>
           <p class="section-sub" style="margin-top:12px;font-size:.85rem;">
-            進度存在老師的 Google 試算表，有帳號編號、信箱和學習進度（考過小畫家能力檢定的，也有當時填的年班、座號、姓名）。
+            進度存在老師的 Google 試算表，有帳號編號、信箱和學習進度（考過小畫家、Scratch 檢定、閱讀評量的，也有當時填的年班、座號、姓名）。
             ${meta.limited ? '' : '<a href="#" id="cloudDelete" style="color:#c0392b;">刪除我的雲端資料</a>'}
           </p>
         </div>`;
@@ -508,7 +517,7 @@
           <div class="section-title"><span>☁️ 在學校、家裡都玩同一份進度（自由選擇）</span></div>
           <p class="section-sub">
             登入後進度會自動存到雲端，換一台電腦或平板登入就能接著玩。<b>不登入也完全沒關係</b>，進度會照常存在這台裝置。
-            會存的只有：信箱、學習進度（星星、經驗值、練習紀錄、狗狗；考過小畫家能力檢定的，還有當時填的年班、座號、姓名），隨時可以刪除。
+            會存的只有：信箱、學習進度（星星、經驗值、練習紀錄、狗狗；考過小畫家、Scratch 檢定、閱讀評量的，還有當時填的年班、座號、姓名），隨時可以刪除。
             <a href="./privacy.html" target="_blank" rel="noopener">隱私權政策</a>
           </p>
           <label style="display:flex;align-items:center;gap:8px;font-weight:800;margin:8px 0 12px;cursor:pointer;">
@@ -653,6 +662,7 @@
     on: ON, changed, render, start,
     login: v => (/^A:/.test(v) ? acctLogin(v.slice(2)) : codeLogin(v)),   // v3.106.0：從 iPad 主畫面圖示第一次打開時自動登入；A:＝只打帳號登入的
     gate, greet, hello: () => { if (meta) greet(); else gate(); },
+    skip: () => ssSet(SKIP_KEY, today()),   // v3.136.0：從檢定連結打開的，這次不問登入
     signedIn: () => !!meta, meta: () => meta, status: () => status,
     _t: { push, pull, onCredential, codeLogin, acctLogin, sendCode, verifyEmail, logout, deleteCloud, autoMerge, adopt, settle, who, whoMenu }
   };

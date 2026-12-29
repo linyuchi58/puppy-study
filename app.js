@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.131.0';
-  const APP_BUILD = '20261229-16';
+  const APP_VERSION = 'v3.138.0';
+  const APP_BUILD = '20261229-23';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -828,7 +828,7 @@
     return { oldLv, newLv, newTricks };
   }
 
-  function announceBond(res, petName) {
+  function announceBond(res, petName, more) {
     if (res.newLv <= res.oldLv) return false;
     let msg = `💕 太棒了！${petName} 的親密度升到 Lv${res.newLv} 了！`;
     if (res.newTricks.length) {
@@ -836,7 +836,7 @@
       const first = res.newTricks[0][0];
       setTimeout(() => { if (window.PuppyInteractive) window.PuppyInteractive.command(first); }, 900);
     }
-    petSay(msg, 'normal');
+    petSay(msg + (more || ''), 'normal');
     return true;
   }
 
@@ -1058,7 +1058,9 @@
     const totalXp = xp + bonusXp;
     const bondAdd = totalXp * (bonusXp > 0 ? 2 : 1);
 
+    const lv0 = window.PuppyMe ? window.PuppyMe.level(state.xp_total) : 1;
     state.xp_total = (state.xp_total || 0) + totalXp;
+    const lv1 = window.PuppyMe ? window.PuppyMe.level(state.xp_total) : 1, lvUp = lv1 > lv0 ? ` 🎓 你的學習等級升到 ${lv1} 級了！` : '';
     state.stars = (state.stars || 0) + stars;
     state.totals.stars_earned = (state.totals.stars_earned || 0) + Math.max(0, stars);
     ledgerAdd(stars, totalXp);
@@ -1075,8 +1077,8 @@
     checkNewUnlocks();
     saveState();
 
-    if (!announceBond(bondRes, petRow[2])) {
-      petSay(`✨ ${reasonText}：獲得 +${totalXp} XP${stars > 0 ? `、+${stars}⭐` : ''} ${bonusNote}`, 'happy');
+    if (!announceBond(bondRes, petRow[2], lvUp)) {
+      petSay(`✨ ${reasonText}：獲得 +${totalXp} XP${stars > 0 ? `、+${stars}⭐` : ''} ${bonusNote}${lvUp}`, 'happy');
     }
     wheelSoon();
     if (totalXp > 0 && window.PuppyStory) { window.PuppyStory.onLearn(); updateTodayBadge(); }   // v3.43.0：今天學習後提醒看故事
@@ -1779,6 +1781,8 @@
     document.getElementById('topStreak').textContent = (state.streak && state.streak.n) || 0;
     document.getElementById('topStars').textContent = state.stars || 0;
     document.getElementById('topXp').textContent = state.xp_total || 0;
+    if (window.PuppyMe) window.PuppyMe.paint();   // v3.135.0：左上角的學習等級
+    if (window.PuppyGrow) window.PuppyGrow.paint();   // v3.136.0：背景、森林、名牌（沒有變就不重畫）
     const gs = document.getElementById('gradeSelect');
     if (gs && gs.value !== state.grade) gs.value = state.grade;
     updateTodayBadge();
@@ -3718,6 +3722,16 @@
     else if (window.PuppyPaint && window.PuppyPaint.home && window.PuppyPaint.home('pcCatType')) switchTab('computer');
     else switchTab('typing');
   }
+  // v3.136.0：直接打開檢定的填寫頁（登入視窗的按鈕、老師給的連結）
+  function openExam(kind) {
+    const P = window.PuppyPaint; if (!P || !P.openExam || P.inExam()) return;
+    const RX = kind === 'read' && window.PuppyZhRead && window.PuppyZhRead._t.EX; if (kind === 'read' && (!RX || RX.isPlaying())) return;   // v3.138.0：閱讀評量
+    if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
+    if (RX) { switchTab('mandarin'); window.PuppyMandarin.open('read'); const x = document.getElementById('rdExam'); if (x) x.scrollIntoView({ block: 'center' }); return; }
+    switchTab('computer'); P.openExam(kind);
+  }
+  window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); });
   const goTab = t => (t === 'typing' ? goTyping() : switchTab(t));
   function switchTab(tab) {
     // v3.7.6：打字測驗模式中（含測驗結束等老師解除），不能切到別的分頁
@@ -3740,6 +3754,7 @@
     });
     // v3.21.0：學習活動時（英語、打字、心算、益智）收起左邊狗狗區和走動的狗狗，只在打卡、圖鑑、搬家碼顯示
     document.body.classList.toggle('pet-hidden', PET_TABS.indexOf(tab) < 0);
+    if (window.PuppyGrow) window.PuppyGrow.paint();   // v3.136.0：平板的森林只在「今天」
     if (tab === 'english') renderEnglishTab();
     if (tab === 'today' && window.PuppyToday) window.PuppyToday.show();
     updateTodayBadge();
@@ -3883,6 +3898,24 @@
 
   // 啟動
   initVocab();
+  // v3.135.0：🎓 學習等級、「我的資料」視窗（me.js）
+  if (window.PuppyMe) {
+    window.PuppyMe.mount({
+      getState: () => state, openModal, closeModal, topPet: () => maxBondPet(), days: () => learnDays(),
+      pet: () => {
+        const pid = state.pets.current || PETS[0][0], r = PETS.find(p => p[0] === pid) || PETS[0];
+        return Object.assign({ pid, icon: r[1], name: r[2] }, bondProgress(parseInt((state.pets.bond || {})[pid], 10) || 0));
+      },
+      grade: () => { const g = document.getElementById('gradeSelect'); return g && g.selectedOptions[0] ? g.selectedOptions[0].textContent : ''; }
+    });
+  }
+  // v3.136.0：🌳 網頁外觀跟著努力成長（grow.js）
+  if (window.PuppyGrow) {
+    window.PuppyGrow.mount({
+      getState: () => state, save: () => saveState(), days: () => learnDays(), tab: () => activeTab,
+      who: () => { const C = window.PuppyCloud; return C && C.on && C.signedIn() ? C._t.who() : '我的名牌'; }
+    });
+  }
   if (window.PuppyInteractive) window.PuppyInteractive.init();
   initEvents();
   // v3.15.0：🐾 寵物互動（petplay.js）、🔑 VIP 驗證碼（vip.js，只存雜湊）
@@ -4259,6 +4292,7 @@
       save: () => saveState(),
       award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path),
       petSay: msg => petSay(msg, 'happy'),
+      learnDays: () => learnDays(),   // v3.135.0：解答鈕的條件
       won: () => { checkNewUnlocks(); saveState(); },   // v3.113.0：沒有星星的那一盤也要檢查解鎖
       hubCard: hub => chessCardHtml(hub), hubCardDraw: el => drawChessDuo(el.querySelector('#cduoCv'), 0, false),
       focus: () => syncFocusMode()
@@ -4308,6 +4342,7 @@
   if (saveWarning) petSay(saveWarning, 'normal');
   // v3.27.1：老師決定一打開先停在「🌟 今天」（原本是英語闖關）
   if (window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) switchTab('typing');
+  else if (window.PuppyExams && window.PuppyExams.want()) openExam(window.PuppyExams.want());   // v3.136.0：#exam=paint 直接打開檢定
   else goTab(location.hash === '#typing' ? 'typing' : (window.PuppyToday ? 'today' : 'english'));
   const START_TAB = activeTab;
   setInterval(() => { tickFullness(); updatePetSidebar(); }, 60000);
@@ -4391,6 +4426,7 @@
   window.PuppyApp = {
     getState: () => state,
     saveNow: () => saveState(),
+    openExam: k => openExam(k),
     openLogin: () => { switchTab('transfer'); const b = document.getElementById('cloudBox'); if (b) b.scrollIntoView({ block: 'start' }); },
     handoff,
     earn: (xp, stars) => { award(xp, stars, '', '測試'); },
@@ -5631,6 +5667,14 @@
         const PP = window.PuppyPipe._t, okPp = PP.checkAll();
         ok(okPp && window.PuppyPipe.LEVELS.length === 30 && window.PuppyPuzzle && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('pipe') < 0, '汪汪接水管：30 關都找得到路、放水管和蓋掉扣分、水流漏水判斷、十字交叉、單行道、傳送洞、花盆、快放水、電腦玩過 3 關' + (okPp ? '' : '：' + (PP.msgs || []).join('；')));
       }
+      if (window.PuppyJigsaw) {
+        // 🧩 拼圖樂園：66 關資料、每一塊都在板子裡而且有介紹、放對會記住、靠近才會吸住；測完把學生拼到一半的紀錄放回去
+        const JP = window.PuppyJigsaw, J = JP._t, badJ = J.checkAll(), cat = window.PuppyPuzzle || {};
+        const oneJ = JP.LEVELS.every((l, i) => l.name && l.stars > 0 && l.xp > 0 && JP.LEVELS.findIndex(x => x.id === l.id) === i);
+        const cnt = q => JP.LEVELS.filter(q).length;
+        ok(!badJ.length && oneJ && JP.LEVELS.length === 66 && J.BY_ID.jgt5.n === 22 && J.BY_ID.jgc5.n === 29 && cnt(l => l.kind === 'ani' && l.n === 100) === 9 && cnt(l => l.kind === 'inst') === 16
+          && (cat.RANDOM_HUBS || []).indexOf('jigsaw') < 0, '拼圖樂園：66 關、台灣 22 縣市、臺中 29 區、動物 9 幅各有 100 片、樂器 16 種，每一塊位置和介紹都正確' + (badJ.length ? '：' + badJ.slice(0, 3).join('；') : ''));
+      } else ok(false, '拼圖樂園沒有載入');
       if (window.PuppyMagnet) {
         const Mg = window.PuppyMagnet._t, L = window.PuppyMagnet.LEVELS;
         ok(Mg.checkAll() && L.length === 17 && Mg.simulate(L[0].pz, {}) !== 'goal',
@@ -5677,12 +5721,15 @@
         pane.style.display = disp;
         ok(!msgs.length, '益智挑戰：每開一局記一次（同一天第 2 次才算試好幾次的一天）；雷射、五格骨牌、釘板、滾珠、磁力彈珠、索瑪、程式迷宮每一關都能用 💡 提示，一局最多 2 次、用了少一顆星' + (msgs.length ? '｜' + msgs.slice(0, 6).join('；') : ''));
       }
-      // v3.74.0（老師 12-18）：益智挑戰加關卡＋星星超過 3000 才看得到的 📖 解答鈕
+      // v3.74.0（老師 12-18）：益智挑戰加關卡＋📖 解答鈕（v3.135.0：經驗值滿 3000、學習滿 20 天，或超級 VIP）
       if (window.PuppyAnswer && window.PuppyHanoi) {
-        const oldStars = state.stars, msgs = [];
-        state.stars = 3000; if (window.PuppyAnswer.ok() || window.PuppyAnswer.btn('xAns') !== '') msgs.push('3000 顆就出現解答鈕');
-        state.stars = 3001; if (!window.PuppyAnswer.ok() || window.PuppyAnswer.btn('xAns').indexOf('id="xAns"') < 0) msgs.push('3001 顆沒有解答鈕');
-        state.stars = oldStars;
+        const msgs = [], keepA = [state.stars, state.xp_total, state.history, state.vip], A = window.PuppyAnswer;
+        const see = (stars, xp, days, vip) => { state.stars = stars; state.xp_total = xp; state.vip = { on: vip }; state.history = {}; for (let i = 0; i < days; i++) state.history['2026-01-' + String(i + 1).padStart(2, '0')] = { xp: 5 }; return A.ok() && A.btn('xAns').includes('id="xAns"'); };
+        if (see(99999, 2999, 20, false)) msgs.push('星星多、經驗值不夠也出現解答鈕');
+        if (see(0, 3000, 19, false)) msgs.push('19 天就出現解答鈕');
+        if (!see(0, 3000, 20, false)) msgs.push('3000 經驗值、20 天沒有解答鈕');
+        if (!see(0, 49, 0, true)) msgs.push('超級 VIP 沒有解答鈕');
+        [state.stars, state.xp_total, state.history, state.vip] = keepA;
         const H = window.PuppyHanoi._t;
         window.PuppyHanoi.LEVELS.forEach(lv => {
           const pegs = H.firstPegs(lv), sol = H.solution(pegs, lv.n, H.target(lv)), sim = pegs.map(p => p.slice());
@@ -5708,7 +5755,7 @@
             if (!PZ.isSolved(cube)) msgs.push('方塊 ' + id + ' 倒著轉回不去');
           });
         }
-        ok(!msgs.length, '📖 解答鈕：星星要超過 3000 顆才看得到；河內塔 11 關、投籃 12 關照解答都過；程式迷宮 14 關、連線 9 關、七巧板 18 關、15×15 數字畫圖；方塊解答示範倒著轉就還原' + (msgs.length ? '：' + msgs.join('、') : ''));
+        ok(!msgs.length, '📖 解答鈕：經驗值滿 3000 而且學滿 20 天才看得到（星星不算，超級 VIP 一定看得到）；河內塔 11 關、投籃 12 關照解答都過；程式迷宮 14 關、連線 9 關、七巧板 18 關、15×15 數字畫圖；方塊解答示範倒著轉就還原' + (msgs.length ? '：' + msgs.join('、') : ''));
       }
       // v3.38.0：加到主畫面（自動測試的瀏覽器不是 App 模式，搬家碼頁最下面要出現卡片；iPad 顯示圖解步驟、有一鍵事件時顯示按鈕）
       if (window.PuppyA2HS) {
@@ -5907,9 +5954,19 @@
         const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
         ok(ZR.checkAll() && window.PuppyZhRhetoric.LEVELS.length === 19 && ZR.T.length === 13 && ZR.S.length === 104, '國語教室・修辭學堂：13 種修辭各 8 個例句、每句都標出線索、錯的選項不會剛好也對、對偶字數一樣、頂真頭尾相接、題目選項不重複；19 關' + (ZR.errs.length ? '：' + ZR.errs.join('、') : ''));
         const RD = window.PuppyZhRead, RT = RD._t, rdN = b => RT.LV.filter(l => l.b === b).length;   // v3.127.0：閱讀島
-        ok(RT.checkAll() && RD.LEVELS.length === 144 && rdN('low') === 24 && rdN('mid') === 80 && rdN('high') === 40 && Object.keys(RT.ART).length === 54, '國語教室・閱讀島：低（24 關）、中（80 關）、高年級（40 關）各有 8 座島，54 篇文章，證據句都在文章裡、選項不重複、每個錯的選項都有陷阱提示、低年級每一句都有注音' + (RT.errs.length ? '：' + RT.errs.join('、') : ''));
+        ok(RT.checkAll() && RD.LEVELS.length === 168 && rdN('low') === 24 && rdN('mid') === 80 && rdN('high') === 40 && Object.keys(RT.ART).length === 57, '國語教室・閱讀島：低（24 關）、中（80 關）、高年級（40 關）各有 8 座島，54 篇文章，另外有挑戰遊戲 24 關和 3 篇魔王長文，證據句都在文章裡、選項不重複、每個錯的選項都有陷阱提示、低年級每一句都有注音' + (RT.errs.length ? '：' + RT.errs.join('、') : ''));
         const no = () => false, sg = (lg, w) => RT.suggest('mid', w || no, lg), dd = x => RT.dOf(x.l);   // v3.128.0：推薦下一關
         ok(dd(sg([])) === 1 && dd(sg([{ id: 'rdw1', p: .9 }, { id: 'rds1', p: .8 }])) === 2 && dd(sg([{ id: 'rdw3', p: .3 }, { id: 'rds3', p: .4 }])) === 1 && dd(sg([{ id: 'rdw3', p: .9 }, { id: 'rds3', p: .4 }])) === 2 && RT.needHelp('mid', [{ id: 'rdw3', p: .4 }]) && !RT.needHelp('mid', [{ id: 'rdw3', p: .6 }]) && !RT.needHelp('low', [{ id: 'rdw3', p: .4 }]) && sg([], () => true).done && sg([], id => id !== 'rdc5').l.id === 'rdc5' && ['word', 'sent', 'find', 'infer', 'main', 'form', 'judge', 'check'].every(k => RT.LV.filter(l => l.b === 'mid' && l.isl === k).length === 10), '閱讀島：連續兩關八成以上推薦難一點、連續兩關不到五成推薦簡單一點、一關不到五成先多給提示、全部過關不再推薦；中年級每座島 10 關');
+        {   // v3.138.0：30 分鐘閱讀評量
+          const X = window.PUPPY_READ_EXAM, EX = RT.EX._t, keep = state.rdx, st0 = state.stars, all = v => X.LAY.map(() => v); state.rdx = undefined;
+          const L = (p, t0, a) => ({ t0, p, who: '4年2班7號 測試甲', a, qt: all(1), fl: [], i: 0 }), now = Date.now(), half = all(0); half[4] = 2; half[17] = -1;
+          const r1 = EX.record(L('midA', now - 9e5, half), 'submit', now), r2 = EX.record(L('midA', now - 8e5, all(0)), 'submit', now), r3 = EX.record(L('midA', now - 7e5, all(1)), 'submit', now);
+          EX.data().live = L('highB', now - 31 * 6e4 + 1e9, all(0)); EX.data().live.t0 = now - 6e5; const go = !!EX.live(); EX.data().live = L('highB', now - 5e5, all(0)); EX.data().liveDone = 0; EX.data().live.t0 = now - 31 * 6e4; const over = EX.live(), h = EX.data().hist, r4 = h[h.length - 1];
+          ok(!EX.errs().length && r1.score === 88 && r1.ok === 16 && r1.stars === 0 && r1.qk.join() === '17' && r2.score === 100 && r2.stars === 5 && r3.score === 0 && r3.stars === 0 && state.stars === st0 + 10 && go && over === null && r4.how === 'time' && r4.sec === 1800 && r4.f === 3 && !EX.data().live && h.length === 4 && [0, 5, 17].every(i => EX.order(now, i).slice().sort().join() === '0,1,2,3' && EX.order(now, i).join() === EX.order(now, i).join()), '閱讀評量：4 卷各 18 題 100 分；照選項計分、沒作答會記下來；每卷第一次全部作答給 5⭐，只給一次；時間沒到可以接著做，時間到補交');
+          state.rdx = keep; if (!keep) delete state.rdx; state.stars = st0; saveState();
+        }
+        const GT = RT.GM._t, dA = ['low', 'mid', 'high'].map(b => GT.daily(b, 20500)), dB = GT.daily('mid', 20500);   // v3.132.0：挑戰遊戲
+        ok(['low', 'mid', 'high'].every(b => RT.GM[b].LEVELS.length === 8 && RT.GM[b].FREES.length === 1) && dA.every(d => d.Q.length === 4) && dB.art === dA[1].art && dB.Q.every((q, i) => q === dA[1].Q[i]) && GT.daily('mid', 20501).art !== dB.art, '閱讀島・挑戰遊戲：每個年級 8 關加雙人閱讀王；每日一篇同一天大家都一樣、隔天會換');
         window.PuppyMandarin.show();
         const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 4;
         md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
@@ -5919,6 +5976,9 @@
         let rdKeep = null; try { rdKeep = localStorage.getItem('puppy_read_band'); } catch (e) { /* 忽略 */ }
         window.PuppyMandarin.open('read'); const rdBand = b => { md.querySelector(`[data-band="${b}"]`).click(); return md.querySelectorAll('[data-go^="task:"]').length; };
         const rd1 = rdBand('low') === 24 && rdBand('mid') === 80 && md.querySelectorAll('.rd-isl').length === 8 && md.querySelectorAll('.rd-isl[open]').length >= 1 && rdBand('high') === 40;
+        rdBand('mid'); const rg1 = md.querySelectorAll('[data-rg]').length === 6; md.querySelector('[data-rg="p"]').click(); const rg2 = window.PuppyMandarin.isPlaying() && md.querySelectorAll('.rg-pz [data-k]').length >= 4; md.querySelector('#lbBack').click();
+        md.querySelector('[data-rg="duel"]').click(); const rg3 = md.querySelectorAll('.rg-two button').length === 2; md.querySelector('#lbBack').click();
+        ok(rg1 && rg2 && rg3, '閱讀島：選單有 6 種挑戰遊戲，段落拼圖和雙人閱讀王打得開、回得來');
         rdBand('low'); md.querySelector('[data-go="free:zoo"]').click(); const rd2 = md.querySelectorAll('.rd-s').length === 7 && (md.querySelectorAll('.zc').length > 50 || localStorage.getItem('puppy_read_zy') === '0');
         md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); try { if (rdKeep === null) localStorage.removeItem('puppy_read_band'); else localStorage.setItem('puppy_read_band', rdKeep); } catch (e) { /* 忽略 */ }
         RT.band(null); ok(rd1 && rd2, '閱讀島：低、中、高年級三個按鈕各換成自己的關卡，低年級文章有注音');
@@ -6452,7 +6512,8 @@
             '能力檢定 v3.83.0：每次紀錄都有每一題得分、秒數、跳過題目、題目版本（給老師的雲端試算表）');
         }
         { // v3.111.0：點題號自由換題、跳過的可以回來做；離開／換分頁＝交卷；當機補交一次（別台正在考的不搶）；歷次紀錄顯示當時填的座號姓名
-          const T = PP._t, keep = JSON.stringify(state.paintc), E = PP.EXAM;
+          const T = PP._t, keep = JSON.stringify(state.paintc), E = PP.EXAM, PX = window.PuppyExams, si0 = PX.signedIn;
+          PX.signedIn = () => true;   // 這一段測有登入的樣子（沒登入的在下面 v3.136.0）
           state.paintc.exam.who = '6年1班1號 測試甲'; T.startExam(); const X1 = T.exam();
           const live0 = !!T.data().exam.live && T.data().exam.live.t0 === X1.t0;
           document.querySelector('#pcSkipQ').click(); const sk = X1.i === 1 && X1.qk.includes(0);
@@ -6470,7 +6531,20 @@
           T.setView('examIntro'); const hist = document.querySelector('#tab-computer .pc-hist');
           ok(live0 && sk && j5 && after5 && back0 && lock && okLeave && notOther && okRec && noDup && rh.how === 'leave' && h2.length === Math.min(30, n0 + 2) && hist && /當時填的班級座號姓名/.test(hist.innerHTML) && /6年1班1號 測試甲/.test(hist.innerHTML) && /中途離開/.test(hist.innerHTML),
             `能力檢定 v3.111.0：自由換題、跳過可回來、做完的鎖住；離開／換分頁＝交卷存檔；當機補交一次、不重複、別台正在考不搶；歷次紀錄有當時座號姓名（${[live0, sk, j5, after5, back0, lock, okLeave, notOther, okRec, noDup].map(Number).join('')}）`);
-          state.paintc = JSON.parse(keep);
+          PX.signedIn = si0; state.paintc = JSON.parse(keep);
+        }
+        { // v3.136.0：沒登入也能考小畫家、Scratch 檢定；Scratch 能力檢測 21 題、三份卷
+          const PX = window.PuppyExams, K = window.PuppyScratch, si0 = PX.signedIn, keepQ = localStorage.getItem(PX._t.KEY), keep = JSON.stringify(state.paintc), T = PP._t;
+          try {
+            PX.signedIn = () => false; state.paintc = {}; T.setView('examIntro');
+            const f = document.querySelector('#tab-computer #pcName'), blank = !!f && f.value === '';
+            T.startExam('5年3班7號 測試甲'); T.finishExam('submit'); const r = T.data().exam.hist.slice(-1)[0], q = PX._t.get().slice(-1)[0];
+            const has = !!(window.PUPPY_CLOUD || {}).scriptUrl && !!q && q.id === r.gid && q.t === 'paint' && q.rec.who === '5年3班7號 測試甲' && q.rec.q.length === 24 && !!q.rec.dv && !('gid' in q.rec);
+            ok(blank && (has || !(window.PUPPY_CLOUD || {}).scriptUrl) && PX.showWho('5年3班7號 測試甲') === '5年3班7號', '沒登入的檢定 v3.136.0：姓名欄是空白、成績放進待送匣、歷次紀錄不顯示姓名');
+            PX.signedIn = () => true; const n0 = PX._t.get().length, r2 = PX.submit('paint', { who: 'x' }); ok(!r2.gid && !!r2.dv && PX._t.get().length === n0, '有登入的檢定 v3.136.0：成績跟著進度走，不會另外送一次');
+            ok(PX._t.pickIp(['a.local', '127.0.0.1', '169.254.1.2', '8.8.8.8', '192.168.1.23']) === '192.168.1.23' && PX._t.pickIp(['abc.local']) === '', '電腦內部 IP v3.136.0：讀得到就挑內部位址，被瀏覽器藏起來就空白');
+          } finally { PX.signedIn = si0; if (keepQ === null) localStorage.removeItem(PX._t.KEY); else localStorage.setItem(PX._t.KEY, keepQ); state.paintc = JSON.parse(keep); T.setView('hub'); }
+          const bad = K.EXAM ? K.EXAM.check() : ['沒有載入']; ok(K.examUI && Array.isArray(bad) && !bad.length && K.EXAM.tasks.length === 21 && K.EXAM.minutes === 30, 'Scratch 能力檢測 v3.136.0：21 題、三份卷、配分 100，參考答案都滿分 ' + (Array.isArray(bad) ? bad.join('｜') : ''));
         }
         { // v3.82.0：一筆畫星星、曲線八成像、PDF、工具列一排
           const sp = H.starOrd(400, 262, 210), wrong = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [400 + Math.cos(a) * 210, 262 + Math.sin(a) * 210]; });
@@ -6778,6 +6852,37 @@
         PuppyShell.off = f0;
         ok(PuppyShell.again() === false && /iPad[^]*你用的是這一種[^]*Android/.test((() => { const d = Object.getOwnPropertyDescriptor(navigator, 'userAgent'); try { Object.defineProperty(navigator, 'userAgent', { value: 'iPad', configurable: true }); return PuppyA2HS._t.cardHtml('student'); } finally { if (d) Object.defineProperty(navigator, 'userAgent', d); else delete navigator.userAgent; } })()), '電腦不會走 iPad 的「滑掉後放回去」；iPad 上「加到主畫面」有兩個按鈕，標出 iPad 是你用的這一種');
         ok(!/[^.\w](confirm|alert)\(/.test([wearAction, applyImportedData, bindParentCard, renderTransferTab].map(String).join('')) && typeof askReal === 'function' && typeof askReal.tell === 'function', '確認視窗畫在網頁裡（不會讓全螢幕跳掉）');
+      }
+      { // v3.135.0：🎓 學習等級和「我的資料」
+        const M = window.PuppyMe, keep = JSON.stringify([state.xp_total, state.stars, state.pets.current, state.pets.bond]);
+        ok([0, 49, 50, 149, 150, 300, 500, 2250].map(M.level).join() === '1,1,2,2,3,4,5,10' && Array.from({ length: 60 }, (_, i) => i + 1).every(n => M.level(M.need(n)) === n && (n < 2 || M.level(M.need(n) - 1) === n - 1)), '學習等級：門檻 50、150、300、500……，剛好到就升級');
+        state.xp_total = 160; state.stars = 77; state.pets.current = 'dog:威爾斯柯基'; state.pets.bond = { 'dog:威爾斯柯基': 85, 'dog:哈士奇': 260 }; updateTopBar();
+        const T = () => document.getElementById('topLevel').textContent, a = T(); state.stars = 0; state.pets.current = 'dog:哈士奇'; updateTopBar(); const b = T();
+        state.stars = 77; state.pets.current = 'dog:威爾斯柯基'; updateTopBar();
+        const bd = document.getElementById('modalBackdrop'), card = document.getElementById('modalCard');
+        const seen = [...document.querySelectorAll('#btnMyLevel, .stats-pills .me-open'), document.querySelector('.stats-pills')].map(e => { closeModal(); e.click(); const y = bd.classList.contains('open') && !!card.querySelector('.me-lv'); return y; });
+        const t = card.textContent.replace(/\s+/g, ''); document.getElementById('btnCloseModal').click(); const shut = !bd.classList.contains('open');
+        ok(a === '3' && b === '3' && seen.length === 5 && seen.every(Boolean) && shut && /3級/.test(t) && /再140經驗值/.test(t) && /77顆/.test(t) && /Lv3/.test(t) && /還差41/.test(t), '我的資料：花星星、換寵物不會改變學習等級；左上角和右上角每個數字都打得開 ' + [a, b, seen, shut, t.slice(0, 120)].join());
+        const k = JSON.parse(keep); state.xp_total = k[0]; state.stars = k[1]; state.pets.current = k[2]; state.pets.bond = k[3]; updateTopBar();
+      }
+      { // v3.136.0：🌳 外觀跟著努力成長
+        const G = window.PuppyGrow, B = document.body, keep = JSON.stringify([state.xp_total, state.history, state.settings, activeTab]), msgs = [];
+        const set = (xp, d) => { state.xp_total = xp; state.history = {}; for (let i = 0; i < d; i++) state.history[todayStr(-i)] = { xp: 5 }; updateTopBar(); };
+        switchTab('today');
+        [[0, 0, 'meadow', 'wood'], [499, 6, 'meadow', 'wood'], [500, 7, 'sea', 'silver'], [2250, 30, 'cloud', 'gold'], [9499, 60, 'cloud', 'gold'], [9500, 100, 'star', 'rainbow'], [99999, 400, 'star', 'rainbow']].forEach(c => {
+          set(c[0], c[1]);
+          if (B.dataset.gw !== c[2] || B.dataset.gwr !== c[3] || document.querySelectorAll('.gw-plate').length !== 1 || document.querySelectorAll('.gw-sky').length !== 1 || !document.querySelector('.gw-band b').textContent.includes('學習 ' + c[1] + ' 天')) msgs.push(c.join());
+        });
+        const L = G._t.STEPS.map(s => G._t.band(s[0], 'meadow').length), P = G._t.STEPS.slice(1).every(s => G._t.band(s[0] - 1, 'meadow') !== G._t.band(s[0], 'meadow') && G._t.side(s[0] - 1, true) !== G._t.side(s[0], true) && G._t.side(s[0] - 1, false) !== G._t.side(s[0], false));
+        if (!P || L.some((x, i) => i && x <= L[i - 1])) msgs.push('森林每一階段都要不一樣 ' + L);
+        switchTab('math'); if (getComputedStyle(document.querySelector('.gw-band')).display !== 'none') msgs.push('其他分頁不該有森林橫幅'); switchTab('today');
+        window.PuppyMe.open(); document.querySelector('#modalCard [data-gwoff]').click();
+        if (document.querySelector('.gw') || B.dataset.gw || !state.settings.plain) msgs.push('關不掉');
+        document.querySelector('#modalCard [data-gwoff]').click();
+        if (!document.querySelector('.gw-sky') || state.settings.plain) msgs.push('打不開');
+        closeModal();
+        const k = JSON.parse(keep); state.xp_total = k[0]; state.history = k[1]; state.settings = k[2]; updateTopBar(); switchTab(k[3]);
+        ok(!msgs.length, '外觀成長：1、5、10、20 級換背景和外框，7 個天數各長大一次，可以關掉再打開' + (msgs.length ? '：' + msgs.join('；') : ''));
       }
       ok(/^v\d+\.\d+\.\d+$/.test(APP_VERSION) && /^\d{8}-\d+$/.test(APP_BUILD), '版本與建置編號格式正確：' + APP_VERSION + ' ' + APP_BUILD);
     } catch (e) {
