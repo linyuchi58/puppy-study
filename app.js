@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.124.0';
-  const APP_BUILD = '20261229-7';
+  const APP_VERSION = 'v3.124.1';
+  const APP_BUILD = '20261229-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6583,7 +6583,9 @@
               ev('pointerdown', x0, y0); ev('pointermove', 300, 150); ev('pointermove', 260, 120); go(0.3); const up1 = !!g.held && g.w.dog.state === 'held' && a.party.free > 0 && !a.party.now;
               ev('pointerup', 260, 120); go(2.5); const down1 = !g.held && Math.abs(g.w.dog.x - 260) < 140;
               ev('pointerdown', 500, 315); ev('pointerup', 500, 315); go(2.5); const came = Math.abs(g.w.dog.x - 500) < 12; go(6); const again = !!a.party.now && a.party.free === 0;
-              let k = 0; while (a.party && k++ < 90) go(1); const end = a.mode === 'home'; V.close();
+              let k = 0; while (a.party && k++ < 90) go(1); const end = a.mode === 'home';
+              a.typing(); a.click('k:1'); a.click('k:2'); const hid = [a, a.st, g].flatMap(o => Object.getOwnPropertyNames(o).filter(k => typeof Object.getPrototypeOf(o)[k] === 'function'));
+              ok(a.typed === '12' && !hid.length, '寵物作客：客人離開後，不用關畫面就能再打代碼 ' + a.typed + hid); V.close();
               ok(up1 && down1 && came && again && end, '寵物作客：可以拖著客人走、點地板叫牠過去，停手後接著表演，時間到照樣回家 ' + [up1, down1, came, again, end]);
             }
             {   // v3.123.0：紀念品：每天第一次回家才抽星星和代幣
