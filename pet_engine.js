@@ -1763,6 +1763,7 @@
     let dragMode = null; // 'dog' | 'rub' | 'toy'
     let draggedToy = null;
     let downPt = { x: 0, y: 0, t: 0 };
+    let lastTouch = -1e9, stopped = false;   // 手指剛放開的時間、按下那一下有沒有擋住瀏覽器的 click
     let underBtn = null;   // v3.144.4：按到寵物時，寵物底下的那顆按鈕
     let lastPt = { x: 0, y: 0 };
     let vxTrack = 0, vyTrack = 0;
@@ -1794,6 +1795,7 @@
     }
 
     function onDown(ev) {
+      if (ev.type === 'mousedown' && ev.timeStamp - lastTouch < 800) return;   // 捲動中按下時，瀏覽器會再補送一次滑鼠事件，不要算兩下
       if (document.body.classList.contains('pet-hidden') || document.body.classList.contains('pet-away')) return;   // v3.21.0：學習分頁時狗狗收起來
       const tg = ev.target;
       // 對話框、輸入框裡面不抓狗狗
@@ -1804,7 +1806,7 @@
       const onPet = world.toys.some(t => Math.hypot(pt.x - t.x, pt.y - t.y) <= 30 * world.S) || world.dog.hitLoose(pt.x, pt.y);
       underBtn = tg && tg.closest ? tg.closest('button, a, label, summary, [role="button"], .checkin-item') : null;
       if (!onPet && underBtn) return;
-      downPt = { x: pt.x, y: pt.y, t: performance.now() };
+      downPt = { x: pt.x, y: pt.y, t: ev.timeStamp };   // 用手指真正按下的時間，平板慢的時候才不會算錯
       world.mouse.x = pt.x;
       world.mouse.y = pt.y;
       world.mouse.down = true;
@@ -1820,6 +1822,7 @@
           lastPt = pt;
           lockScroll(ev);
           ev.preventDefault();
+          stopped = ev.defaultPrevented;
           return;
         }
       }
@@ -1832,6 +1835,7 @@
         dragMode = world.dog.hitHead(pt.x, pt.y) ? 'rub_or_drag' : 'drag_wait';
         lockScroll(ev);
         ev.preventDefault();
+        stopped = ev.defaultPrevented;
       }
     }
 
@@ -1893,6 +1897,7 @@
     }
 
     function onUp(ev) {
+      if (ev.type === 'touchend') lastTouch = ev.timeStamp;
       world.mouse.down = false;
       unlockScroll();
       if (!dragMode) return;
@@ -1900,14 +1905,16 @@
       const dist = Math.hypot(pt.x - downPt.x, pt.y - downPt.y);
 
       // v3.144.4（學生回報：寵物擋住自我打卡）：輕點一下＝按到寵物底下的按鈕；要抱寵物、丟玩具就按住拖，要摸牠就點沒有按鈕的地方
-      if (underBtn && dragMode !== 'dog' && dist < 14 && performance.now() - downPt.t < 600) {
+      if (underBtn && dragMode !== 'dog' && dist < 14 && ev.timeStamp - downPt.t < 800) {
         const b = underBtn;
         if (draggedToy) { draggedToy.held = false; draggedToy = null; }
         dragMode = null;
         underBtn = null;
         suppressClickUntil = 0;
         if (b.isConnected) b.click();
-        suppressClickUntil = ev.type === 'mouseup' ? performance.now() + 60 : 0;   // 滑鼠放開後瀏覽器還會再送一次 click，不要按兩次
+        ev.preventDefault();
+        // 瀏覽器還會再送一次 click 的話要擋掉，不要按兩次；已經擋住就不用等，可以馬上再按
+        suppressClickUntil = ev.type === 'mouseup' ? performance.now() + 60 : stopped || ev.defaultPrevented ? 0 : performance.now() + 400;
         return;
       }
 
