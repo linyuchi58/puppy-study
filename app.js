@@ -6475,7 +6475,8 @@
             '能力檢定 v3.83.0：每次紀錄都有每一題得分、秒數、跳過題目、題目版本（給老師的雲端試算表）');
         }
         { // v3.111.0：點題號自由換題、跳過的可以回來做；離開／換分頁＝交卷；當機補交一次（別台正在考的不搶）；歷次紀錄顯示當時填的座號姓名
-          const T = PP._t, keep = JSON.stringify(state.paintc), E = PP.EXAM;
+          const T = PP._t, keep = JSON.stringify(state.paintc), E = PP.EXAM, PX = window.PuppyExams, si0 = PX.signedIn;
+          PX.signedIn = () => true;   // 這一段測有登入的樣子（沒登入的在下面 v@@V@@）
           state.paintc.exam.who = '6年1班1號 測試甲'; T.startExam(); const X1 = T.exam();
           const live0 = !!T.data().exam.live && T.data().exam.live.t0 === X1.t0;
           document.querySelector('#pcSkipQ').click(); const sk = X1.i === 1 && X1.qk.includes(0);
@@ -6493,7 +6494,20 @@
           T.setView('examIntro'); const hist = document.querySelector('#tab-computer .pc-hist');
           ok(live0 && sk && j5 && after5 && back0 && lock && okLeave && notOther && okRec && noDup && rh.how === 'leave' && h2.length === Math.min(30, n0 + 2) && hist && /當時填的班級座號姓名/.test(hist.innerHTML) && /6年1班1號 測試甲/.test(hist.innerHTML) && /中途離開/.test(hist.innerHTML),
             `能力檢定 v3.111.0：自由換題、跳過可回來、做完的鎖住；離開／換分頁＝交卷存檔；當機補交一次、不重複、別台正在考不搶；歷次紀錄有當時座號姓名（${[live0, sk, j5, after5, back0, lock, okLeave, notOther, okRec, noDup].map(Number).join('')}）`);
-          state.paintc = JSON.parse(keep);
+          PX.signedIn = si0; state.paintc = JSON.parse(keep);
+        }
+        { // v@@V@@：沒登入也能考小畫家、Scratch 檢定；Scratch 能力檢測 21 題、三份卷
+          const PX = window.PuppyExams, K = window.PuppyScratch, si0 = PX.signedIn, keepQ = localStorage.getItem(PX._t.KEY), keep = JSON.stringify(state.paintc), T = PP._t;
+          try {
+            PX.signedIn = () => false; state.paintc = {}; T.setView('examIntro');
+            const f = document.querySelector('#tab-computer #pcName'), blank = !!f && f.value === '';
+            T.startExam('5年3班7號 測試甲'); T.finishExam('submit'); const r = T.data().exam.hist.slice(-1)[0], q = PX._t.get().slice(-1)[0];
+            const has = !!(window.PUPPY_CLOUD || {}).scriptUrl && !!q && q.id === r.gid && q.t === 'paint' && q.rec.who === '5年3班7號 測試甲' && q.rec.q.length === 24 && !!q.rec.dv && !('gid' in q.rec);
+            ok(blank && (has || !(window.PUPPY_CLOUD || {}).scriptUrl) && PX.showWho('5年3班7號 測試甲') === '5年3班7號', '沒登入的檢定 v@@V@@：姓名欄是空白、成績放進待送匣、歷次紀錄不顯示姓名');
+            PX.signedIn = () => true; const n0 = PX._t.get().length, r2 = PX.submit('paint', { who: 'x' }); ok(!r2.gid && !!r2.dv && PX._t.get().length === n0, '有登入的檢定 v@@V@@：成績跟著進度走，不會另外送一次');
+            ok(PX._t.pickIp(['a.local', '127.0.0.1', '169.254.1.2', '8.8.8.8', '192.168.1.23']) === '192.168.1.23' && PX._t.pickIp(['abc.local']) === '', '電腦內部 IP v@@V@@：讀得到就挑內部位址，被瀏覽器藏起來就空白');
+          } finally { PX.signedIn = si0; if (keepQ === null) localStorage.removeItem(PX._t.KEY); else localStorage.setItem(PX._t.KEY, keepQ); state.paintc = JSON.parse(keep); T.setView('hub'); }
+          const bad = K.EXAM ? K.EXAM.check() : ['沒有載入']; ok(K.examUI && Array.isArray(bad) && !bad.length && K.EXAM.tasks.length === 21 && K.EXAM.minutes === 30, 'Scratch 能力檢測 v@@V@@：21 題、三份卷、配分 100，參考答案都滿分 ' + (Array.isArray(bad) ? bad.join('｜') : ''));
         }
         { // v3.82.0：一筆畫星星、曲線八成像、PDF、工具列一排
           const sp = H.starOrd(400, 262, 210), wrong = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [400 + Math.cos(a) * 210, 262 + Math.sin(a) * 210]; });

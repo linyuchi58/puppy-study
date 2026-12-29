@@ -194,7 +194,7 @@
     return m;
   }
   const selHtml = (id, label, max, val, unit) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${Array.from({ length: max }, (_, i) => `<option value="${i + 1}"${val === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select> ${unit}`;
-  const whoHtml = w => `<div class="pc-who"><b>✍️ 先填好才能開始（會印在成績單上）</b><div class="pc-whorow"><label>${selHtml('pcG', '選年級', 6, w.g, '年')}</label><label>${selHtml('pcC', '選班級', CLS_MAX, w.c, '班')}</label><label>${selHtml('pcS', '選座號', SEAT_MAX, w.s, '號')}</label><label>姓名 <input id="pcName" maxlength="10" autocomplete="off" value="${esc(w.n)}" placeholder="輸入姓名"></label></div><div class="pc-whotip" id="pcWhoTip" role="alert"></div>${guest() ? guestNote() : ''}</div>`;
+  const whoHtml = w => `<div class="pc-who"><b>✍️ 先填好才能開始（會印在成績單上）</b><div class="pc-whorow"><label>${selHtml('pcG', '選年級', 6, w.g, '年')}</label><label>${selHtml('pcC', '選班級', CLS_MAX, w.c, '班')}</label><label>${selHtml('pcS', '選座號', SEAT_MAX, w.s, '號')}</label><label>姓名 <input id="pcName" maxlength="10" autocomplete="off" value="${esc(w.n)}" placeholder="輸入姓名"></label></div><div class="pc-whotip" id="pcWhoTip" role="alert"></div>${guest() ? guestNote() : ''}<div class="pc-whotip" id="pcWhoIp" style="color:inherit"></div></div>`;
   function bindIntro() {
     bindWho(host, () => { const e = data().exam, h = e.hist; return (h.length && h[h.length - 1].who) || e.who || ''; }, nw => { if (!guest()) { data().exam.who = nw; api.save(); } FS.enter(); startExam(nw); });
   }
@@ -210,6 +210,8 @@
     };
     ['pcG', 'pcC', 'pcS'].forEach(id => q(id).addEventListener('change', () => check(false))); q('pcName').addEventListener('input', () => check(false));
     check(false);
+    // 電腦教室設定過的電腦：直接寫出會記哪個 IP（學生知道、老師也能用來檢查設定有沒有成功）；讀不到就不顯示
+    if (EX()) EX().readIp().then(ip => { const t = root.querySelector('#pcWhoIp'); if (ip && t) t.textContent = `🖥️ 這台電腦的內部 IP 是 ${ip}，會和成績一起記給老師。`; });
     go.addEventListener('click', () => {
       const v = check(true); if (!v) { q(whoMissing(read())[0][0]).focus(); return; }
       const nw = makeWho(v), prev = guest() ? '' : prevWho(), begin = () => ok(nw);

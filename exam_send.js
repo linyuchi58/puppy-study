@@ -12,7 +12,8 @@
   const KEY = 'puppyStudy.examOut', DEV = 'puppyStudy.paintDev', MAX = 80;
   const TEST = /[?&](selftest|apptest)=1/.test(location.search);
   const CFG = () => window.PUPPY_CLOUD || {};
-  const signedIn = () => { const C = window.PuppyCloud; return !!(C && C.signedIn && C.signedIn()); };
+  const signedIn = () => window.PuppyExams.signedIn();
+  const real = () => { const C = window.PuppyCloud; return !!(C && C.signedIn && C.signedIn()); };
   const get = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && x.id && x.rec) : []; } catch (e) { return []; } };
   const put = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-MAX))); return true; } catch (e) { return false; } };
   const hex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
@@ -96,7 +97,7 @@
   const want = () => { const m = /^#exam=([a-z]+)$/.exec(location.hash); return m ? m[1] : ''; };
   function link(kind) { return location.origin + location.pathname + '#exam=' + kind; }
 
-  window.PuppyExams = { submit, html, text, signedIn, showWho, readIp, ip: () => ip, dev, flush, want, link, pending: () => get().length,
+  window.PuppyExams = { submit, html, text, signedIn: real, showWho, readIp, ip: () => ip, dev, flush, want, link, pending: () => get().length,
     _t: { pickIp, get, put, done, setPost: f => { post = f; }, KEY } };
   window.addEventListener('online', () => { wait = 0; flush(); });
   document.addEventListener('visibilitychange', () => { if (get().length) flush(); });
