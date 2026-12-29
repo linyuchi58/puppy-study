@@ -85,3 +85,18 @@ SOFTWARE.
 | 打開 .sb3 作品檔（jszip.min.js，3.10.2 版，沒有修改） | [JSZip](https://github.com/Stuk/jszip) | MIT（或 GPLv3，這裡採用 MIT），Copyright (c) 2009-2016 Stuart Knightley |
 
 積木上的文字對照 Scratch 的繁體中文用語。Scratch 是 Scratch 基金會的作品，這個網站不是 Scratch 官方網站，也沒有使用 Scratch 官方的角色圖。
+
+---
+
+# 拼圖樂園：圖片、地圖和聲音的來源（v3.132.0）
+
+| 內容 | 來源 | 授權 |
+|---|---|---|
+| 台灣縣市、臺中市各區的界線（jigsaw_maps.js，簡化過） | [taiwan-atlas](https://github.com/dkaoster/taiwan-atlas)，原始資料是內政部國土測繪中心的開放資料 | MIT／政府資料開放授權條款 |
+| 七大洲的形狀（jigsaw_maps.js，合併、簡化過） | [Natural Earth](https://www.naturalearthdata.com/) | 公有領域 |
+| 大部分動物和部分樂器的圖（jigsaw 資料夾的 a_、i_ 圖片，有些改過顏色或補畫身體） | Google [Noto Emoji](https://github.com/googlefonts/noto-emoji) | Apache License 2.0 |
+| 背景、臺灣藍鵲、帝雉、黑面琵鷺、鮭魚、穿山甲和其他樂器的圖 | 自己用程式畫的 | — |
+| 14 種樂器的聲音（s_ 開頭的 mp3，剪短過） | [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) 的 FluidR3_GM | CC BY 3.0（https://creativecommons.org/licenses/by/3.0/ ） |
+| 二胡、古箏的聲音 | 自己用程式合成的（不是真的錄音） | — |
+
+拼完播放的曲子都是傳統或公有領域的曲調。產生這些檔案的程式在 `tools/make_jigsaw_maps.py`、`make_jigsaw_pics.js`、`make_jigsaw_sound.py`。
