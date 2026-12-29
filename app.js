@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.124.1';
-  const APP_BUILD = '20261229-8';
+  const APP_VERSION = 'v3.125.0';
+  const APP_BUILD = '20261229-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4456,7 +4456,7 @@
   // 網址加 ?apptest=1：在頁面裡自己跑一遍規則檢查，結果寫在 <body data-app-selftest="PASS:數量"> 或 "FAIL:原因"
   // （Windows 上用 Edge 無頭模式就能讀到；AI交接/自動測試.bat 會用它）
   function runAppSelfTest() {
-    const fails = [];
+    const fails = [], later = [];          // later：要等一下才有結果的檢查，最後一起跑
     let n = 0;
     const ok = (c, m) => { n += 1; if (!c) fails.push(m); };
     const keys = [STORAGE_KEY, BAK_KEY, SIG_ON_KEY];
@@ -6588,6 +6588,17 @@
               ok(a.typed === '12' && !hid.length, '寵物作客：客人離開後，不用關畫面就能再打代碼 ' + a.typed + hid); V.close();
               ok(up1 && down1 && came && again && end, '寵物作客：可以拖著客人走、點地板叫牠過去，停手後接著表演，時間到照樣回家 ' + [up1, down1, came, again, end]);
             }
+            later.push(async () => {   // v3.125.0：5 碼和 QR 通用：有雲端就帶著全部內容，連不上就改用不連網的 5 碼
+              const wait = () => new Promise(r => setTimeout(r, 0)), box = {}, S = st => { const f = { state: {} }; return V.makeStore({ getState: () => f.state, save() { }, addStars() { }, stats: () => st }); };
+              const net = { put: async (c, k, d) => { const n = c.find(x => !box[x] || box[x][0] === k); box[n] = [k, d]; return { ok: true, code: n }; }, get: async c => (box[c] ? { ok: true, d: box[c][1] } : { ok: false, err: 'none' }) };
+              const hat = Object.values(window.PuppyWear.BY_ID).find(r => r[3] === 'head')[0], me = Object.assign({}, site.look(), { wear: { head: hat, face: 'none', neck: 'none' } });
+              const app = (st, n) => new V.App(document.createElement('div'), { codec: C, store: S(st), room: 'green', pet: me, nameOf: site.nameOf, net: n }), rich = { xp: 5000, eng: 10, hw: 20, ch: Array(9).fill([5, 5]) };
+              const a = app(rich, net); a.click('send'); const c0 = a.code; for (let i = 0; i < 9; i++) await wait(); const c1 = a.code; a.click('s:90'); for (let i = 0; i < 9; i++) await wait();
+              const b = app({ xp: 300 }, net); document.body.append(b.el); b.typing(); [...c1].forEach(x => b.key(x)); for (let i = 0; i < 9; i++) await wait();
+              const g = b.st.guest, full = b.mode === 'party' && g.look.wear.head === hat && b.party.left > 85 && b.acts.length > 15; b.el.remove();
+              const x = app(rich, { put: async () => { throw new Error('off'); }, get: async () => { throw new Error('off'); } }); x.click('send'); for (let i = 0; i < 9; i++) await wait();
+              ok(!c0 && /^\d{5}$/.test(c1) && !C.readCode(c1) && a.code === c1 && full && !!C.readCode(x.code), '寵物作客：打 5 碼和掃 QR 一樣，帽子和才藝都跟著去；連不上雲端照樣有 5 碼 ' + [c1, a.code, full, x.code]);
+            });
             {   // v3.123.0：紀念品：每天第一次回家才抽星星和代幣
               const seen = {}, keepC = JSON.stringify(state.claw || null), rnd = Math.random; let sum = 0, again = 0, giveN = 0;
               try {
@@ -6734,8 +6745,10 @@
       fails.push('發生例外：' + (e && e.message ? e.message : String(e)));
     }
     keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* 忽略 */ } });
-    document.body.dataset.appSelftest = fails.length ? 'FAIL:' + fails.join('｜') : 'PASS:' + n;
     document.body.dataset.appVersion = APP_VERSION + ' ' + APP_BUILD;
+    later.reduce((p, f) => p.then(f), Promise.resolve()).catch(e => fails.push('發生例外：' + (e && e.message ? e.message : String(e)))).then(() => {
+      document.body.dataset.appSelftest = fails.length ? 'FAIL:' + fails.join('｜') : 'PASS:' + n;
+    });
   }
   // v3.114.0：立牌造型的圖要先載入好，測試才畫得出來（最多等 15 秒）
   if (/[?&]apptest=1/.test(location.search)) {
