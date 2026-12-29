@@ -2223,6 +2223,11 @@ body.nav-top { padding-bottom: 20px; }
 .who-toast .btn { min-height: 48px; font-size: 1.05rem; white-space: nowrap; }
 .who-toast > span:first-child { white-space: nowrap; }
 .who-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.gate-diff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.gate-diff > div { background: #fff; border: 2px solid #f0e0cc; border-radius: 14px; padding: 10px 12px; line-height: 1.5; }
+.gate-diff b, .gate-diff small, .gate-diff span { display: block; }
+.gate-diff b { font-size: 1.1rem; }
+.gate-diff small { font-size: .95rem; margin-bottom: 4px; }
 body.ty-exam .who-toast { display: none; }
 @media (max-width: 600px) { .who-toast { width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; font-size: 1.1rem; } }
 .ask-bg { z-index: 10050; }
