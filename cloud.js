@@ -36,7 +36,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function app() { return window.PuppyApp; }
   function inExam() { return !!(window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()); }
-  const inTest = () => { const P = window.PuppyPaint; return inExam() || !!(P && P.inExam && P.inExam()); };   // v@@V@@：小畫家、Scratch 檢定中也不跳出登入
+  const inTest = () => { const P = window.PuppyPaint; return inExam() || !!(P && P.inExam && P.inExam()); };   // v3.136.0：小畫家、Scratch 檢定中也不跳出登入
   // 畫面上只顯示信箱的第一個字（同步碼給別人時，別人看不到完整信箱）
   function maskEmail(e) { const m = String(e || '').match(/^(.)[^@]*(@.+)$/); return m ? m[1] + '***' + m[2] : String(e || ''); }
   function hhmm(d) { const z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
@@ -393,7 +393,7 @@
     if (A && A.refresh) A.refresh();                 // iPad「加到主畫面」登入後才出現
   }
   const today = () => new Date().toDateString();
-  // v@@V@@（老師 12-29）：來考檢定的不用登入，直接進去填班級座號
+  // v3.136.0（老師 12-29）：來考檢定的不用登入，直接進去填班級座號
   const examBtns = () => (window.PuppyExams ? `<div style="margin-top:14px;padding-top:12px;border-top:2px dashed #e6d8c8;"><div style="font-weight:900;margin-bottom:8px;">🎓 今天是來考檢定的？不用登入，直接考！</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-orange" data-gexam="paint" style="min-height:48px;">🎨 小畫家檢定</button><button class="btn btn-orange" data-gexam="scr" style="min-height:48px;">🧩 Scratch 檢測</button></div></div>` : '');
   // force＝學生自己按的；不然今天按過「先玩」、沒網路、測驗中都不問
   function gate(force) {
@@ -662,7 +662,7 @@
     on: ON, changed, render, start,
     login: v => (/^A:/.test(v) ? acctLogin(v.slice(2)) : codeLogin(v)),   // v3.106.0：從 iPad 主畫面圖示第一次打開時自動登入；A:＝只打帳號登入的
     gate, greet, hello: () => { if (meta) greet(); else gate(); },
-    skip: () => ssSet(SKIP_KEY, today()),   // v@@V@@：從檢定連結打開的，這次不問登入
+    skip: () => ssSet(SKIP_KEY, today()),   // v3.136.0：從檢定連結打開的，這次不問登入
     signedIn: () => !!meta, meta: () => meta, status: () => status,
     _t: { push, pull, onCredential, codeLogin, acctLogin, sendCode, verifyEmail, logout, deleteCloud, autoMerge, adopt, settle, who, whoMenu }
   };

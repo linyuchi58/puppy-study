@@ -290,7 +290,7 @@
   const HOW = { end: '做完', submit: '交卷', time: '時間到', early: '提早交卷', leave: '中途離開（自動交卷）' };
   const ATT_HEAD = ['班級座號（這次填的）', '註冊信箱', '姓名（這次填的）', '日期時間', '分數', '這個帳號第幾次檢定', '用時（分:秒）', '怎麼結束', '完成題數', '沒做的題數', '⚠️ 請確認（這個帳號也填過的座號、其他要注意的）', '這次給的星星', '開始時間', '電腦 IP', '裝置代碼'];
   const voidTxt = a => (a.vd && !/不算/.test(a.alt || '') ? '老師標記：不算' + (a.alt ? '；' : '') : '') + ((a.vd ? a.alt : String(a.alt || '').replace(/^老師標記：不算；?/, '')) || '');
-  // v@@V@@：沒登入考的成績可以標「不算」（可以恢復）；電腦 IP、開始時間
+  // v3.136.0：沒登入考的成績可以標「不算」（可以恢復）；電腦 IP、開始時間
   const voidBtn = a => (a.g ? `<button class="vb noprint" data-void="${esc(a.g)}" data-v="${a.vd ? 0 : 1}">${a.vd ? '↩️ 恢復' : '🚫 不算'}</button>` : '');
   const pcTxt = a => esc(a.ip || '') + (a.dv ? `<div class="small" title="裝置代碼：同一台電腦、同一個瀏覽器的代碼一樣">${esc(a.dv)}</div>` : '');
   const seenTxt = a => esc(a.d) + (a.b ? `<div class="small">${esc(a.b.slice(11, 16))} 開始，用了 ${mmss(a.t)}</div>` : '');
@@ -301,7 +301,7 @@
     topMsg(`<div class="msg ok">${v ? '🚫 這一筆標成「不算」了，不會列入統計；按「↩️ 恢復」可以改回來。' : '↩️ 恢復了。'}試算表和題目分析下一次整理時會跟著更新。</div>`); render();
   }
 
-  // ⑥ 🧩 Scratch 能力檢測（v@@V@@，雲端第 17 版）：一人一列的學習診斷、題目分析、每次成績；可以只看一個班
+  // ⑥ 🧩 Scratch 能力檢測（v3.136.0，雲端第 17 版）：一人一列的學習診斷、題目分析、每次成績；可以只看一個班
   let scrCls = '';
   const RATE = [['待加強', 'q0'], ['基礎', 'qp'], ['精熟', 'qf']], rate = (g, p) => (p && g / p >= 0.8 ? 2 : p && g / p >= 0.5 ? 1 : 0), one = v => Math.round(v * 10) / 10;
   const clsOf = cs => (String(cs || '').match(/^\d年\d+班/) || [''])[0];
@@ -647,7 +647,7 @@
         ok(c3.length === 4 && /^"班級座號（這次填的）","註冊信箱","姓名（這次填的）","日期時間","分數","這個帳號第幾次檢定"/.test(c3[0]) && /^"5年3班12號","a@x.tw","王小明","2026-12-21 08:00","93","3","10:00","做完","23／24","1","6年1班1號",""/.test(c3[1]) && /"中途離開（自動交卷）","5／24","（舊版沒記）","5年3班12號"/.test(c3[3]),
           'v3.111.0 下載：和試算表一樣每次一列，班級座號下一欄是註冊信箱');
       }
-      { // v@@V@@：沒登入的成績、Scratch 檢測
+      { // v3.136.0：沒登入的成績、Scratch 檢測
         fake.paint.att.push({ cs: '5年3班9號', em: '（沒登入）', nm: '林小美', d: '2026-12-29 10:30', b: '2026-12-29 10:00', s: 70, no: 1, t: 1800, h: 'submit', k: 20, n: 24, sk: 0, alt: '', st: 0, c: {}, q: full, g: 'f'.repeat(32), ip: '192.168.1.9', dv: 'abcd' });
         render(); const h7 = $('app').innerHTML; ok(/沒登入就考的學生 <b>1<\/b> 位/.test(h7) && h7.includes('192.168.1.9') && document.querySelectorAll('[data-void]').length === 1, '小畫家：沒登入的成績列得出來、有電腦 IP、可以標「不算」');
         tab = 'scr'; render(); ok(/第 17 版/.test($('app').innerHTML), 'Scratch：雲端還沒更新 → 提醒');

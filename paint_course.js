@@ -168,7 +168,7 @@
   }
 
   // ══════════════ 🎓 小畫家能力檢定 ══════════════
-  const EX = () => window.PuppyExams, guest = () => !!EX() && !EX().signedIn();   // v@@V@@：沒登入也能考，成績由 exam_send.js 送出去
+  const EX = () => window.PuppyExams, guest = () => !!EX() && !EX().signedIn();   // v3.136.0：沒登入也能考，成績由 exam_send.js 送出去
   let X = null;   // { i, t0, end, got:[], C, timer, finished, res }
   const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function whoTxt() {
@@ -772,7 +772,7 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
   P.hide = function () { if (view === 'scratch') SC().pause();
     if (view === 'exam' && X && !X.finished) finishExam('leave');   // v3.111.0：換到別的分頁＝交卷
     visible = false; FS.off = false; FS.unlock(); syncFull(); const a = document.getElementById('pcAsk'); if (a) a.remove(); try { if (studio) studio.commitAll(); } catch (e) { /* 忽略 */ } };
-  // v@@V@@：直接打開某一個檢定的填寫頁（首頁的登入視窗、#exam=paint 連結）；考到一半不會被打斷
+  // v3.136.0：直接打開某一個檢定的填寫頁（首頁的登入視窗、#exam=paint 連結）；考到一半不會被打斷
   P.openExam = kind => {
     if (view === 'exam' && X && !X.finished) return false;
     if (kind === 'paint') { view = 'examIntro'; cur = null; } else if (kind === 'scr' && SC() && SC().goExam) { if (SC().busy()) return false; view = 'scratch'; cur = null; SC().goExam(); } else return false;
