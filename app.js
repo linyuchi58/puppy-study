@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.125.0';
-  const APP_BUILD = '20261229-9';
+  const APP_VERSION = 'v3.126.0';
+  const APP_BUILD = '20261229-10';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5894,13 +5894,15 @@
         const ZB = window.PuppyZhBpmf._t, ZI = window.PuppyZhIdiom._t;
         ok(ZB.checkAll() && window.PuppyZhBpmf.LEVELS.length === 21, '國語教室・注音王國：37 個符號（聲 21、介 3、韻 13）、筆畫數和教育部一樣、每個例子真的有那個符號、22 個結合韻、二拼三拼、四個聲調和易混音的音都在國語音節表裡、題目選項不重複；21 關' + (ZB.errs.length ? '：' + ZB.errs.join('、') : ''));
         ok(ZI.checkAll() && window.PuppyZhIdiom.LEVELS.length === 13 && ZI.STY.length === 10, '國語教室・成語學堂：成語不重複、都是四個字、注音正確對應、例句沒有洩漏答案、10 個故事都有四幕和「這個故事告訴我們」、接龍首尾相接、填字題夠用、題目選項不重複；13 關' + (ZI.errs.length ? '：' + ZI.errs.join('、') : ''));
+        const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
+        ok(ZR.checkAll() && window.PuppyZhRhetoric.LEVELS.length === 19 && ZR.T.length === 13 && ZR.S.length === 104, '國語教室・修辭學堂：13 種修辭各 8 個例句、每句都標出線索、錯的選項不會剛好也對、對偶字數一樣、頂真頭尾相接、題目選項不重複；19 關' + (ZR.errs.length ? '：' + ZR.errs.join('、') : ''));
         window.PuppyMandarin.show();
-        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 2;
+        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 3;
         md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
         md.querySelector('[data-go="task:0"]').click(); const md3 = window.PuppyMandarin.isPlaying();
-        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 2 && !window.PuppyMandarin.isPlaying();
+        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 3 && !window.PuppyMandarin.isPlaying();
         window.PuppyLab._t.hall(); const md5 = !document.querySelector('#tab-lab [data-lab="bpmf"]') && !labTaskCounts().some(x => x.id === 'bpmf');
-        ok(md1 && md2 && md3 && md4 && md5, '國語教室分頁：有 2 門課、進得去、玩的時候算「正在玩」、可以回國語教室；沒有混進互動實驗室，也不算嗶波的解鎖條件');
+        ok(md1 && md2 && md3 && md4 && md5, '國語教室分頁：有 3 門課、進得去、玩的時候算「正在玩」、可以回國語教室；沒有混進互動實驗室，也不算嗶波的解鎖條件');
       }
       if (window.PuppySym) {
         ok(window.PuppySym._t.checkAll() && window.PuppySym.LEVELS.length === 4, '對稱魔法工坊：題庫答案用程式驗算都對（斜線陣列只是點對稱、長方形對角線不是對稱軸、正 n 邊形 n 條軸、剪紙選項不重複）');
