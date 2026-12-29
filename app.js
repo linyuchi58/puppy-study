@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.128.0';
-  const APP_BUILD = '20261229-12';
+  const APP_VERSION = 'v3.129.0';
+  const APP_BUILD = '20261229-13';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4214,7 +4214,7 @@
           wear: wears.filter(r => closet[r[0]]).sort((a, b) => String(closet[b[0]]).localeCompare(String(closet[a[0]]))).map(r => [r[1], r[2], r[4] === 'star']), wearAll: wears.length,
           dolls: Math.floor(+(state.claw && state.claw.n) || 0),
           cups: cl.map(c => [c.ico, c.name + '高手', c.ok, `${c.name}：小教室學完，再贏狗狗 ${CHESS_WINS} 次`]).concat([
-            ['🧩', '積木大師', !!(SK && SK.LESSONS) && SK.LESSONS.every(l => star[l.id]), 'Scratch 積木教室全部過關'], ['🗺️', '小小探險家', days >= 20, '累積學習 20 天']]),
+            ['🧩', '積木大師', !!(SK && SK.LESSONS) && SK.LESSONS.every(l => l.ch > 9 || star[l.id]), 'Scratch 積木教室第 1 到 9 章全部過關'], ['🗺️', '小小探險家', days >= 20, '累積學習 20 天']]),
           eng: t.eng_lessons || 0, math: t.math_runs || 0, hw: t.hw_done || 0, days, streak: (state.streak && state.streak.best) || 0, stamps: t.teacher_stamps || 0,
           paint: Object.keys((state.paintc && state.paintc.star) || {}).filter(k => state.paintc.star[k]).length, paintAll: P && P.LESSONS ? P.LESSONS.length : 20,
           stars: Math.max(t.stars_earned || 0, state.stars || 0)
@@ -6638,7 +6638,7 @@
           const SK = window.PuppyScratch, C = SK.course, T = C._t, cp = document.getElementById('tab-computer'), keepS = JSON.stringify(state.scr || {});
           switchTab('today'); switchTab('computer');
           const card = cp.querySelector('#pcCatScratch [data-go="scratch"]'); if (card) card.click();
-          ok(!!card && cp.querySelectorAll('[data-sk]').length === SK.LESSONS.length && cp.querySelectorAll('[data-real]').length === 9 && SK.CHAPTERS.length === 9 && SK.LESSONS.length >= 50,
+          ok(!!card && cp.querySelectorAll('[data-sk]').length === SK.LESSONS.length && cp.querySelectorAll('[data-real]').length === SK.CHAPTERS.length && SK.CHAPTERS.length === 12 && SK.CHAPTERS.every((c, i) => c.n === i + 1 && SK.REAL[c.n]) && SK.LESSONS.length >= 77,
             `Scratch 積木教室：電腦教室有卡片，地圖有 ${SK.CHAPTERS.length} 章、${SK.LESSONS.length} 關`);
           const wrong = SK.LESSONS.filter(L => { try { return SK.judge(L, L.code()).ok || !SK.judge(L, L.sol()).ok; } catch (e) { return true; } }).map(L => L.id);
           ok(!wrong.length && new Set(SK.LESSONS.map(L => L.id)).size === SK.LESSONS.length, 'Scratch：每一關原本的程式都還沒過關、照參考答案改就過關 ' + wrong.join());
@@ -6654,8 +6654,18 @@
             b: { opcode: 'motion_movesteps', next: null, parent: 'a', inputs: {}, fields: {} },
             c: { opcode: 'motion_turnright', next: null, parent: null, inputs: {}, fields: {}, topLevel: true } } }] };
           const dg = T.digest(pj); let bad = false; try { T.digest({}); } catch (e) { bad = true; }
-          ok(dg.n('motion_movesteps') === 1 && dg.n('motion_turnright') === 0 && bad && [1, 2, 3, 4, 5, 6, 7, 8, 9].every(k => T.station(k, T.digest({ targets: [] })).every(q => !q[1])),
+          ok(dg.n('motion_movesteps') === 1 && dg.n('motion_turnright') === 0 && bad && SK.CHAPTERS.map(c => c.n).every(k => T.station(k, T.digest({ targets: [] })).every(q => !q[1])),
             'Scratch 作品檢查站：只算接在帽子積木下面的積木，散在旁邊的不算，空的作品不會通過');
+          { // v3.129.0：第 10～12 章：圖像效果、換背景叫醒角色、圖層、等音效播完；自由創作換圖；寵物作客的 9 種才藝只看第 1～9 章
+            const b = SK.b, FL = b('event_whenflagclicked'), LL = { back: 'grass', actors: [{ id: 'p', name: '甲', art: 'dog' }, { id: 'q', name: '乙', art: 'owl' }] };
+            const w = SK.sim(LL, { p: SK.prog([FL, b('looks_changeeffectby', 'GHOST', 60), b('looks_gotofrontback', 'front'), b('looks_switchbackdropto', 'night'), b('sound_playuntildone', '小樂曲'), b('looks_sayforsecs', '好', 1)]), q: SK.prog([b('event_whenbackdropswitchesto', 'night'), b('looks_switchcostumeto', '張眼')]) });
+            const big = SK.LESSONS.find(l => l.id === 's12p'), d1 = SK.dress(big, { a1: [], a2: [], a3: [], a4: [], _set: { back: 'sea', arts: { a1: 'fish' } } });
+            const st = {}; SK.LESSONS.filter(l => l.ch <= 9).forEach(l => { st[l.id] = 1; }); state.scr = { star: st };
+            const skl = window.PuppyVisit ? window.PuppyVisit.skills({ ch: SK.CHAPTERS.map(c => { const l = SK.LESSONS.filter(x => x.ch === c.n); return [l.filter(x => st[x.id]).length, l.length]; }) }).filter(q => q.kind === 'scr') : [];
+            ok(w.act('p').fg === 60 && w.actors[1].id === 'p' && w.back === 'night' && w.act('q').cos === 1 && w.said('p')[0].t >= 3.9 && d1.back === 'sea' && d1.actors[0].art === 'fish' && !d1.actors[0].hidden && d1.actors[1].hidden,
+              'Scratch 第 10～12 章：幻影、圖層、換背景叫醒角色、音效播完才說話、自由創作可以換圖和背景');
+            ok(skl.length === 9 && skl.every(q => q.ok), 'Scratch 加到 12 章，寵物作客的 9 種才藝還是看第 1～9 章，學完的不會不見');
+          }
           state.scr = JSON.parse(keepS);
         } else ok(false, 'Scratch 積木教室：沒有載入');
         PP._t.setView('hub'); state = loadState();

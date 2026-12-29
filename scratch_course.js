@@ -1,6 +1,6 @@
 // -*- coding: utf-8 -*-
 // 《汪汪小精靈 學習小伙伴》網頁版 —— 💻 電腦教室：🧩 Scratch 積木教室（v3.118.0，老師 12-28）
-// 地圖（9 章）→ 闖關（猜 → 看 → 修 → 自己玩）→ 🎨 小作品 → 🏠 到真的 Scratch 做一次，把 .sb3 拿回來檢查（只在學生自己的瀏覽器裡打開，不會上傳）
+// 地圖（v3.129.0 起 12 章）→ 闖關（猜 → 看 → 修 → 自己玩）→ 🎨 小作品 → 🏠 到真的 Scratch 做一次，把 .sb3 拿回來檢查（只在學生自己的瀏覽器裡打開，不會上傳）
 // 畫面掛在電腦教室分頁裡，由 paint_course.js 呼叫 K.course.render()；積木和舞台在 scratch_kit.js，關卡在 scratch_lessons.js。
 // 獎勵：每關第一次完成 +4 經驗值 +1⭐（小作品 +8 經驗值 +2⭐，作品檢查站 +4 經驗值 +1⭐）；用「跳過」的沒有星星；之後每天第一次 +2 經驗值。
 // 紀錄：state.scr = { days:{日期:{關卡:次數}}, done:{關卡:次數}, star:{關卡:1}, work:{小作品關卡:程式 JSON} }（雲端合併：數字取大、程式取新的）
@@ -43,7 +43,7 @@
     addStyle();
     const m = (api.getState().scr || {}).done || {}, n = K.LESSONS.filter(l => m[l.id]).length;
     return `<section class="pc-cat sk-cat" id="pcCatScratch"><h3 class="pc-cath">🧩 Scratch 程式設計</h3><div class="pc-cards">
-      <button class="pc-card sk-card" data-go="scratch"><span class="pc-ci">🧩</span><b>Scratch 積木教室</b><small>先猜、再看、自己動手修！從認識舞台到廣播、分身、清單，${K.CHAPTERS.length} 章 ${K.LESSONS.length} 關，最後做出自己的遊戲。</small><span class="pc-prog">已完成 ${n}／${K.LESSONS.length} 關</span></button></div></section>`;
+      <button class="pc-card sk-card" data-go="scratch"><span class="pc-ci">🧩</span><b>Scratch 積木教室</b><small>先猜、再看、自己動手修！從認識舞台到廣播、分身、清單，再到動畫和遊戲，${K.CHAPTERS.length} 章 ${K.LESSONS.length} 關，最後做出自己的遊戲。</small><span class="pc-prog">已完成 ${n}／${K.LESSONS.length} 關</span></button></div></section>`;
   };
   function mapHtml() {
     const m = data();
@@ -67,7 +67,7 @@
       <div class="sk-main"><section class="sk-left"><div class="sk-tabs" id="skTabs"></div><div class="sk-ws" id="skWs"><p class="sk-load">積木載入中…</p></div></section>
       <section class="sk-right"><div class="sk-bar"><button class="btn sk-go" id="skGo">${L.noFlag ? '🔄 回到原位' : '⚑ 執行'}</button><button class="btn btn-soft" id="skStop">■ 停止</button><button class="btn btn-soft" id="skSlow"></button><button class="btn btn-orange" id="skCheck">✅ 檢查</button></div>
         <canvas class="sk-cv" id="skCv" width="960" height="720" role="img" aria-label="舞台"${touchy ? ' style="touch-action:none"' : ''}></canvas>
-        ${L.keys ? `<div class="sk-keys">${L.keys.map(k => `<button type="button" class="btn btn-soft" data-key="${k}">${KEYNAME[k]}</button>`).join('')}</div>` : ''}
+        ${L.keys ? `<div class="sk-keys">${L.keys.map(k => `<button type="button" class="btn btn-soft" data-key="${k}">${k === 'space' && L.space ? `空白鍵 ${L.space}` : KEYNAME[k]}</button>`).join('')}</div>` : ''}
         ${touchy ? `<p class="sk-tip">👆 ${esc(L.mouse || L.click)}</p>` : ''}
         <div class="sk-x" id="skX"></div></section></div></div>`;
   }
@@ -107,9 +107,11 @@
   const slowTxt = () => { const b = host.querySelector('#skSlow'); if (b) { b.textContent = slow ? '🐢 慢慢看' : '🐇 正常速度'; b.setAttribute('aria-pressed', slow); b.title = '按一下換速度'; } };
 
   // ── 積木區 ──
+  // 自由創作（L.pick）：學生換過的角色圖和背景，存在 code._set
+  const dressed = () => K.dress(cur.L, cur.code);
   function names() {
-    const L = cur.L, me = cur.actor;
-    K.setNames({ others: L.actors.filter(a => a.id !== me).map(a => [a.name, a.id]), msgs: L.msgs || [], vars: Object.keys(L.vars || {}), lists: Object.keys(L.lists || {}), proc: L.proc });
+    const L = cur.L, me = cur.actor, art = dressed().actors.find(a => a.id === me).art;
+    K.setNames({ others: L.actors.filter(a => a.id !== me).map(a => [a.name, a.id]), msgs: L.msgs || [], vars: Object.keys(L.vars || {}), lists: Object.keys(L.lists || {}), proc: L.proc, cos: K.ARTS[art].names, backs: L.backs || [] });
   }
   function mountWs() {
     const B = window.Blockly, box = host.querySelector('#skWs'), small = window.innerWidth < 760;
@@ -136,28 +138,40 @@
   function keep() {
     if (!cur || !cur.L.proj || !cur.dirty) return;
     const s = JSON.stringify(cur.code, (k, v) => (k === 'id' && typeof v === 'string' ? undefined : v));
-    if (s.length < 12000) { data().work[cur.L.id] = s; H.api.save(); }
+    if (s.length < 24000) { data().work[cur.L.id] = s; H.api.save(); }
     cur.dirty = false;
   }
   function tabs() {
-    const L = cur.L, box = host.querySelector('#skTabs');
-    box.innerHTML = `${L.actors.map(a => `<button type="button" class="${a.id === cur.actor ? 'on' : ''}" aria-pressed="${a.id === cur.actor}" data-actor="${a.id}"><img src="${K.artUrl(a.art)}" alt="">${esc(a.name)}</button>`).join('')}<span class="sk-hint">不要的積木，拖回左邊就會刪掉</span>`;
+    const L = dressed(), box = host.querySelector('#skTabs');
+    box.innerHTML = `${L.actors.map(a => `<button type="button" class="${a.id === cur.actor ? 'on' : ''}" aria-pressed="${a.id === cur.actor}" data-actor="${a.id}"><img src="${K.artUrl(a.art)}" alt="">${esc(a.name)}</button>`).join('')}${L.pick ? '<button type="button" id="skPick" aria-expanded="false">🎨 換角色圖、背景</button>' : ''}<span class="sk-hint">不要的積木，拖回左邊就會刪掉</span>`;
     box.querySelectorAll('[data-actor]').forEach(b => b.addEventListener('click', () => { if (!ws) return; stash(true); cur.actor = b.dataset.actor; tabs(); loadWs(); fresh2(); }));
+    const pk = box.querySelector('#skPick'); if (pk) pk.addEventListener('click', () => { if (box.querySelector('.sk-pick')) { tabs(); return; } picker(box); });
+  }
+  function picker(box) {
+    const L = dressed(), me = L.actors.find(a => a.id === cur.actor), d = document.createElement('div'); d.className = 'sk-pick';
+    d.innerHTML = `<b>「${esc(me.name)}」的圖</b><div>${cur.L.pick.map(k => `<button type="button" data-art="${k}" class="${k === me.art ? 'on' : ''}" aria-label="角色圖 ${k}"><img src="${K.artUrl(k)}" alt=""></button>`).join('')}</div><b>一開始的背景</b><div>${cur.L.backs.map(k => `<button type="button" data-back="${k}" class="${k === L.back ? 'on' : ''}"><img src="${K.backUrl(k)}" alt="">${K.BACKN[k]}</button>`).join('')}</div>`;
+    box.appendChild(d); box.querySelector('#skPick').setAttribute('aria-expanded', 'true');
+    d.querySelectorAll('[data-art],[data-back]').forEach(b => b.addEventListener('click', () => {
+      if (!ws) return;
+      stash(true); const t = cur.code._set = cur.code._set || { arts: {} };
+      if (b.dataset.art) t.arts[cur.actor] = b.dataset.art; else t.back = b.dataset.back;
+      drafts[cur.L.id] = copy(cur.code); cur.dirty = true; stopRun(); tabs(); loadWs(); fresh(); keep(); picker(host.querySelector('#skTabs'));
+    }));
   }
 
   // ── 執行 ──
-  function fresh() { cur.w = K.World(cur.L, cur.code, opts()); cur.t0 = 0; cur.shown = false; clearHi(); }
+  function fresh() { cur.w = K.World(dressed(), cur.code, opts()); cur.t0 = 0; cur.shown = false; clearHi(); }
   const fresh2 = () => { if (cur.w && !cur.w.busy() && !cur.w.frame) fresh(); };
-  const opts = vars => ({ slow, vars, mark: (a, id) => { cur.hi[a.id] = id; } });
+  const opts = vars => ({ slow, vars, sound: K.sound, mark: (a, id) => { cur.hi[a.id] = id; } });
   function run(mode) {
     const L = cur.L, keepV = L.keepVars && cur.w && cur.w.frame ? cur.w.vars : null, code = mode === 'goal' || (mode === 'watch' && L.noWatch) ? L.sol() : (stash(true), cur.code), m = cur.w ? cur.w.mouse : null;
-    cur.mode = mode; cur.w = K.World(L, code, mode === 'goal' ? { ...opts(), mark: null } : opts(keepV)); if (m) Object.assign(cur.w.mouse, { x: m.x, y: m.y });
+    K.hush(); cur.mode = mode; cur.w = K.World(K.dress(L, code), code, mode === 'goal' ? { ...opts(), mark: null } : opts(keepV)); if (m) Object.assign(cur.w.mouse, { x: m.x, y: m.y });
     cur.shown = false; clearHi();
     const n = cur.w.flag();
     if (!n && !L.noFlag && mode === 'try') judge(false);
     if (!n && !L.noFlag && mode === 'watch') { const c0 = cur; setTimeout(() => { if (cur === c0) reveal(); }, 1500); }   // 什麼都沒發生，也讓學生看一下再說
   }
-  function stopRun() { if (cur && cur.w) cur.w.stop(); clearHi(); }
+  function stopRun() { K.hush(); if (cur && cur.w) cur.w.stop(); clearHi(); }
   function press(k) { if (!cur || !cur.w) return; if (cur.phase === 'ask') { shake('先猜猜看，再試試看喔！'); return; } cur.w.held[k] = true; stash(true); cur.w.key(k); }
   const clearHi = () => { if (!cur) return; cur.hi = {}; light(''); };
   // 正在執行的積木加上紅框
@@ -187,7 +201,7 @@
       if (!cv.offsetParent) return;
       const h = w && w.busy() ? cur.hi[cur.actor] || '' : '';
       if (h !== lit && ws) { lit = h; light(h); }
-      K.draw(cv, cur.w, L, cur.actor, slow); xray();
+      K.draw(cv, cur.w, L.pick ? dressed() : L, cur.actor, slow); xray();
     };
     raf = requestAnimationFrame(tick);
   }
@@ -215,6 +229,13 @@
     (L.xray || []).forEach(k => {
       if (k === 'pos' && me) line(esc(me.name), chip(`x: ${Math.round(me.x)}`) + chip(`y: ${Math.round(me.y)}`) + chip(`方向: ${Math.round(me.dir)} 度`) + (cur.at ? chip(`鼠標在 x: ${cur.at[0]} y: ${cur.at[1]}`, 'no') : ''));
       if (k === 'cond') line('條件檢查', Object.values(w.conds).filter(c => c.a === cur.actor).map((c, i, a) => `${a.length > 1 ? `<i>第 ${i + 1} 個</i>` : ''}` + chip(`看了 ${c.n} 次`) + chip(c.v ? '現在：成立 ✔' : '現在：不成立 ✘', c.v ? 'on' : 'no')).join(''));
+      if (k === 'look' && me) line(esc(me.name), chip(`造型: ${K.ARTS[me.art].names[me.cos]}`) + chip(`尺寸: ${Math.round(me.size)}%`) + chip(`幻影: ${Math.round(me.fg)}${me.fg >= 100 ? '（完全看不見）' : ''}`, me.fg ? 'on' : '') + (me.fb ? chip(`亮度: ${Math.round(me.fb)}`, 'on') : '') + (me.fc ? chip(`顏色: ${Math.round(me.fc)}`, 'on') : ''));
+      if (k === 'layer') line('從前面到後面', w.actors.filter(a => !a.clone).reverse().map(a => chip(a.name, a.id === cur.actor ? 'on' : '')).join('<i>➜</i>'));
+      if (k === 'back') line('現在的背景', chip(K.BACKN[w.back], 'on'));
+      if (k === 'sound') {       // 8 秒一頁，長條＝從什麼時候響到什麼時候
+        const pg = Math.floor(Math.max(0, w.frame - 1) / 240) * 240, l = w.sounds.filter(q => q.f + q.d > pg && q.f < pg + 240).slice(-40), rowsN = []; 
+        rows.push(`<div class="sk-xr sk-tl"><b>時間表</b>${l.length ? `<div>${l.map(q => { let r = rowsN.findIndex(e => e <= q.f); if (r < 0) r = rowsN.length; rowsN[r] = q.f + q.d; const p0 = Math.max(0, (q.f - pg) / 2.4), p1 = Math.min(100, (q.f + q.d - pg) / 2.4); return `<span class="${q.k}" style="left:${p0.toFixed(1)}%;width:${(p1 - p0).toFixed(1)}%;top:${r * 28}px" title="${esc(q.n)}">${esc(q.n)}</span>`; }).join('')}<u style="height:${rowsN.length * 28}px"></u></div><i>第 ${pg / 30} 秒到第 ${pg / 30 + 8} 秒</i>` : chip('還沒有聲音', 'no')}</div>`);
+      }
       if (k === 'turn' && me) line('轉彎', chip(`畫了 ${w.lines.filter(q => !q.dot).length} 條線`) + chip(`一共轉了 ${Math.round(me.turned)} 度`, me.turned && me.turned % 360 === 0 ? 'on' : ''));
       if (k === 'cast') {
         line('廣播過', w.casts.slice(-4).map(c => chip(`📢 ${c.m}`, 'on')).join('') || chip('還沒有廣播', 'no'));
@@ -242,7 +263,7 @@
         <div class="pc-acts">${nx ? btn('skNext', `${nx.ch !== L.ch ? `第 ${nx.ch} 章` : '下一關'}：${nx.icon} ${esc(nx.t)} ➜`, 'btn-orange') : ''}${L.proj ? btn('skReal', '🏠 到真的 Scratch 做一次') : ''}${btn('skAgain', '🔁 這一關重來')}</div>`;
     } else {
       const canSkip = cur.hints >= L.hints.length || cur.fails >= 3;
-      h = `<div class="pc-stepn">${L.ask ? '③ 換你動手' : '🎨 自由設計'}</div>${cur.told ? `<div class="sk-why">${cur.pick === L.ans ? '✔ 猜對了！' : '跟你猜的不一樣喔。'}${L.why}</div>` : ''}<div class="pc-say">${L.task}</div>
+      h = `<div class="pc-stepn">${L.ask ? '③ 換你動手' : L.step || '🎨 自由設計'}</div>${cur.told ? `<div class="sk-why">${cur.pick === L.ans ? '✔ 猜對了！' : '跟你猜的不一樣喔。'}${L.why}</div>` : ''}<div class="pc-say">${L.task}</div>
         ${L.items ? itemsHtml(last && last.items ? last.items : L.items.map(i => [i[0], false])) : last && !last.ok ? `<div class="pc-extra warn">👀 ${esc(last.msg)}</div>` : ''}
         ${cur.hints ? `<div class="pc-hint">${L.hints.slice(0, cur.hints).map(t => `<div>💡 ${t}</div>`).join('')}</div>` : ''}
         <div class="pc-acts">${cur.hints < L.hints.length ? btn('skHint', `💡 提示${cur.hints ? `（還有 ${L.hints.length - cur.hints} 個）` : ''}`) : ''}${btn('skGoal', L.proj ? '👀 看一個範例' : '👀 看目標')}${btn('skAgain', '🔁 重來')}${canSkip && !L.proj ? btn('skSkip', '⏭️ 先跳過') : ''}<span class="pc-extra tip" id="skShake" hidden></span></div>`;
@@ -330,6 +351,7 @@
 
   // ── 換畫面 ──
   function leave() {
+    K.hush();
     if (cur) { if (ws) stash(true); if (view === 'lesson') keep(); }
     cancelAnimationFrame(raf); if (ws) { try { ws.dispose(); } catch (e) { /* 忽略 */ } ws = null; }
     const a = document.getElementById('skAsk'); if (a) a.remove(); cur = null; xs = '';
@@ -362,6 +384,8 @@
         if (dn) press(k); else if (cur.w) cur.w.held[k] = false;
       };
       window.addEventListener('keydown', ev => key(ev, true), true); window.addEventListener('keyup', ev => key(ev, false), true);
+      // 用滑鼠、手指按過「執行」以後，焦點會留在按鈕上，這時按空白鍵會變成再按一次按鈕（遊戲重來）。所以按完就放開
+      window.addEventListener('click', ev => { const b = ev.detail && cur && view === 'lesson' && (cur.L.keys || []).includes('space') && ev.target.closest && ev.target.closest('.sk-play button'); if (b) b.blur(); });
       window.addEventListener('pagehide', () => { try { if (cur) { if (ws) stash(true); keep(); } } catch (e) { /* 忽略 */ } });
     }
     paint();
@@ -384,11 +408,13 @@
 .sk-tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.sk-tabs button{display:flex;align-items:center;gap:6px;min-height:44px;border:2px solid #ead9c0;background:#fff;border-radius:12px;padding:4px 14px 4px 8px;font:inherit;font-weight:bold;color:#4a3a55;cursor:pointer}.sk-tabs button.on{background:#ffb347;border-color:#d98200;color:#3a2400}.sk-tabs img{width:38px;height:30px;object-fit:contain}.sk-hint{font-size:.85rem;color:#7a6a85}
 .sk-bar{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.sk-bar .btn{min-height:44px;padding:6px 14px;flex:1 1 auto;white-space:nowrap}.sk-go{background:#1f8a45;color:#fff}
 .sk-cv{display:block;width:100%;aspect-ratio:4/3;height:auto;border:2px solid #ead9c0;border-radius:12px;background:#fff}
-.sk-keys{display:flex;gap:8px;justify-content:center;margin-top:8px}.sk-keys .btn{min-height:50px;flex:1;user-select:none;-webkit-user-select:none;touch-action:none}
+.sk-keys{display:flex;gap:8px;justify-content:center;margin-top:8px}.sk-keys .btn{min-height:50px;padding:6px 4px;font-size:.98rem;white-space:nowrap;flex:1;user-select:none;-webkit-user-select:none;touch-action:none}
 .sk-tip{margin:6px 0 0;font-weight:bold;color:#8a4b00}
 .sk-x h4{margin:10px 0 4px;font-size:1rem;color:#4a3a55}.sk-xr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f6f2ff;border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:.98rem}.sk-xr b{color:#4a3a55}.sk-xr i{font-style:normal;color:#6a5a7a}
 .sk-xr span{background:#fff;border:2px solid #cdbff0;border-radius:8px;padding:0 8px;font-variant-numeric:tabular-nums}.sk-xr span.on{background:#2a7a3f;border-color:#2a7a3f;color:#fff}.sk-xr span.no{border-style:dashed;color:#6a5a7a}.sk-xr span.bad{border-color:#d32f2f;color:#c62828}.sk-xr span.big{font-size:1.35rem;font-weight:bold;border-color:#db6e00}
 .sk-xr ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-xr li{display:flex;flex-direction:column;align-items:center;min-width:52px;background:#fff;border:2px solid #e0520f;border-radius:8px;padding:0 8px 2px}.sk-xr li u{text-decoration:none;font-size:.78rem;color:#a83a08}.sk-xr li.on{background:#e0520f;color:#fff}.sk-xr li.on u{color:#fff}
+.sk-tl{display:block}.sk-tl>div{position:relative;margin:4px 0}.sk-tl>div span{position:absolute;box-sizing:border-box;height:25px;overflow:hidden;white-space:nowrap;font-size:.85rem;line-height:21px;padding:0 4px;background:#f7d9f0;border-color:#b8479f}.sk-tl>div span.say{background:#e6f1ff;border-color:#4c97ff}.sk-tl>div span.note{padding:0 1px;text-align:center;font-size:.78rem;background:#d8f3e4;border-color:#0b8e69}.sk-tl u{display:block;text-decoration:none}
+.sk-pick{flex-basis:100%;background:#fff8ec;border:2px solid #ffe0b0;border-radius:14px;padding:8px 12px}.sk-pick div{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.sk-tabs .sk-pick button{padding:4px 8px;min-width:52px;justify-content:center}
 .sk-lit>.blocklyPath{stroke:#e5383b!important;stroke-width:4px!important}
 .sk-why{background:#eef7ff;border-radius:10px;padding:6px 10px;margin:4px 0 8px;line-height:1.7}.sk-opts .btn{font-size:1.08rem;min-height:48px}
 .sk-play .pc-guide{min-height:0}.sk-play .pc-bubble{min-width:0}
