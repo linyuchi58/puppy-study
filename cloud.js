@@ -313,10 +313,15 @@
     const hereHas = (here.xp_total || 0) > 0 || (here.stars || 0) > 0;
     // 做完才放開；沒成功（例如雲端那一份沒通過檢查）就繼續不上傳，不會蓋掉雲端
     const fin = f => () => { if (meta !== m) return; if (f() === false) return again(); delete m.hold; delete m.has; saveMeta(); badge(); if (m.dirty) push(false); };
+    // v3.121.0：沒登入時輸入過超級 VIP 的進度是老師展示用的，不可以合併進學生的帳號 → 直接先收起來，登出後放回去
+    const demo = hereHas && !!(here.vip && here.vip.on), DEMO = '☁️ 登入成功！這台剛剛是老師的展示進度，已經先收起來，沒有加進你的帳號。';
     const fresh = say => () => { m.dirty = true; app().say(say); };
     if (m.has) {
       if (!hereHas) fin(() => adopt(p.data, p.cloud, '☁️ 登入成功，已經拿回雲端上的進度囉！'))();
+      else if (demo) fin(() => adopt(p.data, p.cloud, DEMO, true))();
       else askOwner(here, fin(() => autoMerge(p.cloud, p.data, true)), fin(() => adopt(p.data, p.cloud, '☁️ 登入成功！這台原本的進度先收起來，登出後會放回去。', true)));
+    } else if (demo) {
+      fin(() => { suppress++; try { app().resetLocal(true); } finally { suppress--; } fresh(DEMO)(); })();
     } else if (hereHas) {
       // 雲端還沒有進度：問這台上的進度是不是自己的（共用電腦上可能是別的同學的）
       askOwner(here, fin(fresh('☁️ 登入成功！之後的進度會自動存到雲端。')),

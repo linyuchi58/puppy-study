@@ -38,8 +38,8 @@
     const s = st();
     const stars = s.stars || 0;
     const I = api.ITEMS;
-    const free = k => (window.PuppyGift ? window.PuppyGift.inv(k) : 0);   // v3.44.0：禮物盒的免費道具
-    const price = k => (free(k) ? `🎁 免費×${free(k)}` : `⭐ ${I[k][2]}`);
+    const vip = !!(s.vip && s.vip.on), free = k => (vip ? 1 : window.PuppyGift ? window.PuppyGift.inv(k) : 0);   // v3.44.0：禮物盒的免費道具
+    const price = k => (vip ? '👑 免費' : free(k) ? `🎁 免費×${free(k)}` : `⭐ ${I[k][2]}`);
     if (sub === 'props') {
       return back() + Object.keys(I).map(k => {
         const [icon, name, cost] = I[k];

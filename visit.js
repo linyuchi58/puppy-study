@@ -364,10 +364,11 @@
   const ACT = Object.fromEntries(ACTS.map(a => [a.c, a]));
   const IDEAS = T2.length;
   // 學會哪些：stats() 由 app.js 給 { xp, stars, eng, hw, math, lab, type, days, streak, paint, figs, ch: [[得到星星的關數, 全部關數] ×9] }
-  function skills(st) {
+  // all：超級 VIP（老師展示），全部都會
+  function skills(st, all) {
     return ACTS.map(a => {
       const [got, need] = a.kind === 'base' ? [1, 1] : a.kind === 'scr' ? ((st.ch || [])[a.bit] || [0, 1]) : [+st[a.key] || 0, a.need];
-      return Object.assign({}, a, { got: Math.min(got, need), need, ok: got >= need, how: a.kind === 'scr' ? `Scratch 積木教室第 ${a.bit + 1} 章，每一關都拿到星星` : a.how || '' });
+      return Object.assign({}, a, { got: all ? need : Math.min(got, need), need, ok: !!all || got >= need, how: a.kind === 'scr' ? `Scratch 積木教室第 ${a.bit + 1} 章，每一關都拿到星星` : a.how || '' });
     });
   }
   const maskOf = list => list.reduce((m, a) => (a.ok && a.bit != null ? m + 2 ** a.bit : m), 0);
@@ -379,10 +380,11 @@
   function makeStore(o) {
     const root = () => { const st = o.getState(); if (!st.visit || typeof st.visit !== 'object' || Array.isArray(st.visit)) st.visit = {}; const v = st.visit; if (!v.days || typeof v.days !== 'object' || Array.isArray(v.days)) v.days = {}; if (!/^[a-z0-9]{6}$/.test(v.vid || '')) v.vid = newId(); return v; };
     const day = () => { const v = root(), t = today(), d = v.days[t] || (v.days[t] = {}); ['out', 'inn', 'sent', 'got', 'duel', 'until'].forEach(k => { if (typeof d[k] !== 'number' || !isFinite(d[k]) || d[k] < 0) d[k] = 0; }); ['trips', 'codes'].forEach(k => { if (!d[k] || typeof d[k] !== 'object') d[k] = {}; }); Object.keys(v.days).sort().slice(0, -KEEP_DAYS).forEach(k => { delete v.days[k]; }); return d; };
+    const vip = () => !!(o.vip && o.vip());   // v3.121.0：超級 VIP＝老師展示用，不看經驗值、不算每天的時間
     const st = {
-      day, vid: () => root().vid, save: () => o.save(), stars: () => o.getState().stars || 0,
-      list: () => skills(o.stats()), rich: () => (+o.stats().stars || 0) > RICH, open: () => (+o.stats().xp || 0) > NEED_XP,
-      outLeft: () => Math.max(0, DAY_SEC - day().out), inLeft: () => Math.max(0, DAY_SEC - day().inn),
+      vip, day, vid: () => root().vid, save: () => o.save(), stars: () => o.getState().stars || 0,
+      list: () => skills(o.stats(), vip()), rich: () => vip() || (+o.stats().stars || 0) > RICH, open: () => vip() || (+o.stats().xp || 0) > NEED_XP,
+      outLeft: () => (vip() ? DAY_SEC : Math.max(0, DAY_SEC - day().out)), inLeft: () => (vip() ? DAY_SEC : Math.max(0, DAY_SEC - day().inn)),
       // 下一則聊天：照順序輪流，每個人從不同的地方開始，全部說過一遍才會重複。mask＝兩個人會的（Scratch 妙招要有人學完那一章）
       talk(kind, mask) {
         const v = root(), all = TALK[kind];
@@ -816,10 +818,35 @@
       this.st.wantOpen = 0;
       if (line) this.st.say(this.st.host, line, 4);
       this.panel.innerHTML = `<div class="vz-row"><button type="button" class="vz-b go" data-v="send"${out < MIN_SEC ? ' disabled' : ''}>👋 送牠去作客</button><button type="button" class="vz-b in" data-v="scan">📷 掃同學的 QR Code</button><button type="button" class="vz-b soft" data-v="type">⌨️ 輸入同學的代碼</button></div>
-        <p class="vz-msg"></p>${this.st.home ? `<p class="vz-day">🏠 現在是「<b>${window.PuppyHome.level(this.st.home)}</b>」。點房間裡的東西，看看怎麼變多！</p>` : ''}<p class="vz-day">今天還可以去作客 <b>${out}</b> 秒、招待同學 <b>${inn}</b> 秒${out < MIN_SEC || inn < MIN_SEC ? '，明天會重新算' : ''}。</p>`;
+        <p class="vz-msg"></p>${this.st.home ? `<p class="vz-day">🏠 現在是「<b>${window.PuppyHome.level(this.st.home)}</b>」。點房間裡的東西，看看怎麼變多！</p>` : ''}${s.vip() ? `<p class="vz-day">老師展示：不限次數，每次最長 <b>${DAY_SEC}</b> 秒。</p>` : `<p class="vz-day">今天還可以去作客 <b>${out}</b> 秒、招待同學 <b>${inn}</b> 秒${out < MIN_SEC || inn < MIN_SEC ? '，明天會重新算' : ''}。</p>`}`;
+      if (s.vip() && this.o.list) this.panel.insertAdjacentHTML('beforeend', this.demoHtml());
+    }
+    // ── 👑 超級 VIP：老師展示用。換夥伴、換裝飾、換家的樣子都只是畫面，不會改到紀錄 ──
+    demoHtml() { return `<div class="vz-demo"><b>👑 老師展示（只換畫面，不會改到紀錄）</b><div class="vz-row">${[['party', '🎬 示範同學來作客'], ['pet', '🔄 換夥伴'], ['wear', '👗 換裝飾配件']].concat(this.st.home ? [['home', '🏠 換家的樣子']] : []).map(b => `<button type="button" class="vz-b soft" data-v="d:${b[0]}">${b[1]}</button>`).join('')}</div></div>`; }
+    dressUp(pid) {   // 隨便挑一套：有自己的造型就穿造型，沒有就戴裝飾
+      const L = this.o.list[pid], any = a => a[Math.floor(Math.random() * a.length)], wear = { head: 'none', face: 'none', neck: 'none' }, outfits = {}, ids = Object.keys(L.outfits);
+      if (ids.length) { [any(ids), any(ids)].forEach(id => { if (!outfits[L.outfits[id]]) outfits[L.outfits[id]] = id; }); } else {
+        const W2 = window.PuppyWear ? window.PuppyWear.CATALOG : [];
+        [any(W2), any(W2)].forEach(r => { if (r && wear[r[3]] === 'none') wear[r[3]] = r[0]; });
+      }
+      return { pid, variant: L.variants.length ? any(L.variants) : '', outfits, wear, skin: '' };
+    }
+    demo(k) {
+      if (this.mode !== 'home' || !this.store.vip() || !this.o.list) return;
+      const pids = Object.keys(this.o.list).filter(p => p !== 'standee');   // 立牌有照片，不用
+      if (k === 'party') { const p = pids.filter(q => q !== this.my.pid); this.welcome({ demo: true, sec: DAY_SEC, mask: 2 ** (9 + IDEAS) - 1, star: true, rich: true, vid: '', pet: Object.assign(this.dressUp(p[Math.floor(Math.random() * p.length)]), { guest: true }) }); return; }
+      if (k === 'home') {
+        const L = [1, 0, 0.5], n = this.homeN = ((this.homeN || 0) + 1) % 3;
+        this.st.home = window.PuppyHome.demo(this.st.home, L[n]); this.st.paint(); if (this.o.onHome) this.o.onHome(this.st.home);
+        this.home(['東西全部擺滿囉！', '剛搬來，家裡空空的。', '努力一陣子，東西變多了！'][n]); return;
+      }
+      const pid = k === 'pet' ? pids[(pids.indexOf(this.my.pid) + 1) % pids.length] : pids.includes(this.my.pid) ? this.my.pid : pids[0];
+      this.my = k === 'pet' ? { pid, variant: this.o.list[pid].variants[0] || '', outfits: {}, wear: { head: 'none', face: 'none', neck: 'none' }, skin: '' } : this.dressUp(pid);
+      this.st.clear(); this.st.host = this.st.pet(this.my, SOLO, 1); this.st.act(this.st.host, 'happy', 2); this.home(k === 'pet' ? `我是${this.name()}！` : '好看嗎？');
     }
     async click(v) {
-      if (v === 'send') this.send();
+      if (v.startsWith('d:')) this.demo(v.slice(2));
+      else if (v === 'send') this.send();
       else if (v === 'cancel') { this.trip = null; this.home('那下次再去！'); } else if (v === 'left') this.depart();
       else if (v === 'gift' || v.startsWith('s:')) this.pack(v);
       else if (v === 'scan') {
@@ -835,7 +862,7 @@
       else if (v.startsWith('k:')) this.key(v.slice(2));
       else if (v === 'finish') this.home('好好玩！下次換我去！');
       else if (!this.party) return;
-      else if (v.startsWith('a:')) { this.party.want(v.slice(2)); this.buttons(); } else if (v.startsWith('h:')) { const [, w, k] = v.split(':'); this.party.pick(w, k); this.buttons(); }
+      else if (v === 'stop') { this.party.left = Math.min(this.party.left, 4.6); } else if (v.startsWith('a:')) { this.party.want(v.slice(2)); this.buttons(); } else if (v.startsWith('h:')) { const [, w, k] = v.split(':'); this.party.pick(w, k); this.buttons(); }
     }
     codeHtml() { return `<p class="vz-code">代碼 <b>${this.code ? spell(this.code) : ''}</b></p>`; }
     // ── 輸入代碼：畫面上有按鍵，用滑鼠、手指都可以；電腦鍵盤直接打也行（不管是不是中文輸入法）──
@@ -864,6 +891,7 @@
     send() {
       const max = Math.min(staySec(this.store.list()), this.store.outLeft());
       if (max < MIN_SEC) return;
+      if (this.store.vip()) { const d = this.store.day(); if (Object.keys(d.trips).length > 90) { d.trips = {}; d.codes = {}; } }   // 一天可以去很多次，號碼用完重來
       const pick = [BASE_SEC, 60, 80, 100, DAY_SEC].filter(n => n < max).concat([max]);
       this.mode = 'send'; this.small(true); this.trip = { id: newTrip(this.store.day().trips), star: false, sec: Math.min(BASE_SEC, max) };
       this.head('請同學掃 QR Code，或輸入代碼'); this.st.act(this.st.host, 'happy', 3); this.st.say(this.st.host, '行李收好了，出發！', 3);
@@ -928,20 +956,22 @@
     welcome(r) {   // 乙：客人來了
       const S0 = this.store, d = S0.day(), sec = Math.min(r.sec, S0.inLeft()), gn = this.other(r.pet.pid);
       this.mode = 'party'; this.small(false); this.note(''); this.head(`${gn}來玩了！`); this.$('.vz-clock').hidden = false;
-      const gift = !r.star ? '' : d.got >= 1 ? 'full' : 'ok';
-      d.inn = Math.min(DAY_SEC, d.inn + sec);
-      if (gift === 'ok') { d.got = 1; S0.add(1, '同學送的星星'); }
+      const gift = !r.star ? '' : d.got >= 1 && !r.demo ? 'full' : 'ok';
+      if (!r.demo) d.inn = Math.min(DAY_SEC, d.inn + sec);
+      if (gift === 'ok' && !r.demo) { d.got = 1; S0.add(1, '同學送的星星'); }
       S0.save(); this.changed();
       // 兩個人會的加在一起，都可以玩
       const mine = maskOf(S0.list()), both = mine | r.mask, acts = ACTS.filter(a => a.bit == null || hasBit(mine, a.bit) || hasBit(r.mask, a.bit)).map(a => a.c);
-      this.won = ''; this.key = '';
+      const real = !r.demo && duelDay(today()) && (S0.rich() || r.rich) && d.duel < 1 && !r.dueled;   // 照規則有的猜拳；老師展示時每次都有，但是不加星星
+      this.won = ''; this.key = ''; this.demoing = !!r.demo;
       this.who = { h: `這台的${this.name()}`, g: `來作客的${gn}` };
       this.party = new Party(this.st, r.pet, {
         sec, acts, nameOf: pid => (pid === 'standee' ? '立牌小夥伴' : this.o.nameOf(pid)), gift,
-        duel: duelDay(today()) && (S0.rich() || r.rich) && d.duel < 1 && !r.dueled,
+        duel: real || S0.vip(),
         tour: () => { const v = S0.next(); return this.st.home ? window.PuppyHome.tour(this.st.home, v) : []; },
         talk: kind => { const q = S0.talk(kind, both); S0.save(); return q; },
         onWin: w => {
+          if (!real) return `${w === 't' ? '平手！' : `${this.who[w]}贏了！`}（老師展示，不加星星）`;
           this.won = w; S0.day().duel = 1;
           if (w === 'h') S0.add(WIN_STARS, '作客猜拳贏了');
           S0.save(); this.changed();
@@ -949,6 +979,7 @@
         },
         onEnd: got => {
           this.party = null; this.mode = 'bye'; this.small(true); this.$('.vz-clock').hidden = true;
+          if (r.demo) { this.head(''); this.demoing = false; this.home('示範完了，換你們玩！'); return; }
           const x = { acts: got, star: gift === 'ok', win: this.won || '-', vid: r.vid };
           this.qr = this.o.codec.home(r.id, this.my, x); this.code = this.o.codec.homeCode(r.id, this.my, x);
           this.head(`請同學掃 QR Code 或輸入代碼，接${gn}回家`);
@@ -960,7 +991,7 @@
     }
     actsPanel() {
       this.pane = 'acts'; this.key = '';
-      this.panel.innerHTML = `<p class="vz-msg"></p><div class="vz-acts">${this.acts.map(c => `<button type="button" class="vz-b act" data-v="a:${c}"><span aria-hidden="true">${ACT[c].ico}</span>${ACT[c].name}</button>`).join('')}</div>`;
+      this.panel.innerHTML = `<p class="vz-msg"></p><div class="vz-acts">${this.acts.map(c => `<button type="button" class="vz-b act" data-v="a:${c}"><span aria-hidden="true">${ACT[c].ico}</span>${ACT[c].name}</button>`).join('')}</div>${this.demoing ? '<div class="vz-demo"><button type="button" class="vz-b soft" data-v="stop">結束示範</button></div>' : ''}`;
     }
     gamePanel() {
       const side = w => `<div class="vz-side2 ${w}"><b>${esc(this.who[w])}</b><div class="vz-hands">${Object.keys(HANDS).map(k => `<button type="button" class="vz-b hand" data-v="h:${w}:${k}" aria-label="${HANDS[k][1]}">${HANDS[k][0]}</button>`).join('')}</div><i class="vz-ok" hidden>選好了</i></div>`;
@@ -1134,7 +1165,7 @@
       const no = locked(); if (no) o.petSay(`🐾 寵物作客：${no}！`); else open();
     });
   }
-  function locked() { return !site ? '還沒準備好' : site.guest() ? '輸入同步碼才能玩' : site.store.open() ? '' : `再賺 ${Math.ceil(NEED_XP + 1 - (+site.stats().xp || 0))} 經驗值就能玩`; }
+  function locked() { return !site ? '還沒準備好' : site.store.vip() ? '' : site.guest() ? '輸入同步碼才能玩' : site.store.open() ? '' : `再賺 ${Math.ceil(NEED_XP + 1 - (+site.stats().xp || 0))} 經驗值就能玩`; }
   function tile() {
     if (!site) return '';
     css();
@@ -1148,7 +1179,7 @@
     el.className = 'vz-full'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '寵物作客');
     el.innerHTML = `<div class="vz-bar"><b>🐾 寵物作客</b><button type="button" class="vz-b soft" data-close>關閉</button></div><div class="vz-body"><div class="vz-app"></div><aside class="vz-book"></aside></div>`;
     document.body.append(el);
-    const home = site.home ? site.home() : null, app = new App(el.querySelector('.vz-app'), { home, codec: site.codec, store: site.store, room: 'green', pet: site.look(), nameOf: site.nameOf, scan: () => scan(site.codec) });
+    const home = site.home ? site.home() : null, app = new App(el.querySelector('.vz-app'), { home, codec: site.codec, store: site.store, list: site.list, onHome: h => { el.querySelector('.vz-book').innerHTML = bookHtml(site.store, h); }, room: 'green', pet: site.look(), nameOf: site.nameOf, scan: () => scan(site.codec) });
     el.querySelector('.vz-book').innerHTML = bookHtml(site.store, home);
     const b = box = { el, app, was, raf: 0, last: performance.now(), key: ev => {
       if (document.querySelector('.vz-cam')) return;
@@ -1189,7 +1220,7 @@
 .vz-top{display:flex;gap:10px;align-items:center;padding:8px 14px;min-height:46px}.vz-title{flex:1;font-size:18px;line-height:1.3}
 .vz-clock{background:#fde8e6;color:#a92c25;border-radius:999px;padding:2px 12px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.vz-star{font-weight:700;white-space:nowrap}
 .vz-stage{position:relative;background:#cfeedd}.vz-stage canvas{display:block;max-width:100%;width:calc(52vh*640/340);aspect-ratio:640/340;margin:0 auto}.vz.small .vz-stage canvas{width:calc(27vh*640/340)}
-.vz-note{position:absolute;left:0;right:0;bottom:12%;width:max-content;max-width:90%;margin:auto;background:#fffdf8;border:3px solid #2fa86b;border-radius:16px;padding:8px 18px;text-align:center}.vz-note .vz-show{font-size:22px;line-height:1.35}.vz-note[hidden]{display:none}.vz-note b,.vz-note span{display:block}
+.vz-note{position:absolute;left:0;right:0;bottom:12%;width:max-content;max-width:90%;margin:auto;background:#fffdf8;border:3px solid #2fa86b;border-radius:16px;padding:8px 18px;text-align:center}.vz-demo{margin-top:14px;padding:10px 12px;border-radius:14px;background:#fff6d6}.vz-demo>b{display:block;margin-bottom:8px;font-size:15px}.vz-demo .vz-b{min-height:46px;font-size:16px}.vz-note .vz-show{font-size:22px;line-height:1.35}.vz-note[hidden]{display:none}.vz-note b,.vz-note span{display:block}
 .vz-panel{padding:12px 14px 16px}
 .vz-row{display:flex;flex-wrap:wrap;gap:10px}.vz-row .vz-b{flex:1 1 180px}
 .vz-b{border:0;border-radius:14px;min-height:52px;padding:8px 16px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.3;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
