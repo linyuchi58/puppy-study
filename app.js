@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.123.0';
-  const APP_BUILD = '20261229-6';
+  const APP_VERSION = 'v3.124.0';
+  const APP_BUILD = '20261229-7';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6573,6 +6573,18 @@
               Object.assign(Object.values(state.visit.days)[0], { until: Date.now() - 1, luck: 1 }); syncAway();
               const back = !V.awayLeft() && !document.body.classList.contains('pet-away') && !cv.inert && !note.hidden && /帶回來的紀念品/.test(note.textContent); note.querySelector('[data-v=keep]').click(); V.open(); const home = V._t.app().mode; V.close();
               ok(n > 65 && n <= 70 && lock && out === 'away' && back && note.hidden && home === 'home', '寵物作客：出門時變灰不能動，過了作客時間加 10 秒自己回家');
+            }
+            {   // v3.124.0：作客時用滑鼠、手指和兩隻寵物互動
+              state.visit = {}; state.xp_total = 9999; V.open();
+              const a = V._t.app(), cv = a.st.cv, go = s => { for (let k = 0; k < s * 30; k++) a.tick(1 / 30); };
+              const ev = (type, x, y) => { const q = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(type, { pointerId: 7, bubbles: true, clientX: q.left + x / 640 * q.width, clientY: q.top + y / 340 * q.height })); };
+              a.welcome({ sec: 60, mask: 0, vid: 'zzzzzz', pet: Object.assign({}, site.look(), { pid: 'dog:柴犬', variant: '', guest: true }) }); go(7);
+              const g = a.st.guest, x0 = g.fx ? g.fx.x : g.w.dog.x, y0 = g.fx ? g.fx.y - 60 : 246;
+              ev('pointerdown', x0, y0); ev('pointermove', 300, 150); ev('pointermove', 260, 120); go(0.3); const up1 = !!g.held && g.w.dog.state === 'held' && a.party.free > 0 && !a.party.now;
+              ev('pointerup', 260, 120); go(2.5); const down1 = !g.held && Math.abs(g.w.dog.x - 260) < 140;
+              ev('pointerdown', 500, 315); ev('pointerup', 500, 315); go(2.5); const came = Math.abs(g.w.dog.x - 500) < 12; go(6); const again = !!a.party.now && a.party.free === 0;
+              let k = 0; while (a.party && k++ < 90) go(1); const end = a.mode === 'home'; V.close();
+              ok(up1 && down1 && came && again && end, '寵物作客：可以拖著客人走、點地板叫牠過去，停手後接著表演，時間到照樣回家 ' + [up1, down1, came, again, end]);
             }
             {   // v3.123.0：紀念品：每天第一次回家才抽星星和代幣
               const seen = {}, keepC = JSON.stringify(state.claw || null), rnd = Math.random; let sum = 0, again = 0, giveN = 0;

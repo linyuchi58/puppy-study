@@ -2019,6 +2019,10 @@
     step(w, dt) { onStage(w, () => { world.t += dt; world.dog.step(dt, dt * 60); }); },
     draw(w, ctx, pid, wear) { onStage(w, () => drawDogFull(ctx, world.dog, pid, wear)); },
     act(w, name, dur) { onStage(w, () => world.dog.setState(name, dur)); },
+    // v3.124.0：作客時用滑鼠、手指和牠互動：有沒有點到、拎起來、放下（會飄回地上）
+    hit(w, x, y) { return onStage(w, () => world.dog.hitLoose(x, y)); },
+    hold(w, x, y) { onStage(w, () => { const d = world.dog; world.mouse = { x, y, down: true }; d.hx = x; d.hy = y; if (d.state !== 'held') { d.hvx = 0; d.setState('held', 999); playTone('yip'); } }); },
+    drop(w, vx) { onStage(w, () => { const d = world.dog; if (d.state !== 'held') return; d.fx = d.hx; d.fy = d.hy; d.fvx = clamp(vx, -6, 6); d.fvy = 2.5; d.setState('fall', 15); playTone('pop'); }); },
     tone: playTone
   };
 
