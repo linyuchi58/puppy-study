@@ -6,7 +6,7 @@
 //   ・沒登入：給一個成績編號（gid），放進這台的「待送匣」馬上送；沒送成功（沒網路、雲端還沒更新）會自動再送，雲端看編號，同一份不會記兩次。
 // 電腦 IP：只有電腦教室設定過「允許本網站讀取內部 IP」的 Chrome／Edge 讀得到（教室電腦設定／允許檢定記錄電腦IP.reg）；
 //   讀不到就空白，不影響考試。只送到老師自己的試算表，不經過別的網站。
-// 直接連結：網址後面加 #exam=paint 或 #exam=scr，打開就是檢定的填寫班級座號頁，不會先問登入。
+// 直接連結：網址後面加 #exam=paint、#exam=scr 或 #exam=read（閱讀評量），打開就是檢定的填寫班級座號頁，不會先問登入。
 (function () {
   'use strict';
   const KEY = 'puppyStudy.examOut', DEV = 'puppyStudy.paintDev', MAX = 80;

@@ -75,8 +75,8 @@
       <button id="stRun">🔄 立刻更新</button><button id="stCsv">⬇️ 下載學生名單（Excel 可開）</button>${RES.url ? `<button id="stSheet">📊 開啟 Google 試算表</button>` : ''}<button onclick="print()">🖨️ 列印</button>
     </div>${hourly === false ? '<p class="note">要每小時自動更新：在 Apps Script 編輯器上方選 <b>setupAnalysis</b>，按「執行」一次（第一次會要求授權）。沒設定也可以按「立刻更新」。</p>' : ''}
     ${res.left ? `<p class="note">這次還有 ${res.left} 位學生沒整理完（一次最多 150 位），下一小時會接著整理。</p>` : ''}
-    <p class="note">資料只包含<b>有登入雲端（同步碼、信箱、Google）</b>的學生；只在自己平板玩、沒登入的學生雲端看不到（<b>檢定例外</b>：小畫家、Scratch 檢定沒登入也收得到成績）。</p></div>
-    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績'], ['scr', '⑥ 🧩 Scratch 成績'], ['restore', '⑦ 🕘 還原學生進度'], ['hot', '⑧ 🔥 近七天熱衷排行']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
+    <p class="note">資料只包含<b>有登入雲端（同步碼、信箱、Google）</b>的學生；只在自己平板玩、沒登入的學生雲端看不到（<b>檢定例外</b>：小畫家、Scratch 檢定、閱讀評量沒登入也收得到成績）。</p></div>
+    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績'], ['scr', '⑥ 🧩 Scratch 成績'], ['restore', '⑦ 🕘 還原學生進度'], ['hot', '⑧ 🔥 近七天熱衷排行'], ['read', '⑨ 📖 閱讀評量']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
   }
 
   // ① 總覽
@@ -287,6 +287,43 @@
           .concat(P.cats.map(c => (r.c || {})[c[0]] || 0)).concat(P.q.map((x, i) => r.q ? (+r.q[i] || 0) : ''));
       }));
   }
+  // ⑨ 📖 30 分鐘閱讀評量：選試卷、選班級，看哪一題最多人錯、錯在哪個選項、先教哪一組（題目文字在 zh_exam_data.js）
+  let rdF = -1, rdCls = '';
+  const RX = window.PUPPY_READ_EXAM, rdClsOf = a => (/^[1-6]年\d+班/.exec(a.cs) || ['沒填班級'])[0];
+  function readData(res) {
+    const P = res.read, att = (P.att || []).filter(a => a.a && P.papers[a.f]);
+    const fs = [...new Set(att.map(a => a.f))].sort((a, b) => a - b); if (!fs.includes(rdF)) rdF = fs.length ? fs[0] : -1;
+    const inF = att.filter(a => a.f === rdF), cls = [...new Set(inF.map(rdClsOf))].sort((a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true })); if (rdCls && !cls.includes(rdCls)) rdCls = '';
+    const list = inF.filter(a => !rdCls || rdClsOf(a) === rdCls), one = list.filter(a => a.f1 && !a.vd);
+    const Q = RX && RX.KEYS[rdF] ? RX.qs(RX.KEYS[rdF]) : [];
+    const qa = Q.map((q, i) => { const c = [0, 0, 0, 0]; let no = 0; one.forEach(a => { const x = a.a[i]; if (x >= 0 && x < 4) c[x]++; else no++; }); const w = [1, 2, 3].sort((m, n) => c[n] - c[m])[0]; return { i, k: q[0], t: q[1], ans: q[2], why: q[4], c, no, rate: one.length ? Math.round(c[0] / one.length * 100) : 0, wrong: c[w] ? [q[3][w - 1][0], c[w]] : null }; });
+    const sk = RX ? Object.keys(RX.SKILL).map(k => { const it = qa.filter(x => x.k === k), n = it.length; const low = one.filter(a => it.filter(x => a.a[x.i] === 0).length < n * .6); return { k, name: RX.SKILL[k][0], rate: it.length ? Math.round(it.reduce((s, x) => s + x.rate, 0) / n) : 0, low }; }) : [];
+    return { P, fs, cls, list, one, qa, sk };
+  }
+  const nameOf = a => `${rdCls ? a.cs.replace(rdCls, '') : a.cs} ${a.nm}`.trim() || a.em;
+  function readCsv(res, kind) {
+    const D = readData(res), nm = `${D.P.papers[rdF]}${rdCls ? '_' + rdCls : ''}_${String(res.at).slice(0, 10)}.csv`;
+    if (kind === 'q') return saveCsv('閱讀評量題目分析_' + nm, ['題號', '能力', '題目', '對的答案', '答對人數', '作答人數', '答對比例', '最多人選的錯誤選項', '選的人數', '沒作答人數'], D.qa.map(q => [q.i + 1, RX.SKILL[q.k][0], q.t.replace(/<[^>]*>/g, ''), q.ans, q.c[0], D.one.length, q.rate + '%', q.wrong ? q.wrong[0] : '', q.wrong ? q.wrong[1] : '', q.no]));
+    return saveCsv('閱讀評量成績_' + nm, ['班級座號', '姓名', '信箱', '日期時間', '分數', '答對題數', '用時（分:秒）', '怎麼結束', '每卷第一次', '⚠️ 請確認'].concat(D.sk.map(k => k.name + '（得分）'), D.qa.map(q => '第' + (q.i + 1) + '題')),
+      D.list.map(a => [a.cs, a.nm, a.em, a.d, a.s, a.k, mmss(a.t), HOW[a.h] || a.h, a.f1 ? '是' : '', voidTxt(a)].concat(D.sk.map(k => (a.c || {})[k.k] || 0), a.a.map(x => x === 0 ? '○' : x < 0 ? '沒作答' : '×'))));
+  }
+  function readTab(res) {
+    if (!res.read) return `<div class="card"><h2>📖 30 分鐘閱讀評量</h2><p class="msg info">雲端程式還是舊版，看不到閱讀評量的成績。把新的 <b>雲端同步/Code.gs</b> 貼到 Apps Script 並部署新版本，再按「🔄 立刻更新」，這裡就會出現。還沒更新以前，有登入的學生成績會先存在他自己的進度裡，更新後就看得到。</p></div>`;
+    const D = readData(res);
+    if (!D.fs.length || !RX) return `<div class="card"><h2>📖 30 分鐘閱讀評量</h2><p class="msg info">還沒有學生考過。學生從「國語教室 → 閱讀島」選中年級或高年級，就能看到評量。</p></div>`;
+    const avg = D.one.length ? Math.round(D.one.reduce((s, a) => s + a.s, 0) / D.one.length) : 0, cell = x => `<td class="qc ${x === 0 ? 'qf' : x < 0 ? '' : 'q0'}">${x === 0 ? '○' : x < 0 ? '－' : '×'}</td>`;
+    const grp = D.sk.filter(k => k.low.length).sort((a, b) => a.rate - b.rate);
+    return `<div class="card"><h2>📖 30 分鐘閱讀評量</h2>
+      <div class="row noprint">${D.fs.map(f => `<button data-rdf="${f}" class="${f === rdF ? 'main' : ''}">${esc(D.P.papers[f])}</button>`).join('')}　<label>班級 <select id="rdCls"><option value="">全部</option>${D.cls.map(c => `<option${c === rdCls ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label><button id="rdCsv1">⬇️ 下載成績（Excel 可開）</button><button id="rdCsv2">⬇️ 下載題目分析</button></div>
+      <p>${esc(D.P.papers[rdF])}${rdCls ? '　' + esc(rdCls) : ''}：考過 <b>${D.one.length}</b> 人，第一次平均 <b>${avg}</b> 分。</p>
+      <p class="note">分析只算每個人<b>第一次</b>考這一卷的結果，因為第二次已經看過題目。這是課堂用的教學評量，不是標準化測驗：每種能力只有 3 或 4 題，請和平常的觀察一起看，不要只用這個分數決定分班或鑑定。</p></div>
+      <div class="card"><h2>🎯 五種閱讀能力</h2><div class="tablewrap"><table><tr><th>能力</th><th style="width:40%">全體答對比例</th><th class="n">比例</th></tr>${D.sk.map(k => `<tr><td><b>${esc(k.name)}</b></td><td>${bar(k.rate, 100, k.rate < 60 ? 'orange' : '')}</td><td class="n">${k.rate}%</td></tr>`).join('')}</table></div></div>
+      <div class="card"><h2>👥 建議先教哪一組</h2><p class="note">這一種能力答對不到六成的學生。同一位學生可能出現在好幾組。閱讀島有對應的練習：詞語島和句子島、尋寶島、推理島、重點島和結構島、評論島和查證島。</p>${grp.length ? grp.map(k => `<p><b>${esc(k.name)}</b>（${k.low.length} 人）：${k.low.map(a => esc(nameOf(a))).join('、')}</p>`).join('') : '<p>每種能力大家都答對六成以上。</p>'}</div>
+      <div class="card"><h2>🧗 每一題答對比例（最多人錯的在上面）</h2><div class="tablewrap"><table><tr><th>題目</th><th>能力</th><th style="width:14%">答對比例</th><th>對的答案</th><th>最多人選的錯誤選項</th><th class="n">沒作答</th></tr>
+      ${D.qa.slice().sort((a, b) => a.rate - b.rate || a.i - b.i).map(q => `<tr><td><b>第 ${q.i + 1} 題</b> ${q.t}<div class="small">${esc(q.why)}</div></td><td class="small">${esc(RX.SKILL[q.k][0])}</td><td>${bar(q.c[0], D.one.length || 1, q.rate < 50 ? 'orange' : '')}<span class="small">${q.rate}%（${q.c[0]} 人）</span></td><td>${esc(q.ans)}</td><td>${q.wrong ? `${esc(q.wrong[0])}（${q.wrong[1]} 人）` : '—'}</td><td class="n">${q.no}</td></tr>`).join('')}</table></div></div>
+      <div class="card"><h2>📋 每次評量成績</h2><div class="tablewrap"><table class="pt"><tr><th>班級座號</th><th>姓名</th><th>信箱</th><th>日期時間</th><th class="n">分數</th><th>用時</th><th>怎麼結束</th><th>⚠️ 請確認</th>${D.qa.map(q => `<th class="qc">${q.i + 1}</th>`).join('')}</tr>
+      ${D.list.map(a => `<tr class="${a.vd ? 'void' : a.alt ? 'warn' : ''}"><td>${esc(a.cs || '—')}</td><td>${esc(a.nm)}</td><td class="small">${esc(a.em)}${voidBtn(a)}</td><td class="small">${seenTxt(a)}${a.f1 || a.vd ? '' : '（再考）'}</td><td class="n main"><b>${a.s}</b></td><td class="small">${mmss(a.t)}</td><td class="small">${esc(HOW[a.h] || a.h || '')}</td><td class="small">${esc(voidTxt(a))}</td>${a.a.map(cell).join('')}</tr>`).join('')}</table></div></div>`;
+  }
   const HOW = { end: '做完', submit: '交卷', time: '時間到', early: '提早交卷', leave: '中途離開（自動交卷）' };
   const ATT_HEAD = ['班級座號（這次填的）', '註冊信箱', '姓名（這次填的）', '日期時間', '分數', '這個帳號第幾次檢定', '用時（分:秒）', '怎麼結束', '完成題數', '沒做的題數', '⚠️ 請確認（這個帳號也填過的座號、其他要注意的）', '這次給的星星', '開始時間', '電腦 IP', '裝置代碼'];
   const voidTxt = a => (a.vd && !/不算/.test(a.alt || '') ? '老師標記：不算' + (a.alt ? '；' : '') : '') + ((a.vd ? a.alt : String(a.alt || '').replace(/^老師標記：不算；?/, '')) || '');
@@ -297,7 +334,7 @@
   async function setVoid(id, v) {
     const res = RES && RES.res; if (!res) return;
     try { const r = await post('exSet', { id, v }); if (!r.ok) { topMsg(`<div class="msg bad">${ERR[r.err] || '沒有改成功，請再按一次。'}</div>`); return; } } catch (e) { topMsg('<div class="msg bad">📶 連不上雲端，沒有改成功，請再按一次。</div>'); return; }
-    ['paint', 'scr'].forEach(k => ((res[k] || {}).att || []).forEach(a => { if (a.g === id) { if (v) a.vd = 1; else { delete a.vd; a.alt = voidTxt(a); } } }));
+    ['paint', 'scr', 'read'].forEach(k => ((res[k] || {}).att || []).forEach(a => { if (a.g === id) { if (v) a.vd = 1; else { delete a.vd; a.alt = voidTxt(a); } } }));
     topMsg(`<div class="msg ok">${v ? '🚫 這一筆標成「不算」了，不會列入統計；按「↩️ 恢復」可以改回來。' : '↩️ 恢復了。'}試算表和題目分析下一次整理時會跟著更新。</div>`); render();
   }
 
@@ -508,8 +545,10 @@
   function render() {
     if (!RES) return;
     const res = RES.res;
-    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'paint' ? paint(res) : tab === 'scr' ? scr(res) : tab === 'restore' ? restore() : tab === 'hot' ? hot(res) : overview(res);
+    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'read' ? readTab(res) : tab === 'paint' ? paint(res) : tab === 'scr' ? scr(res) : tab === 'restore' ? restore() : tab === 'hot' ? hot(res) : overview(res);
     show(header(res, RES.hourly) + `<div class="pane">${body}</div>`);
+    document.querySelectorAll('[data-rdf]').forEach(b => b.onclick = () => { rdF = +b.dataset.rdf; render(); });
+    if ($('rdCls')) { $('rdCls').onchange = () => { rdCls = $('rdCls').value; render(); }; $('rdCsv1').onclick = () => readCsv(res); $('rdCsv2').onclick = () => readCsv(res, 'q'); }
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
     document.querySelectorAll('[data-sort]').forEach(th => th.onclick = () => { const k = th.dataset.sort; stuSort = { k, desc: stuSort.k === k ? !stuSort.desc : true }; render(); });
     bindRestore();
@@ -670,12 +709,19 @@
       ok(c7.length === 3 && /^"1","a@x.tw","4-3-12","100","7","700","80","1","40","40","20"/.test(c7[1]) && /星星從 2026-12-16 起算/.test(c7[2]), '熱衷排行：下載');
       delete fake.hot;
     }
+    // 30 分鐘閱讀評量
+    tab = 'read'; const rk = RES.res.read; delete RES.res.read; render(); const rOld = /雲端程式還是舊版/.test($('app').textContent);
+    const ra = (cs, nm, f, a, f1, o) => Object.assign({ cs, nm, em: 'x', d: '2026-12-29 10:30', s: 50, k: 9, n: 18, t: 900, h: 'submit', alt: '', c: { w: 8 }, a, f, f1 }, o), zr = RX.LAY.map(() => 0), w2 = zr.slice(); w2[4] = 2; w2[11] = -1;
+    RES.res.read = { v: 1, papers: RX.KEYS.map(k => RX.PAPERS[k].name), cats: [], qa: [], att: [ra('4年2班7號', '<b>甲</b>', 0, w2, 1), ra('4年2班8號', '乙', 0, w2, 1), ra('4年3班1號', '丙', 0, zr, 1), ra('4年3班1號', '丙', 0, zr, 0), ra('4年3班2號', '丁', 0, w2, 1, { vd: 1 }), ra('4年2班7號', '甲', 1, zr, 1)] };
+    rdF = -1; rdCls = ''; render(); let rd = readData(RES.res);
+    ok(rOld && rd.one.length === 3 && rd.list.length === 5 && rd.qa[4].rate === 33 && rd.qa[4].wrong[0] === RX.qs('midA')[4][3][1][0] && rd.qa[4].wrong[1] === 2 && rd.qa[11].no === 2 && rd.sk.find(x => x.k === 'f').low.length === 2 && !$('app').querySelector('.pane td b b') && /最多人選的錯誤選項/.test($('app').textContent), '閱讀評量：舊版雲端有說明；只算每人第一次、不算的不列入；答對比例、最多人選的錯誤選項、建議分組');
+    $('rdCls').value = '4年3班'; $('rdCls').onchange(); rd = readData(RES.res); ok(rd.one.length === 1 && rd.qa[4].rate === 100 && $('app').querySelectorAll('tr.void').length === 1, '閱讀評量：可以只看一個班'); rdCls = ''; if (rk) RES.res.read = rk; else delete RES.res.read;
     tab = 'overview'; stuSort = { k: 'd', desc: true }; RES = null; show(''); topMsg('');
     const bad = out.filter(x => !x[0]);
     document.body.dataset.statsSelftest = bad.length ? 'FAIL ' + bad.map(x => x[1]).join('｜') : 'PASS ' + out.length;
     return out;
   }
 
-  window.PuppyStats = { _t: { info, gameStats, verdict, stuRow, selfTest, sugText, paintCsv } };
+  window.PuppyStats = { _t: { info, gameStats, verdict, stuRow, selfTest, sugText, paintCsv, view(res, t) { RES = { res, hourly: true, url: '' }; tab = t; render(); } } };
   if (TEST) selfTest(); else load();
 })();

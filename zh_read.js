@@ -315,6 +315,8 @@
   // 挑戰遊戲（zh_read_game.js）：每個年級也各是一個模組
   const GM = window.PUPPY_READ_GAMES ? window.PUPPY_READ_GAMES({ K, DATA, css, setup, artHtml, play, zy, plain, ZY, check: checkLv, ctx: () => ctx }) : null;
   const MODS = [].concat(...BANDS.map(x => GM ? [MOD[x[0]], GM[x[0]]] : [MOD[x[0]]]));
+  // 30 分鐘閱讀評量（zh_exam.js）
+  const EX = window.PUPPY_READ_EXAMS ? window.PUPPY_READ_EXAMS({ css, artHtml, ISL, setBand: b => { band = b; } }) : null;
   // 先看上次選的；沒選過就照網站上面選的年級（國中以上從高年級開始）
   let band = null, ctx = null;
   function pickBand() {
@@ -324,13 +326,14 @@
   }
   const all = k => [].concat(...MODS.map(m => m[k]));
   const api = {
-    attach(c) { ctx = c; MODS.forEach(m => m.attach(c)); },
+    attach(c) { ctx = c; MODS.forEach(m => m.attach(c)); if (EX) EX.attach(c); },
     home(el) {
       band = band || pickBand();
       if (!document.getElementById(css.id)) { const s = document.createElement('style'); s.id = css.id; s.textContent = css.text; document.head.appendChild(s); }
-      el.innerHTML = `<div class="rd-band" role="group" aria-label="選年級">${BANDS.map(x => { const L = MOD[x[0]].LEVELS, n = L.filter(l => ctx.wins(l.id) > 0).length; return `<button data-band="${x[0]}" class="${x[0] === band ? 'on' : ''}" aria-pressed="${x[0] === band}" style="--bc:${x[4]}"><b>${x[1]}</b><small>${x[2]}<span>・${x[3]}</span></small><small>🏆 ${n}／${L.length} 關</small></button>`; }).join('')}</div><div id="rdSug"></div><div id="rdGame"></div><div id="rdHome"></div>`;
+      el.innerHTML = `<div class="rd-band" role="group" aria-label="選年級">${BANDS.map(x => { const L = MOD[x[0]].LEVELS, n = L.filter(l => ctx.wins(l.id) > 0).length; return `<button data-band="${x[0]}" class="${x[0] === band ? 'on' : ''}" aria-pressed="${x[0] === band}" style="--bc:${x[4]}"><b>${x[1]}</b><small>${x[2]}<span>・${x[3]}</span></small><small>🏆 ${n}／${L.length} 關</small></button>`; }).join('')}</div><div id="rdSug"></div><div id="rdExam"></div><div id="rdGame"></div><div id="rdHome"></div>`;
       el.querySelectorAll('[data-band]').forEach(b => b.addEventListener('click', () => { band = b.dataset.band; try { localStorage.setItem('puppy_read_band', band); } catch (e) { /* 忽略 */ } ctx.snd('tap'); api.home(el); }));
       MOD[band].home(el.querySelector('#rdHome'));
+      if (EX) EX.tile(el.querySelector('#rdExam'), band);
       if (GM) GM[band].tiles(el.querySelector('#rdGame'));
       // 文章多的時候，圖書館先收起來，關卡才不會被擠到下面
       const hm = el.querySelector('#rdHome'), fh = hm.querySelector('h4'), fl = hm.querySelector('.pz-levels');
@@ -354,7 +357,7 @@
     isPlaying: () => MODS.some(m => m.isPlaying()),
     hide() { MODS.forEach(m => m.hide()); }, leave() { MODS.forEach(m => m.leave()); },
     LEVELS: all('LEVELS'), TASKS: all('TASKS'), FREES: all('FREES'),
-    _t: { ART, LV, TRAP, ISL, MOD, GM, BANDS, ZY, zy, suggest, needHelp, dOf, errs: [], band: b => { band = b; }, checkAll() { const e = []; MODS.forEach(m => { m._t.checkAll(); e.push(...m._t.errs); }); api._t.errs = e; return !e.length; } }
+    _t: { ART, LV, TRAP, ISL, MOD, GM, EX, BANDS, ZY, zy, suggest, needHelp, dOf, errs: [], band: b => { band = b; }, checkAll() { const e = []; MODS.forEach(m => { m._t.checkAll(); e.push(...m._t.errs); }); if (EX) e.push(...EX._t.errs()); api._t.errs = e; return !e.length; } }
   };
   window.PuppyZhRead = api;
 })();

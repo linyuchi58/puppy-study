@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.137.0';
-  const APP_BUILD = '20261229-22';
+  const APP_VERSION = 'v3.138.0';
+  const APP_BUILD = '20261229-23';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3725,8 +3725,10 @@
   // v3.136.0：直接打開檢定的填寫頁（登入視窗的按鈕、老師給的連結）
   function openExam(kind) {
     const P = window.PuppyPaint; if (!P || !P.openExam || P.inExam()) return;
+    const RX = kind === 'read' && window.PuppyZhRead && window.PuppyZhRead._t.EX; if (kind === 'read' && (!RX || RX.isPlaying())) return;   // v3.138.0：閱讀評量
     if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
+    if (RX) { switchTab('mandarin'); window.PuppyMandarin.open('read'); const x = document.getElementById('rdExam'); if (x) x.scrollIntoView({ block: 'center' }); return; }
     switchTab('computer'); P.openExam(kind);
   }
   window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); });
@@ -5955,6 +5957,14 @@
         ok(RT.checkAll() && RD.LEVELS.length === 168 && rdN('low') === 24 && rdN('mid') === 80 && rdN('high') === 40 && Object.keys(RT.ART).length === 57, '國語教室・閱讀島：低（24 關）、中（80 關）、高年級（40 關）各有 8 座島，54 篇文章，另外有挑戰遊戲 24 關和 3 篇魔王長文，證據句都在文章裡、選項不重複、每個錯的選項都有陷阱提示、低年級每一句都有注音' + (RT.errs.length ? '：' + RT.errs.join('、') : ''));
         const no = () => false, sg = (lg, w) => RT.suggest('mid', w || no, lg), dd = x => RT.dOf(x.l);   // v3.128.0：推薦下一關
         ok(dd(sg([])) === 1 && dd(sg([{ id: 'rdw1', p: .9 }, { id: 'rds1', p: .8 }])) === 2 && dd(sg([{ id: 'rdw3', p: .3 }, { id: 'rds3', p: .4 }])) === 1 && dd(sg([{ id: 'rdw3', p: .9 }, { id: 'rds3', p: .4 }])) === 2 && RT.needHelp('mid', [{ id: 'rdw3', p: .4 }]) && !RT.needHelp('mid', [{ id: 'rdw3', p: .6 }]) && !RT.needHelp('low', [{ id: 'rdw3', p: .4 }]) && sg([], () => true).done && sg([], id => id !== 'rdc5').l.id === 'rdc5' && ['word', 'sent', 'find', 'infer', 'main', 'form', 'judge', 'check'].every(k => RT.LV.filter(l => l.b === 'mid' && l.isl === k).length === 10), '閱讀島：連續兩關八成以上推薦難一點、連續兩關不到五成推薦簡單一點、一關不到五成先多給提示、全部過關不再推薦；中年級每座島 10 關');
+        {   // v3.138.0：30 分鐘閱讀評量
+          const X = window.PUPPY_READ_EXAM, EX = RT.EX._t, keep = state.rdx, st0 = state.stars, all = v => X.LAY.map(() => v); state.rdx = undefined;
+          const L = (p, t0, a) => ({ t0, p, who: '4年2班7號 測試甲', a, qt: all(1), fl: [], i: 0 }), now = Date.now(), half = all(0); half[4] = 2; half[17] = -1;
+          const r1 = EX.record(L('midA', now - 9e5, half), 'submit', now), r2 = EX.record(L('midA', now - 8e5, all(0)), 'submit', now), r3 = EX.record(L('midA', now - 7e5, all(1)), 'submit', now);
+          EX.data().live = L('highB', now - 31 * 6e4 + 1e9, all(0)); EX.data().live.t0 = now - 6e5; const go = !!EX.live(); EX.data().live = L('highB', now - 5e5, all(0)); EX.data().liveDone = 0; EX.data().live.t0 = now - 31 * 6e4; const over = EX.live(), h = EX.data().hist, r4 = h[h.length - 1];
+          ok(!EX.errs().length && r1.score === 88 && r1.ok === 16 && r1.stars === 0 && r1.qk.join() === '17' && r2.score === 100 && r2.stars === 5 && r3.score === 0 && r3.stars === 0 && state.stars === st0 + 10 && go && over === null && r4.how === 'time' && r4.sec === 1800 && r4.f === 3 && !EX.data().live && h.length === 4 && [0, 5, 17].every(i => EX.order(now, i).slice().sort().join() === '0,1,2,3' && EX.order(now, i).join() === EX.order(now, i).join()), '閱讀評量：4 卷各 18 題 100 分；照選項計分、沒作答會記下來；每卷第一次全部作答給 5⭐，只給一次；時間沒到可以接著做，時間到補交');
+          state.rdx = keep; if (!keep) delete state.rdx; state.stars = st0; saveState();
+        }
         const GT = RT.GM._t, dA = ['low', 'mid', 'high'].map(b => GT.daily(b, 20500)), dB = GT.daily('mid', 20500);   // v3.132.0：挑戰遊戲
         ok(['low', 'mid', 'high'].every(b => RT.GM[b].LEVELS.length === 8 && RT.GM[b].FREES.length === 1) && dA.every(d => d.Q.length === 4) && dB.art === dA[1].art && dB.Q.every((q, i) => q === dA[1].Q[i]) && GT.daily('mid', 20501).art !== dB.art, '閱讀島・挑戰遊戲：每個年級 8 關加雙人閱讀王；每日一篇同一天大家都一樣、隔天會換');
         window.PuppyMandarin.show();

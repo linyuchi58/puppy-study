@@ -36,7 +36,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function app() { return window.PuppyApp; }
   function inExam() { return !!(window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()); }
-  const inTest = () => { const P = window.PuppyPaint; return inExam() || !!(P && P.inExam && P.inExam()); };   // v3.136.0：小畫家、Scratch 檢定中也不跳出登入
+  const inTest = () => { const P = window.PuppyPaint; const R = window.PuppyZhRead; return inExam() || !!(P && P.inExam && P.inExam()) || !!(R && R._t.EX && R._t.EX.isPlaying()); };   // v3.136.0：小畫家、Scratch 檢定中也不跳出登入
   // 畫面上只顯示信箱的第一個字（同步碼給別人時，別人看不到完整信箱）
   function maskEmail(e) { const m = String(e || '').match(/^(.)[^@]*(@.+)$/); return m ? m[1] + '***' + m[2] : String(e || ''); }
   function hhmm(d) { const z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
@@ -394,7 +394,7 @@
   }
   const today = () => new Date().toDateString();
   // v3.136.0（老師 12-29）：來考檢定的不用登入，直接進去填班級座號
-  const examBtns = () => (window.PuppyExams ? `<div style="margin-top:14px;padding-top:12px;border-top:2px dashed #e6d8c8;"><div style="font-weight:900;margin-bottom:8px;">🎓 今天是來考檢定的？不用登入，直接考！</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-orange" data-gexam="paint" style="min-height:48px;">🎨 小畫家檢定</button><button class="btn btn-orange" data-gexam="scr" style="min-height:48px;">🧩 Scratch 檢測</button></div></div>` : '');
+  const examBtns = () => (window.PuppyExams ? `<div style="margin-top:14px;padding-top:12px;border-top:2px dashed #e6d8c8;"><div style="font-weight:900;margin-bottom:8px;">🎓 今天是來考檢定的？不用登入，直接考！</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-orange" data-gexam="paint" style="min-height:48px;">🎨 小畫家檢定</button><button class="btn btn-orange" data-gexam="scr" style="min-height:48px;">🧩 Scratch 檢測</button><button class="btn btn-orange" data-gexam="read" style="min-height:48px;">📖 閱讀評量</button></div></div>` : '');
   // force＝學生自己按的；不然今天按過「先玩」、沒網路、測驗中都不問
   function gate(force) {
     if (!ON || meta || inTest() || document.getElementById('cloudOverlay')) return;
@@ -498,7 +498,7 @@
           </div>
           <p class="section-sub" style="margin-top:8px;font-size:.85rem;">登出後，這台裝置會回到你登入前的樣子；你的進度留在雲端，下次登入就拿回來。</p>
           <p class="section-sub" style="margin-top:12px;font-size:.85rem;">
-            進度存在老師的 Google 試算表，有帳號編號、信箱和學習進度（考過小畫家、Scratch 檢定的，也有當時填的年班、座號、姓名）。
+            進度存在老師的 Google 試算表，有帳號編號、信箱和學習進度（考過小畫家、Scratch 檢定、閱讀評量的，也有當時填的年班、座號、姓名）。
             ${meta.limited ? '' : '<a href="#" id="cloudDelete" style="color:#c0392b;">刪除我的雲端資料</a>'}
           </p>
         </div>`;
@@ -517,7 +517,7 @@
           <div class="section-title"><span>☁️ 在學校、家裡都玩同一份進度（自由選擇）</span></div>
           <p class="section-sub">
             登入後進度會自動存到雲端，換一台電腦或平板登入就能接著玩。<b>不登入也完全沒關係</b>，進度會照常存在這台裝置。
-            會存的只有：信箱、學習進度（星星、經驗值、練習紀錄、狗狗；考過小畫家、Scratch 檢定的，還有當時填的年班、座號、姓名），隨時可以刪除。
+            會存的只有：信箱、學習進度（星星、經驗值、練習紀錄、狗狗；考過小畫家、Scratch 檢定、閱讀評量的，還有當時填的年班、座號、姓名），隨時可以刪除。
             <a href="./privacy.html" target="_blank" rel="noopener">隱私權政策</a>
           </p>
           <label style="display:flex;align-items:center;gap:8px;font-weight:800;margin:8px 0 12px;cursor:pointer;">
