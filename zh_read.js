@@ -21,6 +21,7 @@
 .rd-p{margin:0 0 8px;padding:2px 6px 2px 34px;position:relative;border-radius:12px}
 .rd-p>i{position:absolute;left:4px;top:.55em;width:22px;height:22px;border-radius:50%;background:#f0dcb4;color:#5a3b10;font:800 13px/22px sans-serif;text-align:center}
 .rd-p.look{background:#fff3bf;box-shadow:0 0 0 3px #fcc419}
+.rd-p.ln .rd-s{display:block}
 .rd-s{cursor:pointer;border-radius:6px;padding:2px 0}
 .rd-s:focus-visible{outline:3px solid #1c7ed6}
 .rd-s.mk{background:linear-gradient(transparent 45%,#ffe066 45%)}
@@ -53,6 +54,8 @@
 .rd-band button{font-family:inherit;border:3px solid var(--bc);border-radius:18px;background:#fff;color:#3b3229;padding:12px 10px;cursor:pointer;min-height:84px;line-height:1.5}
 .rd-band button b{display:block;font-size:1.3rem;color:var(--bc)}.rd-band button small{display:block;font-weight:700}
 .rd-band button.on{background:var(--bc);color:#fff}.rd-band button.on b{color:#fff}
+.rd-isl{margin:8px 0}.rd-isl summary{cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:48px;padding:8px 14px;border-radius:12px;background:#fff;border:2px solid var(--ic);color:var(--ic);font-size:17px}
+.rd-isl summary::before{content:'▶';font-size:13px}.rd-isl[open] summary::before{content:'▼'}.rd-isl summary b{flex:1}.rd-isl summary::-webkit-details-marker{display:none}.rd-isl .pz-levels{margin-top:8px}
 .rd-lib summary{cursor:pointer;font-weight:900;color:#0b6e61;background:#e6f7f4;border-radius:14px;padding:10px 14px;margin-bottom:8px}
 .rd-sug{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:#fff9db;border:2px solid #ffe066;border-radius:16px;padding:8px 14px;margin:0 0 12px;font-weight:800;color:#5c4400}
 @media (max-width:560px){.rd-band button small span{display:none}}
@@ -77,7 +80,7 @@
   function artHtml(a, upto, low) {
     const z = s => zy(s, low);
     const sp = (s, id) => `<span class="rd-s" data-s="${id}" role="button" tabindex="0">${z(s)}</span>`;
-    return `<h3>${a.ico} ${z(a.t)} <small>${a.kind}</small></h3>` + a.P.slice(0, upto).map((p, i) => `${a.h ? `<div class="rd-h">${z(a.h[i])}</div>` : ''}<div class="rd-p" data-p="${i + 1}"><i>${i + 1}</i>${p.map((s, j) => sp(s, `${i + 1}.${j + 1}`)).join('')}</div>${a.tb && a.tb.at === i + 1 ? `<table><caption>${a.tb.cap}</caption><thead><tr>${a.tb.head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${a.tb.rows.map((r, k) => `<tr><td>${sp(r[0], 't.' + (k + 1))}</td>${r.slice(1).map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`).join('');
+    return `<h3>${a.ico} ${z(a.t)} <small>${a.kind}</small></h3>` + a.P.slice(0, upto).map((p, i) => `${a.h ? `<div class="rd-h">${z(a.h[i])}</div>` : ''}<div class="rd-p${a.ln ? ' ln' : ''}" data-p="${i + 1}"><i>${i + 1}</i>${p.map((s, j) => sp(s, `${i + 1}.${j + 1}`)).join('')}</div>${a.tb && a.tb.at === i + 1 ? `<table><caption>${a.tb.cap}</caption><thead><tr>${a.tb.head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${a.tb.rows.map((r, k) => `<tr><td>${sp(r[0], 't.' + (k + 1))}</td>${r.slice(1).map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`).join('');
   }
   const sents = a => { const o = {}; a.P.forEach((p, i) => p.forEach((s, j) => { o[`${i + 1}.${j + 1}`] = s; })); if (a.tb) a.tb.rows.forEach((r, k) => { o['t.' + (k + 1)] = r[0]; }); return o; };
 
@@ -307,6 +310,15 @@
       const hm = el.querySelector('#rdHome'), fh = hm.querySelector('h4'), fl = hm.querySelector('.pz-levels');
       if (MOD[band].FREES.length > 6 && fh && fl) { const dt = document.createElement('details'); dt.className = 'rd-lib'; dt.innerHTML = `<summary>${fh.innerHTML}　共 ${MOD[band].FREES.length} 篇，點這裡打開</summary>`; fh.replaceWith(dt); dt.appendChild(fl); }
       const g = suggest(band, id => ctx.wins(id) > 0), box = el.querySelector('#rdSug');
+      // 關卡很多時，一座島收成一列，先打開推薦的那一座
+      const lg = logOf(band), played = lg.length && lvOf(lg[lg.length - 1].id).isl;
+      const isls = Object.keys(ISL).map(k => [k, LV.filter(l => l.b === band && l.isl === k)]);
+      if (isls.some(x => x[1].length > 5)) [...hm.children].filter(e => e.tagName === 'H4').forEach((h, i) => {
+        const [k, L] = isls[i], ls = h.nextElementSibling, dt = document.createElement('details'), n = L.filter(l => ctx.wins(l.id) > 0).length;
+        dt.className = 'rd-isl'; dt.dataset.isl = k; dt.open = (g.l ? g.l.isl === k : i === 0) || k === played;
+        dt.innerHTML = `<summary style="--ic:${ISL[k][1]}"><b>${ISL[k][0]}</b><span>${n === L.length ? '🏆 全部過關' : `過關 ${n}／${L.length}`}</span></summary>`;
+        h.replaceWith(dt); dt.appendChild(ls);
+      });
       if (g.l) {
         box.innerHTML = `<div class="rd-sug"><span>🐶 ${g.why}</span><button class="btn btn-orange" id="rdSugGo">${g.l.ico} ${g.l.short} ▶</button></div>`;
         box.querySelector('#rdSugGo').addEventListener('click', () => { ctx.snd('tap'); MOD[band]._t.startTask(MOD[band].TASKS.findIndex(t => t.id === g.l.id)); });

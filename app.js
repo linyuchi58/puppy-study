@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.129.0';
-  const APP_BUILD = '20261229-13';
+  const APP_VERSION = 'v3.130.1';
+  const APP_BUILD = '20261229-15';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3704,7 +3704,17 @@
   // v3.104.0：打字練習的按鈕都在 💻 電腦教室首頁。捷徑（今天任務、故事、賺時間）先到那一區；
   // 小畫家畫到一半時不打斷，直接開打字的關卡畫面。goTyping('zy') 之類可以直接開某一種
   function goTyping(k) {
-    if (k) { window.PuppyTyping.open(k); switchTab('typing'); }
+    if (k) {
+      // 打不開時一定要讓學生和老師看得到原因，不可以按了沒反應
+      let bad = '';
+      try { window.PuppyTyping.open(k); switchTab('typing'); } catch (e) { bad = String((e && e.message) || e); }
+      const tp = document.getElementById('tab-typing');
+      if (!bad && !(tp && tp.style.display === 'block' && tp.firstElementChild)) bad = '畫面沒有出現';
+      if (bad) {
+        if (window.PuppyDiag) window.PuppyDiag.note('打字 ' + k + ' ' + bad);
+        PuppyAsk.tell(`打字練習打不開。請重新整理網頁再試一次。\n\n還是不行，請把這個畫面拍給老師看：\n${bad.slice(0, 120)}\n${APP_VERSION}（${APP_BUILD}）${window.PuppyDiag ? window.PuppyDiag.text() : ''}`);
+      }
+    }
     else if (window.PuppyPaint && window.PuppyPaint.home && window.PuppyPaint.home('pcCatType')) switchTab('computer');
     else switchTab('typing');
   }
@@ -5897,9 +5907,9 @@
         const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
         ok(ZR.checkAll() && window.PuppyZhRhetoric.LEVELS.length === 19 && ZR.T.length === 13 && ZR.S.length === 104, '國語教室・修辭學堂：13 種修辭各 8 個例句、每句都標出線索、錯的選項不會剛好也對、對偶字數一樣、頂真頭尾相接、題目選項不重複；19 關' + (ZR.errs.length ? '：' + ZR.errs.join('、') : ''));
         const RD = window.PuppyZhRead, RT = RD._t, rdN = b => RT.LV.filter(l => l.b === b).length;   // v3.127.0：閱讀島
-        ok(RT.checkAll() && RD.LEVELS.length === 56 && rdN('low') === 8 && rdN('mid') === 40 && rdN('high') === 8 && Object.keys(RT.ART).length === 21, '國語教室・閱讀島：低（8 關）、中（40 關）、高年級（8 關）各有 8 座島，21 篇文章，證據句都在文章裡、選項不重複、每個錯的選項都有陷阱提示、低年級每一句都有注音' + (RT.errs.length ? '：' + RT.errs.join('、') : ''));
+        ok(RT.checkAll() && RD.LEVELS.length === 96 && rdN('low') === 8 && rdN('mid') === 80 && rdN('high') === 8 && Object.keys(RT.ART).length === 36, '國語教室・閱讀島：低（8 關）、中（80 關）、高年級（8 關）各有 8 座島，36 篇文章，證據句都在文章裡、選項不重複、每個錯的選項都有陷阱提示、低年級每一句都有注音' + (RT.errs.length ? '：' + RT.errs.join('、') : ''));
         const no = () => false, sg = (lg, w) => RT.suggest('mid', w || no, lg), dd = x => RT.dOf(x.l);   // v3.128.0：推薦下一關
-        ok(dd(sg([])) === 1 && dd(sg([{ id: 'rdw1', p: .9 }, { id: 'rds1', p: .8 }])) === 2 && dd(sg([{ id: 'rdw3', p: .3 }, { id: 'rds3', p: .4 }])) === 1 && dd(sg([{ id: 'rdw3', p: .9 }, { id: 'rds3', p: .4 }])) === 2 && RT.needHelp('mid', [{ id: 'rdw3', p: .4 }]) && !RT.needHelp('mid', [{ id: 'rdw3', p: .6 }]) && !RT.needHelp('low', [{ id: 'rdw3', p: .4 }]) && sg([], () => true).done && sg([], id => id !== 'rdc5').l.id === 'rdc5' && ['word', 'sent', 'find', 'infer', 'main', 'form', 'judge', 'check'].every(k => RT.LV.filter(l => l.b === 'mid' && l.isl === k).length === 5), '閱讀島：連續兩關八成以上推薦難一點、連續兩關不到五成推薦簡單一點、一關不到五成先多給提示、全部過關不再推薦；中年級每座島 5 關');
+        ok(dd(sg([])) === 1 && dd(sg([{ id: 'rdw1', p: .9 }, { id: 'rds1', p: .8 }])) === 2 && dd(sg([{ id: 'rdw3', p: .3 }, { id: 'rds3', p: .4 }])) === 1 && dd(sg([{ id: 'rdw3', p: .9 }, { id: 'rds3', p: .4 }])) === 2 && RT.needHelp('mid', [{ id: 'rdw3', p: .4 }]) && !RT.needHelp('mid', [{ id: 'rdw3', p: .6 }]) && !RT.needHelp('low', [{ id: 'rdw3', p: .4 }]) && sg([], () => true).done && sg([], id => id !== 'rdc5').l.id === 'rdc5' && ['word', 'sent', 'find', 'infer', 'main', 'form', 'judge', 'check'].every(k => RT.LV.filter(l => l.b === 'mid' && l.isl === k).length === 10), '閱讀島：連續兩關八成以上推薦難一點、連續兩關不到五成推薦簡單一點、一關不到五成先多給提示、全部過關不再推薦；中年級每座島 10 關');
         window.PuppyMandarin.show();
         const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 4;
         md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
@@ -5908,7 +5918,7 @@
         window.PuppyLab._t.hall(); const md5 = !document.querySelector('#tab-lab [data-lab="bpmf"]') && !labTaskCounts().some(x => x.id === 'bpmf');
         let rdKeep = null; try { rdKeep = localStorage.getItem('puppy_read_band'); } catch (e) { /* 忽略 */ }
         window.PuppyMandarin.open('read'); const rdBand = b => { md.querySelector(`[data-band="${b}"]`).click(); return md.querySelectorAll('[data-go^="task:"]').length; };
-        const rd1 = rdBand('low') === 8 && rdBand('mid') === 40 && rdBand('high') === 8;
+        const rd1 = rdBand('low') === 8 && rdBand('mid') === 80 && md.querySelectorAll('.rd-isl').length === 8 && md.querySelectorAll('.rd-isl[open]').length >= 1 && rdBand('high') === 8;
         rdBand('low'); md.querySelector('[data-go="free:zoo"]').click(); const rd2 = md.querySelectorAll('.rd-s').length === 7 && (md.querySelectorAll('.zc').length > 50 || localStorage.getItem('puppy_read_zy') === '0');
         md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); try { if (rdKeep === null) localStorage.removeItem('puppy_read_band'); else localStorage.setItem('puppy_read_band', rdKeep); } catch (e) { /* 忽略 */ }
         RT.band(null); ok(rd1 && rd2, '閱讀島：低、中、高年級三個按鈕各換成自己的關卡，低年級文章有注音');
@@ -6519,6 +6529,13 @@
             if (ib) { ib.blur(); tp.querySelector('#tyText').click(); backIn = document.activeElement === ib || !matchMedia('(pointer: fine)').matches; }
             TY._t.quit();
             ok(!low.length && backIn, '打字練習：換過來從最上面開始看，中文打字的游標會回到輸入框 ' + low.join() + '／' + backIn);
+          }
+          { // 按了一定要有反應：打不開會跳出說明；題目檔沒下載到不會進到空白關卡；問題回報會附上少了哪些檔案
+            const zt = window.PUPPY_ZH_TEXTS; window.PUPPY_ZH_TEXTS = null; tap('cn'); tp.querySelector('[data-lesson="C01"]').click(); const noBlank = TY._t.view() === 'home'; window.PUPPY_ZH_TEXTS = zt;
+            const DG = window.PuppyDiag; DG.miss.push('./x/abc.js?v=1'); const t1 = DG.text(); DG.miss.pop();
+            const op = TY.open, k0 = DG.errs.length, tell0 = window.PuppyAsk.tell; let said = ''; TY.open = () => { throw new Error('自我測試'); }; window.PuppyAsk.tell = m => { said = m; };
+            switchTab('computer'); cp.querySelector('[data-ty="cn"]').click(); TY.open = op; window.PuppyAsk.tell = tell0; const noted = DG.errs.length > k0 || k0 >= 5; DG.errs.length = k0;
+            ok(/打字練習打不開/.test(said) && said.includes(APP_BUILD) && noted && noBlank && /少了 abc\.js/.test(t1) && DG.build === APP_BUILD, '打字按鈕：打不開會說原因，題目沒下載到不會進空白關卡，回報會附上少了的檔案 ' + [said, noted, noBlank, t1, DG.build]);
           }
           switchTab('today'); goTab('typing'); const sc = activeTab === 'computer';
           PP._t.setView('free'); switchTab('today'); goTab('typing'); const sc2 = activeTab === 'typing' && !!cp.querySelector('.pt-app');

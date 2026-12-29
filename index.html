@@ -10,14 +10,76 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="application-name" content="汪汪學習">
   <meta name="theme-color" content="#2fa86b">
-  <title>汪汪小精靈 學習小伙伴（平板／網頁版 v3.129.0）</title>
+  <title>汪汪小精靈 學習小伙伴（平板／網頁版 v3.130.1）</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/student-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/student-apple-180.png">
-  <script src="./emoji.js?v=20261229-13"></script>
-  <script src="./a2hs.js?v=20261229-13"></script>
-  <script src="./season.js?v=20261229-13"></script>
-  <link rel="stylesheet" href="./style.css?v=20261229-13">
+  <!-- 一定要放在所有檔案前面：檔案沒下載成功（上課時全班一起開，網站可能回「太多人」）會自動補；網站更新時不打斷正在用的學生 -->
+  <script>
+  (function () {
+    'use strict';
+    var BUILD = '?v=20261229-15'.slice(3), KEY = 'puppy_heal', miss = [], errs = [], touched = false, last = Date.now(), test = /[?&](selftest|apptest)=1/.test(location.search);
+    var D = window.PuppyDiag = {
+      build: BUILD, miss: miss, errs: errs,
+      note: function (m) { if (errs.length < 5) errs.push(String(m).slice(0, 80)); },
+      text: function () { return (miss.length ? '｜⚠少了 ' + miss.map(name).slice(0, 6).join('、') : '') + (errs.length ? '｜⚠錯誤 ' + errs.slice(0, 2).join('／') : ''); }
+    };
+    function name(u) { return u.replace(/^.*\//, '').replace(/\?.*$/, ''); }
+    window.addEventListener('error', function (ev) {
+      var t = ev.target, u = t && (t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '');
+      if (u && u.indexOf(location.origin) === 0) { if (miss.indexOf(u) < 0) miss.push(u); }
+      else if (ev.message) D.note(ev.message + ' ' + name(ev.filename || '') + ':' + ev.lineno);
+    }, true);
+    ['pointerdown', 'keydown'].forEach(function (k) { window.addEventListener(k, function () { touched = true; last = Date.now(); }, true); });
+    function inExam() { return document.body.classList.contains('ty-exam'); }
+    function tries(n) { try { if (n === undefined) return +sessionStorage.getItem(KEY) || 0; if (n) sessionStorage.setItem(KEY, n); else sessionStorage.removeItem(KEY); } catch (e) { return 9; } return 0; }
+
+    // ── 少了檔案：重新下載；學生還沒開始用就自動重新整理，已經在用就請他按按鈕 ──
+    function bar(ready) {
+      var b = document.getElementById('healBar');
+      if (!b) { b = document.createElement('div'); b.id = 'healBar'; b.setAttribute('role', 'alert'); b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:20000;background:#fff3cd;border:3px solid #e0a800;border-radius:16px;padding:10px 14px;font:700 17px/1.5 sans-serif;color:#4a3b00;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px'; document.body.appendChild(b); }
+      b.innerHTML = '<span style="flex:1 1 260px"></span><button type="button" style="font:700 17px sans-serif;padding:8px 18px;border:0;border-radius:12px;background:#e07a2e;color:#fff;cursor:pointer">🔄 重新整理</button><button type="button" aria-label="先關掉" style="font:700 17px sans-serif;padding:8px 14px;border:2px solid #cdb667;border-radius:12px;background:#fff;color:#4a3b00;cursor:pointer">✕</button><small style="flex:1 1 100%;font-weight:400"></small>';
+      b.firstChild.textContent = ready === 'fail' ? '⚠️ 有 ' + miss.length + ' 個檔案一直下載不到，有些按鈕按了會沒反應。請拍下這個畫面給老師，再按「重新整理」。' : ready ? '✅ 檔案補好了！請按「重新整理」。' : '⚠️ 有 ' + miss.length + ' 個檔案沒有下載成功，有些按鈕按了會沒反應，正在重新下載…';
+      b.lastChild.textContent = '沒下載到：' + miss.map(name).slice(0, 8).join('、') + '（' + BUILD + '）';
+      b.children[1].onclick = function () { location.reload(); };
+      b.children[2].onclick = function () { b.remove(); };
+    }
+    function heal() {
+      if (test) return;
+      if (!miss.length) { tries(0); return; }
+      var n = tries(), left = miss.slice(), round = 0;
+      if (!inExam()) bar(false);
+      (function again() {
+        // 每個學生等的時間不一樣，才不會全班又同時下載
+        setTimeout(function () {
+          Promise.all(left.map(function (u) { return fetch(u, { cache: 'reload' }).then(function (r) { return r.ok ? null : u; }).catch(function () { return u; }); })).then(function (a) {
+            left = a.filter(Boolean); round++;
+            if (left.length) { if (round < 5) again(); else if (!inExam()) bar('fail'); return; }
+            if (inExam()) return;
+            if (!touched && n < 3) { tries(n + 1); location.reload(); } else bar(true);
+          });
+        }, 1500 * Math.pow(2, round) + Math.random() * 2500);
+      })();
+    }
+    window.addEventListener('load', function () { setTimeout(heal, 0); });
+
+    // ── 網站更新：sw.js 會來問這一頁是哪一版。已經是新版就不用重新整理；舊版就等學生離開畫面，或停在「今天」沒有在操作時才換 ──
+    var waiting = 0;
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (!ev.data || !ev.data.puppyBuild) return;
+      if (ev.ports[0]) ev.ports[0].postMessage({ build: BUILD });
+      if (ev.data.puppyBuild === BUILD || waiting) return;
+      waiting = setInterval(function () {
+        var t = document.getElementById('tab-today');
+        if (!inExam() && (document.hidden || (t && t.style.display === 'block' && Date.now() - last > 20000))) { clearInterval(waiting); location.reload(); }
+      }, 5000);
+    });
+  })();
+  </script>
+  <script src="./emoji.js?v=20261229-15"></script>
+  <script src="./a2hs.js?v=20261229-15"></script>
+  <script src="./season.js?v=20261229-15"></script>
+  <link rel="stylesheet" href="./style.css?v=20261229-15">
 </head>
 <body>
   <!-- 頂部狀態列 -->
@@ -162,7 +224,7 @@
     </button>
   </nav>
   <!-- v3.105.0：主按鈕放上面或下面、第一次點就全螢幕、網頁裡的確認視窗 -->
-  <script src="./shell.js?v=20261229-13"></script>
+  <script src="./shell.js?v=20261229-15"></script>
 
   <!-- 全畫面桌面級走動與物理互動舞台（不擋按鈕點擊） -->
   <canvas id="worldCanvas"></canvas>
@@ -172,110 +234,110 @@
     <div id="modalCard" class="modal-card"></div>
   </div>
 
-  <script src="./vocab_data.js?v=20261229-13"></script>
-  <script src="./vocab_filter.js?v=20261229-13"></script>
-  <script src="./qrcode.js?v=20261229-13"></script>
-  <script src="./stamp.js?v=20261229-13"></script>
-  <script src="./zh_texts.js?v=20261229-13"></script>
-  <script src="./typing.js?v=20261229-13"></script>
-  <script src="./zh_sound.js?v=20261229-13"></script>
-  <script src="./zhuyin_data.js?v=20261229-13"></script>
-  <script src="./zhuyin.js?v=20261229-13"></script>
-  <script src="./math.js?v=20261229-13"></script>
-  <script src="./mathkit.js?v=20261229-13"></script>
-  <script src="./tri.js?v=20261229-13"></script>
-  <script src="./area.js?v=20261229-13"></script>
-  <script src="./paint.js?v=20261229-13"></script>
-  <script src="./paint_lessons.js?v=20261229-13"></script>
-  <script src="./scratch_kit.js?v=20261229-13"></script>
-  <script src="./scratch_lessons.js?v=20261229-13"></script>
-  <script src="./scratch_course.js?v=20261229-13"></script>
-  <script src="./paint_course.js?v=20261229-13"></script>
-  <script src="./playtime.js?v=20261229-13"></script>
-  <script src="./puzzle.js?v=20261229-13"></script>
-  <script src="./story.js?v=20261229-13"></script>
-  <script src="./bug_report.js?v=20261229-13"></script>
-  <script src="./today.js?v=20261229-13"></script>
-  <script src="./duel.js?v=20261229-13"></script>
-  <script src="./arcade.js?v=20261229-13"></script>
-  <script src="./flip.js?v=20261229-13"></script>
-  <script src="./arcade_games.js?v=20261229-13"></script>
-  <script src="./tangram.js?v=20261229-13"></script>
-  <script src="./gomoku.js?v=20261229-13"></script>
-  <script src="./checkers.js?v=20261229-13"></script>
-  <script src="./xiangqi.js?v=20261229-13"></script>
-  <script src="./boardkit.js?v=20261229-13"></script>
-  <script src="./chess.js?v=20261229-13"></script>
-  <script src="./reversi.js?v=20261229-13"></script>
-  <script src="./sudoku.js?v=20261229-13"></script>
-  <script src="./slide.js?v=20261229-13"></script>
-  <script src="./codebreak.js?v=20261229-13"></script>
-  <script src="./make24.js?v=20261229-13"></script>
-  <script src="./jam.js?v=20261229-13"></script>
-  <script src="./flow.js?v=20261229-13"></script>
-  <script src="./dogbot.js?v=20261229-13"></script>
-  <script src="./wordle.js?v=20261229-13"></script>
-  <script src="./setgame.js?v=20261229-13"></script>
-  <script src="./hanoi.js?v=20261229-13"></script>
-  <script src="./melody.js?v=20261229-13"></script>
-  <script src="./nonogram.js?v=20261229-13"></script>
-  <script src="./toss.js?v=20261229-13"></script>
-  <script src="./soma.js?v=20261229-13"></script>
-  <script src="./marble.js?v=20261229-13"></script>
-  <script src="./domino.js?v=20261229-13"></script>
-  <script src="./bubble_levels.js?v=20261229-13"></script>
-  <script src="./bubble.js?v=20261229-13"></script>
-  <script src="./mech.js?v=20261229-13"></script>
-  <script src="./pipe.js?v=20261229-13"></script>
-  <script src="./magnet.js?v=20261229-13"></script>
-  <script src="./geo.js?v=20261229-13"></script>
-  <script src="./pento.js?v=20261229-13"></script>
-  <script src="./fx.js?v=20261229-13"></script>
-  <script src="./laser.js?v=20261229-13"></script>
-  <script src="./sym.js?v=20261229-13"></script>
-  <script src="./lab_lever.js?v=20261229-13"></script>
-  <script src="./lab_pulley.js?v=20261229-13"></script>
-  <script src="./lab_circuit.js?v=20261229-13"></script>
-  <script src="./lab_emag.js?v=20261229-13"></script>
-  <script src="./lab_optics.js?v=20261229-13"></script>
-  <script src="./lab_lens.js?v=20261229-13"></script>
-  <script src="./lab_plant.js?v=20261229-13"></script>
-  <script src="./lab_kit.js?v=20261229-13"></script>
-  <script src="./lab_rock.js?v=20261229-13"></script>
-  <script src="./lab_quake.js?v=20261229-13"></script>
-  <script src="./zh_bpmf.js?v=20261229-13"></script>
-  <script src="./zh_idiom.js?v=20261229-13"></script>
-  <script src="./zh_rhetoric.js?v=20261229-13"></script>
-  <script src="./zh_read_data.js?v=20261229-13"></script>
-  <script src="./zh_read_zy.js?v=20261229-13"></script>
-  <script src="./zh_read.js?v=20261229-13"></script>
-  <script src="./gacha.js?v=20261229-13"></script>
-  <script src="./mandarin.js?v=20261229-13"></script>
-  <script src="./lab.js?v=20261229-13"></script>
-  <script src="./sel.js?v=20261229-13"></script>
-  <script src="./wheel.js?v=20261229-13"></script>
-  <script src="./giftbox.js?v=20261229-13"></script>
-  <script src="./pet_wear.js?v=20261229-13"></script>
-  <script src="./qq_dragon.js?v=20261229-13"></script>
-  <script src="./pet_fusion.js?v=20261229-13"></script>
-  <script src="./pet_quad.js?v=20261229-13"></script>
-  <script src="./pet_robot.js?v=20261229-13"></script>
-  <script src="./pet_extra.js?v=20261229-13"></script>
-  <script src="./pet_rooks.js?v=20261229-13"></script>
-  <script src="./pet3d.js?v=20261229-13"></script>
-  <script src="./standee_skins.js?v=20261229-13"></script>
-  <script src="./standee.js?v=20261229-13"></script>
-  <script src="./pet_engine.js?v=20261229-13"></script>
-  <script src="./visit_home.js?v=20261229-13"></script>
-  <script src="./visit.js?v=20261229-13"></script>
-  <script src="./claw.js?v=20261229-13"></script>
-  <script src="./petplay.js?v=20261229-13"></script>
-  <script src="./vip.js?v=20261229-13"></script>
-  <script src="./counter.js?v=20261229-13"></script>
-  <script src="./cloud_config.js?v=20261229-13"></script>
-  <script src="./quiz.js?v=20261229-13"></script>
-  <script src="./cloud_merge.js?v=20261229-13"></script>
-  <script src="./cloud.js?v=20261229-13"></script>
-  <script src="./app.js?v=20261229-13"></script>
+  <script src="./vocab_data.js?v=20261229-15"></script>
+  <script src="./vocab_filter.js?v=20261229-15"></script>
+  <script src="./qrcode.js?v=20261229-15"></script>
+  <script src="./stamp.js?v=20261229-15"></script>
+  <script src="./zh_texts.js?v=20261229-15"></script>
+  <script src="./typing.js?v=20261229-15"></script>
+  <script src="./zh_sound.js?v=20261229-15"></script>
+  <script src="./zhuyin_data.js?v=20261229-15"></script>
+  <script src="./zhuyin.js?v=20261229-15"></script>
+  <script src="./math.js?v=20261229-15"></script>
+  <script src="./mathkit.js?v=20261229-15"></script>
+  <script src="./tri.js?v=20261229-15"></script>
+  <script src="./area.js?v=20261229-15"></script>
+  <script src="./paint.js?v=20261229-15"></script>
+  <script src="./paint_lessons.js?v=20261229-15"></script>
+  <script src="./scratch_kit.js?v=20261229-15"></script>
+  <script src="./scratch_lessons.js?v=20261229-15"></script>
+  <script src="./scratch_course.js?v=20261229-15"></script>
+  <script src="./paint_course.js?v=20261229-15"></script>
+  <script src="./playtime.js?v=20261229-15"></script>
+  <script src="./puzzle.js?v=20261229-15"></script>
+  <script src="./story.js?v=20261229-15"></script>
+  <script src="./bug_report.js?v=20261229-15"></script>
+  <script src="./today.js?v=20261229-15"></script>
+  <script src="./duel.js?v=20261229-15"></script>
+  <script src="./arcade.js?v=20261229-15"></script>
+  <script src="./flip.js?v=20261229-15"></script>
+  <script src="./arcade_games.js?v=20261229-15"></script>
+  <script src="./tangram.js?v=20261229-15"></script>
+  <script src="./gomoku.js?v=20261229-15"></script>
+  <script src="./checkers.js?v=20261229-15"></script>
+  <script src="./xiangqi.js?v=20261229-15"></script>
+  <script src="./boardkit.js?v=20261229-15"></script>
+  <script src="./chess.js?v=20261229-15"></script>
+  <script src="./reversi.js?v=20261229-15"></script>
+  <script src="./sudoku.js?v=20261229-15"></script>
+  <script src="./slide.js?v=20261229-15"></script>
+  <script src="./codebreak.js?v=20261229-15"></script>
+  <script src="./make24.js?v=20261229-15"></script>
+  <script src="./jam.js?v=20261229-15"></script>
+  <script src="./flow.js?v=20261229-15"></script>
+  <script src="./dogbot.js?v=20261229-15"></script>
+  <script src="./wordle.js?v=20261229-15"></script>
+  <script src="./setgame.js?v=20261229-15"></script>
+  <script src="./hanoi.js?v=20261229-15"></script>
+  <script src="./melody.js?v=20261229-15"></script>
+  <script src="./nonogram.js?v=20261229-15"></script>
+  <script src="./toss.js?v=20261229-15"></script>
+  <script src="./soma.js?v=20261229-15"></script>
+  <script src="./marble.js?v=20261229-15"></script>
+  <script src="./domino.js?v=20261229-15"></script>
+  <script src="./bubble_levels.js?v=20261229-15"></script>
+  <script src="./bubble.js?v=20261229-15"></script>
+  <script src="./mech.js?v=20261229-15"></script>
+  <script src="./pipe.js?v=20261229-15"></script>
+  <script src="./magnet.js?v=20261229-15"></script>
+  <script src="./geo.js?v=20261229-15"></script>
+  <script src="./pento.js?v=20261229-15"></script>
+  <script src="./fx.js?v=20261229-15"></script>
+  <script src="./laser.js?v=20261229-15"></script>
+  <script src="./sym.js?v=20261229-15"></script>
+  <script src="./lab_lever.js?v=20261229-15"></script>
+  <script src="./lab_pulley.js?v=20261229-15"></script>
+  <script src="./lab_circuit.js?v=20261229-15"></script>
+  <script src="./lab_emag.js?v=20261229-15"></script>
+  <script src="./lab_optics.js?v=20261229-15"></script>
+  <script src="./lab_lens.js?v=20261229-15"></script>
+  <script src="./lab_plant.js?v=20261229-15"></script>
+  <script src="./lab_kit.js?v=20261229-15"></script>
+  <script src="./lab_rock.js?v=20261229-15"></script>
+  <script src="./lab_quake.js?v=20261229-15"></script>
+  <script src="./zh_bpmf.js?v=20261229-15"></script>
+  <script src="./zh_idiom.js?v=20261229-15"></script>
+  <script src="./zh_rhetoric.js?v=20261229-15"></script>
+  <script src="./zh_read_data.js?v=20261229-15"></script>
+  <script src="./zh_read_zy.js?v=20261229-15"></script>
+  <script src="./zh_read.js?v=20261229-15"></script>
+  <script src="./gacha.js?v=20261229-15"></script>
+  <script src="./mandarin.js?v=20261229-15"></script>
+  <script src="./lab.js?v=20261229-15"></script>
+  <script src="./sel.js?v=20261229-15"></script>
+  <script src="./wheel.js?v=20261229-15"></script>
+  <script src="./giftbox.js?v=20261229-15"></script>
+  <script src="./pet_wear.js?v=20261229-15"></script>
+  <script src="./qq_dragon.js?v=20261229-15"></script>
+  <script src="./pet_fusion.js?v=20261229-15"></script>
+  <script src="./pet_quad.js?v=20261229-15"></script>
+  <script src="./pet_robot.js?v=20261229-15"></script>
+  <script src="./pet_extra.js?v=20261229-15"></script>
+  <script src="./pet_rooks.js?v=20261229-15"></script>
+  <script src="./pet3d.js?v=20261229-15"></script>
+  <script src="./standee_skins.js?v=20261229-15"></script>
+  <script src="./standee.js?v=20261229-15"></script>
+  <script src="./pet_engine.js?v=20261229-15"></script>
+  <script src="./visit_home.js?v=20261229-15"></script>
+  <script src="./visit.js?v=20261229-15"></script>
+  <script src="./claw.js?v=20261229-15"></script>
+  <script src="./petplay.js?v=20261229-15"></script>
+  <script src="./vip.js?v=20261229-15"></script>
+  <script src="./counter.js?v=20261229-15"></script>
+  <script src="./cloud_config.js?v=20261229-15"></script>
+  <script src="./quiz.js?v=20261229-15"></script>
+  <script src="./cloud_merge.js?v=20261229-15"></script>
+  <script src="./cloud.js?v=20261229-15"></script>
+  <script src="./app.js?v=20261229-15"></script>
 </body>
 </html>
