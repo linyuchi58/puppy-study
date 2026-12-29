@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.143.0';
-  const APP_BUILD = '20261229-29';
+  const APP_VERSION = 'v3.144.0';
+  const APP_BUILD = '20261229-30';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1703,7 +1703,7 @@
     const pid = state.pets.current || 'dog:威爾斯柯基';
     // v3.116.0：🖼 我的立牌：表演才藝、被摸、吃東西時，左邊這一隻也跟著動
     const act = pid === 'standee' && window.PuppyStandee ? petAnim.act : null;
-    const fat = window.PuppyPetPlay ? window.PuppyPetPlay.fat() : 1;   // v3.142.0：胖瘦
+    const fat = window.PuppyPetPlay ? window.PuppyPetPlay.fat() : 1;   // v3.144.0：胖瘦
     ctx.save();
     ctx.translate(110, 0); ctx.scale(fat, 1); ctx.translate(-110, 0);
     let moved = null;
@@ -4800,7 +4800,7 @@
           ok(state.settings.pet_size === '大' && Math.abs(PI.getScale() - 1.4) < 1e-6, '大小：選「大」狗狗變大，而且記下來');
           PP.click('size:中');
           ok(Math.abs(PI.getScale() - 1.05) < 1e-6, '大小：「中」回到原本大小');
-          {   // v3.142.0：累積 500 顆星開放自己調大小（最大 2 倍）和胖瘦
+          {   // v3.144.0：累積 500 顆星開放自己調大小（最大 2 倍）和胖瘦
             const vip0 = state.vip, t0 = state.totals, s0 = state.stars, near = (a, b) => Math.abs(a - b) < 1e-6;
             delete state.vip; state.totals = Object.assign({}, t0, { stars_earned: 499 }); state.stars = 3;
             PP.click('size');

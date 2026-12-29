@@ -8,7 +8,7 @@
   // 大小：和電腦版 SIZES 同比例（中＝網頁原本的 1.05）
   const SIZES = [['小', 0.8], ['中', 1.05], ['大', 1.4], ['特大', 1.75]];
 
-  // v3.142.0（老師 12-29）：累積賺滿 FIT_STARS 顆星星，就可以自己調大小（最大 2 倍）和胖瘦。百分比，100＝原本
+  // v3.144.0（老師 12-29）：累積賺滿 FIT_STARS 顆星星，就可以自己調大小（最大 2 倍）和胖瘦。百分比，100＝原本
   //   存在 settings.pet_fit = { s: 大小, w: 胖瘦 }；s 沒有值＝用上面的小、中、大、特大
   const FIT_STARS = 500, BASE = 1.05;
   const FIT = { s: ['大小', 60, 200], w: ['胖瘦', 70, 140] };
@@ -41,6 +41,11 @@
     if (save) api.save();
     apply();
     paintFit();
+    aside();
+  }
+  function aside() {
+    const b = document.querySelector('.pp-fit'), q = b && b.getBoundingClientRect();
+    if (q && q.width && pi() && pi().stepAside) pi().stepAside(q.left, q.right);
   }
   // 只改數字和拉桿，不重畫整個百寶箱（拉到一半重畫會斷掉）
   function paintFit() {
@@ -143,7 +148,7 @@
     if (sub === 'props') return '用學習賺到的星星換道具。吃飽了才有力氣玩和表演。';
     if (sub === 'acc') return '頭上、臉上、脖子可以各戴一樣。原本 4 樣看親密度，其他用星星買一次永久擁有；聖誕、新年禮物節日期間學習就能免費領。';
     if (sub === 'coat') return '毛色就是換夥伴（狗狗、🐲 QQ龍、🐱 虎斑喵、🍡 麻糬龍），親密度都會保留。還沒解鎖的可以到「寵物圖鑑」看條件；3D 夥伴的顏色和造型在「寵物圖鑑」下面的造型室換。';
-    if (sub === 'size') return '大小會改變在畫面上走動的夥伴；胖瘦連左邊這一隻也會變。寫題目坐在角落時會自動縮小一點，不擋到題目。';
+    if (sub === 'size') return '大小會改變在畫面上走動的夥伴；胖瘦連左邊這一隻也會變。按「角落守候」時最大只到原本的大小，不擋到畫面。';
     return '跟電腦版一樣的寵物互動。餵飯、丟皮球、洗澡要用星星；收玩具、毛色、大小、靜音都免費。';
   }
 
@@ -154,7 +159,7 @@
     if (!api || !id) return false;
     const s = st();
     if (id === 'back') { sub = ''; return true; }
-    if (id === 'props' || id === 'acc' || id === 'coat' || id === 'size') { sub = id; return true; }
+    if (id === 'props' || id === 'acc' || id === 'coat' || id === 'size') { sub = id; if (id === 'size') setTimeout(aside, 60); return true; }
     if (id === 'tricks') { sub = ''; api.setPlayTab('trick'); return false; }
     if (id.startsWith('item:')) { api.useItem(id.slice(5)); return true; }
     if (id === 'tidy') {
@@ -229,7 +234,9 @@
       .pp-fit-row label { display: flex; justify-content: space-between; font-weight: 700; }
       .pp-fit-ctl { display: flex; align-items: center; gap: 6px; }
       .pp-fit-ctl .chip-btn { flex: 0 0 46px; width: 46px; padding: 0; font-size: 1.2rem; }
-      .pp-fit-ctl input { flex: 1 1 0; min-width: 0; height: 46px; margin: 0; accent-color: #e5679a; touch-action: none; }
+      .pp-fit-ctl input { flex: 1 1 0; min-width: 0; height: 46px; margin: 0; touch-action: none; -webkit-appearance: none; appearance: none; background: linear-gradient(#e6dbd0, #e6dbd0) center / 100% 8px no-repeat; }
+      .pp-fit-ctl input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #e5679a; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+      .pp-fit-ctl input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #e5679a; border: 3px solid #fff; }
       .pp-fit-ends { display: flex; justify-content: space-between; padding: 0 54px; font-size: .8rem; color: #8a6d5a; }
       .pp-fit-reset { width: 100%; }
       .pp-fit-lock { background: #f5efe8; border-style: dashed; }

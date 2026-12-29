@@ -134,8 +134,8 @@
     H: window.innerHeight,
     floor: window.innerHeight - 66,      // resize() 會重算
     S: 1.05,
-    baseS: 1.05,   // v3.142.0：學生選的大小；S 是現在真的在用的（坐角落時會縮小一點，不擋題目）
-    fat: 1,        // v3.142.0：胖瘦（1＝原本，畫的時候左右拉寬或變窄）
+    baseS: 1.05,   // v3.144.0：學生選的大小；S 是現在真的在用的（坐角落時會縮小一點，不擋題目）
+    fat: 1,        // v3.144.0：胖瘦（1＝原本，畫的時候左右拉寬或變窄）
     t: 0,
     mouse: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5, down: false },
     particles: [],
@@ -1204,7 +1204,7 @@
     }
 
     // v3.21.1：手指用的寬鬆判定（整隻狗狗的範圍再放大一點，耳朵、腳、尾巴都算）
-    // v3.142.0：畫面上的位置換回「還沒變胖變瘦」的位置，再判斷有沒有按到
+    // v3.144.0：畫面上的位置換回「還沒變胖變瘦」的位置，再判斷有沒有按到
     unfat(x) { const mx = petMidX(this); return mx + (x - mx) / fatOf(); }
     hitLoose(x, y) { return this.hitLooseRaw(this.unfat(x), y); }
     hitLooseRaw(x, y) {
@@ -1334,7 +1334,7 @@
     });
   }
 
-  // v3.142.0：胖瘦。以寵物站的位置（被拎起時是抓的地方）為中心，左右拉寬或變窄；造型、裝飾、雨傘一起變，不會歪掉
+  // v3.144.0：胖瘦。以寵物站的位置（被拎起時是抓的地方）為中心，左右拉寬或變窄；造型、裝飾、雨傘一起變，不會歪掉
   const fatOf = () => world.fat || 1;
   function petMidX(dog) { return dog.state === 'held' ? dog.hx : dog.state === 'fall' ? dog.fx : dog.x; }
   function withFat(ctx, dog, fn) {
@@ -1796,7 +1796,7 @@
       if (document.body.classList.contains('pet-hidden') || document.body.classList.contains('pet-away')) return;   // v3.21.0：學習分頁時狗狗收起來
       const tg = ev.target;
       // 對話框、輸入框裡面不抓狗狗
-      if (tg && tg.closest && tg.closest('input, select, textarea, .modal-backdrop.open, #cloudOverlay, #whoToast, #puppyAsk, .bg-ov, .bg-here')) return;
+      if (tg && tg.closest && tg.closest('input, select, textarea, .modal-backdrop.open, #cloudOverlay, #whoToast, #puppyAsk, .bg-ov, .bg-here, .pp-fit')) return;
       if (covers(tg)) return;
       const pt = getPt(ev);
       // v3.21.1：狗狗畫在最上層，所以先看有沒有按到狗狗或玩具；都沒有才讓底下的按鈕正常運作
@@ -2046,8 +2046,8 @@
     tone: playTone
   };
 
-  // v3.142.0：坐在角落守候時最大只到 PEEK_MAX，才不會擋到題目；回來走動就恢復學生選的大小
-  const PEEK_MAX = 1.4;
+  // v3.144.0：坐在角落守候時最大只到原本的大小，才不會擋到題目；回來走動就恢復學生選的大小
+  const PEEK_MAX = 1.05;
   function syncScale() {
     const v = world.S = world.peekMode ? Math.min(world.baseS, PEEK_MAX) : world.baseS;
     if (!world.dog) return;
@@ -2137,7 +2137,7 @@
       }
       return n;
     },
-    // v3.15.0 寵物互動：📏 大小（1.05＝原本的大小）；v3.142.0：最大 2 倍（2.1）
+    // v3.15.0 寵物互動：📏 大小（1.05＝原本的大小）；v3.144.0：最大 2 倍（2.1）
     setScale(s) {
       world.baseS = clamp(Number(s) || 1.05, 0.5, 2.1);
       syncScale();
@@ -2146,10 +2146,19 @@
     getScale() {
       return world.baseS;
     },
-    // v3.142.0：胖瘦（1＝原本）
+    // v3.144.0：胖瘦（1＝原本）
     setFat(k) {
       world.fat = clamp(Number(k) || 1, 0.7, 1.4);
       return world.fat;
+    },
+    // v3.144.0：正在調大小時，寵物走到 x 旁邊去，不要擋到拉桿，也看得到自己變大變小
+    stepAside(left, right) {
+      const d = world.dog, half = 75 * world.S * fatOf();
+      if (!d || world.peekMode || d.busy() || d.x - half > right || d.x + half < left) return;
+      const x = right + half + 20;
+      if (x > world.W - 65 * world.S) return;   // 手機沒有地方可以讓
+      d.target = x;
+      d.setState('walk', 8);
     },
     getFat() {
       return fatOf();
