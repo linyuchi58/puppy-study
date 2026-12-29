@@ -1703,6 +1703,9 @@
     const pid = state.pets.current || 'dog:威爾斯柯基';
     // v3.116.0：🖼 我的立牌：表演才藝、被摸、吃東西時，左邊這一隻也跟著動
     const act = pid === 'standee' && window.PuppyStandee ? petAnim.act : null;
+    const fat = window.PuppyPetPlay ? window.PuppyPetPlay.fat() : 1;   // v3.142.0：胖瘦
+    ctx.save();
+    ctx.translate(110, 0); ctx.scale(fat, 1); ctx.translate(-110, 0);
     let moved = null;
     if (act) {
       const now = performance.now(), t = (now - act.t0) / 1000;
@@ -1712,6 +1715,7 @@
       act.last = now;
     }
     if (!moved) drawDogOnCanvas(ctx, 110, 108, 60, pid, curWear(), petAnim.mood, petAnim.bounce);
+    ctx.restore();
 
     // 飄動愛心
     petAnim.hearts.forEach(h => {
@@ -3926,6 +3930,7 @@
       useItem: k => useItem(k),
       setPlayTab: k => { playTab = k; renderPlayground(); },
       petSay: (msg, mood) => petSay(msg, mood || 'normal'),
+      redraw: () => drawPetStage(),
       maxDogLevel: () => maxDogLevel(),
       isPetUnlocked: pid => isPetUnlocked(pid),
       wearAction: (id, after) => wearAction(id, () => { after(); renderPlayground(); }),          // v3.22.0：衣櫃
@@ -4793,6 +4798,27 @@
           ok(state.settings.pet_size === '大' && Math.abs(PI.getScale() - 1.4) < 1e-6, '大小：選「大」狗狗變大，而且記下來');
           PP.click('size:中');
           ok(Math.abs(PI.getScale() - 1.05) < 1e-6, '大小：「中」回到原本大小');
+          {   // v3.142.0：累積 500 顆星開放自己調大小（最大 2 倍）和胖瘦
+            const vip0 = state.vip, t0 = state.totals, s0 = state.stars, near = (a, b) => Math.abs(a - b) < 1e-6;
+            delete state.vip; state.totals = Object.assign({}, t0, { stars_earned: 499 }); state.stars = 3;
+            PP.click('size');
+            const h1 = PP.grid(); PP.click('fit:s:5'); PP.click('fit:w:5');
+            ok(h1.includes('還差 1 顆') && !h1.includes('data-ppfit') && !state.settings.pet_fit && near(PI.getFat(), 1), '大小胖瘦：累積 499 顆還不能調，會說還差幾顆');
+            state.totals.stars_earned = 500;
+            const h2 = PP.grid();
+            for (let i = 0; i < 40; i++) { PP.click('fit:s:5'); PP.click('fit:w:5'); }
+            ok(h2.includes('data-ppfit="s"') && near(PI.getScale(), 2.1) && near(PI.getFat(), 1.4), '大小胖瘦：累積 500 顆開放（花掉也算），最大 2 倍、最胖 140%');
+            const pk = PI.isPeek(); PI.setPeek(true); const big = PI.getScale(); PI.setPeek(false);
+            ok(near(big, 2.1) && near(PI.getScale(), 2.1), '大小胖瘦：坐角落再回來，還是學生選的大小'); PI.setPeek(pk);
+            for (let i = 0; i < 60; i++) { PP.click('fit:s:-5'); PP.click('fit:w:-5'); }
+            ok(near(PI.getScale(), 0.63) && near(PI.getFat(), 0.7), '大小胖瘦：最小 60%、最瘦 70%');
+            PP.click('size:大');
+            ok(near(PI.getScale(), 1.4) && near(PI.getFat(), 0.7), '大小胖瘦：按「大」就用固定大小，胖瘦留著');
+            PP.click('fit:reset');
+            ok(!state.settings.pet_fit && near(PI.getScale(), 1.05) && near(PI.getFat(), 1), '大小胖瘦：可以變回原本的樣子');
+            state.totals = t0; state.stars = s0; if (vip0) state.vip = vip0;
+            PP.reset(); PP.apply();
+          }
           PP.click('mute');
           ok(state.settings.pet_mute === true && window.PUPPY_SOUND_OFF === true, '寵物靜音：打開後狗狗不出聲');
           PP.click('mute');

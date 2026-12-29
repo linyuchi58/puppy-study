@@ -134,6 +134,8 @@
     H: window.innerHeight,
     floor: window.innerHeight - 66,      // resize() 會重算
     S: 1.05,
+    baseS: 1.05,   // v3.142.0：學生選的大小；S 是現在真的在用的（坐角落時會縮小一點，不擋題目）
+    fat: 1,        // v3.142.0：胖瘦（1＝原本，畫的時候左右拉寬或變窄）
     t: 0,
     mouse: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5, down: false },
     particles: [],
@@ -1202,9 +1204,12 @@
     }
 
     // v3.21.1：手指用的寬鬆判定（整隻狗狗的範圍再放大一點，耳朵、腳、尾巴都算）
-    hitLoose(x, y) {
+    // v3.142.0：畫面上的位置換回「還沒變胖變瘦」的位置，再判斷有沒有按到
+    unfat(x) { const mx = petMidX(this); return mx + (x - mx) / fatOf(); }
+    hitLoose(x, y) { return this.hitLooseRaw(this.unfat(x), y); }
+    hitLooseRaw(x, y) {
       if (this.qq && this.qq.hit(x, y, 12 * world.S)) return true;   // v3.47.0：QQ龍比狗狗高，用畫出來的範圍判斷
-      if (this.hit(x, y) || this.hitHead(x, y)) return true;
+      if (this.hit(x, y) || this.hitHeadRaw(x, y)) return true;
       const S = world.S;
       const pts = Object.values(this.rendered);
       if (!pts.length) return false;
@@ -1214,7 +1219,8 @@
       return x >= x0 - pad && x <= x1 + pad && y >= y0 - pad - 10 * S && y <= Math.max(y1 + pad, this.y + 6 * S);
     }
 
-    hitHead(x, y) {
+    hitHead(x, y) { return this.hitHeadRaw(this.unfat(x), y); }
+    hitHeadRaw(x, y) {
       const S = world.S;
       if (this.qqHead) return Math.hypot(x - this.qqHead[0], y - this.qqHead[1]) <= 34 * S;   // v3.47.0：QQ龍的頭
       const [hx, hy] = this.rendered.head || [this.x, this.y - 60 * S];
@@ -1328,7 +1334,20 @@
     });
   }
 
-  function drawDogFull(ctx, dog, pid, acc) {
+  // v3.142.0：胖瘦。以寵物站的位置（被拎起時是抓的地方）為中心，左右拉寬或變窄；造型、裝飾、雨傘一起變，不會歪掉
+  const fatOf = () => world.fat || 1;
+  function petMidX(dog) { return dog.state === 'held' ? dog.hx : dog.state === 'fall' ? dog.fx : dog.x; }
+  function withFat(ctx, dog, fn) {
+    const k = fatOf();
+    if (k === 1) return fn();
+    const mx = petMidX(dog);
+    ctx.save();
+    ctx.translate(mx, 0); ctx.scale(k, 1); ctx.translate(-mx, 0);
+    try { return fn(); } finally { ctx.restore(); }
+  }
+  function drawDogFull(ctx, dog, pid, acc) { withFat(ctx, dog, () => drawDogBody(ctx, dog, pid, acc)); }
+
+  function drawDogBody(ctx, dog, pid, acc) {
     const S = world.S;
     const d = dog.dir;
     const fl = world.floor;
@@ -1612,13 +1631,14 @@
     const acc = appState && appState.pets && W ? W.worn(appState.pets) : null;   // v3.22.0：衣櫃 { head, face, neck }
     drawDogFull(ctx, world.dog, pid, acc);
     if (world.dog.state === 'fall' && pid.startsWith('dog:')) {
-      drawUmbrella(ctx, world.dog);
+      withFat(ctx, world.dog, () => drawUmbrella(ctx, world.dog));
     }
 
     // 4. 繪製玩具（皮球、飛盤、毛線球、潔牙骨）
     world.toys.forEach(t => {
       ctx.save();
-      ctx.translate(t.x, t.y);
+      const mx = petMidX(world.dog);
+      ctx.translate(t.carried ? mx + (t.x - mx) * fatOf() : t.x, t.y);   // 叼著的玩具跟著嘴巴
       ctx.rotate(t.rot);
       if (t.kind === 'ball') {
         drawSphere(ctx, 0, 0, t.r * S, '#ff5252');
@@ -1693,7 +1713,7 @@
     if (!world.peekMode && world.speech.timer > 0 && world.speech.text) {
       const [hx, hy] = world.dog.rendered.head || [world.dog.x, world.dog.y - 65 * S];
       const qt = world.dog.qqTop;   // v3.47.0：QQ龍比較高，對話框放在牠頭頂上
-      const bx = clamp(qt ? qt[0] : hx, 150, world.W - 150);
+      const mx = petMidX(world.dog), bx = clamp(mx + ((qt ? qt[0] : hx) - mx) * fatOf(), 150, world.W - 150);
       const by = Math.max(48, qt ? qt[1] - 30 * S : hy - 54 * S);
       ctx.save();
       ctx.font = 'bold 14px "Microsoft JhengHei UI", sans-serif';
@@ -1997,7 +2017,7 @@
   // ── 7.5 寵物作客（visit.js）：同一套畫法和動作，放到另一個小舞台上 ──
   // w＝那一隻自己的世界（舞台大小、地板、碗、3D 演員…）。借用時換上去，做完馬上換回來，走動的狗狗不受影響
   const STAGE_KEYS = ['W', 'H', 'floor', 'S', 't', 'mouse', 'particles', 'toys', 'bowl', 'buriedBone', 'fly', 'peekMode', 'speech', 'dog',
-    'c3dActors', 'qqLast', 'standeeMover', 'standeeLast', 'noShadow'];
+    'c3dActors', 'qqLast', 'standeeMover', 'standeeLast', 'noShadow', 'fat'];
   function onStage(w, fn) {
     const keep = {};
     STAGE_KEYS.forEach(k => { keep[k] = world[k]; world[k] = w[k]; });
@@ -2025,6 +2045,15 @@
     drop(w, vx) { onStage(w, () => { const d = world.dog; if (d.state !== 'held') return; d.fx = d.hx; d.fy = d.hy; d.fvx = clamp(vx, -6, 6); d.fvy = 2.5; d.setState('fall', 15); playTone('pop'); }); },
     tone: playTone
   };
+
+  // v3.142.0：坐在角落守候時最大只到 PEEK_MAX，才不會擋到題目；回來走動就恢復學生選的大小
+  const PEEK_MAX = 1.4;
+  function syncScale() {
+    const v = world.S = world.peekMode ? Math.min(world.baseS, PEEK_MAX) : world.baseS;
+    if (!world.dog) return;
+    world.dog.x = clamp(world.dog.x, Math.min(70 * v, world.W / 2), Math.max(world.W - 70 * v, world.W / 2));
+    if (!world.dog.busy()) world.dog.y = world.floor;
+  }
 
   // ── 8. 對外公開給 app.js 與互動按鈕呼叫的 API ──
   window.PuppyInteractive = {
@@ -2108,18 +2137,22 @@
       }
       return n;
     },
-    // v3.15.0 寵物互動：📏 大小（1.05＝原本的大小）
+    // v3.15.0 寵物互動：📏 大小（1.05＝原本的大小）；v3.142.0：最大 2 倍（2.1）
     setScale(s) {
-      const v = clamp(Number(s) || 1.05, 0.5, 2);
-      world.S = v;
-      if (world.dog) {
-        world.dog.x = clamp(world.dog.x, 70 * v, world.W - 70 * v);
-        if (!world.dog.busy()) world.dog.y = world.floor;
-      }
-      return v;
+      world.baseS = clamp(Number(s) || 1.05, 0.5, 2.1);
+      syncScale();
+      return world.baseS;
     },
     getScale() {
-      return world.S;
+      return world.baseS;
+    },
+    // v3.142.0：胖瘦（1＝原本）
+    setFat(k) {
+      world.fat = clamp(Number(k) || 1, 0.7, 1.4);
+      return world.fat;
+    },
+    getFat() {
+      return fatOf();
     },
     isPeek() {
       return world.peekMode;
@@ -2130,6 +2163,7 @@
     },
     togglePeek() {
       world.peekMode = !world.peekMode;
+      syncScale();
       if (world.peekMode && world.dog) {
         world.dog.x = clamp(world.W - 85 * world.S, 80, world.W - 80);
         world.dog.dir = -1;
