@@ -1395,6 +1395,13 @@ body {
 /* v3.21.0：學習活動分頁（英語、打字、心算、益智）收起狗狗區與走動的狗狗，題目區用滿整個寬度 */
 body.pet-hidden .pet-stage, body.pet-hidden #worldCanvas { display: none !important; }
 body.pet-hidden .layout { grid-template-columns: minmax(0, 1fr); }
+/* v3.122.0：寵物去同學家作客：變灰、不能動 */
+body.pet-away #worldCanvas { display: none !important; }
+body.pet-away #petCanvasWrap { filter: grayscale(1); opacity: .4; }
+body.pet-away .pet-actions, body.pet-away .pet-playground-box { filter: grayscale(1); opacity: .45; }
+.pet-away-note { margin: 4px 0 8px; padding: 8px 12px; border-radius: 14px; background: #fff6d6; color: #4a3b32; text-align: center; font-size: 16px; }
+.pet-away-note[hidden] { display: none; }
+.pet-away-note b, .pet-away-note span { display: block; }
 
 /* v3.21.1 數獨：每一列也要一樣高（整列空白時不會被壓扁） */
 .sd-grid { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
