@@ -1,9 +1,10 @@
 // 《汪汪小精靈 學習小伙伴》🎒 寵物作客（v3.119.0）
 // 學生甲秀出 QR Code（或 5 碼數字）→ 學生乙掃了，甲的寵物就到乙的平板玩 → 時間到，寵物自己回家，兩邊都不用再做什麼。
-//   ・不用網路、不經過伺服器：要用的資料都在 QR 或代碼裡。所以乙那邊發生的事（玩了什麼）不會傳回甲的平板。
+//   ・QR 不用網路：要用的資料都在裡面。乙那邊發生的事（玩了什麼）不會傳回甲的平板。
 //   ・QR 只有寵物代號、顏色、造型、裝飾、會哪些互動和隨機號碼；沒有姓名、座號、同步碼、照片。收到的內容一律用名單核對。
 //   ・沒有鏡頭的電腦（老師 12-29）：QR 旁邊有 5 碼數字，對方用輸入的也可以。
-//     5 碼只有十萬種，所以只放：哪一隻和顏色、玩多久、有沒有帶星星、是不是自己選比較短的；帽子、配件、客人會的才藝只有掃 QR 才會跟著去。
+//     v3.125.0（老師 12-29：「不可以都通用嗎？」「都是隨時都有網路沒錯」）：有網路時，把 QR 的內容放上雲端（Code.gs 第 16 版 vzPut／vzGet，只在快取，最多 1 小時），
+//     打 5 碼就拿到和 QR 一樣的內容，帽子、配件、客人會的才藝都會跟著去。連不上雲端時改用「不連網的 5 碼」：只有十萬種，所以只放哪一隻和顏色、玩多久、有沒有帶星星、是不是自己選比較短的。
 //   ・門檻（老師 12-29）：累積經驗值超過 NEED_XP 才能用。
 //   ・互動越努力越多：Scratch 積木教室每完成 1 章多 1 種（9 種），另外 10 種創意各有自己的條件（SKILLS）。
 //   ・時間（v3.122.0）：每次 BASE_SEC 秒，每學會 STEP_N 種創意 +STEP_SEC 秒，最長 DAY_SEC 秒。去作客、招待同學每天各自合計最多 DAY_SEC 秒。
@@ -476,6 +477,22 @@
     };
   }
   const GO_LEN = 5;   // 代碼：5 碼數字
+  // ── ☁️ 5 碼通用（v3.125.0）：放上去 put、拿回來 get。連不上會丟出錯誤；雲端有回答就回傳它的答案 ──
+  const cloud = {
+    async post(body, ms) {
+      const url = (window.PUPPY_CLOUD || {}).scriptUrl, ctl = typeof AbortController === 'function' ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), ms);
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', signal: ctl ? ctl.signal : undefined });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      } finally { clearTimeout(t); }
+    },
+    put: (c, k, d) => cloud.post({ a: 'vzPut', c, k, d }, 9000),
+    get: code => cloud.post({ a: 'vzGet', code }, 12000)
+  };
+  let noCloud = false;   // 老師的雲端還沒更新：這次打開網頁就不再試，馬上用不連網的 5 碼
+  const TEST = /[?&](selftest|apptest)=1/.test(location.search);   // 自動測試不連真的雲端
+  const net = () => (TEST || noCloud || !(window.PUPPY_CLOUD || {}).scriptUrl ? null : cloud);
   const tripId = n => n.toString(36).padStart(2, '0');                       // 出門的號碼：0～127
   const newTrip = used => { let id; do id = tripId(Math.floor(Math.random() * 128)); while (has(used, id)); return id; };
   function newId() {
@@ -912,7 +929,7 @@
       else if (!this.party) return;
       else if (v === 'stop') { this.party.left = Math.min(this.party.left, BYE_SEC); this.party.o.bye = '示範到這裡，|我要回去了！'; } else if (v.startsWith('a:')) { this.party.want(v.slice(2)); this.buttons(); }
     }
-    codeHtml() { return `<p class="vz-code">代碼 <b>${this.code || ''}</b></p>`; }
+    codeHtml() { return '<p class="vz-code" aria-live="polite">代碼 <b></b><small></small></p>'; }
     // ── 輸入代碼：畫面上有按鍵，用滑鼠、手指都可以；電腦鍵盤直接打也行（不管是不是中文輸入法）──
     typing() {
       this.typed = ''; this.need = GO_LEN; this.small(true);
@@ -924,23 +941,34 @@
     typedShow() { const e = this.$('.vz-typed'); if (e) e.innerHTML = Array.from({ length: this.need }, (_, i) => `<i>${this.typed[i] || ''}</i>`).join(''); }
     key(c) {   // 打滿就自己送出；打錯可以退格改
       if (!this.need || !this.$('.vz-typed')) return false;
+      if (this.asking) return true;   // 正在問雲端，等一下
       if (c === '<') this.typed = this.typed.slice(0, -1);
       else if (/^\d$/.test(c) && this.typed.length < this.need) this.typed += c; else return false;
       this.typedShow();
       if (this.typed.length === this.need && c !== '<') {
         const r = this.o.codec.readCode(this.typed);
-        if (!r) this.msg('代碼不對，或是以前的代碼。檢查一下，按「退一格」改。'); else this.accept(r);
+        if (r) this.accept(r); else this.ask(this.typed);
       }
       return true;
     }
     untype() { this.home(''); }
+    async ask(code) {   // 不是不連網的 5 碼 → 問雲端
+      const N = this.o.net, el = this.$('.vz-typed'), wrong = '代碼不對，或是以前的代碼。檢查一下，按「退一格」改。';
+      if (!N) { this.msg(wrong); return; }
+      this.asking = true; this.msg('正在找同學的寵物……');
+      let a = null; try { a = await N.get(code); } catch (e) { a = null; }
+      this.asking = false;
+      if (!this.el.isConnected || this.mode !== 'home' || this.$('.vz-typed') !== el) return;   // 已經按了「不輸入了」或關掉畫面
+      const r = a && a.ok ? this.o.codec.read(a.d) : null;
+      if (r) this.accept(r); else this.msg(a ? wrong : '現在連不上網路。請按「退一格」再打一次，或是掃同學的 QR Code。');
+    }
     // ── 甲：打包行李 → QR ──
     send() {
       const max = Math.min(staySec(this.store.list()), this.store.outLeft());
       if (max < BASE_SEC || this.mode !== 'home') return;
       if (this.store.vip()) { const d = this.store.day(); if (Object.keys(d.trips).length > 90) { d.trips = {}; d.codes = {}; } }   // 一天可以去很多次，號碼用完重來
       const pick = []; for (let n = BASE_SEC; n <= max; n += STEP_SEC) pick.push(n);   // 最多 5 種：1 分鐘到 3 分鐘
-      this.mode = 'send'; this.small(true); this.trip = { id: newTrip(this.store.day().trips), star: false, sec: Math.min(BASE_SEC, max) };
+      this.mode = 'send'; this.small(true); this.trip = { id: newTrip(this.store.day().trips), star: false, sec: Math.min(BASE_SEC, max), net: !!this.o.net, k: newId() + newId() };
       this.head('請同學掃 QR Code，或輸入代碼'); this.st.act(this.st.host, 'happy', 3); this.st.say(this.st.host, '行李收好了，出發！', 3);
       this.panel.innerHTML = `<div class="vz-qrbox"><div class="vz-qrs"><div class="vz-qr"></div>${this.codeHtml()}</div><div class="vz-side">
         ${pick.length > 1 ? `<div class="vz-secs" role="group" aria-label="去玩多久"><span>去玩多久</span>${pick.map(n => `<button type="button" class="vz-b sec" data-v="s:${n}">${mins(n)}</button>`).join('')}</div>` : `<p>這次去玩 <b>${mins(max)}</b>。</p>`}
@@ -954,13 +982,32 @@
       if (v === 'gift' && this.canGive()) T.star = !T.star;
       if (v.startsWith('s:')) T.sec = +v.slice(2);
       const x = { vid: this.store.vid(), sec: T.sec, mask: maskOf(this.store.list()), star: T.star, short: T.sec < staySec(this.store.list()) };
-      this.qr = this.o.codec.go(T.id, this.my, x); this.code = this.o.codec.goCode(this.my, x);
-      d.codes[this.code] = 1; this.store.save();   // 記住自己開的，不能打在自己的電腦上
-      this.$('.vz-code b').textContent = this.code;
+      this.qr = this.o.codec.go(T.id, this.my, x); T.weak = this.o.codec.goCode(this.my, x);
+      if (T.net) this.upload(T); else this.showCode(T.weak);
       this.$('.vz-qr').innerHTML = qrSvg(this.qr);
       const b = this.panel.querySelector('[data-v=gift]');
       b.setAttribute('aria-pressed', T.star); b.textContent = !this.canGive() ? '⭐ 今天已經送過了' : T.star ? '⭐ 帶著一顆星星' : '⭐ 順便送一顆星星';
       this.panel.querySelectorAll('.sec').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 's:' + T.sec));
+    }
+    showCode(code, full) {   // full＝和 QR 一樣，帽子和才藝都會跟著去
+      this.code = code;
+      if (code && !full) { this.store.day().codes[code] = 1; this.store.save(); }   // 記住自己開的，不能打在自己的電腦上
+      this.$('.vz-code b').textContent = code || '·····';
+      this.$('.vz-code small').textContent = !code ? '號碼準備中……' : full ? '' : '帽子、配件和才藝要掃 QR Code 才會跟著去';
+    }
+    async upload(T) {   // 把 QR 的內容放上雲端；放好了才秀號碼，改時間、改星星時號碼不變
+      this.showCode('');
+      T.dirty = true; if (T.busy) return;
+      T.busy = true;
+      const here = () => this.mode === 'send' && this.trip === T;
+      while (T.dirty && T.net && here()) {
+        T.dirty = false;
+        const c = T.code ? [T.code] : []; while (c.length < 6) { const s = String(Math.floor(Math.random() * 1e5)).padStart(GO_LEN, '0'); if (!this.o.codec.readCode(s)) c.push(s); }   // 避開不連網的 5 碼
+        let a = null; try { a = await this.o.net.put(c, T.k, this.qr); } catch (e) { a = null; }
+        if (a && a.ok && c.includes(a.code)) T.code = a.code; else { T.net = false; if (a && a.err === 'bad_action') noCloud = true; }
+      }
+      T.busy = false;
+      if (here()) this.showCode(T.net ? T.code : T.weak, T.net);
     }
     depart() {   // 甲：寵物出門
       if (this.mode !== 'send') return;
@@ -1180,7 +1227,7 @@
     el.className = 'vz-full'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '寵物作客');
     el.innerHTML = `<div class="vz-bar"><b>🐾 寵物作客</b><button type="button" class="vz-b soft" data-close>關閉</button></div><div class="vz-body"><div class="vz-app"></div><aside class="vz-book"></aside></div>`;
     document.body.append(el);
-    const home = site.home ? site.home() : null, app = new App(el.querySelector('.vz-app'), { home, codec: site.codec, store: site.store, list: site.list, onHome: h => { el.querySelector('.vz-book').innerHTML = bookHtml(site.store, h); }, room: 'green', claw: () => { close(); site.clawOpen(); }, pet: site.look(), nameOf: site.nameOf, scan: () => scan(site.codec) });
+    const home = site.home ? site.home() : null, app = new App(el.querySelector('.vz-app'), { home, codec: site.codec, store: site.store, list: site.list, onHome: h => { el.querySelector('.vz-book').innerHTML = bookHtml(site.store, h); }, room: 'green', net: net(), claw: () => { close(); site.clawOpen(); }, pet: site.look(), nameOf: site.nameOf, scan: () => scan(site.codec) });
     el.querySelector('.vz-book').innerHTML = bookHtml(site.store, home);
     const b = box = { el, app, was, raf: 0, last: performance.now(), key: ev => {
       if (document.querySelector('.vz-cam')) return;
@@ -1232,7 +1279,7 @@
 .vz-msg{margin:8px 2px;min-height:1.6em;font-weight:700}.vz-day{margin:4px 2px 0;font-size:15px}
 .vz-qrbox{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:center}
 .vz-qr{max-width:min(330px,36vh);width:100%;box-sizing:border-box;margin:0 auto;background:#fff;border:6px solid #2fa86b;border-radius:16px;overflow:hidden}.vz-qr svg{display:block;width:100%;height:auto}
-.vz-qrs{min-width:0}.vz-code{margin:8px 0 0;text-align:center}.vz-code b{display:block;font:700 44px/1.2 Consolas,Menlo,"Roboto Mono",monospace;letter-spacing:.14em;white-space:nowrap}
+.vz-qrs{min-width:0}.vz-code{margin:8px 0 0;text-align:center}.vz-code small{display:block;color:#7a6250;font-size:15px;line-height:1.4}.vz-code b{display:block;font:700 44px/1.2 Consolas,Menlo,"Roboto Mono",monospace;letter-spacing:.14em;white-space:nowrap}
 .vz-typed{display:flex;gap:5px;justify-content:center;margin:4px 0 12px}.vz-typed i{font:700 26px/46px Consolas,Menlo,"Roboto Mono",monospace;flex:0 1 40px;min-width:0;height:46px;text-align:center;border-radius:10px;background:#fff6d6;box-shadow:inset 0 0 0 2px #f5b301}
 .vz-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 auto 12px;max-width:520px}.vz-b.key{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);min-height:54px;padding:2px;font-size:24px}
 .vz-side{display:grid;gap:10px}.vz-side p{margin:0}.vz-secs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.vz-secs span{grid-column:1/-1;font-weight:700}.vz-secs .vz-b{min-height:48px;padding:4px 0;font-size:15.5px}
@@ -1251,7 +1298,7 @@
 
   window.PuppyVisit = {
     mount, open, close, tile, locked, awayLeft: () => (site ? site.store.awayLeft() : 0), isOpen: () => !!box,
-    App, Stage, Party, makeStore, makeCodec, qrSvg, bookHtml, css, skills, maskOf, staySec, ACTS, PLAY, DUR, TALK, today, giftHtml, settle: () => (site && !box ? site.store.settle() : null),
+    App, Stage, Party, makeStore, makeCodec, qrSvg, bookHtml, css, skills, maskOf, staySec, ACTS, PLAY, DUR, TALK, today, cloud, giftHtml, settle: () => (site && !box ? site.store.settle() : null),
     K: { BASE_SEC, STEP_SEC, DAY_SEC, HOME_SEC, NEED_XP, LUCK, IDEAS },
     _t: { app: () => box && box.app, scan, readPhoto, engine, site: () => site, shift: n => { dayShift = n; } }
   };
