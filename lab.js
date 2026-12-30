@@ -122,6 +122,7 @@
     }
     else if (api.petSay) api.petSay(`🎉 ${lv.name}過關！`);
     if (r.note) r.note = r.note.replace('益智挑戰的經驗值', '益智挑戰＋實驗室的經驗值');
+    try { if (window.PuppyCurl && host && host.label === '數學教室') window.PuppyCurl.learn('lab:' + lv.id); } catch (e) { /* 忽略 */ }   // v3.148.0：🥌 冰壺大師
     try { if (window.PuppyPlaytime) { const L2 = LABS.find(x => x.id === sel); window.PuppyPlaytime.earn('lab:' + lv.id, `${host ? host.label : '實驗室'}：${lv.name}`, { gr: L2 && L2.gr }); } } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間；v3.55.0：gr＝這個實驗室約幾年級
     if (zh && window.PuppyGacha) { try { r.gacha = window.PuppyGacha.onPass(lv.id, first, lv.stars); } catch (e) { /* 扭蛋出錯不影響過關 */ } }
     return r;

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.147.1';
-  const APP_BUILD = '20261230-5';
+  const APP_VERSION = 'v3.148.0';
+  const APP_BUILD = '20261231-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1108,6 +1108,7 @@
     if (window.PuppyStory && window.PuppyStory.isOpen()) return true;
     if (window.PuppyGift && window.PuppyGift.isOpen()) return true;
     if (window.PuppyClaw && window.PuppyClaw.isOpen()) return true;
+    if (window.PuppyCurl && window.PuppyCurl.isOpen()) return true;   // v3.148.0
     if (window.PuppyVisit && window.PuppyVisit.isOpen()) return true;   // v3.119.0
     if (window.PuppyGacha && window.PuppyGacha.isOpen()) return true;   // v3.99.0
     if (window.PuppyBug && window.PuppyBug.isOpen()) return true;   // v3.101.0
@@ -4000,6 +4001,7 @@
   }
   // v3.10.0：🧮 心算挑戰（v3.45.0 分頁改名「數學教室」）
   if (window.PuppyMath) {
+    if (window.PuppyCurl) window.PuppyCurl.mount({ getState: () => state, save: () => saveState(), award: (xp, stars, subj, text, path) => award(xp, stars, subj, text, path) });   // v3.148.0：🥌 冰壺大師
     window.PuppyMath.mount(document.getElementById('tab-math'), {
       getState: () => state,
       save: () => saveState(),
@@ -4373,6 +4375,7 @@
   if (window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) switchTab('typing');
   else if (window.PuppyExams && window.PuppyExams.want()) openExam(window.PuppyExams.want());   // v3.136.0：#exam=paint 直接打開檢定
   else if (window.PuppyZi && window.PuppyZi.want()) openZi();
+  else if (window.PuppyCurl && window.PuppyCurl.want()) { if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip(); switchTab('math'); window.PuppyCurl.open(true); }   // v3.148.0：老師試玩
   else goTab(location.hash === '#typing' ? 'typing' : (window.PuppyToday ? 'today' : 'english'));
   const START_TAB = activeTab;
   setInterval(() => { tickFullness(); updatePetSidebar(); }, 60000);
@@ -6047,6 +6050,14 @@
         const ZB = window.PuppyZhBpmf._t, ZI = window.PuppyZhIdiom._t;
         ok(ZB.checkAll() && window.PuppyZhBpmf.LEVELS.length === 21, '國語教室・注音王國：37 個符號（聲 21、介 3、韻 13）、筆畫數和教育部一樣、每個例子真的有那個符號、22 個結合韻、二拼三拼、四個聲調和易混音的音都在國語音節表裡、題目選項不重複；21 關' + (ZB.errs.length ? '：' + ZB.errs.join('、') : ''));
         ok(ZI.checkAll() && window.PuppyZhIdiom.LEVELS.length === 13 && ZI.STY.length === 10, '國語教室・成語學堂：成語不重複、都是四個字、注音正確對應、例句沒有洩漏答案、10 個故事都有四幕和「這個故事告訴我們」、接龍首尾相接、填字題夠用、題目選項不重複；13 關' + (ZI.errs.length ? '：' + ZI.errs.join('、') : ''));
+        {   // v3.148.0：冰壺大師
+          const CU = window.PuppyCurl, CT = CU._t, keep = JSON.stringify(state.curl || null), s0 = state.stars, td = todayStr(); state.curl = {};
+          CU.learn('math:a', {}); CU.learn('math:a', {}); CU.learn('math:b', { easy: true }); CU.learn('math:c', { fast: true }); const c1 = CT.need().n === 1; CU.learn('kit:b'); CU.learn('area:c'); const c2 = CU.tickets().length === 0 && /再認真做 10 分鐘/.test(CU.bannerHtml());
+          state.curl.days[td].ms = 6e5; CT.check(); CT.check(); const c3 = CU.tickets().join() === td && /data-curl-open/.test(CU.bannerHtml()); document.querySelectorAll('.cu-toast').forEach(e => e.remove());
+          state.curl.t[td] = 2; const c4 = CU.open() === false && !CT.check() && /明天再來/.test(CU.bannerHtml()); const old = new Date(Date.now() - 15 * 864e5), od = `${old.getFullYear()}-${String(old.getMonth() + 1).padStart(2, '0')}-${String(old.getDate()).padStart(2, '0')}`; state.curl.t[od] = 0; const c5 = !CU.tickets().length, er = CT.checkAll();
+          ok(c1 && c2 && c3 && c4 && c5 && !er.length && state.stars === s0, '冰壺大師：3 門不同的課＋10 分鐘送 1 次、每天 1 次、太簡單和太快不算、14 天過期；0～8 分都推得到、太遠會掉、刷冰會變遠' + (er.length ? '：' + er.join('、') : ''));
+          if (keep === 'null') delete state.curl; else state.curl = JSON.parse(keep); saveState();
+        }
         const ZQ = window.PuppyZi._t;   // v3.147.0：生字小偵探
         ok(ZQ.checkAll() && window.PuppyZi.LEVELS.length === 18 && Object.keys(ZQ.C).length === 293 && ZQ.LS.reduce((n, l) => n + l.c.length, 0) === 305, '國語教室・生字小偵探：翰林四上、翰林五上、南一五上第 7～12 課共 18 課，每個字都有注音、句子和兩個不同的錯字，句子沒有洩漏答案，老師的網址可以還原範圍；18 關' + (ZQ.errs.length ? '：' + ZQ.errs.join('、') : ''));
         const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
