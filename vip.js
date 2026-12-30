@@ -14,6 +14,10 @@
   const TRIES_PER_DAY = 10;
 
   let api = null;
+  // v3.151.0（老師 12-31 07:03）：輸入過 VIP 碼、而且星星超過 DEMO_STARS 的老師帳號，冰壺、夾娃娃機、扭蛋機不限次數，方便展示。
+  //   以後做「要有機會才能玩」的新遊戲，都要看 window.PuppyDemo.on()：不限次數、獎品只顯示，不寫進紀錄（星星、道具、裝飾、次數都不變）。
+  const DEMO_STARS = 9000;
+  window.PuppyDemo = { on: () => { try { const s = api && api.getState(); return !!(s && s.vip && s.vip.on && (+s.stars || 0) > DEMO_STARS); } catch (e) { return false; } }, NOTE: '老師展示，不加進紀錄' };
   let lastMsg = '';   // 解鎖後畫面會重畫，訊息留到新畫面再顯示
 
   function norm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.150.1';
-  const APP_BUILD = '20261231-4';
+  const APP_VERSION = 'v3.151.0';
+  const APP_BUILD = '20261231-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6167,6 +6167,15 @@
         const src = window.PuppyClaw._t.use(), l2 = window.PuppyClaw.bugLeft(); window.PuppyClaw._t.win(['item', 'ball', 1], src);
         const mg = window.PuppyMerge.merge({ bug: { got: { ba: 1 }, sent: { ba: 2 } }, claw: { bd: 1 } }, { bug: { got: { ba: 1, bb: 1 }, sent: { ba: 1 } }, claw: {} });
         ok(!a0 && g1 === g0 + 2 && c1 === 2 && l1 === 99 && src === 'bg|1' && l2 === 2 && window.PuppyClaw.bugLeft() === 1 && Object.keys(mg.bug.got).length === 2 && mg.bug.sent.ba === 2 && mg.claw.bd === 1, '回報問題的獎勵：每件多 1 次扭蛋、1 張夾到為止的娃娃機，夾到才用掉，同步不會重複送');
+        {   // v3.151.0：老師展示（VIP＋星星超過 9000）：三台不限次數，什麼紀錄都不改；星星不夠或沒有 VIP 就照平常
+          const kv = state.vip, ks = state.stars, CW = window.PuppyClaw, GA = window.PuppyGacha, CU = window.PuppyCurl, snap = () => JSON.stringify([state.claw, state.gacha, state.curl, state.stars, state.xp_total, state.pets, state.gift || null, state.totals, state.bi]);
+          state.bug = { got: {}, sent: {} }; state.claw = {}; state.gacha = {}; GA.cardHtml(); CW.left(); CU.bannerHtml();
+          state.vip = { on: true }; state.stars = 9000; const v1 = !window.PuppyDemo.on() && CW.left() === 0; state.vip = { on: false }; state.stars = 9999; const v2 = !window.PuppyDemo.on(); state.vip = { on: true }; const b0 = snap();
+          const src9 = CW._t.use(), w9 = ['star', 'item', 'wear'].map((k, i) => CW._t.win([k, ['gold', 'can', ''][i], 1], src9)), d9 = Array.from({ length: 40 }, () => GA._t.draw()), v3 = CW.left() === 99 && src9 === 'vip|1' && w9.every(t => /不加進紀錄/.test(t)) && d9.every(Boolean) && GA.left() === 99;
+          const o9 = CU.open(); let g9 = CU._t.game(); g9.launch(1.8, 0); for (let i = 0; i < 4000 && g9.g.st === 'slide'; i++) g9.upd(0.05); CU.close(); const v4 = o9 && /老師展示/.test(CU.bannerHtml() + CW.bannerHtml() + GA.cardHtml()) && b0 === snap();
+          ok(v1 && v2 && v3 && v4, '老師展示：VIP 而且星星超過 9000，冰壺、娃娃機、扭蛋機不限次數，不改任何紀錄' + [v1, v2, v3, v4].map((v, i) => (v ? '' : ' v' + (i + 1))).join(''));
+          if (kv === undefined) delete state.vip; else state.vip = kv; state.stars = ks;
+        }
         {   // v3.150.0：新的回報獎勵：3 次、夾到就停、沒有扭蛋；舊的照舊
           const CW = window.PuppyClaw; state.bug = { got: { ba: 1, bn: 2, bo: 2 }, sent: {} }; state.claw = { bd: 1 }; state.gacha = {};
           const q1 = !CW.bugOn() && CW.bug3() === 3 && CW.left() === 3 && window.PuppyGacha.left() === g0 + 1, u1 = CW._t.use(), q2 = CW.bug3() === 2; CW._t.win(['item', 'ball', 1], u1); const q3 = u1 === 'bn|bn' && CW.bug3() === 3 && CW.caught() === 0; CW._t.use(); CW._t.use(); const u2 = CW._t.use();

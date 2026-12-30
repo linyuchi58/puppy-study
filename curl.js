@@ -33,7 +33,7 @@
   const wrote = () => { const b = api.getState().bi, c = data(); return Math.max(0, (b && +b.s || 0) - (+c.w || 0)); };
   const need = () => { const d = day(); return { w: Math.min(NEED_W, wrote()), n: Math.min(NEED_N, Object.keys(d.k).length), min: Math.min(NEED_MIN, Math.floor(d.ms / 60000)), got: data().t[today()] !== undefined }; };
   function check() {
-    const x = need(); if (x.got || x.n < NEED_N || x.min < NEED_MIN || x.w < NEED_W) return false;
+    if (showOn()) return false; const x = need(); if (x.got || x.n < NEED_N || x.min < NEED_MIN || x.w < NEED_W) return false;
     data().t[today()] = 0; data().w = (+data().w || 0) + NEED_W; api.save(); toast(); refresh(); return true;
   }
   // 完成一關：math.js、mathkit.js、area.js、lab.js（對稱工坊）呼叫
@@ -41,7 +41,7 @@
     if (!api || !key || (opt && (opt.easy || opt.fast))) return;
     day().k[String(key)] = 1; api.save(); check(); refresh();
   }
-  const working = () => { const t = document.getElementById('tab-math'), M = window.PuppyMath; return !document.hidden && !!t && t.offsetParent !== null && !!M && M._t && !['home', 'result'].includes(M._t.view()) && Date.now() - lastAct < IDLE; };
+  const working = () => { if (showOn()) return false; const t = document.getElementById('tab-math'), M = window.PuppyMath; return !document.hidden && !!t && t.offsetParent !== null && !!M && M._t && !['home', 'result'].includes(M._t.view()) && Date.now() - lastAct < IDLE; };
   function tick() {
     if (!api || ov || !working()) return;
     const d = day(); if (data().t[today()] !== undefined) return;
@@ -52,8 +52,10 @@
     addStyle(); const b = document.createElement('button'); b.type = 'button'; b.className = 'cu-toast'; b.innerHTML = '🥌 <b>太認真了！送你一次冰壺大師！</b><br><small>先把這一題做完，再到數學教室最上面推冰壺</small>';
     b.onclick = () => b.remove(); document.body.appendChild(b); snd.fanfare(); clearTimeout(toastT); toastT = setTimeout(() => b.remove(), 7000);
   }
+  const showOn = () => !!(window.PuppyDemo && window.PuppyDemo.on());   // v3.151.0：👑 老師展示：不限次數，不給星星、不寫進紀錄
   function bannerHtml() {
     if (!api) return ''; addStyle();
+    if (showOn()) return `<div class="cu-ban"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師（👑 老師展示）</b>　不限次數，隨時可以推。星星只顯示，不加進紀錄。<small class="cu-rule">學生的條件：① 同一天在數學教室完成 ${NEED_N} 門不同的課　② 認真做滿 ${NEED_MIN} 分鐘　③ 國語教室「筆順小教練」得到 ${NEED_W} 顆星（可以分好幾天存）。每天最多 1 次，${KEEP} 天內要用掉。</small></div><button type="button" class="btn btn-orange cu-go" data-curl-open>🥌 推冰壺！</button></div>`;
     const x = need(), n = tickets().length;
     const best = data().n ? `<small>推過 ${data().n} 次，最高 ${data().best || 0}⭐</small>` : '';
     const go = n ? `<button type="button" class="btn btn-orange cu-go" data-curl-open>🥌 推冰壺！${n > 1 ? `（還有 ${n} 次）` : ''}</button>` : '';
@@ -248,14 +250,15 @@
 
   // ── 視窗 ──
   function close() { if (!ov) return; if (G) G.stop(); G = null; ov.remove(); ov = null; document.body.classList.remove('cu-on'); try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } refresh(); }
+  // demo＝true：網址 #curl=demo，一直試推；'show'：老師展示，試推、正式推都和學生一樣，只是不寫紀錄
   function open(demo) {
-    if (!api || ov) return false; const tk = demo ? null : tickets()[0]; if (!demo && !tk) return false;
+    if (!api || ov) return false; if (!demo && showOn()) demo = 'show'; const show = demo === 'show', tk = demo ? null : tickets()[0]; if (!demo && !tk) return false;
     addStyle(); const ice = iceOf(today()), D = data(); let real = !demo && D.t[tk] >= 1;
     ov = document.createElement('div'); ov.className = 'cu-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '冰壺大師');
     ov.innerHTML = '<canvas class="cu-cv" id="cuCv"></canvas><div class="cu-top"><b class="cu-name">🥌 冰壺大師</b><span class="cu-ice" id="cuIce"></span><button type="button" class="cu-x" id="cuX">✕ 離開</button></div><div class="cu-say" id="cuSay" role="status"></div><div class="cu-end" id="cuEnd" hidden></div>';
     document.body.appendChild(ov); document.body.classList.add('cu-on'); const q = s => ov.querySelector(s), me = ov, say = h => { if (ov === me) q('#cuSay').innerHTML = h; };
     q('#cuIce').innerHTML = `今天的冰面：<b>${ice.name}</b>（${ice.tip}），${ice.curve}`; q('#cuX').onclick = close;
-    const aim = () => say(`${real ? '<b class="cu-real">正式推！</b>' : `<b class="cu-try">${demo ? '老師試玩，不給星星' : '試推，不算分'}</b>`} 按住冰壺<b>往前推，放開</b>！推得越快，滑得越遠。`);
+    const aim = () => say(`${real ? '<b class="cu-real">正式推！</b>' : `<b class="cu-try">${demo && !show ? '老師試玩，不給星星' : '試推，不算分'}</b>`} 按住冰壺<b>往前推，放開</b>！推得越快，滑得越遠。`);
     const cb = {
       weak: () => say('按住冰壺，<b>快快往前推</b>再放開！'),
       push(pw) { if (!demo) { const d = data(); if (real) { d.t[tk] = 2; d.n = (d.n || 0) + 1; } else d.t[tk] = Math.max(1, d.t[tk] || 0); api.save(); } say(`力道 <b>${pw}</b>　🧹 用手指<b>左右快速刷</b>，冰壺會滑得更遠、更直！`); },
@@ -263,8 +266,8 @@
       done(r) {
         const dy = r.y - YC, far = Math.abs(dy) < 0.35 ? '前後剛剛好' : dy < 0 ? `短了 ${Math.abs(dy).toFixed(1)} 公尺，要<b>推快一點</b>或多刷冰` : `多了 ${dy.toFixed(1)} 公尺，要<b>推慢一點</b>`, side = Math.abs(r.x) < 0.35 || r.y < 0 ? '' : `，偏${r.x < 0 ? '左' : '右'} ${Math.abs(r.x).toFixed(1)} 公尺`;
         const e = q('#cuEnd'); e.hidden = false; const more = demo ? 1 : tickets().length;
-        e.innerHTML = real ? `<div class="cu-big">${r.score ? '⭐'.repeat(r.score) : r.fell ? '🛟' : '💨'}</div><h3>${r.score ? `得到 ${r.score} 顆星！` : r.fell ? '冰壺掉進海裡，0 分' : '沒有停在圈圈裡，0 分'}</h3><p>${r.score === 8 ? '正中紅心！你就是冰壺大師！' : far + side}</p><div class="cu-row">${more ? '<button type="button" class="cu-b" id="cuNext">再推一次 🥌</button>' : ''}<button type="button" class="cu-b soft" id="cuOk">${r.score ? '收下星星' : '回數學教室'}</button></div>` : `<h3>試推：${r.fell ? '掉下去了！' : r.score ? `如果是正式的，就是 ${r.score}⭐` : '停在圈外'}</h3><p>${r.fell ? (Math.abs(r.x) > XW ? '從旁邊掉下去了，要<b>推直一點</b>' : '太用力了，要<b>推慢一點</b>') : far + side}</p><div class="cu-row"><button type="button" class="cu-b" id="cuNext">${demo ? '再試一次' : '正式推！'} 🥌</button></div>`;
-        const nx = q('#cuNext'), ok = q('#cuOk'); if (ok) ok.onclick = close; if (nx) { nx.onclick = () => { if (real) { close(); open(); return; } if (!demo) real = true; e.hidden = true; G.reset(r.fell ? null : { x: r.x, y: r.y }); aim(); }; nx.focus(); }
+        e.innerHTML = real ? `<div class="cu-big">${r.score ? '⭐'.repeat(r.score) : r.fell ? '🛟' : '💨'}</div><h3>${r.score ? `得到 ${r.score} 顆星！${show ? '（老師展示，不加進紀錄）' : ''}` : r.fell ? '冰壺掉進海裡，0 分' : '沒有停在圈圈裡，0 分'}</h3><p>${r.score === 8 ? '正中紅心！你就是冰壺大師！' : far + side}</p><div class="cu-row">${more ? '<button type="button" class="cu-b" id="cuNext">再推一次 🥌</button>' : ''}<button type="button" class="cu-b soft" id="cuOk">${show ? '結束展示' : r.score ? '收下星星' : '回去'}</button></div>` : `<h3>試推：${r.fell ? '掉下去了！' : r.score ? `如果是正式的，就是 ${r.score}⭐` : '停在圈外'}</h3><p>${r.fell ? (Math.abs(r.x) > XW ? '從旁邊掉下去了，要<b>推直一點</b>' : '太用力了，要<b>推慢一點</b>') : far + side}</p><div class="cu-row"><button type="button" class="cu-b" id="cuNext">${demo && !show ? '再試一次' : '正式推！'} 🥌</button></div>`;
+        const nx = q('#cuNext'), ok = q('#cuOk'); if (ok) ok.onclick = close; if (nx) { nx.onclick = () => { if (real) { close(); open(show ? 'show' : undefined); return; } if (!demo || show) real = true; e.hidden = true; G.reset(r.fell ? null : { x: r.x, y: r.y }); aim(); }; nx.focus(); }
       }
     };
     G = game(q('#cuCv'), ice, cb); aim(); return true;
