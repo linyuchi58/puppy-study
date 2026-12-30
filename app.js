@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.149.0';
-  const APP_BUILD = '20261231-2';
+  const APP_VERSION = 'v3.150.0';
+  const APP_BUILD = '20261231-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3759,7 +3759,13 @@
     switchTab('mandarin'); window.PuppyMandarin.open('zi'); window.PuppyZi.fromLink();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
   }
-  window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); else { openZi(); if (window.PuppyCurl && window.PuppyCurl.want()) window.PuppyCurl.open(true); if (window.PuppyStroke && window.PuppyStroke.want()) window.PuppyStroke.open(); } });
+  function openBi() {   // v3.150.0
+    if (document.body.classList.contains('ty-exam') || window.PuppyStroke.isOpen()) return;
+    if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip();
+    window.PuppyStroke.fromLink(); switchTab('mandarin'); window.PuppyMandarin.open('bi');
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
+  }
+  window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); else { openZi(); if (window.PuppyCurl && window.PuppyCurl.want()) window.PuppyCurl.open(true); if (window.PuppyStroke && window.PuppyStroke.want()) openBi(); } });
   const goTab = t => (t === 'typing' ? goTyping() : switchTab(t));
   function switchTab(tab) {
     // v3.7.6：打字測驗模式中（含測驗結束等老師解除），不能切到別的分頁
@@ -4377,7 +4383,7 @@
   else if (window.PuppyExams && window.PuppyExams.want()) openExam(window.PuppyExams.want());   // v3.136.0：#exam=paint 直接打開檢定
   else if (window.PuppyZi && window.PuppyZi.want()) openZi();
   else if (window.PuppyCurl && window.PuppyCurl.want()) { if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip(); switchTab('math'); window.PuppyCurl.open(true); }   // v3.148.0：老師試玩
-  else if (window.PuppyStroke && window.PuppyStroke.want()) { if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip(); switchTab('mandarin'); window.PuppyStroke.open(); }   // v3.149.0：筆順小教練試作版（只有老師有網址）
+  else if (window.PuppyStroke && window.PuppyStroke.want()) openBi();   // v3.150.0：老師給的筆順隨堂測驗（#bi=h4a.7.8-10）
   else goTab(location.hash === '#typing' ? 'typing' : (window.PuppyToday ? 'today' : 'english'));
   const START_TAB = activeTab;
   setInterval(() => { tickFullness(); updatePetSidebar(); }, 60000);
@@ -6055,12 +6061,21 @@
         {   // v3.148.0：冰壺大師
           const CU = window.PuppyCurl, CT = CU._t, keep = JSON.stringify(state.curl || null), s0 = state.stars, td = todayStr(); state.curl = {};
           CU.learn('math:a', {}); CU.learn('math:a', {}); CU.learn('math:b', { easy: true }); CU.learn('math:c', { fast: true }); const c1 = CT.need().n === 1; CU.learn('kit:b'); CU.learn('area:c'); const c2 = CU.tickets().length === 0 && /再認真做 10 分鐘/.test(CU.bannerHtml());
-          state.curl.days[td].ms = 6e5; CT.check(); CT.check(); const c3 = CU.tickets().join() === td && /data-curl-open/.test(CU.bannerHtml()); document.querySelectorAll('.cu-toast').forEach(e => e.remove());
+          const keepBi = JSON.stringify(state.bi || null); state.bi = { s: 1 }; state.curl.days[td].ms = 6e5; const cw = !CT.check() && /筆順小教練」再得 1 顆星/.test(CU.bannerHtml()); state.bi.s = 3; CT.check(); CT.check(); const c3 = cw && state.curl.w === 2 && CU.tickets().join() === td && /data-curl-open/.test(CU.bannerHtml()); document.querySelectorAll('.cu-toast').forEach(e => e.remove());
           state.curl.t[td] = 2; const c4 = CU.open() === false && !CT.check() && /明天再來/.test(CU.bannerHtml()); const old = new Date(Date.now() - 15 * 864e5), od = `${old.getFullYear()}-${String(old.getMonth() + 1).padStart(2, '0')}-${String(old.getDate()).padStart(2, '0')}`; state.curl.t[od] = 0; const c5 = !CU.tickets().length, er = CT.checkAll();
-          ok(c1 && c2 && c3 && c4 && c5 && !er.length && state.stars === s0, '冰壺大師：3 門不同的課＋10 分鐘送 1 次、每天 1 次、太簡單和太快不算、14 天過期；0～8 分都推得到、太遠會掉、刷冰會變遠' + (er.length ? '：' + er.join('、') : ''));
-          if (keep === 'null') delete state.curl; else state.curl = JSON.parse(keep); saveState();
+          ok(c1 && c2 && c3 && c4 && c5 && !er.length && state.stars === s0, '冰壺大師：3 門不同的課＋10 分鐘＋寫字 2 顆星送 1 次、每天 1 次、太簡單和太快不算、14 天過期；0～8 分都推得到、太遠會掉、刷冰會變遠' + (er.length ? '：' + er.join('、') : ''));
+          if (keep === 'null') delete state.curl; else state.curl = JSON.parse(keep); if (keepBi === 'null') delete state.bi; else state.bi = JSON.parse(keepBi); saveState();
         }
-        { const er = window.PuppyStroke._t.checkAll(); ok(!er.length && window.PuppyStroke._t.CH.length === 10, '筆順小教練（試作）：10 個字全對判對，反向、少一筆、順序顛倒都抓得到' + (er.length ? '：' + er.join('、') : '')); }   // v3.149.0
+        {   // v3.150.0：筆順小教練正式版
+          const BT = window.PuppyStroke._t, keep = JSON.stringify(state.bi || null), s0 = state.stars, x0 = state.xp_total, er = BT.checkAll(), td = todayStr(), ago = n => { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; state.bi = {};
+          const cs = [...'鬆麵焦揉批爐徵啟禁沾依度滋必'].filter(c => window.PuppyZi._t.C[c]); BT.practised(cs[0]); const a1 = BT.lock(cs[0]) === 'today' && BT.mark(cs[0], true).up === 0 && BT.streak() === 0; const m1 = cs.slice(1, 6).map(c => BT.mark(c, true)); const a2 = m1.every(m => m.up === 1 && !m.star) && BT.streak() === 5 && BT.lock(cs[1]) === 'wait';
+          const m2 = BT.mark(cs[6], false, ['第1筆順序']); const a3 = BT.streak() === 0 && BT.lock(cs[6]) === 'wrong' && !m2.star; for (let i = 1; i <= 5; i++) state.bi.c[cs[i]].a = ago(3); const m3 = cs.slice(1, 6).map(c => BT.mark(c, true)), m4 = BT.mark(cs[7], true); const a4 = m3.every(m => m.up === 2 && !m.star) && m4.star === 1 && BT.streak() === 0 && state.stars === s0 + 1 && BT.stage(cs[1]) === 2 && BT.lock(cs[1]) === 'done';
+          state.bi.day[td] = BT.MAX; cs.slice(8, 14).forEach(c => BT.mark(c, true)); const a5 = state.stars === s0 + 1; state.bi.c[cs[2]] = { a: ago(9), x: ago(2), w: 1 }; const a6 = BT.stage(cs[2]) === 0 && BT.lock(cs[2]) === '';
+          const L1 = window.PuppyZi._t.LS[0]; state.bi = {}; BT.data(); L1.c.forEach(c => { state.bi.c[c] = { a: ago(5), m: ago(1) }; }); const lc = L1.c[0], s8 = state.stars; state.bi.c[lc] = { a: ago(3) }; const m8 = BT.mark(lc, true), a8 = m8.les.length === 1 && state.stars === s8 + 1 && !!state.bi.L[L1.k];
+          const mg = window.PuppyMerge ? window.PuppyMerge.merge({ saved_at: 1, bi: { ok: 9, base: 9 } }, { saved_at: 2, bi: { ok: 8, base: 3 } }).bi : { ok: 9, base: 9 }, a7 = mg.ok - mg.base === 0;
+          ok(!er.length && a1 && a2 && a3 && a4 && a5 && a6 && a7 && a8, '國語教室・筆順小教練：293 個字的筆順資料和批改；當天練過不能測、隔 3 天再對才算學會、連續 6 個字 1⭐、錯一個歸零、每天最多 5⭐' + (er.length ? '：' + er.slice(0, 8).join('、') : '') + [a1, a2, a3, a4, a5, a6, a7, a8].map((v, i) => (v ? '' : ' a' + (i + 1))).join(''));
+          if (keep === 'null') delete state.bi; else state.bi = JSON.parse(keep); state.stars = s0; state.xp_total = x0; saveState();
+        }
         const ZQ = window.PuppyZi._t;   // v3.147.0：生字小偵探
         ok(ZQ.checkAll() && window.PuppyZi.LEVELS.length === 18 && Object.keys(ZQ.C).length === 293 && ZQ.LS.reduce((n, l) => n + l.c.length, 0) === 305, '國語教室・生字小偵探：翰林四上、翰林五上、南一五上第 7～12 課共 18 課，每個字都有注音、句子和兩個不同的錯字，句子沒有洩漏答案，老師的網址可以還原範圍；18 關' + (ZQ.errs.length ? '：' + ZQ.errs.join('、') : ''));
         const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
@@ -6080,10 +6095,10 @@
         const GT = RT.GM._t, dA = ['low', 'mid', 'high'].map(b => GT.daily(b, 20500)), dB = GT.daily('mid', 20500);   // v3.132.0：挑戰遊戲
         ok(['low', 'mid', 'high'].every(b => RT.GM[b].LEVELS.length === 8 && RT.GM[b].FREES.length === 1) && dA.every(d => d.Q.length === 4) && dB.art === dA[1].art && dB.Q.every((q, i) => q === dA[1].Q[i]) && GT.daily('mid', 20501).art !== dB.art, '閱讀島・挑戰遊戲：每個年級 8 關加雙人閱讀王；每日一篇同一天大家都一樣、隔天會換');
         window.PuppyMandarin.show();
-        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 6;
+        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 7;
         md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
         md.querySelector('[data-go="task:0"]').click(); const md3 = window.PuppyMandarin.isPlaying();
-        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 6 && !window.PuppyMandarin.isPlaying();
+        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 7 && !window.PuppyMandarin.isPlaying();
         window.PuppyLab._t.hall(); const md5 = !document.querySelector('#tab-lab [data-lab="bpmf"]') && !labTaskCounts().some(x => x.id === 'bpmf');
         let rdKeep = null; try { rdKeep = localStorage.getItem('puppy_read_band'); } catch (e) { /* 忽略 */ }
         window.PuppyMandarin.open('read'); const rdBand = b => { md.querySelector(`[data-band="${b}"]`).click(); return md.querySelectorAll('[data-go^="task:"]').length; };
@@ -6152,6 +6167,11 @@
         const src = window.PuppyClaw._t.use(), l2 = window.PuppyClaw.bugLeft(); window.PuppyClaw._t.win(['item', 'ball', 1], src);
         const mg = window.PuppyMerge.merge({ bug: { got: { ba: 1 }, sent: { ba: 2 } }, claw: { bd: 1 } }, { bug: { got: { ba: 1, bb: 1 }, sent: { ba: 1 } }, claw: {} });
         ok(!a0 && g1 === g0 + 2 && c1 === 2 && l1 === 99 && src === 'bg|1' && l2 === 2 && window.PuppyClaw.bugLeft() === 1 && Object.keys(mg.bug.got).length === 2 && mg.bug.sent.ba === 2 && mg.claw.bd === 1, '回報問題的獎勵：每件多 1 次扭蛋、1 張夾到為止的娃娃機，夾到才用掉，同步不會重複送');
+        {   // v3.150.0：新的回報獎勵：3 次、夾到就停、沒有扭蛋；舊的照舊
+          const CW = window.PuppyClaw; state.bug = { got: { ba: 1, bn: 2, bo: 2 }, sent: {} }; state.claw = { bd: 1 }; state.gacha = {};
+          const q1 = !CW.bugOn() && CW.bug3() === 3 && CW.left() === 3 && window.PuppyGacha.left() === g0 + 1, u1 = CW._t.use(), q2 = CW.bug3() === 2; CW._t.win(['item', 'ball', 1], u1); const q3 = u1 === 'bn|bn' && CW.bug3() === 3 && CW.caught() === 0; CW._t.use(); CW._t.use(); const u2 = CW._t.use();
+          ok(q1 && q2 && q3 && u2 === 'bn|bo' && CW.bug3() === 0 && window.PuppyBug.STARS === 10, '新的回報獎勵：10⭐、娃娃機 3 次夾到就停、沒有扭蛋；舊獎勵照舊');
+        }
         const td = document.createElement('div'); window.PuppyBug._t.setOpen(false); td.innerHTML = window.PuppyBug.cardHtml(); ok(/發現問題/.test(td.textContent) && td.querySelector('#bgBtn'), '回報問題的按鈕在「今天」分頁');
         {   // v3.108.0：關卡標題列自動有「🐞 回報」，考試沒有；按了帶入功能和關卡
           const B = window.PuppyBug._t, bx = document.createElement('div');
@@ -7054,7 +7074,7 @@
     const ST = window.PuppyStandee, t0 = Date.now();
     const go = () => {
       const wait = ST && ST.skins.filter(d => ST._t.loadArt(d.id).left > 0 || ST._t.loadRig(d.id).left > 0).length;
-      if (wait && Date.now() - t0 < 15000) setTimeout(go, 50); else runAppSelfTest();
+      if (wait && Date.now() - t0 < 15000) setTimeout(go, 50); else window.PuppyStroke._t.load().then(runAppSelfTest, runAppSelfTest);
     };
     go();
   }

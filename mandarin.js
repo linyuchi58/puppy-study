@@ -19,7 +19,7 @@
     cur = null; css();
     const wins = window.PuppyLab.ctx.wins;
     pane.innerHTML = `<div class="card-box"><div class="lb-hall-head"><h2 style="color:#b4235a">📚 國語教室</h2><span class="section-sub" style="margin:0">先學一學，再闖關拿星星！</span></div>
-      <div class="md-cards">${list().map(l => { const L = window[l.mod].LEVELS, n = L.filter(v => wins(v.id) > 0).length; return `<button class="lb-card" data-md="${l.id}" style="--lc:${l.color};--lcl:${l.color}22"><span class="lb-ico">${l.ico}</span><b>${l.name}</b><span class="lb-grade">${l.grade}</span><small>${l.sub}</small><span class="lb-prog">🏆 闖關 ${n}／${L.length} 完成</span><span class="md-bar"><i style="width:${n / L.length * 100}%"></i></span></button>`; }).join('')}</div>
+      <div class="md-cards">${list().map(l => { const L = window[l.mod].LEVELS, P = window[l.mod].progress ? window[l.mod].progress() : { n: L.filter(v => wins(v.id) > 0).length, all: L.length, text: '🏆 闖關' }; return `<button class="lb-card" data-md="${l.id}" style="--lc:${l.color};--lcl:${l.color}22"><span class="lb-ico">${l.ico}</span><b>${l.name}</b><span class="lb-grade">${l.grade}</span><small>${l.sub}</small><span class="lb-prog">${P.text} ${P.n}／${P.all}${window[l.mod].progress ? ' 個字' : ' 完成'}</span><span class="md-bar"><i style="width:${P.n / P.all * 100}%"></i></span></button>`; }).join('')}</div>
       ${window.PuppyGacha ? window.PuppyGacha.cardHtml() : ''}
       <div class="md-more">⌨️ 注音都認識了嗎？到「電腦教室」的<b>注音打字小教室</b>，學用鍵盤打出國字。<button class="btn btn-soft" id="mdType">去注音打字小教室</button></div></div>`;
     pane.querySelectorAll('[data-md]').forEach(b => b.addEventListener('click', () => open(b.dataset.md)));

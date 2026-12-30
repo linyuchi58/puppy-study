@@ -4,14 +4,15 @@
 // 規則：
 //   ‧ 同一天完成 NEED_N 門不同的課（心算、教具、面積、對稱工坊都算），而且在數學教室認真做滿 NEED_MIN 分鐘 → 送 1 次，每天最多 1 次，留 KEEP 天。
 //     太簡單的課、答太快的回合不算；時間只算正在做題、60 秒內有點按或打字的時候。
+//   ‧ v3.150.0（老師 06:53「冰壺的獎勵條件加上要從寫生字這裡拿到二顆星星」）：再加上國語教室「筆順小教練」的 NEED_W 顆星。可以好幾天慢慢存，送一次冰壺就用掉 2 顆的額度（星星本身不會被扣）。
 //   ‧ 每一次：先試推 1 次（不算分），再正式推 1 次。停在正中心 8⭐，往外 7、6…1，圈外、掉下去、推不動都是 0。
 //   ‧ 正式推「放手的那一刻」就記成用掉了，重新整理也不能重來。
 //   ‧ 不藏亂數：今天的冰面（偏滑／普通／偏澀、會往哪邊彎）依日期決定，全班一樣，推之前就看得到。其他全看推的速度、方向和刷冰。
-// 紀錄 state.curl = { days: { 日期: { k: { 關卡: 1 }, ms } }, t: { 日期: 0 還沒推／1 試推過／2 用掉了 }, n: 總次數, best: 最高, sum: 總星星 }（雲端合併：數字取大、關卡兩邊都留）
+// 紀錄 state.curl = { days: { 日期: { k: { 關卡: 1 }, ms } }, t: { 日期: 0 還沒推／1 試推過／2 用掉了 }, n: 總次數, best: 最高, sum: 總星星, w: 已經換過冰壺的寫字星星 }（雲端合併：數字取大、關卡兩邊都留）
 // 網址 #curl=demo：老師試玩，不給星星、不用機會。畫面和聲音都是自己畫、自己合成的。
 (function () {
   'use strict';
-  const NEED_N = 3, NEED_MIN = 10, KEEP = 14, IDLE = 60000;
+  const NEED_N = 3, NEED_MIN = 10, NEED_W = 2, KEEP = 14, IDLE = 60000;
   const Y0 = -2.6, YC = 26, YE = 30.6, XW = 3.6, BAND = 0.4, A0 = 1.9, V0 = Math.sqrt(2 * A0 * YC), SW = 0.82, SR = 0.42;
   const COL = ['#ffd43b', '#ff6b6b', '#ffffff', '#4dabf7', '#ffffff', '#69db7c', '#ffffff', '#b197fc'];   // 從中心往外：8、7…1
   let api = null, ov = null, G = null, lastAct = 0, sinceSave = 0, toastT = 0;
@@ -29,10 +30,11 @@
   }
   function day() { const c = data(), d = today(); const x = c.days[d] = c.days[d] || { k: {}, ms: 0 }; if (!x.k) x.k = {}; x.ms = +x.ms || 0; return x; }
   const tickets = () => { const t = data().t; return Object.keys(t).filter(d => ago(d) < KEEP && t[d] < 2).sort(); };
-  const need = () => { const d = day(); return { n: Math.min(NEED_N, Object.keys(d.k).length), min: Math.min(NEED_MIN, Math.floor(d.ms / 60000)), got: data().t[today()] !== undefined }; };
+  const wrote = () => { const b = api.getState().bi, c = data(); return Math.max(0, (b && +b.s || 0) - (+c.w || 0)); };
+  const need = () => { const d = day(); return { w: Math.min(NEED_W, wrote()), n: Math.min(NEED_N, Object.keys(d.k).length), min: Math.min(NEED_MIN, Math.floor(d.ms / 60000)), got: data().t[today()] !== undefined }; };
   function check() {
-    const x = need(); if (x.got || x.n < NEED_N || x.min < NEED_MIN) return false;
-    data().t[today()] = 0; api.save(); toast(); refresh(); return true;
+    const x = need(); if (x.got || x.n < NEED_N || x.min < NEED_MIN || x.w < NEED_W) return false;
+    data().t[today()] = 0; data().w = (+data().w || 0) + NEED_W; api.save(); toast(); refresh(); return true;
   }
   // 完成一關：math.js、mathkit.js、area.js、lab.js（對稱工坊）呼叫
   function learn(key, opt) {
@@ -56,8 +58,8 @@
     const best = data().n ? `<small>推過 ${data().n} 次，最高 ${data().best || 0}⭐</small>` : '';
     const go = n ? `<button type="button" class="btn btn-orange cu-go" data-curl-open>🥌 推冰壺！${n > 1 ? `（還有 ${n} 次）` : ''}</button>` : '';
     const bar = (v, m, t) => `<span class="cu-pg${v >= m ? ' ok' : ''}"><i style="width:${v / m * 100}%"></i><b>${t} ${v}／${m}${v >= m ? ' ✔' : ''}</b></span>`;
-    const left = [x.n < NEED_N ? `再完成 ${NEED_N - x.n} 門不同的課` : '', x.min < NEED_MIN ? `再認真做 ${NEED_MIN - x.min} 分鐘` : ''].filter(Boolean).join('、');
-    return `<div class="cu-ban" id="cuBan"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師</b>　${x.got ? (n ? '你得到推冰壺的機會了！停在越中間，星星越多（0～8⭐）。' : '今天的機會已經用掉了，明天再來！') : `今天${left}，就能推一次冰壺（0～8⭐）`}${x.got ? '' : `<div class="cu-bars">${bar(x.n, NEED_N, '📚 不同的課')}${bar(x.min, NEED_MIN, '⏱️ 分鐘')}</div>`}${best}</div>${go}</div>`;
+    const left = [x.n < NEED_N ? `再完成 ${NEED_N - x.n} 門不同的課` : '', x.min < NEED_MIN ? `再認真做 ${NEED_MIN - x.min} 分鐘` : '', x.w < NEED_W ? `到國語教室「筆順小教練」再得 ${NEED_W - x.w} 顆星` : ''].filter(Boolean).join('、');
+    return `<div class="cu-ban" id="cuBan"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師</b>　${x.got ? (n ? '你得到推冰壺的機會了！停在越中間，星星越多（0～8⭐）。' : '今天的機會已經用掉了，明天再來！') : `今天${left}，就能推一次冰壺（0～8⭐）`}${x.got ? '' : `<div class="cu-bars">${bar(x.n, NEED_N, '📚 不同的課')}${bar(x.min, NEED_MIN, '⏱️ 分鐘')}${bar(x.w, NEED_W, '✍️ 寫字的星星')}</div>`}${best}</div>${go}</div>`;
   }
   function refresh() { const b = document.getElementById('cuBan'); if (b) b.outerHTML = bannerHtml(); }
 
@@ -285,7 +287,7 @@
   }
   const want = () => location.hash === '#curl=demo';
   window.PuppyCurl = {
-    mount, learn, bannerHtml, open, close, isOpen: () => !!ov, want, tickets,
+    mount, learn, check: () => !!api && check(), bannerHtml, open, close, isOpen: () => !!ov, want, tickets,
     _t: { data, day, tick, check, need, iceOf, speedOf, scoreOf, sim, game: () => G, act: () => { lastAct = Date.now(); }, V0, K: { NEED_N, NEED_MIN, KEEP, YC, YE, XW, BAND },
       checkAll() {
         const e = [], ice = { a: 1, k: 0 }, seen = new Set(); for (let v = 5; v < 15; v += 0.02) { const r = sim(0, 0, v, ice); seen.add(r.score); if (r.fall) seen.add('fall'); }

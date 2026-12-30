@@ -26,7 +26,7 @@
   function arms(m) {
     const q = rdp(m, 38), L = len(m), o = [], g = []; for (let i = 1; i < q.length; i++) { const x = q[i][0] - q[i - 1][0], y = q[i][1] - q[i - 1][1]; g.push([hyp(x, y), Math.atan2(y, x)]); }
     // 毛筆起筆的小頓角、最後的鉤，都不算轉折
-    while (g.length > 1 && g[0][0] < Math.max(110, L * 0.24)) g.shift();
+    while (g.length > 1 && g[0][0] < Math.max(110, L * 0.33)) g.shift();
     while (g.length > 1 && (g[g.length - 1][0] < Math.max(75, L * 0.2) || (g[g.length - 1][0] < L * 0.36 && ang(g[g.length - 1][1], g[g.length - 2][1]) > 1.75))) g.pop();
     g.forEach(x => { if (x[0] >= 75 && !(o.length && ang(o[o.length - 1], x[1]) < 0.9)) o.push(x[1]); }); return o;
   }

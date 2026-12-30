@@ -1,5 +1,6 @@
 // 《汪汪小精靈 學習小伙伴》🐞 回報問題（v3.101.0，在「🌟 今天」分頁，今天的學習和玩耍紀錄上面）
 // 老師 2026-12-25：學生用文字寫清楚哪個功能、哪一關、出現什麼 bug；測試後真的有問題，就送 30 顆星星＋夾娃娃機夾到一次＋扭蛋一次。
+// v3.150.0（老師 12-31「有些學生濫用回報功能」）：獎勵改成 10 顆星＋夾娃娃機 3 次（夾到就停），沒有扭蛋。got[編號]＝1 是舊獎勵、2 是新獎勵。
 //   ・要先登入（同步碼、信箱、帳號）才能送，獎勵才知道要給誰。
 //   ・送到雲端（Code.gs 第 13 版 bugSend）→ 管理者收到信、後台看到紅字 → 按「確認有問題」→ 學生打開網頁自動領（bugMine）。
 //   ・夾娃娃（夾到為止）和扭蛋的次數用「領過幾件」算：claw.js 的 bugOn、gacha.js 的 left 都看 state.bug.got。
@@ -10,7 +11,7 @@
 (function () {
   'use strict';
   const url = () => (window.PUPPY_CLOUD || {}).scriptUrl;      // cloud_config.js 比這個檔晚載入，要用的時候才讀
-  const STARS = 30, MIN = 10;
+  const STARS = 10, MIN = 10;
   const WHERE = ['🌟 今天', '🦉 英語闖關', '✅ 自我打卡', '🧮 數學教室', '📚 國語教室', '🧩 益智挑戰', '🔬 實驗室', '🎨 電腦教室：小畫家', '🧩 電腦教室：Scratch', '⌨️ 電腦教室：打字練習', '📖 寵物圖鑑', '🐶 狗狗、裝飾、道具', '🕹️ 夾娃娃機', '🎰 國語扭蛋機', '🎪 挑戰遊樂場、雙人對戰', '📦 搬家碼、登入', '❓ 其他'];
   const ST = { new: ['⏳', '老師還沒看'], ok: ['✅', '真的有問題，謝謝你！'], no: ['🔎', '測試後沒有發現問題'] };
   const ERR = {
@@ -40,7 +41,7 @@
   function cardHtml() {
     if (!H) return '';
     css();
-    const btn = `<button class="btn bg-btn${open ? ' open' : ''}" id="bgBtn" type="button" aria-expanded="${open}"><span class="bg-main">🐞 發現問題？告訴老師，拿大獎！</span><span class="bg-sub">真的有問題就送 ⭐${STARS}＋🕹️ 夾娃娃機夾到一次＋🎰 扭蛋一次　${open ? '收起 ▲' : '打開寫 ▼'}</span></button>`;
+    const btn = `<button class="btn bg-btn${open ? ' open' : ''}" id="bgBtn" type="button" aria-expanded="${open}"><span class="bg-main">🐞 發現問題？告訴老師！</span><span class="bg-sub">真的有問題就送 ⭐${STARS}＋🕹️ 夾娃娃機 3 次（夾到就停）　${open ? '收起 ▲' : '打開寫 ▼'}</span></button>`;
     if (!open) return btn;
     const m = H.login();
     const box = !m ? `<div class="bg-need"><b>🔑 要先登入才能回報</b><br>這樣老師才知道獎勵要送給誰。用<b>同步碼</b>或<b>信箱</b>登入都可以。<br><button class="btn btn-orange" id="bgLogin">去登入</button></div>`
@@ -69,7 +70,7 @@
     if (busy || !m) return;
     if (!F.where) { tell('請先選「哪個功能」。', 'bad'); return; }
     if (!F.level.trim()) { tell('請寫「哪一關」或「哪個地方」。', 'bad'); return; }
-    if (F.text.trim().length < MIN) { tell(`「發生什麼事」請寫清楚一點，至少 ${MIN} 個字。`, 'bad'); return; }
+    if (!/^【[^】]+】/.test(F.text) && F.text.trim().length < MIN || (F.text + F.auto).trim().length < MIN) { tell(`「發生什麼事」請寫清楚一點，至少 ${MIN} 個字。`, 'bad'); return; }
     if (!F.id) { F.id = newId(); keep(); }                    // 網路斷掉再送一次，用同一個編號就不會重複
     busy = true; tell('');
     let r = null;
@@ -101,10 +102,11 @@
   function labInfo(bar) {
     const L = window.PuppyLab, id = L && L._t.sel(), l = id && L.LABS && L.LABS.find(x => x.id === id);
     const t = txt(bar, '.lb-title, .sy-title');
-    return { where: id === 'sym' ? MATH : id === 'bpmf' || id === 'idiom' || id === 'rhet' || id === 'read' ? ZH : LAB, level: join(l ? l.name : '', t) };
+    return { where: id === 'sym' ? MATH : l && l.home === 'zh' ? ZH : LAB, level: join(l ? l.name : '', t) };
   }
   // 標題列 → 哪個功能、哪一關。b4＝按鈕放在誰前面（沒寫就放最後面）
   const BARS = [
+    { sel: '.sk-top', b4: '#skX', quick: 1, kinds: ['我寫對了，卻判錯', '我寫錯了，卻判對', '示範的筆順不對', '注音或句子怪怪的', '按了沒反應', '其他問題'], info: () => (window.PuppyStroke ? window.PuppyStroke.bugInfo() : { where: ZH, level: '筆順小教練' }) },   // v3.150.0：練習、測驗每一頁都能回報
     { sel: '.pz-top', b4: '.pz-quit', info: b => ({ where: PZ, level: pzName(b) }) },
     { sel: '.lb-bar, .sy-bar', info: labInfo },
     { sel: '.mk-bar', info: b => ({ where: MATH, level: join('數學教具箱', txt(b, '.mk-title')) }) },
@@ -138,13 +140,13 @@
       const a = [...box.querySelectorAll(sel)].filter(e => e.getClientRects().length).map(clean).filter(Boolean);
       return a.length ? `${n}：${a.slice(0, 5).join('、').slice(0, 110)}` : '';
     }).filter(Boolean).join('｜');
-    return { where: o.where, level: (o.level || '').slice(0, 60) || '（這一關）', auto };
+    return { where: o.where, level: (o.level || '').slice(0, 60) || '（這一關）', auto: o.auto || auto };
   }
   const KINDS = ['按了沒反應', '卡住，不能繼續', '題目或答案怪怪的', '畫面怪怪的', '沒有聲音', '沒有拿到星星'];
   let dlg = null, was = null;
   async function openHere(bar) {
     if (dlg || !H) return;
-    const o = look(bar);
+    const o = look(bar), R = BARS.find(x => bar.matches(x.sel)), KD = R.kinds || KINDS;
     if (busy) return;
     // 上次在別的地方寫到一半：先問，不要直接蓋掉
     if (F.text.trim() && (F.where !== o.where || F.level !== o.level) && !await PuppyAsk(`你上次寫的「${F.level || F.where}」還沒送出。要改成回報現在這一關嗎？（按「取消」會打開上次寫的）`)) { /* 按取消：打開上次寫的 */ }
@@ -155,9 +157,9 @@
     dlg = document.createElement('div'); dlg.className = 'bg-ov bg-dlg'; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', '回報這一關的問題');
     dlg.innerHTML = `<div class="bg-win bg-form"><h2>🐞 這一關有問題嗎？</h2>
       <p class="bg-what"><b>${esc(F.where)}</b><br>${esc(F.level)}</p>
-      <p class="bg-tip">功能和關卡已經幫你填好了！老師測試後真的有問題，就送你 ⭐${STARS}＋🕹️ 夾娃娃機夾到一次＋🎰 扭蛋一次。</p>
-      <div class="bg-kinds">${KINDS.map(k => `<button type="button" data-kind="${k}">${k}</button>`).join('')}</div>
-      <label>發生什麼事？（至少 ${MIN} 個字）<textarea maxlength="650" rows="4" placeholder="我按了什麼？結果怎麼樣？本來應該怎麼樣？">${esc(F.text)}</textarea></label>
+      <p class="bg-tip">功能和關卡已經幫你填好了！老師測試後真的有問題，就送你 ⭐${STARS}＋🕹️ 夾娃娃機 3 次（夾到就停）。</p>
+      <div class="bg-kinds">${KD.map(k => `<button type="button" data-kind="${k}">${k}</button>`).join('')}</div>
+      <label>${R.quick ? '還想說什麼？（可以不寫）' : `發生什麼事？（至少 ${MIN} 個字）`}<textarea maxlength="650" rows="4" placeholder="我按了什麼？結果怎麼樣？本來應該怎麼樣？">${esc(F.text)}</textarea></label>
       ${F.auto ? '<p class="bg-tip small">📎 題目和畫面上的提示會自動一起送給老師。</p>' : ''}<p class="bg-tip small">不要寫名字、電話、密碼。</p>
       <div class="bg-msg" role="status"></div>
       <div class="bg-row"><button type="button" class="btn btn-soft" data-h="x">先不要，繼續玩</button><button type="button" class="btn btn-green" data-h="send">📨 送給老師</button></div></div>`;
@@ -165,11 +167,14 @@
     ta.addEventListener('input', () => { F.text = ta.value; keep(); });
     dlg.addEventListener('click', ev => {
       const k = ev.target.closest('[data-kind]'), h = ev.target.closest('[data-h]');
-      if (k) { const old = KINDS.find(x => ta.value.startsWith(`【${x}】`)); ta.value = `【${k.dataset.kind}】${old ? ta.value.slice(old.length + 2) : ta.value}`; F.text = ta.value; keep(); ta.focus(); dlgPaint(); }
+      if (k) { const old = KD.find(x => ta.value.startsWith(`【${x}】`)); ta.value = `【${k.dataset.kind}】${old ? ta.value.slice(old.length + 2) : ta.value}`; F.text = ta.value; keep(); ta.focus(); dlgPaint(); }
       else if (h && h.dataset.h === 'x') shut();
       else if (h && h.dataset.h === 'send') {
-        if (F.text.replace(/^【[^】]*】/, '').trim().length < MIN) tell(`請寫清楚一點，至少 ${MIN} 個字，老師才找得到問題。`, 'bad');
+        const pickd = R.quick && /^【[^】]+】/.test(F.text);
+        if (R.quick && !pickd && F.text.trim().length < MIN) tell('請先按一個問題的種類。', 'bad');
+        else if (!R.quick && F.text.replace(/^【[^】]*】/, '').trim().length < MIN) tell(`請寫清楚一點，至少 ${MIN} 個字，老師才找得到問題。`, 'bad');
         else if (H.login()) send();
+        else if (R.quick) guest();
         else tell('🔑 要先登入，老師才知道獎勵要送給誰。你寫的會留著：可以先玩完這一關，登入後到「🌟 今天」按「發現問題？」就能送出。', 'bad');
       }
     });
@@ -191,9 +196,16 @@
     if (s) { s.disabled = busy; s.textContent = busy ? '⏳ 送出中…' : '📨 送給老師'; }
     dlg.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('on', F.text.startsWith(`【${b.dataset.kind}】`)));
   }
-  function dlgDone() {
+  // v3.150.0：筆順小教練沒登入也能回報（隨堂測驗大多沒登入），跟成績走同一條路送給老師；沒有獎勵
+  function guest() {
+    const E = window.PuppyExams, d = new Date(), z = n => String(n).padStart(2, '0'); if (!E) return;
+    if (E.shared()) { tell('這是分享版，不會送出去。請直接告訴老師。', 'bad'); return; }
+    E.submit('bibug', { d: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`, qv: 1, lv: F.level, tx: F.text.trim() + (F.auto ? `\n〔自動記下的畫面〕${F.auto}` : ''), dev: `${H.ver()}｜${window.innerWidth}×${window.innerHeight}｜${navigator.userAgent}` }, true);
+    F = EMPTY(); keep(); dlgDone(true);
+  }
+  function dlgDone(g) {
     const w = dlg.querySelector('.bg-win'); w.style.textAlign = 'center';
-    w.innerHTML = `<div class="bg-big">📨</div><h2>送出去了，謝謝你！</h2><p>老師測試後真的有問題，獎勵會自動送來。<br>結果可以到「🌟 今天」的「發現問題？」看。</p><div class="bg-row"><button type="button" class="btn btn-orange" data-h="x">繼續玩</button></div>`;
+    w.innerHTML = `<div class="bg-big">📨</div><h2>送出去了，謝謝你！</h2><p>${g ? '你的回報會送給老師。沒有登入，所以這次沒有獎勵。' : '老師測試後真的有問題，獎勵會自動送來。<br>結果可以到「🌟 今天」的「發現問題？」看。'}</p><div class="bg-row"><button type="button" class="btn btn-orange" data-h="x">${g ? '繼續寫' : '繼續玩'}</button></div>`;
     dlg.querySelector('button').focus();
   }
   function shut() {
@@ -221,7 +233,7 @@
         const D = data(); list = r.list; ack = [];
         r.list.forEach(x => { D.sent[x.id] = x.st === 'new' || x.rw === 'sent' ? Math.max(1, +D.sent[x.id] || 0) : 2; });
         const got = r.give.filter(id => !D.got[id]);
-        r.give.forEach(id => { D.got[id] = 1; D.sent[id] = 2; });
+        r.give.forEach(id => { D.got[id] = Math.max(+D.got[id] || 0, got.includes(id) ? 2 : 1); D.sent[id] = 2; });
         n = got.length;
         if (n) H.addStars(STARS * n, `🐞 回報的問題是真的，謝謝你！+${STARS * n}⭐`);
         if (r.list.length) H.save();
@@ -241,8 +253,8 @@
     if (win) win.remove();
     win = document.createElement('div'); win.className = 'bg-ov'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-label', '回報問題的獎勵');
     win.innerHTML = `<div class="bg-win"><div class="bg-big">🏅</div><h2>你發現的問題是真的！</h2><p>謝謝你幫忙，學習小伙伴變得更好了！</p>${xs.map(x => `<p class="bg-what">${esc(x.where)}／${esc(x.level)}${x.reply ? `<br>👩‍🏫 老師說：${esc(x.reply)}` : ''}</p>`).join('')}
-      <ul><li>⭐ 星星 ＋${STARS * n}</li><li>🕹️ 夾娃娃機：夾到為止 ×${n}</li><li>🎰 國語扭蛋 ×${n}</li></ul>
-      <div class="bg-row"><button class="btn btn-orange" data-w="claw">🕹️ 去夾娃娃</button><button class="btn btn-orange" data-w="gacha">🎰 去轉扭蛋</button><button class="btn btn-soft" data-w="">等一下再玩</button></div><small>沒玩的會幫你留著：夾娃娃機在「🌟 今天」，扭蛋機在「📚 國語教室」。</small></div>`;
+      <ul><li>⭐ 星星 ＋${STARS * n}</li><li>🕹️ 夾娃娃機 3 次，夾到就停${n > 1 ? ` ×${n}` : ''}</li></ul>
+      <div class="bg-row"><button class="btn btn-orange" data-w="claw">🕹️ 去夾娃娃</button><button class="btn btn-soft" data-w="">等一下再玩</button></div><small>沒玩的會幫你留著：夾娃娃機在「🌟 今天」。</small></div>`;
     document.body.appendChild(win);
     win.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => { const w = b.dataset.w; win.remove(); win = null; H.refresh(); if (w === 'claw') window.PuppyClaw.open(); if (w === 'gacha') window.PuppyGacha.open('spin'); }));
     if (window.PuppyFx) { window.PuppyFx.tone('win'); try { window.PuppyFx.confetti(win.querySelector('.bg-win')); } catch (e) { /* 忽略 */ } }

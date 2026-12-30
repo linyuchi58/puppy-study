@@ -112,6 +112,18 @@
   const fBook = g => browse(g, (el, c) => { el.innerHTML = `<div class="lk-ask zi-d"><div>${big(c)}<span class="zi-z">${zv(C[c][0])}</span></div><p class="zi-s">${fill(c, `<b class="zi-a">${c}</b>`)}</p><p>💡 ${C[c][3]}</p><p>不要寫成：${Array.from(C[c][2]).map(big).join('　')}</p><button class="lk-b" style="flex:0 0 auto" id="ziV">🔊 唸給我聽</button></div>`; g.q('#ziV').onclick = () => g.talk(fill(c, c), .85); });
   const fWrite = g => browse(g, (el, c) => { const u = 'https://stroke-order.learningweb.moe.edu.tw/dictFrame.jsp?ID=' + c.codePointAt(0); el.innerHTML = `<div class="zi-wr"><iframe title="教育部筆順練習：${c}" src="${u}" allow="fullscreen"></iframe><p class="lk-note">先看「筆順播放」，再按上面的「筆順練習」自己寫。筆順對不對，由教育部的網頁檢查，要連網路才能用。<br>來源：中華民國教育部《<a href="https://stroke-order.learningweb.moe.edu.tw/dictView.jsp?ID=${c.codePointAt(0)}" target="_blank" rel="noopener">國字標準字體筆順學習網</a>》，創用 CC 姓名標示－非商業性－禁止改作 3.0 臺灣。</p></div>`; });
 
+  const CSS = `
+.zi-c,.zi-s,.zi-g button{font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC",var(--zi-f,inherit)}.zi-c{font-size:2.6rem;line-height:1.2;font-weight:700}.zi-h{font-size:1.1rem;color:#5d4037}.lk-ch:has(.zi-c){grid-template-columns:repeat(3,minmax(0,1fr))}
+.zi-s{font-size:1.7rem;line-height:1.9;font-weight:700;margin:6px 0}.zi-a{color:#c2255c}.zi-b{display:inline-block;width:1.5em;height:1.4em;border:3px dashed #c2700a;border-radius:10px;vertical-align:middle;margin:0 .12em;background:#fff8ec}
+.zi-z{display:inline-block;border:3px solid #1c7ed6;border-radius:10px;background:#eef6ff;padding:2px 6px;vertical-align:middle;margin:0 .15em;font-size:1.15rem}
+.zv{display:inline-flex;align-items:center;font-style:normal;line-height:1;vertical-align:middle;font-weight:900}.zv .zc{display:flex;flex-direction:column;align-items:center;line-height:1.05}.zv b{display:block;width:1.1em;text-align:center}.zv i{font-style:normal}.zv .zl{height:.45em;line-height:.6em}
+.zi-t{font:inherit;color:inherit;background:none;border:0;border-bottom:3px solid #d9a066;padding:2px 3px;margin:0 1px;min-width:1.25em;min-height:46px;cursor:pointer;border-radius:8px 8px 0 0}.zi-t.no{opacity:.45}.zi-t.bad{background:#ffe3e3;border-color:#c62828;color:#c62828}.zi-t.ok{background:#e8f5e9;border-color:#2e7d32;color:#1b5e20}
+.zi-w{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;text-align:left}.zi-w>div{display:flex;gap:10px;align-items:center;background:#fff8ec;border-radius:14px;padding:8px 12px}.zi-w p{margin:0;font-weight:700;line-height:1.5}
+.zi-p h4{margin:14px 0 6px}.zi-ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.zi-ls small{display:block;font-weight:700;line-height:1.35}.zi-all{padding:4px 12px;min-height:40px}
+.zi-qr{width:min(260px,70vw);margin:8px auto}.zi-qr svg{width:100%;height:auto;display:block}.zi-u{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:8px;border:2px solid #cfd8dc;border-radius:10px;text-align:center}
+.zi-sel{font:inherit;font-weight:800;width:100%;max-width:520px;min-height:48px;border-radius:12px;border:3px solid #9ad3c9;padding:4px 10px;background:#fff;color:#3b3229}.zi-g{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.zi-g button{width:58px;height:58px;font-size:1.9rem;font-weight:700;border-radius:14px;border:3px solid #d9a066;background:#fffdf5;color:#3b3229;cursor:pointer}.zi-g .on{background:#ffd43b;border-color:#c2700a}
+.zi-d p{margin:6px 0}.zi-d p .zi-c{font-size:1.8rem;color:#c62828}.zi-wr{text-align:center}.zi-wr iframe{width:100%;max-width:420px;height:640px;border:0;border-radius:16px;background:#ffe3e3}
+@media (max-width:560px){.zi-s{font-size:1.4rem}.zi-ty{font-size:1.3rem}.zi-ls{grid-template-columns:1fr 1fr}.zi-g button{width:50px;height:50px;font-size:1.6rem}}`;   // v3.150.0：筆順小教練也用
   const TASKS = LS.map(l => ({ id: 'zi' + l.k, ico: '📗', short: `${l.b.p}${l.b.g} 第 ${l.no} 課`, desc: `${l.t}（${l.c.length} 個字）`, goal: `《${l.t}》選對的字、看注音選字、抓錯字，一共 10 題`, learn: '看部首，再想字的意思，就不容易選錯。', xp: 8, play: task(l) }));
   const api = K.make({
     pre: '生字小偵探', voice: true, freeH: '📖 練習和複習（沒有分數）', tasks: TASKS,
@@ -123,18 +135,7 @@
       { id: 'book', name: '📖 生字總覽', desc: '每個字的注音、句子、容易弄錯的字', play: fBook },
       { id: 'write', name: '✍️ 寫寫看', desc: '看筆順、自己寫，由教育部筆順網檢查每一筆', play: fWrite }
     ],
-    css: { id: 'ziCss', text: `
-.zi-c,.zi-s,.zi-g button{font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC",var(--zi-f,inherit)}.zi-c{font-size:2.6rem;line-height:1.2;font-weight:700}.zi-h{font-size:1.1rem;color:#5d4037}.lk-ch:has(.zi-c){grid-template-columns:repeat(3,minmax(0,1fr))}
-.zi-s{font-size:1.7rem;line-height:1.9;font-weight:700;margin:6px 0}.zi-a{color:#c2255c}.zi-b{display:inline-block;width:1.5em;height:1.4em;border:3px dashed #c2700a;border-radius:10px;vertical-align:middle;margin:0 .12em;background:#fff8ec}
-.zi-z{display:inline-block;border:3px solid #1c7ed6;border-radius:10px;background:#eef6ff;padding:2px 6px;vertical-align:middle;margin:0 .15em;font-size:1.15rem}
-.zv{display:inline-flex;align-items:center;font-style:normal;line-height:1;vertical-align:middle;font-weight:900}.zv .zc{display:flex;flex-direction:column;align-items:center;line-height:1.05}.zv b{display:block;width:1.1em;text-align:center}.zv i{font-style:normal}.zv .zl{height:.45em;line-height:.6em}
-.zi-t{font:inherit;color:inherit;background:none;border:0;border-bottom:3px solid #d9a066;padding:2px 3px;margin:0 1px;min-width:1.25em;min-height:46px;cursor:pointer;border-radius:8px 8px 0 0}.zi-t.no{opacity:.45}.zi-t.bad{background:#ffe3e3;border-color:#c62828;color:#c62828}.zi-t.ok{background:#e8f5e9;border-color:#2e7d32;color:#1b5e20}
-.zi-w{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;text-align:left}.zi-w>div{display:flex;gap:10px;align-items:center;background:#fff8ec;border-radius:14px;padding:8px 12px}.zi-w p{margin:0;font-weight:700;line-height:1.5}
-.zi-p h4{margin:14px 0 6px}.zi-ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.zi-ls small{display:block;font-weight:700;line-height:1.35}.zi-all{padding:4px 12px;min-height:40px}
-.zi-qr{width:min(260px,70vw);margin:8px auto}.zi-qr svg{width:100%;height:auto;display:block}.zi-u{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:8px;border:2px solid #cfd8dc;border-radius:10px;text-align:center}
-.zi-sel{font:inherit;font-weight:800;width:100%;max-width:520px;min-height:48px;border-radius:12px;border:3px solid #9ad3c9;padding:4px 10px;background:#fff;color:#3b3229}.zi-g{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.zi-g button{width:58px;height:58px;font-size:1.9rem;font-weight:700;border-radius:14px;border:3px solid #d9a066;background:#fffdf5;color:#3b3229;cursor:pointer}.zi-g .on{background:#ffd43b;border-color:#c2700a}
-.zi-d p{margin:6px 0}.zi-d p .zi-c{font-size:1.8rem;color:#c62828}.zi-wr{text-align:center}.zi-wr iframe{width:100%;max-width:420px;height:640px;border:0;border-radius:16px;background:#ffe3e3}
-@media (max-width:560px){.zi-s{font-size:1.4rem}.zi-ty{font-size:1.3rem}.zi-ls{grid-template-columns:1fr 1fr}.zi-g button{width:50px;height:50px;font-size:1.6rem}}` },
+    css: { id: 'ziCss', text: CSS },
     check(e) {
       const ZC = (window.PUPPY_ZY && window.PUPPY_ZY.C) || {}, use = {};
       LS.forEach(l => { if (!l.c.length || new Set(l.c).size !== l.c.length) e.push('課 ' + l.k); l.c.forEach(c => { use[c] = 1; if (!C[c]) e.push(l.k + ' 少了 ' + c); }); });
@@ -145,6 +146,6 @@
   });
   api.want = () => !!parse(location.hash);
   api.fromLink = () => { S = parse(location.hash); auto = !!S; if (S) api._t.startFree('pick'); };
-  Object.assign(api._t, { LS, C, B, parse, link, build, mark, weak, KEY, day });
+  Object.assign(api._t, { fill, zv, CSS, LS, C, B, parse, link, build, mark, weak, KEY, day });
   window.PuppyZi = api;
 })();

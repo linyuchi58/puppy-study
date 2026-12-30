@@ -70,10 +70,13 @@
   const paintOn = () => { if (!H) return false; const D = data(); return int(D.pg) > 0 && !int(D.pd); };
   function paintGive() { if (!H) return false; const D = data(); if (int(D.pg) > 0) return false; D.pg = 1; H.save(); return true; }
   // v3.101.0：🐞 回報的問題是真的（老師 12-25）：每件送 1 張「夾到為止」；bd＝用掉幾張
-  const bugLeft = () => { if (!H) return 0; const b = H.getState().bug; return Math.max(0, Object.keys((b && b.got) || {}).length - int(data().bd)); };
+  const bugLeft = () => { if (!H) return 0; const b = H.getState().bug; return Math.max(0, Object.values((b && b.got) || {}).filter(v => int(v) === 1).length - int(data().bd)); };
+  // v3.150.0：回報獎勵改成 3 次、夾到就停（老師 12-31，有些學生濫用回報）：got[編號]＝2 是新的獎勵；bu[編號]＝用了幾次（夾到直接記 3）。舊的（＝1）照舊規則玩完
+  const BUG_TRIES = 3, bugKeys = () => { if (!H) return []; const b = H.getState().bug, u = data().bu || {}; return Object.keys((b && b.got) || {}).filter(k => int(b.got[k]) === 2 && int(u[k]) < BUG_TRIES).sort(); };
+  const bug3 = () => { const k = bugKeys(); if (!k.length) return 0; const u = data().bu || {}; return BUG_TRIES - int(u[k.find(x => int(u[x]) > 0) || k[0]]); };   // 現在這一件還剩幾次（沒有＝0）
   const bugOn = () => bugLeft() > 0;
   const freeOn = () => roboOn() || paintOn() || bugOn();   // 不限次數的券（嗶波優先）
-  const left = () => { if (!H) return 0; if (freeOn()) return 99; const x = extraLeft(); if (x) return x; if (full()) return 0; const k = rounds()[0]; return teacherLeft() || (k ? cap(k) - int(data().rs[k]) : 0); };
+  const left = () => { if (!H) return 0; if (freeOn()) return 99; if (bug3()) return bug3(); const x = extraLeft(); if (x) return x; if (full()) return 0; const k = rounds()[0]; return teacherLeft() || (k ? cap(k) - int(data().rs[k]) : 0); };
   const roundsLeft = () => rounds().length + teacherDays().length;
   const goldOk = () => { const g = data().gold; return !g || g <= todayStr(-GOLD_DAYS); };
   function prune() { const D = data(), old = todayStr(-KEEP_DAYS * 4); ['rs', 'ts', 'tx', 'days'].forEach(g => Object.keys(D[g]).forEach(k => { if (k.slice(0, 10) < old) delete D[g][k]; })); }
@@ -92,12 +95,13 @@
   // v3.112.0：老師蓋章給星星，加送 2 次。v3.123.0：plays＝只送幾次（寵物作客帶回來的代幣 1 次，代號是「日期@v」）
   function extraGive(key, plays) { if (!H) return false; const D = data(), k = key || todayStr(); if (D.tx[k] === undefined) D.tx[k] = EXTRA_PLAYS - (plays || EXTRA_PLAYS); prune(); H.save(); return true; }
   // 用掉一次，回傳是哪一輪（'tx|代號'、'ts|代號' 或 'rs|代號'）
-  function use() { if (roboOn()) return 'rb|1'; if (paintOn()) return 'pt|1'; if (bugOn()) return 'bg|1'; if (!left()) return ''; const D = data(), e = extraKey(); if (e) { D.tx[e] = int(D.tx[e]) + 1; H.save(); return 'tx|' + e; } const t = teacherDay(), g = t ? 'ts' : 'rs', k = t || rounds()[0]; D[g][k] = int(D[g][k]) + 1; H.save(); return g + '|' + k; }
+  function use() { if (roboOn()) return 'rb|1'; if (paintOn()) return 'pt|1'; if (bugOn()) return 'bg|1'; if (bug3()) { const D = data(), k = bugKeys(); if (!D.bu || typeof D.bu !== 'object') D.bu = {}; const id = k.find(x => int(D.bu[x]) > 0) || k[0]; D.bu[id] = int(D.bu[id]) + 1; H.save(); return 'bn|' + id; } if (!left()) return ''; const D = data(), e = extraKey(); if (e) { D.tx[e] = int(D.tx[e]) + 1; H.save(); return 'tx|' + e; } const t = teacherDay(), g = t ? 'ts' : 'rs', k = t || rounds()[0]; D[g][k] = int(D[g][k]) + 1; H.save(); return g + '|' + k; }
   // 夾到了：發獎，這一輪結束；今天第 3 個再給高手帽。回傳獎品文字
   function win(pz, from) {
     const D = data(), [kind, code, n] = pz;
-    const extra = !!from && from.startsWith('tx|');   // 老師加送的：不算今天的個數，剩下的次數也留著
+    const extra = !!from && (from.startsWith('tx|') || from.startsWith('bn|'));   // 老師加送的、回報問題送的：不算今天的個數，剩下的次數也留著
     let text;
+    if (from && from.startsWith('bn|')) { if (!D.bu || typeof D.bu !== 'object') D.bu = {}; D.bu[from.slice(3)] = BUG_TRIES; }   // 夾到就停
     D.n += 1; if (!extra) D.days[todayStr()] = caught() + 1;
     if (from && from.startsWith('rb|')) D.rd = 1;   // v3.75.0：嗶波的保證夾券用完了
     else if (from && from.startsWith('pt|')) D.pd = 1;   // v3.84.0：小畫家送的夾到為止券用完了
@@ -135,6 +139,7 @@
     if (roboOn()) return `<div class="card-box cl-ban"><span class="cl-ban-i">🤖</span><div><b>嗶波送的「保證夾到」娃娃機</b><br>不限次數，夾到一個盒子為止，夾子不會滑掉！</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
     if (paintOn()) return `<div class="card-box cl-ban"><span class="cl-ban-i">🎨</span><div><b>小畫家魔法學院送的娃娃機</b><br>通過超過 42 關的獎勵：不限次數，一直夾到夾中一個盒子為止！（只送一次）</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
     if (bugOn()) return `<div class="card-box cl-ban"><span class="cl-ban-i">🐞</span><div><b>回報問題送的娃娃機${bugLeft() > 1 ? `（${bugLeft()} 次）` : ''}</b><br>謝謝你幫忙找到問題！不限次數，一直夾到夾中一個盒子為止！</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
+    if (bug3()) return `<div class="card-box cl-ban"><span class="cl-ban-i">🐞</span><div><b>回報問題送的娃娃機</b><br>謝謝你幫忙找到問題！還可以夾 <b>${bug3()}</b> 次，夾到就結束${bugKeys().length > 1 ? `（後面還有 ${bugKeys().length - 1} 份）` : ''}</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
     const x = extraLeft(), t = teacherLeft(), n = left(), m = roundsLeft();
     if (x) return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>${petCoin() ? '寵物帶回來的娃娃機代幣' : '老師加送的夾娃娃機'}</b><br>還可以夾 <b>${x}</b> 次！這是額外送的，不算在每天 ${DAY_MAX} 個裡面${m ? `（後面還有 ${m} 輪）` : ''}</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
     if (!n && !always) return '';
@@ -151,7 +156,7 @@
     ov = document.createElement('div');
     ov.className = 'cl-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '夾娃娃機');
     ov.innerHTML = `<div class="cl-cab">
-      <div class="cl-sign"><span class="cl-name">${roboOn() ? '🤖 嗶波保證夾' : paintOn() ? '🎨 小畫家獎勵' : bugOn() ? '🐞 回報問題獎勵' : '汪汪夾夾樂'}</span><span class="cl-lcd">剩 <b id="cl-plays">${freeOn() ? '∞' : left()}</b> 次　<b id="cl-time">40</b> 秒</span><button type="button" class="cl-sm" id="cl-x">離開</button></div>
+      <div class="cl-sign"><span class="cl-name">${roboOn() ? '🤖 嗶波保證夾' : paintOn() ? '🎨 小畫家獎勵' : bugOn() || bug3() ? '🐞 回報問題獎勵' : '汪汪夾夾樂'}</span><span class="cl-lcd">剩 <b id="cl-plays">${freeOn() ? '∞' : left()}</b> 次　<b id="cl-time">40</b> 秒</span><button type="button" class="cl-sm" id="cl-x">離開</button></div>
       <div class="cl-glass"><canvas id="cl-cv"></canvas><div class="cl-say" id="cl-say" role="status">機器開機中…</div>
         <div class="cl-grip" id="cl-grip" hidden>抓力<i><span id="cl-gbar"></span></i></div>
         <button type="button" class="cl-sm cl-eng" id="cl-eng" hidden>去英語闖關</button>
@@ -319,7 +324,7 @@ const BUSY=()=>phase!='aim'&&phase!='show';
 function setPhase(n){phase=n;wt=0;const b=$('go');b.textContent={drop:'下降中',aim:'下爪',carry:'放開'}[n]||'…';b.disabled=!(n=='drop'||n=='carry'||(n=='aim'&&left()>0));$('x').disabled=BUSY()}
 function ready(){tm=40;fin.forEach(f=>f.want=RO);setPhase('aim');count();const t=teacherLeft(),x=extraLeft();$('eng').hidden=left()>0;
  if(full())$('eng').hidden=true;
- say(bugOn()&&!roboOn()&&!paintOn()?'🐞 回報問題的獎勵：不限次數，一直夾到夾中一個盒子為止！移到盒子上面按「下爪」':roboOn()?'🤖 嗶波的保證夾娃娃機：不限次數，夾到一個為止！移到盒子上面按「下爪」':paintOn()?'🎨 小畫家魔法學院送的：不限次數，一直夾到夾中為止！對準紅圈按「下爪」':x?`${petCoin()?'寵物帶回來的代幣':'老師加送的'}：還可以夾 ${x} 次，不算在每天 ${DAY_MAX} 個裡面。對準紅圈按「下爪」`:full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡答對 7 成以上，可以再夾 ${ENG_PLAYS} 次`)}
+ say(bugOn()&&!roboOn()&&!paintOn()?'🐞 回報問題的獎勵：不限次數，一直夾到夾中一個盒子為止！移到盒子上面按「下爪」':roboOn()?'🤖 嗶波的保證夾娃娃機：不限次數，夾到一個為止！移到盒子上面按「下爪」':paintOn()?'🎨 小畫家魔法學院送的：不限次數，一直夾到夾中為止！對準紅圈按「下爪」':bug3()?`🐞 回報問題的獎勵：還可以夾 ${bug3()} 次，夾到就結束。對準紅圈按「下爪」`:x?`${petCoin()?'寵物帶回來的代幣':'老師加送的'}：還可以夾 ${x} 次，不算在每天 ${DAY_MAX} 個裡面。對準紅圈按「下爪」`:full()?`今天已經夾到 ${DAY_MAX} 個盒子，明天再來！`:t?`老師送的：還可以夾 ${t} 次，夾到就結束`:left()?`這一輪還可以夾 ${left()} 次，對準紅圈按「下爪」`:`次數用完了！英語新關卡答對 7 成以上，可以再夾 ${ENG_PLAYS} 次`)}
 function count(){$('plays').textContent=freeOn()?'∞':left()}
 function press(){if(phase=='aim'&&left()>0){tone(0);src=use();rim=null;count();fin.forEach(f=>f.want=RO);solid(false);setPhase('drop');say('爪子下降中…')}
  else if(phase=='drop'){if(judge())shut();else say('爪子還在下降，等一下喔！')}   // 學生回報「按了沒有動，再按一次卻說沒抓到」：還夾不到盒子的時候，多按不會提早收爪
@@ -480,7 +485,7 @@ requestAnimationFrame(loop);
       check(); setInterval(() => { if (check()) H.refresh(); }, 60000);
       document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-claw-open]')) open(); });
     },
-    isOpen: () => !!ov, open, close, earn, teacherGive, extraGive, extraLeft, roboGive, roboOn, paintGive, paintOn, bugOn, bugLeft, PAINT_NEED, left, teacherLeft, roundsLeft, caught, check, hatLeft, bannerHtml,
+    isOpen: () => !!ov, open, close, earn, teacherGive, extraGive, extraLeft, roboGive, roboOn, paintGive, paintOn, bugOn, bugLeft, bug3, PAINT_NEED, left, teacherLeft, roundsLeft, caught, check, hatLeft, bannerHtml,
     ENG_PLAYS, OLD_PLAYS, TEACHER_TRIES, EXTRA_PLAYS, DAY_MAX, DROP,
     _t: { data, rounds, teacherDay, use, win, goldOk, todayStr, PRIZES, get m() { return M && M._t; } }
   };
