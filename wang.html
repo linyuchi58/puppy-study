@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>教會汪汪</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:light-dark(#ffd23f,#3a1d12);--ink:light-dark(#3b1a10,#fff1d6);--card:light-dark(#fffdf7,#54301f);--red:#c8321f;--soft:light-dark(#ffe9a8,#6b4029);--line:light-dark(#3b1a10,#ffd23f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:16px max(16px,3vw) 32px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.1;font-weight:900;margin:0}p{margin:0 0 10px}
+button{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border:0;border-radius:12px;background:var(--red);color:#fff;cursor:pointer}
+button.sub{background:var(--soft);color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:4px solid #2563eb;outline-offset:2px}
+input,textarea{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px}
+.f{display:inline-flex;flex-direction:column;text-align:center;line-height:1.15;vertical-align:middle;margin:0 3px;font-weight:700}.f>:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}header p{margin:0;font-size:15px}
+.stage{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start}
+.pup{text-align:center;position:sticky;top:12px}.pup svg{width:100%;max-width:270px;display:block;margin:0 auto}
+.bat{height:34px;border:3px solid var(--line);border-radius:10px;padding:3px;background:var(--card);margin-top:6px}.bat i{display:block;height:100%;width:0;border-radius:5px;background:#3c9a3f;transition:width .6s}
+.card{background:var(--card);border-radius:20px;padding:20px}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}.pup{position:static;display:grid;grid-template-columns:110px 1fr;align-items:center;gap:12px;text-align:left}.card{padding:14px}}
+
+
+.q{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:36px;margin:14px 0}.in{display:inline-grid;gap:4px;width:92px}.in input{text-align:center;font-weight:700;font-size:30px;width:100%}.in hr{width:100%;margin:0;border:0;border-top:4px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.note{background:var(--soft);border-radius:12px;padding:10px 14px;margin:12px 0 0}.note:empty{display:none}
+.pin{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 14px;font-weight:700}#log{height:min(46vh,440px);min-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px}
+.b{max-width:86%;padding:10px 14px;border-radius:16px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.8}.w{background:var(--soft);align-self:flex-start;border-bottom-left-radius:4px}.s{background:var(--red);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:10px}textarea{resize:none;height:52px}
+.bar{display:flex;height:44px;border:2px solid var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{flex:1;border-right:2px solid var(--line)}.bar i:last-child{border:0}.bar i.on{background:#e8772e}
+dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:8px 14px;margin:0}dt{font-weight:700}dd{margin:0}details{margin-top:14px}
+@media(max-width:480px){dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}}
+
+#bot{display:block;width:100%;height:72vh;min-height:480px;border:3px solid var(--soft);border-radius:16px;background:#fff}main.wide{max-width:1240px}main.wide .stage{grid-template-columns:minmax(0,1fr)}main.wide .pup{display:none}#code{font-size:30px;letter-spacing:.15em;text-align:center;width:min(100%,280px);text-transform:uppercase}.err{color:var(--red);font-weight:700}</style></head><body><main>
+<header><h1>教會汪汪</h1><p>汪汪是 AI，不是真人，也可能會算錯</p></header>
+<div class="stage"><aside class="pup"><svg viewBox="0 0 240 230" role="img" aria-label="小狗汪汪"><ellipse cx="120" cy="216" rx="80" ry="10" fill="#000" opacity=".15"/><path d="M62 214c-8-62 20-92 58-92s66 30 58 92z" fill="#e9a35b"/><path d="M92 214c-4-40 8-62 28-62s32 22 28 62z" fill="#fff3dc"/><path d="M52 50C22 50 14 104 34 126c16 14 34-10 36-34z" fill="#8a4b25"/><path d="M188 50c30 0 38 54 18 76-16 14-34-10-36-34z" fill="#8a4b25"/><circle cx="120" cy="88" r="66" fill="#f2b56f"/><path d="M120 22c14 20 10 46 0 62-10-16-14-42 0-62z" fill="#fff3dc"/><ellipse cx="120" cy="112" rx="38" ry="28" fill="#fff3dc"/><g id="eyes" fill="#2b130b"></g><ellipse cx="120" cy="98" rx="12" ry="8" fill="#2b130b"/><g id="mouth" fill="none" stroke="#2b130b" stroke-width="5" stroke-linecap="round"></g><path d="M82 148q38 18 76 0l-4 14q-34 14-68 0z" fill="#c8321f"/><circle cx="120" cy="168" r="10" fill="#ffd23f"/></svg>
+<div><b id="pct">汪汪懂了 0%</b><div class="bat"><i id="fill"></i></div></div></aside>
+<section class="card" id="app" aria-live="polite"></section></div></main>
+<script src="./cloud_config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fr=(n,d)=>`<span class="f"><span>${+n}</span><span>${+d}</span></span>`,rich=s=>esc(s).replace(/(\d{1,3})\s*[\/／]\s*(\d{1,3})/g,(m,a,b)=>fr(a,b));
+const call=async(op,o)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),75000);try{const r=await(await fetch(PUPPY_CLOUD.scriptUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'wang',op,t:T,...o}),signal:c.signal})).json();return r.ok?r:{err:r.err==='bad_action'?'雲端還沒更新，請告訴老師。':'汪汪沒有回應，請再試一次。',keep:true}}catch{return{err:'連線斷了，請再試一次。',keep:true}}finally{clearTimeout(t)}};
+/* 已經在學習小伙伴用同步碼登入過的，直接沿用 */
+const saved=()=>{try{const m=JSON.parse(localStorage.getItem('puppy_study_cloud_v1'));return m&&m.sub&&m.key&&!m.limited?m:null}catch{return null}},mask=e=>String(e||'').replace(/^(.)[^@]*/,'$1***');
+let T='',V={},busy=false;
+function mood(m){$('#eyes').innerHTML=m==='happy'?'<path d="M84 80q10-14 20 0M136 80q10-14 20 0" fill="none" stroke="#2b130b" stroke-width="6" stroke-linecap="round"/>':`<circle cx="94" cy="76" r="${m==='think'?6:9}"/><circle cx="146" cy="76" r="${m==='think'?6:9}"/>`;$('#mouth').innerHTML=m==='think'?'<path d="M110 122h20"/>':'<path d="M100 114q10 14 20 0q10 14 20 0"/>'}
+function take(r){if(r.step)V=r;if(r.pct!=null){$('#pct').textContent=`汪汪懂了 ${r.pct}%`;$('#fill').style.width=r.pct+'%'}return r}
+function login(msg,other){T='';mood('ok');wide(false);const m=other?null:saved();
+ app.innerHTML=(m?`<p><b>你好！你是 ${esc(mask(m.email))} 嗎？</b></p><div class="row"><button id="me">是我，開始</button><button class="sub" id="no">不是我</button></div>`
+ :`<p><b>你好，小老師！請輸入你的同步碼。</b></p><form id="lf" style="grid-template-columns:minmax(0,1fr);justify-items:start"><input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="同步碼" placeholder="7KQM-2XPA"><button id="in">開始</button></form><p class="note">同步碼在你的信箱裡。還沒有的話，請先到<a href="./index.html">學習小伙伴</a>用信箱申請。只打帳號不能玩這個喔。</p>`)
+ +`<p class="err" id="e">${esc(msg||'')}</p><p class="note">你和汪汪說的話會留下來給老師看。不要打姓名、學校、電話或地址。不想玩，隨時可以跟老師說。</p>`;
+ const go=async o=>{document.querySelectorAll('#app button').forEach(b=>b.disabled=true);$('#e').textContent='開門中…';const r=take(await call('login',o));if(r.err){if(r.ask)return login(r.err,true);$('#e').textContent=r.err;document.querySelectorAll('#app button').forEach(b=>b.disabled=false);return}T=r.token;ask('先算算看')};
+ if(m){$('#me').onclick=()=>go({sub:m.sub,key:m.key});$('#no').onclick=()=>login('',true)}else $('#lf').onsubmit=e=>{e.preventDefault();go({syncCode:$('#code').value})}}
+const wide=b=>$('main').classList.toggle('wide',b);
+/* 第一次犯這種錯：先到老師的 Edcafe 教汪汪共通的觀念 */
+function cafe(r){wide(true);app.innerHTML=`<p><b>這題先放著。汪汪也常犯一樣的錯，先去教教牠！</b></p><p class="note" style="margin:0 0 12px"><b>① 名字打 ${esc(V.who)}　② 按綠色的 Start Chat</b>　已經看到汪汪說話，就直接回答牠。</p><iframe id="bot" title="和汪汪對話" allow="microphone; autoplay"></iframe><p style="margin:10px 0 0">看不到汪汪？<a id="nl" target="_blank" rel="noopener noreferrer">改用新分頁打開</a></p><div class="row"><button id="bk">我教完了，再試一題</button></div><p class="err" id="e"></p>`;
+ $('#bot').src=$('#nl').href=r.link;$('#bk').onclick=async()=>{$('#bk').disabled=true;const x=take(await call('back'));if(x.out)return login(x.err);if(x.err){$('#e').textContent=x.err;$('#bk').disabled=false;return}wide(false);ask('再試一題像的')}}
+function ask(title){const q=V.q;app.innerHTML=`<b>${title}</b><div class="q">${fr(q.a,q.b)} ＋ ${fr(q.c,q.d)} ＝ <span class="in"><input id="n" inputmode="numeric" maxlength="3" aria-label="分子" autocomplete="off"><hr><input id="d" inputmode="numeric" maxlength="3" aria-label="分母" autocomplete="off"></span></div><div class="row"><button id="ok">對答案</button></div><p class="err" id="e"></p>`;
+ const go=async()=>{const n=$('#n').value.trim(),d=$('#d').value.trim();if(!/^\d+$/.test(n)||!/^\d+$/.test(d)||+d===0){$('#e').textContent='分子和分母都要填數字，分母不能是 0。';return}
+  if($('#ok').disabled)return;$('#ok').disabled=true;$('#e').textContent='看看喔…';const r=take(await call('answer',{n:+n,d:+d}));if(r.err){if(r.out)return login(r.err);$('#e').textContent=r.err;$('#ok').disabled=false;return}
+  r.result?end(r.result):r.step==='ed'?cafe(r):teach(r)};
+ $('#ok').onclick=go;$('#n').onkeydown=e=>{if(e.key==='Enter')$('#d').focus()};$('#d').onkeydown=e=>{if(e.key==='Enter')go()};$('#n').focus()}
+function bubble(who,html){const e=document.createElement('div');e.className='b '+who;e.innerHTML=html;$('#log').append(e);$('#log').scrollTop=1e6;return e}
+function bars(){const q=V.q,one=(n,d)=>`<div class="bar">${Array.from({length:d},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;bubble('w',`${fr(q.a,q.b)}${one(q.a,q.b)}${fr(q.c,q.d)}${one(q.c,q.d)}這兩條一樣長，每一格一樣大嗎？`)}
+function pin(){const q=V.q;$('#pin').innerHTML=(V.step==='teach'?'題目：':'汪汪考試：')+fr(q.a,q.b)+' ＋ '+fr(q.c,q.d)+(V.w?'　汪汪算成 '+fr(...V.w):'');$('#pin').hidden=!['teach','exam'].includes(V.step)}
+const lock=b=>['#say','#send','#dk','#pic'].forEach(s=>{if($(s))$(s).disabled=b});
+function teach(r){app.innerHTML=`<p><b>這題先放著，汪汪也算錯了。請你當小老師，邊教邊想。</b></p><p class="pin" id="pin"></p><div id="log"></div><form id="fm"><textarea id="say" maxlength="200" aria-label="對汪汪說" placeholder="教教汪汪…"></textarea><button id="send">說</button></form><div class="row" id="bt"><button class="sub" id="dk">我不知道</button><button class="sub" id="pic">看圖</button></div>`;
+ pin();r.msgs.forEach(m=>bubble('w',rich(m)));
+ $('#fm').onsubmit=e=>{e.preventDefault();const v=$('#say').value.trim();if(v&&!busy){$('#say').value='';talk(v)}};
+ $('#say').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#fm').requestSubmit()}};
+ $('#dk').onclick=()=>{if(!busy)talk('我不知道')};$('#pic').onclick=async()=>{if(busy)return;busy=true;lock(true);const r=take(await call('pic'));busy=false;lock(false);if(r.out)return login(r.err);if(r.pic)bars();else if(r.err)bubble('w',esc(r.err))}}
+async function talk(v){busy=true;lock(true);mood('think');const me=bubble('s',rich(v)),wait=bubble('w','汪汪想一想…'),r=take(await call('say',{text:v}));wait.remove();busy=false;
+ if(r.out)return login(r.err);if(r.err){bubble('w',esc(r.err));me.remove();$('#say').value=v;lock(false);mood('ok');return}
+ if(r.mine)me.innerHTML=rich(r.mine);r.msgs.forEach(m=>bubble('w',rich(m)));mood(r.happy?'happy':'ok');pin();if(r.stop)return;if(r.pic)bars();
+ if(r.step==='q3'){$('#fm').hidden=true;$('#bt').innerHTML='<button id="go">換我試一題</button>';$('#go').onclick=()=>ask('這次換你，加油！');return}
+ lock(false);if(r.step==='why')$('#bt').hidden=true;$('#say').focus()}
+function end(x){mood('happy');app.innerHTML=`<p><b>${rich(x.text)}</b></p><div class="row"><button id="re">再來一題</button></div><p class="note">不玩了就直接關掉這一頁。平板要換人用，請先重新整理，再按「不是我」。</p>`;$('#re').onclick=async()=>{$('#re').disabled=true;const r=take(await call('again'));if(r.err){if(r.out)return login(r.err);$('#re').disabled=false;return}ask('先算算看')}}
+login();
+}
+</script></body></html>
