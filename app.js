@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.148.0';
-  const APP_BUILD = '20261231-1';
+  const APP_VERSION = 'v3.149.0';
+  const APP_BUILD = '20261231-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1109,6 +1109,7 @@
     if (window.PuppyGift && window.PuppyGift.isOpen()) return true;
     if (window.PuppyClaw && window.PuppyClaw.isOpen()) return true;
     if (window.PuppyCurl && window.PuppyCurl.isOpen()) return true;   // v3.148.0
+    if (window.PuppyStroke && window.PuppyStroke.isOpen()) return true;   // v3.149.0
     if (window.PuppyVisit && window.PuppyVisit.isOpen()) return true;   // v3.119.0
     if (window.PuppyGacha && window.PuppyGacha.isOpen()) return true;   // v3.99.0
     if (window.PuppyBug && window.PuppyBug.isOpen()) return true;   // v3.101.0
@@ -3758,7 +3759,7 @@
     switchTab('mandarin'); window.PuppyMandarin.open('zi'); window.PuppyZi.fromLink();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
   }
-  window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); else openZi(); });
+  window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); else { openZi(); if (window.PuppyCurl && window.PuppyCurl.want()) window.PuppyCurl.open(true); if (window.PuppyStroke && window.PuppyStroke.want()) window.PuppyStroke.open(); } });
   const goTab = t => (t === 'typing' ? goTyping() : switchTab(t));
   function switchTab(tab) {
     // v3.7.6：打字測驗模式中（含測驗結束等老師解除），不能切到別的分頁
@@ -4376,6 +4377,7 @@
   else if (window.PuppyExams && window.PuppyExams.want()) openExam(window.PuppyExams.want());   // v3.136.0：#exam=paint 直接打開檢定
   else if (window.PuppyZi && window.PuppyZi.want()) openZi();
   else if (window.PuppyCurl && window.PuppyCurl.want()) { if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip(); switchTab('math'); window.PuppyCurl.open(true); }   // v3.148.0：老師試玩
+  else if (window.PuppyStroke && window.PuppyStroke.want()) { if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip(); switchTab('mandarin'); window.PuppyStroke.open(); }   // v3.149.0：筆順小教練試作版（只有老師有網址）
   else goTab(location.hash === '#typing' ? 'typing' : (window.PuppyToday ? 'today' : 'english'));
   const START_TAB = activeTab;
   setInterval(() => { tickFullness(); updatePetSidebar(); }, 60000);
@@ -6058,6 +6060,7 @@
           ok(c1 && c2 && c3 && c4 && c5 && !er.length && state.stars === s0, '冰壺大師：3 門不同的課＋10 分鐘送 1 次、每天 1 次、太簡單和太快不算、14 天過期；0～8 分都推得到、太遠會掉、刷冰會變遠' + (er.length ? '：' + er.join('、') : ''));
           if (keep === 'null') delete state.curl; else state.curl = JSON.parse(keep); saveState();
         }
+        { const er = window.PuppyStroke._t.checkAll(); ok(!er.length && window.PuppyStroke._t.CH.length === 10, '筆順小教練（試作）：10 個字全對判對，反向、少一筆、順序顛倒都抓得到' + (er.length ? '：' + er.join('、') : '')); }   // v3.149.0
         const ZQ = window.PuppyZi._t;   // v3.147.0：生字小偵探
         ok(ZQ.checkAll() && window.PuppyZi.LEVELS.length === 18 && Object.keys(ZQ.C).length === 293 && ZQ.LS.reduce((n, l) => n + l.c.length, 0) === 305, '國語教室・生字小偵探：翰林四上、翰林五上、南一五上第 7～12 課共 18 課，每個字都有注音、句子和兩個不同的錯字，句子沒有洩漏答案，老師的網址可以還原範圍；18 關' + (ZQ.errs.length ? '：' + ZQ.errs.join('、') : ''));
         const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
