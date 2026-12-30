@@ -4,14 +4,15 @@
 // 規則：
 //   ‧ 同一天完成 NEED_N 門不同的課（心算、教具、面積、對稱工坊都算），而且在數學教室認真做滿 NEED_MIN 分鐘 → 送 1 次，每天最多 1 次，留 KEEP 天。
 //     太簡單的課、答太快的回合不算；時間只算正在做題、60 秒內有點按或打字的時候。
+//   ‧ v3.150.0（老師 06:53「冰壺的獎勵條件加上要從寫生字這裡拿到二顆星星」）：再加上國語教室「筆順小教練」的 NEED_W 顆星。可以好幾天慢慢存，送一次冰壺就用掉 2 顆的額度（星星本身不會被扣）。
 //   ‧ 每一次：先試推 1 次（不算分），再正式推 1 次。停在正中心 8⭐，往外 7、6…1，圈外、掉下去、推不動都是 0。
 //   ‧ 正式推「放手的那一刻」就記成用掉了，重新整理也不能重來。
 //   ‧ 不藏亂數：今天的冰面（偏滑／普通／偏澀、會往哪邊彎）依日期決定，全班一樣，推之前就看得到。其他全看推的速度、方向和刷冰。
-// 紀錄 state.curl = { days: { 日期: { k: { 關卡: 1 }, ms } }, t: { 日期: 0 還沒推／1 試推過／2 用掉了 }, n: 總次數, best: 最高, sum: 總星星 }（雲端合併：數字取大、關卡兩邊都留）
+// 紀錄 state.curl = { days: { 日期: { k: { 關卡: 1 }, ms } }, t: { 日期: 0 還沒推／1 試推過／2 用掉了 }, n: 總次數, best: 最高, sum: 總星星, w: 已經換過冰壺的寫字星星 }（雲端合併：數字取大、關卡兩邊都留）
 // 網址 #curl=demo：老師試玩，不給星星、不用機會。畫面和聲音都是自己畫、自己合成的。
 (function () {
   'use strict';
-  const NEED_N = 3, NEED_MIN = 10, KEEP = 14, IDLE = 60000;
+  const NEED_N = 3, NEED_MIN = 10, NEED_W = 2, KEEP = 14, IDLE = 60000;
   const Y0 = -2.6, YC = 26, YE = 30.6, XW = 3.6, BAND = 0.4, A0 = 1.9, V0 = Math.sqrt(2 * A0 * YC), SW = 0.82, SR = 0.42;
   const COL = ['#ffd43b', '#ff6b6b', '#ffffff', '#4dabf7', '#ffffff', '#69db7c', '#ffffff', '#b197fc'];   // 從中心往外：8、7…1
   let api = null, ov = null, G = null, lastAct = 0, sinceSave = 0, toastT = 0;
@@ -29,17 +30,18 @@
   }
   function day() { const c = data(), d = today(); const x = c.days[d] = c.days[d] || { k: {}, ms: 0 }; if (!x.k) x.k = {}; x.ms = +x.ms || 0; return x; }
   const tickets = () => { const t = data().t; return Object.keys(t).filter(d => ago(d) < KEEP && t[d] < 2).sort(); };
-  const need = () => { const d = day(); return { n: Math.min(NEED_N, Object.keys(d.k).length), min: Math.min(NEED_MIN, Math.floor(d.ms / 60000)), got: data().t[today()] !== undefined }; };
+  const wrote = () => { const b = api.getState().bi, c = data(); return Math.max(0, (b && +b.s || 0) - (+c.w || 0)); };
+  const need = () => { const d = day(); return { w: Math.min(NEED_W, wrote()), n: Math.min(NEED_N, Object.keys(d.k).length), min: Math.min(NEED_MIN, Math.floor(d.ms / 60000)), got: data().t[today()] !== undefined }; };
   function check() {
-    const x = need(); if (x.got || x.n < NEED_N || x.min < NEED_MIN) return false;
-    data().t[today()] = 0; api.save(); toast(); refresh(); return true;
+    if (showOn()) return false; const x = need(); if (x.got || x.n < NEED_N || x.min < NEED_MIN || x.w < NEED_W) return false;
+    data().t[today()] = 0; data().w = (+data().w || 0) + NEED_W; api.save(); toast(); refresh(); return true;
   }
   // 完成一關：math.js、mathkit.js、area.js、lab.js（對稱工坊）呼叫
   function learn(key, opt) {
     if (!api || !key || (opt && (opt.easy || opt.fast))) return;
     day().k[String(key)] = 1; api.save(); check(); refresh();
   }
-  const working = () => { const t = document.getElementById('tab-math'), M = window.PuppyMath; return !document.hidden && !!t && t.offsetParent !== null && !!M && M._t && !['home', 'result'].includes(M._t.view()) && Date.now() - lastAct < IDLE; };
+  const working = () => { if (showOn()) return false; const t = document.getElementById('tab-math'), M = window.PuppyMath; return !document.hidden && !!t && t.offsetParent !== null && !!M && M._t && !['home', 'result'].includes(M._t.view()) && Date.now() - lastAct < IDLE; };
   function tick() {
     if (!api || ov || !working()) return;
     const d = day(); if (data().t[today()] !== undefined) return;
@@ -50,16 +52,18 @@
     addStyle(); const b = document.createElement('button'); b.type = 'button'; b.className = 'cu-toast'; b.innerHTML = '🥌 <b>太認真了！送你一次冰壺大師！</b><br><small>先把這一題做完，再到數學教室最上面推冰壺</small>';
     b.onclick = () => b.remove(); document.body.appendChild(b); snd.fanfare(); clearTimeout(toastT); toastT = setTimeout(() => b.remove(), 7000);
   }
+  const showOn = () => !!(window.PuppyDemo && window.PuppyDemo.on());   // v3.151.0：👑 老師展示：不限次數，不給星星、不寫進紀錄
   function bannerHtml() {
     if (!api) return ''; addStyle();
+    if (showOn()) return `<div class="cu-ban"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師（👑 老師展示）</b>　不限次數，隨時可以推。星星只顯示，不加進紀錄。<small class="cu-rule">學生的條件：① 同一天在數學教室完成 ${NEED_N} 門不同的課　② 認真做滿 ${NEED_MIN} 分鐘　③ 國語教室「筆順小教練」得到 ${NEED_W} 顆星（可以分好幾天存）。每天最多 1 次，${KEEP} 天內要用掉。</small></div><button type="button" class="btn btn-orange cu-go" data-curl-open>🥌 推冰壺！</button></div>`;
     const x = need(), n = tickets().length;
     const best = data().n ? `<small>推過 ${data().n} 次，最高 ${data().best || 0}⭐</small>` : '';
     const go = n ? `<button type="button" class="btn btn-orange cu-go" data-curl-open>🥌 推冰壺！${n > 1 ? `（還有 ${n} 次）` : ''}</button>` : '';
     const bar = (v, m, t) => `<span class="cu-pg${v >= m ? ' ok' : ''}"><i style="width:${v / m * 100}%"></i><b>${t} ${v}／${m}${v >= m ? ' ✔' : ''}</b></span>`;
-    const left = [x.n < NEED_N ? `再完成 ${NEED_N - x.n} 門不同的課` : '', x.min < NEED_MIN ? `再認真做 ${NEED_MIN - x.min} 分鐘` : ''].filter(Boolean).join('、');
-    return `<div class="cu-ban" id="cuBan"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師</b>　${x.got ? (n ? '你得到推冰壺的機會了！停在越中間，星星越多（0～8⭐）。' : '今天的機會已經用掉了，明天再來！') : `今天${left}，就能推一次冰壺（0～8⭐）`}${x.got ? '' : `<div class="cu-bars">${bar(x.n, NEED_N, '📚 不同的課')}${bar(x.min, NEED_MIN, '⏱️ 分鐘')}</div>`}${best}</div>${go}</div>`;
+    const left = [x.n < NEED_N ? `再完成 ${NEED_N - x.n} 門不同的課` : '', x.min < NEED_MIN ? `再認真做 ${NEED_MIN - x.min} 分鐘` : '', x.w < NEED_W ? `到國語教室「筆順小教練」再得 ${NEED_W - x.w} 顆星` : ''].filter(Boolean).join('、');
+    return `<div class="cu-ban"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師</b>　${x.got ? (n ? '你得到推冰壺的機會了！停在越中間，星星越多（0～8⭐）。' : '今天的機會已經用掉了，明天再來！') : `今天${left}，就能推一次冰壺（0～8⭐）`}${x.got ? '' : `<div class="cu-bars">${bar(x.n, NEED_N, '📚 不同的課')}${bar(x.min, NEED_MIN, '⏱️ 分鐘')}${bar(x.w, NEED_W, '✍️ 寫字的星星')}</div>`}<small class="cu-rule">條件：① 同一天在數學教室完成 ${NEED_N} 門不同的課　② 認真做滿 ${NEED_MIN} 分鐘　③ 國語教室「筆順小教練」得到 ${NEED_W} 顆星（可以分好幾天存）。每天最多 1 次，${KEEP} 天內要用掉。</small>${best}</div>${go}</div>`;
   }
-  function refresh() { const b = document.getElementById('cuBan'); if (b) b.outerHTML = bannerHtml(); }
+  function refresh() { document.querySelectorAll('.cu-ban').forEach(b => { b.outerHTML = bannerHtml(); }); }   // 數學教室和國語教室（v3.150.1）最上面各有一條
 
   // ── 聲音（全部用 WebAudio 合成；狗狗靜音時不出聲）──
   let ac = null, nb = null, glide = null;
@@ -246,14 +250,15 @@
 
   // ── 視窗 ──
   function close() { if (!ov) return; if (G) G.stop(); G = null; ov.remove(); ov = null; document.body.classList.remove('cu-on'); try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } refresh(); }
+  // demo＝true：網址 #curl=demo，一直試推；'show'：老師展示，試推、正式推都和學生一樣，只是不寫紀錄
   function open(demo) {
-    if (!api || ov) return false; const tk = demo ? null : tickets()[0]; if (!demo && !tk) return false;
+    if (!api || ov) return false; if (!demo && showOn()) demo = 'show'; const show = demo === 'show', tk = demo ? null : tickets()[0]; if (!demo && !tk) return false;
     addStyle(); const ice = iceOf(today()), D = data(); let real = !demo && D.t[tk] >= 1;
     ov = document.createElement('div'); ov.className = 'cu-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '冰壺大師');
     ov.innerHTML = '<canvas class="cu-cv" id="cuCv"></canvas><div class="cu-top"><b class="cu-name">🥌 冰壺大師</b><span class="cu-ice" id="cuIce"></span><button type="button" class="cu-x" id="cuX">✕ 離開</button></div><div class="cu-say" id="cuSay" role="status"></div><div class="cu-end" id="cuEnd" hidden></div>';
     document.body.appendChild(ov); document.body.classList.add('cu-on'); const q = s => ov.querySelector(s), me = ov, say = h => { if (ov === me) q('#cuSay').innerHTML = h; };
     q('#cuIce').innerHTML = `今天的冰面：<b>${ice.name}</b>（${ice.tip}），${ice.curve}`; q('#cuX').onclick = close;
-    const aim = () => say(`${real ? '<b class="cu-real">正式推！</b>' : `<b class="cu-try">${demo ? '老師試玩，不給星星' : '試推，不算分'}</b>`} 按住冰壺<b>往前推，放開</b>！推得越快，滑得越遠。`);
+    const aim = () => say(`${real ? '<b class="cu-real">正式推！</b>' : `<b class="cu-try">${demo && !show ? '老師試玩，不給星星' : '試推，不算分'}</b>`} 按住冰壺<b>往前推，放開</b>！推得越快，滑得越遠。`);
     const cb = {
       weak: () => say('按住冰壺，<b>快快往前推</b>再放開！'),
       push(pw) { if (!demo) { const d = data(); if (real) { d.t[tk] = 2; d.n = (d.n || 0) + 1; } else d.t[tk] = Math.max(1, d.t[tk] || 0); api.save(); } say(`力道 <b>${pw}</b>　🧹 用手指<b>左右快速刷</b>，冰壺會滑得更遠、更直！`); },
@@ -261,8 +266,8 @@
       done(r) {
         const dy = r.y - YC, far = Math.abs(dy) < 0.35 ? '前後剛剛好' : dy < 0 ? `短了 ${Math.abs(dy).toFixed(1)} 公尺，要<b>推快一點</b>或多刷冰` : `多了 ${dy.toFixed(1)} 公尺，要<b>推慢一點</b>`, side = Math.abs(r.x) < 0.35 || r.y < 0 ? '' : `，偏${r.x < 0 ? '左' : '右'} ${Math.abs(r.x).toFixed(1)} 公尺`;
         const e = q('#cuEnd'); e.hidden = false; const more = demo ? 1 : tickets().length;
-        e.innerHTML = real ? `<div class="cu-big">${r.score ? '⭐'.repeat(r.score) : r.fell ? '🛟' : '💨'}</div><h3>${r.score ? `得到 ${r.score} 顆星！` : r.fell ? '冰壺掉進海裡，0 分' : '沒有停在圈圈裡，0 分'}</h3><p>${r.score === 8 ? '正中紅心！你就是冰壺大師！' : far + side}</p><div class="cu-row">${more ? '<button type="button" class="cu-b" id="cuNext">再推一次 🥌</button>' : ''}<button type="button" class="cu-b soft" id="cuOk">${r.score ? '收下星星' : '回數學教室'}</button></div>` : `<h3>試推：${r.fell ? '掉下去了！' : r.score ? `如果是正式的，就是 ${r.score}⭐` : '停在圈外'}</h3><p>${r.fell ? (Math.abs(r.x) > XW ? '從旁邊掉下去了，要<b>推直一點</b>' : '太用力了，要<b>推慢一點</b>') : far + side}</p><div class="cu-row"><button type="button" class="cu-b" id="cuNext">${demo ? '再試一次' : '正式推！'} 🥌</button></div>`;
-        const nx = q('#cuNext'), ok = q('#cuOk'); if (ok) ok.onclick = close; if (nx) { nx.onclick = () => { if (real) { close(); open(); return; } if (!demo) real = true; e.hidden = true; G.reset(r.fell ? null : { x: r.x, y: r.y }); aim(); }; nx.focus(); }
+        e.innerHTML = real ? `<div class="cu-big">${r.score ? '⭐'.repeat(r.score) : r.fell ? '🛟' : '💨'}</div><h3>${r.score ? `得到 ${r.score} 顆星！${show ? '（老師展示，不加進紀錄）' : ''}` : r.fell ? '冰壺掉進海裡，0 分' : '沒有停在圈圈裡，0 分'}</h3><p>${r.score === 8 ? '正中紅心！你就是冰壺大師！' : far + side}</p><div class="cu-row">${more ? '<button type="button" class="cu-b" id="cuNext">再推一次 🥌</button>' : ''}<button type="button" class="cu-b soft" id="cuOk">${show ? '結束展示' : r.score ? '收下星星' : '回去'}</button></div>` : `<h3>試推：${r.fell ? '掉下去了！' : r.score ? `如果是正式的，就是 ${r.score}⭐` : '停在圈外'}</h3><p>${r.fell ? (Math.abs(r.x) > XW ? '從旁邊掉下去了，要<b>推直一點</b>' : '太用力了，要<b>推慢一點</b>') : far + side}</p><div class="cu-row"><button type="button" class="cu-b" id="cuNext">${demo && !show ? '再試一次' : '正式推！'} 🥌</button></div>`;
+        const nx = q('#cuNext'), ok = q('#cuOk'); if (ok) ok.onclick = close; if (nx) { nx.onclick = () => { if (real) { close(); open(show ? 'show' : undefined); return; } if (!demo || show) real = true; e.hidden = true; G.reset(r.fell ? null : { x: r.x, y: r.y }); aim(); }; nx.focus(); }
       }
     };
     G = game(q('#cuCv'), ice, cb); aim(); return true;
@@ -285,7 +290,7 @@
   }
   const want = () => location.hash === '#curl=demo';
   window.PuppyCurl = {
-    mount, learn, bannerHtml, open, close, isOpen: () => !!ov, want, tickets,
+    mount, learn, check: () => !!api && check(), bannerHtml, open, close, isOpen: () => !!ov, want, tickets,
     _t: { data, day, tick, check, need, iceOf, speedOf, scoreOf, sim, game: () => G, act: () => { lastAct = Date.now(); }, V0, K: { NEED_N, NEED_MIN, KEEP, YC, YE, XW, BAND },
       checkAll() {
         const e = [], ice = { a: 1, k: 0 }, seen = new Set(); for (let v = 5; v < 15; v += 0.02) { const r = sim(0, 0, v, ice); seen.add(r.score); if (r.fall) seen.add('fall'); }

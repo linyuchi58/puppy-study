@@ -34,7 +34,7 @@
   }
   async function set(id, s) {
     const x = D.news.concat(D.old).find(y => y.id === id);
-    if (busy || !x || !confirm(s === 'ok' ? `確認「${x.where}／${x.level}」真的有這個問題嗎？\n\n會送 ${x.email}：30 顆星星、夾娃娃機夾到一次、國語扭蛋一次。` : `「${x.where}／${x.level}」測試後沒有問題嗎？\n\n不會送獎勵，學生會看到「測試後沒有發現問題」。`)) return;
+    if (busy || !x || !confirm(s === 'ok' ? `確認「${x.where}／${x.level}」真的有這個問題嗎？\n\n會送 ${x.email}：10 顆星星、夾娃娃機 3 次（夾到就停）。` : `「${x.where}／${x.level}」測試後沒有問題嗎？\n\n不會送獎勵，學生會看到「測試後沒有發現問題」。`)) return;
     busy = id; render();
     try {
       const r = await post('tbugSet', { id, st: s, reply: reply[id] !== undefined ? reply[id] : x.reply });
