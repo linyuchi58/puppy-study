@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.150.0';
-  const APP_BUILD = '20261231-3';
+  const APP_VERSION = 'v3.150.1';
+  const APP_BUILD = '20261231-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6098,7 +6098,7 @@
         const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 7;
         md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
         md.querySelector('[data-go="task:0"]').click(); const md3 = window.PuppyMandarin.isPlaying();
-        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 7 && !window.PuppyMandarin.isPlaying();
+        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = !!md.querySelector('.cu-ban .cu-rule') && md.querySelectorAll('[data-md]').length === 7 && !window.PuppyMandarin.isPlaying();
         window.PuppyLab._t.hall(); const md5 = !document.querySelector('#tab-lab [data-lab="bpmf"]') && !labTaskCounts().some(x => x.id === 'bpmf');
         let rdKeep = null; try { rdKeep = localStorage.getItem('puppy_read_band'); } catch (e) { /* 忽略 */ }
         window.PuppyMandarin.open('read'); const rdBand = b => { md.querySelector(`[data-band="${b}"]`).click(); return md.querySelectorAll('[data-go^="task:"]').length; };

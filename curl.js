@@ -59,9 +59,9 @@
     const go = n ? `<button type="button" class="btn btn-orange cu-go" data-curl-open>🥌 推冰壺！${n > 1 ? `（還有 ${n} 次）` : ''}</button>` : '';
     const bar = (v, m, t) => `<span class="cu-pg${v >= m ? ' ok' : ''}"><i style="width:${v / m * 100}%"></i><b>${t} ${v}／${m}${v >= m ? ' ✔' : ''}</b></span>`;
     const left = [x.n < NEED_N ? `再完成 ${NEED_N - x.n} 門不同的課` : '', x.min < NEED_MIN ? `再認真做 ${NEED_MIN - x.min} 分鐘` : '', x.w < NEED_W ? `到國語教室「筆順小教練」再得 ${NEED_W - x.w} 顆星` : ''].filter(Boolean).join('、');
-    return `<div class="cu-ban" id="cuBan"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師</b>　${x.got ? (n ? '你得到推冰壺的機會了！停在越中間，星星越多（0～8⭐）。' : '今天的機會已經用掉了，明天再來！') : `今天${left}，就能推一次冰壺（0～8⭐）`}${x.got ? '' : `<div class="cu-bars">${bar(x.n, NEED_N, '📚 不同的課')}${bar(x.min, NEED_MIN, '⏱️ 分鐘')}${bar(x.w, NEED_W, '✍️ 寫字的星星')}</div>`}${best}</div>${go}</div>`;
+    return `<div class="cu-ban"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師</b>　${x.got ? (n ? '你得到推冰壺的機會了！停在越中間，星星越多（0～8⭐）。' : '今天的機會已經用掉了，明天再來！') : `今天${left}，就能推一次冰壺（0～8⭐）`}${x.got ? '' : `<div class="cu-bars">${bar(x.n, NEED_N, '📚 不同的課')}${bar(x.min, NEED_MIN, '⏱️ 分鐘')}${bar(x.w, NEED_W, '✍️ 寫字的星星')}</div>`}<small class="cu-rule">條件：① 同一天在數學教室完成 ${NEED_N} 門不同的課　② 認真做滿 ${NEED_MIN} 分鐘　③ 國語教室「筆順小教練」得到 ${NEED_W} 顆星（可以分好幾天存）。每天最多 1 次，${KEEP} 天內要用掉。</small>${best}</div>${go}</div>`;
   }
-  function refresh() { const b = document.getElementById('cuBan'); if (b) b.outerHTML = bannerHtml(); }
+  function refresh() { document.querySelectorAll('.cu-ban').forEach(b => { b.outerHTML = bannerHtml(); }); }   // 數學教室和國語教室（v3.150.1）最上面各有一條
 
   // ── 聲音（全部用 WebAudio 合成；狗狗靜音時不出聲）──
   let ac = null, nb = null, glide = null;
