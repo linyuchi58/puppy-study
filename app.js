@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.151.0';
-  const APP_BUILD = '20261231-5';
+  const APP_VERSION = 'v3.152.0';
+  const APP_BUILD = '20261231-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6062,8 +6062,9 @@
           const CU = window.PuppyCurl, CT = CU._t, keep = JSON.stringify(state.curl || null), s0 = state.stars, td = todayStr(); state.curl = {};
           CU.learn('math:a', {}); CU.learn('math:a', {}); CU.learn('math:b', { easy: true }); CU.learn('math:c', { fast: true }); const c1 = CT.need().n === 1; CU.learn('kit:b'); CU.learn('area:c'); const c2 = CU.tickets().length === 0 && /再認真做 10 分鐘/.test(CU.bannerHtml());
           const keepBi = JSON.stringify(state.bi || null); state.bi = { s: 1 }; state.curl.days[td].ms = 6e5; const cw = !CT.check() && /筆順小教練」再得 1 顆星/.test(CU.bannerHtml()); state.bi.s = 3; CT.check(); CT.check(); const c3 = cw && state.curl.w === 2 && CU.tickets().join() === td && /data-curl-open/.test(CU.bannerHtml()); document.querySelectorAll('.cu-toast').forEach(e => e.remove());
-          state.curl.t[td] = 2; const c4 = CU.open() === false && !CT.check() && /明天再來/.test(CU.bannerHtml()); const old = new Date(Date.now() - 15 * 864e5), od = `${old.getFullYear()}-${String(old.getMonth() + 1).padStart(2, '0')}-${String(old.getDate()).padStart(2, '0')}`; state.curl.t[od] = 0; const c5 = !CU.tickets().length, er = CT.checkAll();
-          ok(c1 && c2 && c3 && c4 && c5 && !er.length && state.stars === s0, '冰壺大師：3 門不同的課＋10 分鐘＋寫字 2 顆星送 1 次、每天 1 次、太簡單和太快不算、14 天過期；0～8 分都推得到、太遠會掉、刷冰會變遠' + (er.length ? '：' + er.join('、') : ''));
+          state.curl.t[td] = 2; const c4 = CU.open() === false && !CT.check() && /明天再來/.test(CU.bannerHtml()); state.curl.t[td] = 1; state.curl.u = { [td]: 1 }; state.curl.us = { [td]: 5 }; const sx = state.stars, c6a = CU.open(); let gg = CT.game(); const fire = () => { gg.launch(0.2, 0); for (let i = 0; i < 4000 && gg.g.st === 'slide'; i++) gg.upd(0.05); }; const say0 = document.querySelector('#cuSay').textContent; fire(); const c6b = state.curl.u[td] === 2 && state.curl.t[td] === 1 && CU.tickets().length === 1; gg.reset(); fire(); const c6 = c6a && c6b && /第 2／3 推/.test(say0) && /累計 5⭐/.test(say0) && state.curl.t[td] === 2 && !CU.tickets().length && state.curl.us[td] === 5 && state.stars === sx; CU.close();
+          const old = new Date(Date.now() - 15 * 864e5), od = `${old.getFullYear()}-${String(old.getMonth() + 1).padStart(2, '0')}-${String(old.getDate()).padStart(2, '0')}`; state.curl.t[od] = 0; const c5 = !CU.tickets().length, er = CT.checkAll();
+          ok(c1 && c2 && c3 && c4 && c5 && c6 && !er.length && state.stars === s0, '冰壺大師：試推 1 次＋連推 3 次累加、中途離開接著推；3 門不同的課＋10 分鐘＋寫字 2 顆星送 1 次、每天 1 次、太簡單和太快不算、14 天過期；0～8 分都推得到、太遠會掉、刷冰會變遠' + (er.length ? '：' + er.join('、') : ''));
           if (keep === 'null') delete state.curl; else state.curl = JSON.parse(keep); if (keepBi === 'null') delete state.bi; else state.bi = JSON.parse(keepBi); saveState();
         }
         {   // v3.150.0：筆順小教練正式版
