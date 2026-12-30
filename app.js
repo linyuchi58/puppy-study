@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.144.4';
-  const APP_BUILD = '20261229-34';
+  const APP_VERSION = 'v3.145.0';
+  const APP_BUILD = '20261230-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5472,6 +5472,23 @@
         ok(MT.view() === 'result' && MT.last().rv && MT.today().rv === 1, '複習完成有紀錄（每日任務會用到）');
         ok(state.stars === starsB, '一題都沒答就結束，不給星星');
         MT.setView('home'); mc.rv = {}; mc.days = {};
+        // v3.145.0：三階段提示（想方向 → 看一題像的 → 第一步 → 公布答案）
+        let hbad = '';
+        MC.forEach(c => { if (!MT.STEP1[c.g]) hbad = c.id + ' 沒有第 1 階'; for (let i = 0; i < 12 && !hbad; i++) { const q = c.gen(), x = MT.likeQ(q, c), h2 = MT.stepHint(q, c, 2); if (x && (x.q === q.q || x.a === q.a)) hbad = c.id + ' 例子和題目一樣'; if (!h2 || /undefined|NaN/.test(h2) || MT.stepHint(q, c, 3) !== (q.hint || '再看一次題目，一步一步算')) hbad = c.id + ' ' + h2; } });
+        ok(!hbad, '三階段提示：每門課都有提示，例子不會和題目或答案一樣' + (hbad ? '：' + hbad : ''));
+        const miss = () => { const r = MT.run(), q = r.qs[r.i]; if (q.fr) r.fin = { w: '9999', n: '', d: '' }; else r.input = '99999999'; return MT.submit(true); };
+        MT.startCourse('a5');
+        const hq = MT.run().qs[0], hs = [1, 2, 3].map(() => { const r = miss(); return r === 'miss' ? MT.run().hint : r; });
+        ok(new Set(hs).size === 3 && hs[2] === hq.hint && MT.data().rv['a5|' + hq.q].h === 3, '連錯三次：三個提示都不同，最後才是這一題的第一步，錯題本記下用到第 3 階');
+        MT.run().input = hq.a;
+        ok(MT.submit(true) === 'ok' && MT.run().steps[3] === 1 && MT.run().fixed === 1 && MT.today().h3 === 1, '看完三階提示後答對：算訂正成功，記在第 3 階');
+        MT.startCourse('a5'); [1, 2, 3].forEach(miss);
+        ok(miss() === 'wrong' && /答案是/.test(MT.run().reveal), '第四次還是錯：公布答案');
+        MT.startCourse('a5');
+        ok(MT.giveUp() === 'ignored', '還沒作答不能直接看答案');
+        miss();
+        ok(MT.giveUp() === 'wrong' && MT.run().wrong === 1, '按「先看答案」：公布答案，算沒答對');
+        MT.startCourse('a5'); MT.run().qs.length = 0; MT.setView('home'); mc.rv = {}; mc.days = {};
       }
       // v3.14.0：益智挑戰（魔術方塊）
       if (window.PuppyPuzzle) {
