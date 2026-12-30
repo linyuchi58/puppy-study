@@ -77,6 +77,7 @@
     api.save();
     if (xp || stars) api.award(xp, stars, 'math', `數學教具箱：${lv.tool.name}「${lv.name}」`, `數學教室／數學教具箱／${lv.tool.name}／${lv.name}`);
     else if (api.petSay) api.petSay(`🎉 ${lv.tool.name}「${lv.name}」5 題都完成了！`);
+    try { if (window.PuppyCurl) window.PuppyCurl.learn('kit:' + k, { easy }); } catch (e) { /* 忽略 */ }   // v3.148.0：🥌 冰壺大師
     try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('kit:' + k, `數學教具箱：${lv.name}`, { gr, easy }); } catch (e) { /* 忽略 */ }
     return { xp, stars, note };
   }

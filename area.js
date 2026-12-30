@@ -1082,6 +1082,7 @@
     else note = '再練一次，越來越熟練了！（今天這一題的經驗值拿過了）';
     api.save();
     if (xp || stars) api.award(xp, stars, 'math', `複合圖形的面積：${name}`, `數學教室／複合圖形的面積／${name}`);
+    try { if (window.PuppyCurl) window.PuppyCurl.learn('area:' + key, { easy: isEasy() }); } catch (e) { /* 忽略 */ }   // v3.148.0：🥌 冰壺大師
     try { if (window.PuppyPlaytime && !before) window.PuppyPlaytime.earn('area:' + key, `複合圖形的面積：${name}`, { gr: 5, easy: isEasy() }); } catch (e) { /* 忽略 */ }
     return note;
   }
@@ -1094,6 +1095,7 @@
     else note = '今天這一級的經驗值拿完了，換一級試試，或明天再來！';
     api.save();
     if (xp || stars) api.award(xp, stars, 'math', `複合圖形挑戰${lv.name}`, `數學教室／複合圖形的面積／挑戰區／${lv.name}`);
+    try { if (window.PuppyCurl) window.PuppyCurl.learn('area:' + k, { easy: isEasy() }); } catch (e) { /* 忽略 */ }   // v3.148.0：🥌 冰壺大師
     try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('area:' + k, `複合圖形挑戰${lv.name}`, { gr: 5, easy: isEasy() }); } catch (e) { /* 忽略 */ }
     return note;
   }

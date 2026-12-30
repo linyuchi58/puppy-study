@@ -582,6 +582,7 @@
     view = 'result';
     api.save();
     if (xp > 0 || stars > 0) api.award(xp, stars, 'math', '錯題複習', '數學教室／錯題複習');
+    try { if (window.PuppyCurl) window.PuppyCurl.learn('math:review', { fast: n < 5 }); } catch (e) { /* 忽略 */ }   // v3.148.0：🥌 冰壺大師
     try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('math:review', '心算錯題複習', { gr: 0 }); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 益智遊戲時間
     render();
   }
@@ -637,6 +638,7 @@
     if (s > 0 && window.PuppyDayLog) window.PuppyDayLog.add(coursePath(c), s, gotStars);
     api.save();
     if (xp > 0 || gotStars > 0) api.award(xp, gotStars, 'math', `心算：${c.name}`, false);
+    try { if (window.PuppyCurl) window.PuppyCurl.learn(s > 0 ? 'math:' + c.id : '', { easy, fast }); } catch (e) { /* 忽略 */ }   // v3.148.0：🥌 冰壺大師
     try { if (s > 0 && window.PuppyPlaytime) window.PuppyPlaytime.earn('math:' + c.id, `心算：${c.name}`, { gr: c.gr, easy }); } catch (e) { /* 忽略 */ }   // v3.39.0：⏰ 過關（有星星）才算
     render();
   }
@@ -753,6 +755,7 @@
     const doneN = COURSES.filter(c => stars(c.id) > 0).length;
     return `
       <div class="card-box">
+        ${window.PuppyCurl ? window.PuppyCurl.bannerHtml() : ''}
         <div class="section-title"><span>🧮 數學教室</span><span class="ty-today-pill">今天心算經驗值 ${d.xp || 0}／${DAY_XP_CAP}</span></div>
         <p class="section-sub">自己挑一門課，一回 10 題。答錯會有<b>三階段提示</b>（想方向、看一題像的、第一步），不會馬上說答案。<b>一次就全對、又在時間內</b>可以拿 3 顆星。<br>
           每門課的星星最多 3 顆；同一門課每天重複練習最多 ${REPLAY_PER_DAY} 次有經驗值${mg >= 3 ? `；比你已經精熟的程度（${mg} 年級）簡單兩級以上的課，重複練習不加經驗值` : ''}。</p>
