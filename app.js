@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.146.1';
-  const APP_BUILD = '20261230-3';
+  const APP_VERSION = 'v3.147.0';
+  const APP_BUILD = '20261230-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3750,7 +3750,14 @@
     if (LX) { switchTab('mandarin'); window.PuppyMandarin.open('lib'); if (LX[1]) LM.goBand(LX[2]); else LM.openExam(LX[2]); return; }
     switchTab('computer'); P.openExam(kind);
   }
-  window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); });
+  // v3.147.0：老師給的生字範圍（#zi=h4a.7.8-10-3-012）
+  function openZi() {
+    if (!window.PuppyZi || !window.PuppyZi.want() || document.body.classList.contains('ty-exam')) return;
+    if (window.PuppyCloud && window.PuppyCloud.skip) window.PuppyCloud.skip();
+    switchTab('mandarin'); window.PuppyMandarin.open('zi'); window.PuppyZi.fromLink();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
+  }
+  window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); else openZi(); });
   const goTab = t => (t === 'typing' ? goTyping() : switchTab(t));
   function switchTab(tab) {
     // v3.7.6：打字測驗模式中（含測驗結束等老師解除），不能切到別的分頁
@@ -4365,6 +4372,7 @@
   // v3.27.1：老師決定一打開先停在「🌟 今天」（原本是英語闖關）
   if (window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) switchTab('typing');
   else if (window.PuppyExams && window.PuppyExams.want()) openExam(window.PuppyExams.want());   // v3.136.0：#exam=paint 直接打開檢定
+  else if (window.PuppyZi && window.PuppyZi.want()) openZi();
   else goTab(location.hash === '#typing' ? 'typing' : (window.PuppyToday ? 'today' : 'english'));
   const START_TAB = activeTab;
   setInterval(() => { tickFullness(); updatePetSidebar(); }, 60000);
@@ -6039,6 +6047,8 @@
         const ZB = window.PuppyZhBpmf._t, ZI = window.PuppyZhIdiom._t;
         ok(ZB.checkAll() && window.PuppyZhBpmf.LEVELS.length === 21, '國語教室・注音王國：37 個符號（聲 21、介 3、韻 13）、筆畫數和教育部一樣、每個例子真的有那個符號、22 個結合韻、二拼三拼、四個聲調和易混音的音都在國語音節表裡、題目選項不重複；21 關' + (ZB.errs.length ? '：' + ZB.errs.join('、') : ''));
         ok(ZI.checkAll() && window.PuppyZhIdiom.LEVELS.length === 13 && ZI.STY.length === 10, '國語教室・成語學堂：成語不重複、都是四個字、注音正確對應、例句沒有洩漏答案、10 個故事都有四幕和「這個故事告訴我們」、接龍首尾相接、填字題夠用、題目選項不重複；13 關' + (ZI.errs.length ? '：' + ZI.errs.join('、') : ''));
+        const ZQ = window.PuppyZi._t;   // v3.147.0：生字小偵探
+        ok(ZQ.checkAll() && window.PuppyZi.LEVELS.length === 18 && Object.keys(ZQ.C).length === 293 && ZQ.LS.reduce((n, l) => n + l.c.length, 0) === 305, '國語教室・生字小偵探：翰林四上、翰林五上、南一五上第 7～12 課共 18 課，每個字都有注音、句子和兩個不同的錯字，句子沒有洩漏答案，老師的網址可以還原範圍；18 關' + (ZQ.errs.length ? '：' + ZQ.errs.join('、') : ''));
         const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
         ok(ZR.checkAll() && window.PuppyZhRhetoric.LEVELS.length === 19 && ZR.T.length === 13 && ZR.S.length === 104, '國語教室・修辭學堂：13 種修辭各 8 個例句、每句都標出線索、錯的選項不會剛好也對、對偶字數一樣、頂真頭尾相接、題目選項不重複；19 關' + (ZR.errs.length ? '：' + ZR.errs.join('、') : ''));
         const RD = window.PuppyZhRead, RT = RD._t, rdN = b => RT.LV.filter(l => l.b === b).length;   // v3.127.0：閱讀島
@@ -6056,10 +6066,10 @@
         const GT = RT.GM._t, dA = ['low', 'mid', 'high'].map(b => GT.daily(b, 20500)), dB = GT.daily('mid', 20500);   // v3.132.0：挑戰遊戲
         ok(['low', 'mid', 'high'].every(b => RT.GM[b].LEVELS.length === 8 && RT.GM[b].FREES.length === 1) && dA.every(d => d.Q.length === 4) && dB.art === dA[1].art && dB.Q.every((q, i) => q === dA[1].Q[i]) && GT.daily('mid', 20501).art !== dB.art, '閱讀島・挑戰遊戲：每個年級 8 關加雙人閱讀王；每日一篇同一天大家都一樣、隔天會換');
         window.PuppyMandarin.show();
-        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 5;
+        const md = document.getElementById('tab-mandarin'), md1 = !!document.querySelector('.nav-tab[data-tab="mandarin"]') && md.querySelectorAll('[data-md]').length === 6;
         md.querySelector('[data-md="bpmf"]').click(); const md2 = window.PuppyLab.hostedIn(md) && /回國語教室/.test(md.textContent) && md.querySelectorAll('[data-go^="task:"]').length === 21;
         md.querySelector('[data-go="task:0"]').click(); const md3 = window.PuppyMandarin.isPlaying();
-        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 5 && !window.PuppyMandarin.isPlaying();
+        md.querySelector('#lbBack').click(); md.querySelector('#lbHall').click(); const md4 = md.querySelectorAll('[data-md]').length === 6 && !window.PuppyMandarin.isPlaying();
         window.PuppyLab._t.hall(); const md5 = !document.querySelector('#tab-lab [data-lab="bpmf"]') && !labTaskCounts().some(x => x.id === 'bpmf');
         let rdKeep = null; try { rdKeep = localStorage.getItem('puppy_read_band'); } catch (e) { /* 忽略 */ }
         window.PuppyMandarin.open('read'); const rdBand = b => { md.querySelector(`[data-band="${b}"]`).click(); return md.querySelectorAll('[data-go^="task:"]').length; };
