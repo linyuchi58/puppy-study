@@ -1,7 +1,7 @@
 // 《汪汪小精靈 學習小伙伴》🧮 心算挑戰（v3.10.0；v3.17.0 分數題改上下排、可填帶分數；v3.18.0 分數四則）
 // 參考老師的《星際防禦：心算雷射戰 v2.0》的出題規則和「💡 思考提示」，改成自己挑課程的自我挑戰：
 //   ・課程地圖：依台灣國小數學（108 課綱）整理，可以自由挑課程
-//   ・一回 10 題、計時；答錯會出現 💡 提示，再答一次
+//   ・一回 10 題、計時；答錯會出現提示，再答一次（v3.145.0 起分三階段：想方向 → 看一題像的 → 第一步）
 //   ・星星：每門課最多 3 顆，只有進步才拿；重複練習的經驗值每門課每天最多 3 次、
 //     比自己程度簡單太多的課不給重複練習經驗值、每天心算經驗值最多 100
 (function () {
@@ -156,6 +156,42 @@
     if (q <= 9) return `乘法反過來想：${b} × ？ ＝ ${a}`;
     const t = Math.floor(q / 10) * 10;
     return `先拆整十：${b} × ${t} ＝ ${b * t}，剩下 ${a - b * t} 再除以 ${b}`;
+  }
+
+  // ── v3.145.0 🐾 三階段提示（不直接給答案；規則寫死在這裡，沒有用 AI）──
+  // 第 1 次錯：給方向（這一組課共用的問句）→ 第 2 次錯：看一題像的 → 第 3 次錯：這一題的第一步（原本的 💡 提示）→ 第 4 次錯：公布答案
+  const STEP1 = {
+    add: '先看個位：兩個個位加起來，有沒有滿 10？',
+    sub: '先看個位：夠不夠減？不夠的話，可以跟誰借？',
+    mul: '乘法是「幾個幾」。這一題是幾個幾？',
+    div: '除法是在找「裡面有幾個」。哪一句乘法可以幫忙？',
+    mix: '先看整個算式：哪一步要先算？有 □ 的話，可以怎麼反過來想？',
+    num: '先看數字在哪一位：個位、十位、百位、千位，還是萬位？',
+    frac: '先看清楚題目：是分數、小數，還是百分率？跟你學過的哪一種題目很像？',
+    frac2: '先看有哪些運算符號：哪一步要先算？',
+    unit: '先找兩件事：題目告訴你什麼？要你回答什麼？',
+    adv: '先把題目拆成小步驟：第一步可以先算什麼？'
+  };
+  const STEP_NAME = ['', '🧭 想方向', '👀 看一題像的', '👣 第一步'];
+  const LAST_STEP = 3;
+  const shape = t => String(t).replace(/\d+(\.\d+)?/g, '#');            // 把數字蓋掉，比較題目是不是同一種
+  const size = t => (String(t).match(/\d+(\.\d+)?/g) || []).reduce((x, n) => x + (+n), 0);
+  const filled = q => (/[？□]/.test(q.q) ? q.q.replace(/[？□]/, () => q.a) : `${q.q} ${q.a}`);
+  // 同一門課再出幾題，挑同一種、數字最小的當例子；不能和這一題一樣，答案也不能一樣（不然等於說出答案）
+  function likeQ(q, c) {
+    if (!c || !c.gen) return null;
+    let best = null;
+    for (let i = 0; i < 60; i++) {
+      const x = c.gen();
+      if (!x || !x.a || !x.hint || x.q === q.q || x.a === q.a || shape(x.q) !== shape(q.q)) continue;
+      if (!best || size(x.q) < size(best.q)) best = x;
+    }
+    return best;
+  }
+  function stepHint(q, c, n) {
+    if (n === 1) return (c && STEP1[c.g]) || '再看一次題目：題目告訴你什麼？要你回答什麼？';
+    if (n === 2) { const x = likeQ(q, c); if (x) return `${filled(x)}。想法：${x.hint.replace(/[。]$/, '')}${/[？！]$/.test(x.hint) ? '' : '。'}換你用一樣的方法算這一題`; }
+    return q.hint || '再看一次題目，一步一步算';
   }
 
   // ── 題目產生器 ──
@@ -407,7 +443,7 @@
     const rv = data().rv;
     const qs = keys.map(k => Object.assign({ _k: k }, rv[k]));
     pad.acts = []; pad.cur = null;
-    run = { c: RV_COURSE, rv: true, qs, i: 0, input: '', fin: { w: '', n: '', d: '' }, box: 'd', tries: 0, firstOk: 0, fixed: 0, wrong: 0, fast: 0, started: Date.now(), qAt: Date.now(), activeMs: 0, msg: '', hint: '', reveal: '', lock: false, wrongList: [], grad: 0, up: 0 };
+    run = { c: RV_COURSE, rv: true, qs, i: 0, input: '', fin: { w: '', n: '', d: '' }, box: 'd', tries: 0, firstOk: 0, fixed: 0, wrong: 0, fast: 0, started: Date.now(), qAt: Date.now(), activeMs: 0, msg: '', hint: '', reveal: '', lock: false, steps: [0, 0, 0, 0], wrongList: [], grad: 0, up: 0 };
     view = 'play';
     render();
     sayQ();
@@ -426,7 +462,7 @@
     }
     while (qs.length < ROUND_N) qs.push(c.gen());
     pad.acts = []; pad.cur = null;
-    run = { c, qs, i: 0, input: '', fin: { w: '', n: '', d: '' }, box: 'd', tries: 0, firstOk: 0, fixed: 0, wrong: 0, fast: 0, started: Date.now(), qAt: Date.now(), activeMs: 0, msg: '', hint: '', reveal: '', lock: false, wrongList: [] };
+    run = { c, qs, i: 0, input: '', fin: { w: '', n: '', d: '' }, box: 'd', tries: 0, firstOk: 0, fixed: 0, wrong: 0, fast: 0, started: Date.now(), qAt: Date.now(), activeMs: 0, msg: '', hint: '', reveal: '', lock: false, steps: [0, 0, 0, 0], wrongList: [] };
     view = 'play';
     render();
     // 手機上題目在狗狗卡片下面：開始時捲到題目
@@ -487,7 +523,7 @@
     if (jf ? jf.ok : sameAns(run.input, q.a)) {
       const spent = now - run.qAt;
       run.activeMs += Math.min(60000, spent);
-      if (run.tries === 0) { run.firstOk += 1; if (spent < FAST_MS) run.fast += 1; } else run.fixed += 1;
+      if (run.tries === 0) { run.firstOk += 1; if (spent < FAST_MS) run.fast += 1; } else { run.fixed += 1; run.steps[run.tries] += 1; const d = today(); d['h' + run.tries] = (d['h' + run.tries] || 0) + 1; }
       if (run.rv) { const r = rvResult(q._k, run.tries === 0 ? 'ok' : 'fixed'); if (r === 'grad') run.grad += 1; else if (r === 'up') run.up += 1; }
       run.lock = true; run.msg = run.tries === 0 ? pick(['✔ 答對了！', '✔ 好厲害！', '✔ 正確！']) : '✔ 訂正成功！';
       if (jf && jf.note) run.msg += jf.note;
@@ -498,14 +534,22 @@
     if (!jf && !byEnter && normAns(run.input).length < q.a.length) return 'typed';
     run.tries += 1;
     if (run.tries === 1 && !run.rv) { try { rvAdd(q, run.c.id); } catch (e) { /* 忽略 */ } }
-    if (run.tries === 1) {
-      run.hint = q.hint || '再看一次題目，一步一步算';
-      run.msg = '再想一想，看數字鍵下面的 💡 提示';
+    if (run.tries <= LAST_STEP) {
+      run.hint = stepHint(q, run.rv ? BY_ID[q.cid] : run.c, run.tries);
+      run.msg = ['', '再想一想，看下面的 🧭 提示', '快要想到了，往下看一題像的', '慢慢來，往下看第一步怎麼算'][run.tries];
+      markStep(q, run.tries);
       run.input = ''; run.fin = { w: '', n: '', d: '' }; run.box = 'd';
       paintAll();
       return 'miss';
     }
-    // 第二次也錯：公布答案，換下一題
+    return giveUp();
+  }
+  // 錯題本記下這一題用到第幾階提示（老師和學生可以看出哪裡卡住）
+  function markStep(q, n) { const it = data().rv[run.rv ? q._k : rvKey(run.c.id, q)]; if (it) it.h = Math.max(+it.h || 0, n); }
+  // 三階都看過還是錯，或自己按「看答案」：公布答案，換下一題
+  function giveUp() {
+    const q = cur(), now = Date.now();
+    if (!q || run.lock || !run.tries) return 'ignored';
     run.wrong += 1;
     if (run.rv) rvResult(q._k, 'wrong');
     run.activeMs += Math.min(60000, now - run.qAt);
@@ -533,7 +577,7 @@
     if (!d.rvStar && run.firstOk + run.fixed >= Math.ceil(n / 2)) { d.rvStar = 1; stars = 1; }
     if (!note) note = run.wrong ? '沒答對的題目，明天會再出一次。' : '答對的題目會隔幾天再出一次，三次都答對就畢業。';
     d.xp = (d.xp || 0) + xp;
-    last = { c: RV_COURSE, rv: true, s: 0, best: 0, sec: Math.round((Date.now() - run.started) / 1000), target: 0, firstOk: run.firstOk, fixed: run.fixed, wrong: run.wrong, xp, gotStars: stars, note, wrongList: run.wrongList.slice(0, 6), treat: 0, grad: run.grad, left: rvStats().due };
+    last = { c: RV_COURSE, rv: true, s: 0, best: 0, sec: Math.round((Date.now() - run.started) / 1000), target: 0, firstOk: run.firstOk, fixed: run.fixed, wrong: run.wrong, xp, gotStars: stars, note, wrongList: run.wrongList.slice(0, 6), steps: run.steps, treat: 0, grad: run.grad, left: rvStats().due };
     run = null;
     view = 'result';
     api.save();
@@ -584,7 +628,7 @@
     const acc = Math.round(done / ROUND_N * 100);
     let treat = 0;
     try { if (window.PuppyTyping && window.PuppyTyping._t && window.PuppyTyping._t.creditSerious) treat = window.PuppyTyping._t.creditSerious(run.activeMs, acc, fast ? 3 : 0); } catch (e) { /* 忽略 */ }
-    last = { c, s, best, sec, target, firstOk: run.firstOk, fixed: run.fixed, wrong: run.wrong, xp, gotStars, note, wrongList: run.wrongList.slice(0, 6), treat };
+    last = { c, s, best, sec, target, firstOk: run.firstOk, fixed: run.fixed, wrong: run.wrong, xp, gotStars, note, wrongList: run.wrongList.slice(0, 6), steps: run.steps, treat };
     run = null;
     view = 'result';
     if (api.mathCorrect) api.mathCorrect(last.firstOk);
@@ -710,7 +754,7 @@
     return `
       <div class="card-box">
         <div class="section-title"><span>🧮 數學教室</span><span class="ty-today-pill">今天心算經驗值 ${d.xp || 0}／${DAY_XP_CAP}</span></div>
-        <p class="section-sub">自己挑一門課，一回 10 題。答錯會出現 <b>💡 提示</b>，再答一次。<b>一次就全對、又在時間內</b>可以拿 3 顆星。<br>
+        <p class="section-sub">自己挑一門課，一回 10 題。答錯會有<b>三階段提示</b>（想方向、看一題像的、第一步），不會馬上說答案。<b>一次就全對、又在時間內</b>可以拿 3 顆星。<br>
           每門課的星星最多 3 顆；同一門課每天重複練習最多 ${REPLAY_PER_DAY} 次有經驗值${mg >= 3 ? `；比你已經精熟的程度（${mg} 年級）簡單兩級以上的課，重複練習不加經驗值` : ''}。</p>
         ${window.PuppyMathKit ? window.PuppyMathKit.entryHtml() : ''}
         ${window.PuppyArea ? window.PuppyArea.entryHtml() : ''}
@@ -752,6 +796,7 @@
         <div class="mc-pad">${(q.fr ? ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'] : ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '/']).map(k => `<button class="mc-key" data-k="${k}">${k}</button>`).join('')}
           ${q.fr ? '<button class="mc-key nextk" data-k="next">➜ 下一格</button>' : ''}<button class="mc-key back" data-k="back">⌫</button><button class="mc-key ok${q.fr ? ' wide' : ''}" data-k="enter">✔ 確定</button></div>
         <div class="mc-hint" id="mcHint" hidden></div>
+        <button class="btn btn-soft mc-give" id="mcGive" hidden>先看答案，明天再練</button>
         <p class="section-sub mc-tip">${q.fr ? '點一下格子就能換格（或按「➜ 下一格」）。<b>帶分數</b>：三格都填；<b>假分數、真分數</b>：整數格空白；答案是整數就只填整數格。<br>電腦：Tab 或空白鍵換格、/ 跳到分母、Enter 確定。' : '可以用鍵盤打數字，按 Enter 確定。分數打成 3/7，小數打成 2.5。'}</p>
         </div>${padHtml()}</div>
       </div>`;
@@ -768,6 +813,7 @@
           <div><b>${r.wrong}</b><span>沒答對</span></div>
           ${r.rv ? `<div><b>${r.grad}</b><span>畢業（不會再出）</span></div>` : `<div><b>${r.sec} 秒</b><span>用時（3 星要 ${r.target} 秒內）</span></div>`}
         </div>
+        ${r.steps && r.fixed ? `<p class="section-sub">🐾 提示幫了忙：${[1, 2, 3].filter(i => r.steps[i]).map(i => `${STEP_NAME[i]} ${r.steps[i]} 題`).join('、')}</p>` : ''}
         <p class="ty-note">${esc(r.note)}</p>
         ${r.xp ? `<p class="section-sub">獲得 +${r.xp} 經驗值${r.gotStars ? `、+${r.gotStars}⭐` : ''}</p>` : ''}
         ${r.treat ? `<p class="ty-treat">🦴 認真學習滿 5 分鐘！狗狗吃到骨頭餅乾（飽足 +15、親密度 +2）</p>` : ''}
@@ -787,7 +833,8 @@
     if (!pane || !run) return;
     paintInput();
     const m = pane.querySelector('#mcMsg'); if (m) { m.innerHTML = fracHtml(run.reveal ? `${run.msg}　${run.reveal}` : run.msg); m.className = 'mc-msg' + (run.lock && !run.reveal ? ' ok' : run.reveal ? ' bad' : run.msg ? ' warn' : ''); }
-    const h = pane.querySelector('#mcHint'); if (h) { h.hidden = !run.hint; h.innerHTML = run.hint ? fracHtml('💡 ' + run.hint) : ''; }
+    const h = pane.querySelector('#mcHint'); if (h) { h.hidden = !run.hint; h.innerHTML = run.hint ? `<span class="mc-step">${STEP_NAME[Math.min(LAST_STEP, run.tries)] || '💡'}（${Math.min(LAST_STEP, run.tries)}／${LAST_STEP}）</span>${fracHtml(run.hint)}` : ''; }
+    const g = pane.querySelector('#mcGive'); if (g) g.hidden = !run.hint || run.lock;
   }
   function render() {
     if (!pane) return;
@@ -801,6 +848,7 @@
     const sp = pane.querySelector('#mcSpeak'); if (sp) sp.addEventListener('change', () => { speak = sp.checked; try { localStorage.setItem('puppy_math_speak', speak ? '1' : '0'); } catch (e) { /* 忽略 */ } });
     pane.querySelectorAll('.mc-key, .mc-box').forEach(b => b.addEventListener('click', ev => { ev.preventDefault(); typeKey(b.dataset.k); }));
     on('#mcQuit', async () => { if (await PuppyAsk('要結束這一回嗎？這一回不會記錄。')) { run = null; view = 'home'; render(); } });
+    on('#mcGive', () => giveUp());
     on('#mcHome', () => { view = 'home'; render(); });
     on('#mcAgain', () => startCourse(last.c.id));
     on('#mcRvAgain', () => startReview());
@@ -842,6 +890,6 @@
     reviewStats() { try { return api ? rvStats() : { due: 0, total: 0, grad: 0, next: '' }; } catch (e) { return { due: 0, total: 0, grad: 0, next: '' }; } },
     hide() { },
     COURSES, GROUPS,
-    _t: { pad: () => pad, coursePath, startCourse, typeKey, normAns, sameAns, judgeFrac, fracHtml, mixStr, fr, data, today, stars, tooEasy, maxMasteredGrade, BY_ID, run: () => run, last: () => last, view: () => view, DAY_XP_CAP, REPLAY_PER_DAY, finishNow: () => finish(), rvAdd, rvResult, rvDue, rvStats, addDays, RV_STEPS, setView: v => { view = v; } }
+    _t: { pad: () => pad, coursePath, startCourse, typeKey, normAns, sameAns, judgeFrac, fracHtml, mixStr, fr, data, today, stars, tooEasy, maxMasteredGrade, BY_ID, run: () => run, last: () => last, view: () => view, DAY_XP_CAP, REPLAY_PER_DAY, finishNow: () => finish(), stepHint, likeQ, giveUp, STEP1, submit, rvAdd, rvResult, rvDue, rvStats, addDays, RV_STEPS, setView: v => { view = v; } }
   };
 })();

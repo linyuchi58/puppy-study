@@ -1049,6 +1049,9 @@ body.ty-exam .modal-backdrop { z-index: 600; }
 .mc-in { height: 1.3em; min-height: 0; line-height: 1.3em; white-space: nowrap; overflow: hidden; vertical-align: top; box-sizing: content-box; }
 .mc-msg { height: 2.8em; min-height: 0; line-height: 1.4em; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .mc-pad + .mc-hint { margin-top: 12px; }
+.mc-step { display: inline-block; margin-right: 8px; padding: 0 10px; border-radius: 10px; background: #ffe9a8; line-height: 1.7; white-space: nowrap; }
+.mc-give { display: block; margin: 0 auto 10px; }
+.mc-give[hidden] { display: none; }
 /* 題目固定留兩行的高度：換下一題時，題目一行或兩行，數字鍵都在同一個位置 */
 .mc-q { --mcq: clamp(1.6rem, 5vw, 2.6rem); font-size: var(--mcq); min-height: calc(var(--mcq) * 2.6); line-height: 1.3; display: flex; align-items: center; justify-content: center; }
 .mc-q.frq { min-height: calc(var(--mcq) * 4.2); }
