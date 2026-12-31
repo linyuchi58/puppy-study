@@ -74,6 +74,7 @@
       try { if (EX()) EX().submit('lib', rec, true); } catch (e) { /* 送不出去時，成績還在畫面上 */ }
       wr(LIVE, null); wr(HIST, hist().concat(Object.assign({}, rec, { who: seat(L.who), A: L.a })).slice(-20)); H().save();
       if (rec.stars) H().award(0, rec.stars, 'puzzle', `圖書館點燈任務（${BN[L.b]}）做完了`, `國語教室／圖書館探險隊／點燈任務／${BN[L.b]}`);
+      if (all) try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('libx:' + L.b, `圖書館點燈任務（${BN[L.b]}）`, { gr: 5 }); } catch (x) { /* 忽略 */ }   // v3.157.0：⏰ 也算學習，加益智遊戲時間
       return Object.assign({ A: L.a }, rec);
     }
     function live() {

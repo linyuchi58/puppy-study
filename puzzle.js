@@ -175,7 +175,7 @@
     const st = api.getState();
     if (!st.puzzle || typeof st.puzzle !== 'object' || Array.isArray(st.puzzle)) st.puzzle = {};
     const p = st.puzzle;
-    ['best', 'bestm', 'wins', 'days', 'tries', 'tryd', 'tryt'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = {}; });
+    ['best', 'bestm', 'wins', 'days', 'tries', 'tryd', 'tryt', 'sb'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = {}; });
     return p;
   }
   function today() {
@@ -200,7 +200,12 @@
   }
   // 過關：回傳這次的結果（獎勵已經算好）
   // v3.57.0（老師 12-12）：fixed＝題目固定的關卡（記住答案就能一直過）：只有第一次過關給星星，之後重玩只給經驗值
-  function reward(lv, sec, moves, fixed) {
+  // v3.157.0（老師 2026-12-31：遊戲的星星少一點，學習的星星多一點）：
+  //   每天可以重複領的關卡（fixed 沒給）：第一次過關照給；之後重複領的，全部遊戲合計每天最多 REPEAT_STAR_CAP 顆（記在 days[日期].rs）
+  //   fixed＝'best'（實驗室、國語教室）：之後拿到更多星星可以補差額，每一關拿過的最好成績記在 sb；old＝以前在這台的最好成績
+  const REPEAT_STAR_CAP = 6;
+  const repeatLeft = () => Math.max(0, REPEAT_STAR_CAP - (+today().rs || 0));
+  function reward(lv, sec, moves, fixed, old) {
     const p = data(), d = today();
     const before = d.wins[lv.id] || 0;
     const everWon = (p.wins[lv.id] || 0) > 0;
@@ -209,12 +214,21 @@
     let stars = 0, xp = 0, note = '';
     if (before < lv.per) {
       stars = (fixed && everWon) ? 0 : lv.stars;
+      const full = stars;
+      if (!fixed && everWon) { stars = Math.min(stars, repeatLeft()); d.rs = (+d.rs || 0) + stars; }
       const left = Math.max(0, DAY_XP_CAP - (d.xp || 0));
       xp = Math.min(lv.xp, left);
-      if (!stars) note = `「${lv.name}」以前已經過關了，重玩只有經驗值、沒有星星。挑戰還沒過的關卡才有星星喔！`;
+      if (stars < full) note = `🌟 今天重複過關的星星已經拿滿 ${REPEAT_STAR_CAP} 顆了（全部益智遊戲合計）${stars ? `，這次給 ${stars} 顆` : ''}。還是可以繼續玩！想多一點遊戲時間和星星，就去學習區完成關卡。`;
+      else if (!stars) note = `「${lv.name}」以前已經過關了，重玩只有經驗值、沒有星星。挑戰還沒過的關卡才有星星喔！`;
       else if (!left) note = `今天益智挑戰的經驗值已經滿了（${DAY_XP_CAP}），星星照樣給你！`;
     } else {
       note = `「${lv.name}」今天的獎勵已經拿過 ${lv.per} 次了，明天再來拿！（還是可以繼續挑戰、刷新紀錄）`;
+    }
+    if (fixed === 'best') {
+      const had = lv.id in p.sb ? +p.sb[lv.id] || 0 : everWon ? (+old || 9) : 0;
+      if (everWon && lv.stars > had) { stars = lv.stars - had; note = `📈 進步了！從 ${had} 顆星變成 ${lv.stars} 顆星，補給你 +${stars}⭐！`; }
+      else if (everWon && had < 3 && !stars) note = `這一關拿過 ${had} 顆星，做到更多顆就會補給你！`;
+      if (had < 9 || lv.id in p.sb) p.sb[lv.id] = Math.max(had, lv.stars);
     }
     d.xp = (d.xp || 0) + xp;
     const newBest = !p.best[lv.id] || sec < p.best[lv.id];
@@ -256,8 +270,8 @@
     };
     return `
       <div class="card-box pz-home">
-        <div class="section-title"><span>🧩 益智挑戰</span><span class="ty-today-pill">今天益智經驗值 ${d.xp || 0}／${DAY_XP_CAP}</span></div>
-        <p class="section-sub">動動腦、練空間感、推理和心算！過關就有星星和經驗值。每一關每天可以領的次數有限，領完還是可以玩、刷新自己的紀錄。</p>
+        <div class="section-title"><span>🧩 益智挑戰</span><span class="ty-today-pill">今天益智經驗值 ${d.xp || 0}／${DAY_XP_CAP}　重複過關的星星 ${Math.min(REPEAT_STAR_CAP, +d.rs || 0)}／${REPEAT_STAR_CAP}</span></div>
+        <p class="section-sub">動動腦、練空間感、推理和心算！第一次過關有星星和經驗值；之後重複過關，全部遊戲合計每天最多 ${REPEAT_STAR_CAP}⭐。領完還是可以玩、刷新自己的紀錄。<b>想多玩一點，就去學習區完成關卡，每一關多 2 分鐘。</b></p>
         ${hubHtml()}
         ${hub !== 'cube' && subMod(hub) ? '<div id="pzSubHome"></div></div>' : ''}
         ${hub !== 'cube' && subMod(hub) ? '' : `
@@ -831,6 +845,6 @@
     LEVELS,
     ctx,
     GUEST_HUBS, hubOpen, RANDOM_HUBS,
-    _t: { tryLv, setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
+    _t: { tryLv, setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, repeatLeft, REPEAT_STAR_CAP, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
   };
 })();

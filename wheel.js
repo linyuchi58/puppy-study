@@ -1,8 +1,8 @@
 // 《汪汪小精靈 學習小伙伴》網頁版 —— 🎡 連續學習轉盤（v3.13.0）
 //
 // 老師 2026-11-25 決定（方式 A，不違反「不做抽獎、隨機獎勵」的原則）：
-//   ‧ 昨天有學習，今天第一次完成學習活動時，轉盤從上面掉下來（一天一次）。
-//   ‧ 獎勵固定、看得到：連續 N 天 → +N⭐（最多 +7⭐），每個人都一樣，只靠努力。
+//   ‧ 昨天有學習，今天完成一項學習（英語、數學、打字、國語、實驗室、電腦；只有打卡或玩遊戲不算，v3.157.0）時，轉盤從上面掉下來（一天一次）。
+//   ‧ 獎勵固定、看得到：v3.157.0（老師 2026-12-31）：第 2 天 2⭐，之後每天 3⭐，每滿 7 天那一天 5⭐，每個人都一樣，只靠努力。
 //   ‧ 轉盤只決定「狗狗的驚喜表演」，每一格價值都一樣，只是好玩。
 (function () {
   'use strict';
@@ -28,11 +28,11 @@
     ['鉛筆和橡皮擦吵架，誰贏了？', '橡皮擦，因為它會把錯誤擦掉！✏️'],
     ['什麼東西有頭沒有腳？', '枕頭和磚頭！🧱']
   ];
-  const STAR_MAX = 7;
+  const STAR_MAX = 3, STAR_WEEK = 5;
   const TEST = /[?&](selftest|apptest)=1/.test(location.search);
   let H = null, ov = null, fx = null, spinning = false;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const starsFor = n => Math.max(1, Math.min(STAR_MAX, n | 0));
+  const starsFor = n => (n > 0 && (n | 0) % 7 === 0 ? STAR_WEEK : Math.max(1, Math.min(STAR_MAX, n | 0)));
 
   function wheelSvg() {
     const N = PRIZES.length, R = 140, C = 150;
@@ -62,7 +62,7 @@
       <div class="wh-sub">轉轉看，${esc(H.petName())}要給你什麼驚喜表演？</div>
       <div class="wh-box"><div class="wh-pin">▼</div>${wheelSvg()}</div>
       <button class="wh-go" type="button">🎡 轉！</button>
-      <div class="wh-note">每一格都一樣棒！連續學習的獎勵是固定的：連續 ${n} 天 → <b>+${stars}⭐</b>（最多 +${STAR_MAX}⭐）</div>
+      <div class="wh-note">每一格都一樣棒！連續學習的獎勵是固定的：連續 ${n} 天 → <b>+${stars}⭐</b>（每滿 7 天有 +${STAR_WEEK}⭐）</div>
       <div class="wh-result" hidden></div>
     </div>`;
     document.body.appendChild(ov);

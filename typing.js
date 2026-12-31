@@ -963,6 +963,8 @@
       } else if (stars > 0) {
         xp = XP_REPLAY;
         note = '再練一次，手指更熟了！';
+        // v3.157.0（老師 2026-12-31）：滿 3 顆星的課再認真打好（3 顆星、沒亂按、打滿 30 秒），心算和打字合計每天最多 2 顆
+        if (stars === 3 && !run.mash && run.activeMs >= 30000 && window.PuppyRedo && window.PuppyRedo.left() > 0) { gotStars = 1; d.rs = (+d.rs || 0) + 1; note = `🌟 舊課也認真打好了，+1⭐！（心算和打字合計，今天還有 ${window.PuppyRedo.left()} 次）`; }
       }
     }
     if (stars === 0) note = '這一次有亂按，所以沒有星星。慢慢打、打對比較重要喔！';

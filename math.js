@@ -622,9 +622,13 @@
       else if (plays > REPLAY_PER_DAY) note = `這門課今天已經練 ${REPLAY_PER_DAY} 次了，再練不會加經驗值（還是可以練習）`;
       else { xp = 2 + c.gr; note = '再練一次，算得更熟了！'; }
     } else note = '再試一次！答錯的題目看看 💡 提示的方法。';
+    // v3.157.0（老師 2026-12-31）：已經滿 3 顆星的課再認真做好（3 顆星、不是太簡單的課），心算和打字合計每天最多 2 顆
+    let redo = 0;
+    if (s === 3 && best === 3 && !easy && plays <= REPLAY_PER_DAY && window.PuppyRedo && window.PuppyRedo.left() > 0) { redo = 1; d.rs = (+d.rs || 0) + 1; gotStars += 1; }
     if (xp > left) { xp = left; if (!left) note = `今天心算的經驗值已經滿了（${DAY_XP_CAP}），明天再來！還是可以練習。`; }
     d.xp = (d.xp || 0) + xp;
     if (!m.best[c.id] || (s >= 2 && sec < m.best[c.id])) { if (s >= 2) m.best[c.id] = sec; }
+    if (redo) note = `🌟 舊課也認真做好了，+1⭐！（心算和打字合計，今天還有 ${window.PuppyRedo.left()} 次）${note ? ' ' + note : ''}`;
     if (fast) note = '有好幾題答得太快了，要真的算過喔！這一回最多 2 顆星。' + (note ? ' ' + note : '');
     const acc = Math.round(done / ROUND_N * 100);
     let treat = 0;

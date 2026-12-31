@@ -2,7 +2,7 @@
 // 《汪汪小精靈 學習小伙伴》網頁版 —— 💻 電腦教室：🧩 Scratch 積木教室（v3.118.0，老師 12-28）
 // 地圖（v3.129.0 起 12 章）→ 闖關（猜 → 看 → 修 → 自己玩）→ 🎨 小作品 → 🏠 到真的 Scratch 做一次，把 .sb3 拿回來檢查（只在學生自己的瀏覽器裡打開，不會上傳）
 // 畫面掛在電腦教室分頁裡，由 paint_course.js 呼叫 K.course.render()；積木和舞台在 scratch_kit.js，關卡在 scratch_lessons.js。
-// 獎勵：每關第一次完成 +4 經驗值 +1⭐（小作品 +8 經驗值 +2⭐，作品檢查站 +4 經驗值 +1⭐）；用「跳過」的沒有星星；之後每天第一次 +2 經驗值。
+// 獎勵：每關第一次完成 +4 經驗值 +2⭐（小作品 +8 經驗值 +4⭐，作品檢查站 +4 經驗值 +2⭐；v3.157.0 加倍）；用「跳過」的沒有星星；之後每天第一次 +2 經驗值。
 // 紀錄：state.scr = { days:{日期:{關卡:次數}}, done:{關卡:次數}, star:{關卡:1}, work:{小作品關卡:程式 JSON} }（雲端合併：數字取大、程式取新的）
 (function () {
   'use strict';
@@ -28,7 +28,7 @@
     const m = data(), d = today(), n = +d[id] || 0, before = +m.done[id] || 0;
     d[id] = n + 1; m.done[id] = before + 1;
     let xp = 0, stars = 0, note;
-    if (!m.star[id] && !skipped) { xp = big ? 8 : 4; stars = big ? 2 : 1; m.star[id] = 1; note = `第一次完成：+${xp} 經驗值、+${stars}⭐`; }
+    if (!m.star[id] && !skipped) { xp = big ? 8 : 4; stars = big ? 4 : 2; m.star[id] = 1; note = `第一次完成：+${xp} 經驗值、+${stars}⭐`; }
     else if (!n) { xp = 2; note = skipped ? '這一關是跳過的，只有 +2 經驗值。回來自己完成就有星星喔！' : '今天第一次再練習：+2 經驗值'; }
     else note = '再練一次，越來越熟了！';
     H.api.save();

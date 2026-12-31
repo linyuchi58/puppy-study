@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.156.2';
-  const APP_BUILD = '20261231-13';
+  const APP_VERSION = 'v3.157.0';
+  const APP_BUILD = '20261231-14';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -306,7 +306,7 @@
   const FULL_DECAY_PER_HOUR = 4;   // 飽足度每小時自然下降（約一天從飽到餓）
   const TOY_THROWS = 6;            // 買一次玩具，可以用手丟幾次
   const CHECKIN_XP = 3;            // 自我打卡每項的經驗值（重點放在連續天數，不讓「只打卡不學習」也能衝親密度）
-  const CHECKIN_STAR_CAP = 4;
+  const CHECKIN_STAR_CAP = 2;      // v3.157.0（老師 2026-12-31）：4 → 2
   const REVIEW_STAR_TIMES = 3;     // 每天前 3 次複習有星星，之後只有經驗值
   const ENG_REPLAY_STARS = 3;      // v3.57.0：已經過關的舊關卡重玩，每天前 3 次有 1⭐，之後只有經驗值
   // v3.4.0 家長蓋章（規則和桌面版 study_checkin.py 一樣，驗證碼算法在 stamp.js）
@@ -1042,6 +1042,15 @@
   }
   window.PuppyDayLog = { add: (path, s, add) => dayLogAdd(path, s, add), play: (path, cost) => dayLogPlay(path, cost), today: () => dayLogToday() };
 
+  // v3.157.0：這次的獎勵是不是「學習」（打卡、心情、益智遊戲、對戰、遊樂場、老師發的都不算）→ 今天的連續學習轉盤才會掉下來
+  function isLearn(subj, path) {
+    if (['english', 'math', 'typing', 'computer'].includes(subj)) return true;
+    return subj === 'puzzle' && /^(國語教室|數學教室|電腦教室|互動實驗室|實驗室)／/.test(String(path || ''));
+  }
+  // v3.157.0：心算、打字滿 3 顆星的課再認真做好，合計每天最多 REDO_CAP 顆（次數記在 mathc.days、typing.days 的 rs）
+  const REDO_CAP = 2;
+  window.PuppyRedo = { CAP: REDO_CAP, left: () => { const t = todayStr(), r = k => +((((state[k] || {}).days || {})[t] || {}).rs) || 0; return Math.max(0, REDO_CAP - r('mathc') - r('typing')); } };
+
   // path：今天紀錄要顯示的完整路徑（v3.52.0）；false＝呼叫的模組自己記過了
   function award(xp, stars, subjectKey, reasonText, path) {
     const pid = state.pets.current || 'dog:威爾斯柯基';
@@ -1074,6 +1083,7 @@
     if (subjectKey) state.history[td][subjectKey] = (state.history[td][subjectKey] || 0) + 1;
 
     touchStreak();
+    if (isLearn(subjectKey, path)) state.wheel.ld = td;
     checkNewUnlocks();
     saveState();
 
@@ -1086,12 +1096,12 @@
 
   // ════════════════════════════════════════════════════════════════════
   //  v3.13.0 🎡 連續學習轉盤（老師 11-25 決定，方式 A）
-  //  昨天有學習、今天第一次完成學習活動 → 轉盤掉下來（一天一次）。
-  //  獎勵固定：連續 N 天 +N⭐（最多 +7⭐）；轉盤只決定狗狗的驚喜表演，每一格價值一樣。
+  //  昨天有學習、今天完成一項學習（只有打卡、玩遊戲不算，v3.157.0）→ 轉盤掉下來（一天一次）。
+  //  獎勵固定：第 2 天 2⭐、之後每天 3⭐、每滿 7 天 5⭐（v3.157.0，原本最多 7⭐）；轉盤只決定狗狗的驚喜表演，每一格價值一樣。
   // ════════════════════════════════════════════════════════════════════
   function wheelDue() {
     const td = todayStr(), st = state.streak, w = state.wheel || {};
-    return st.last === td && (st.n || 0) >= 2 && w.last !== td;
+    return st.last === td && (st.n || 0) >= 2 && w.last !== td && w.ld === td;
   }
   // 正在練習、考試、看其他視窗時先不要打擾，等空下來再掉下來
   function wheelBusy() {
@@ -2850,10 +2860,10 @@
       <div class="card-box">
         <div class="section-title">
           <span>✅ 今日好習慣自我打卡</span>
-          <span class="stat-badge" style="background:var(--gold-l);">今日打卡星星：${starsToday} / 4 ⭐</span>
+          <span class="stat-badge" style="background:var(--gold-l);">今日打卡星星：${starsToday} / ${CHECKIN_STAR_CAP} ⭐</span>
         </div>
         <p class="section-sub">
-          真正做到了再點一下打勾喔！每完成一項可獲得 <strong>+1⭐（每日最多 4⭐）與一點經驗值</strong>，累積 15 項還能解鎖「🐕 大麥町」！
+          真正做到了再點一下打勾喔！每完成一項可獲得 <strong>+1⭐（每日最多 ${CHECKIN_STAR_CAP}⭐）與一點經驗值</strong>，累積 15 項還能解鎖「🐕 大麥町」！
         </p>
 
         <div class="checkin-list">
@@ -4785,13 +4795,14 @@
       {
         const st0 = JSON.stringify(state.streak), w0 = JSON.stringify(state.wheel), td = todayStr();
         state.streak = { n: 3, last: td, best: 3, freeze: 0 }; state.wheel = { last: '', spins: 0 };
+        const due0 = wheelDue(); state.wheel.ld = td;
         const due1 = wheelDue();
         state.wheel.last = td; const due2 = wheelDue();
         state.wheel.last = ''; state.streak.n = 1; const due3 = wheelDue();
         state.streak = { n: 2, last: '2000-01-01', best: 2, freeze: 0 }; const due4 = wheelDue();
-        ok(due1 && !due2 && !due3 && !due4, '連續學習轉盤：昨天有學習、今天學習過才出現，一天一次；連續 1 天（昨天沒學）不出現');
-        ok(window.PuppyWheel && PuppyWheel.starsFor(1) === 1 && PuppyWheel.starsFor(3) === 3 && PuppyWheel.starsFor(30) === 7 && PuppyWheel.PRIZES.length === 8,
-          '轉盤獎勵固定：連續 N 天 +N⭐、最多 +7⭐；8 格都是表演（價值一樣）');
+        ok(!due0 && isLearn('math') && isLearn('puzzle', '國語教室／生字小偵探／x') && !isLearn('homework') && !isLearn('puzzle', '益智挑戰／數獨／x') && !isLearn('calm') && due1 && !due2 && !due3 && !due4, '連續學習轉盤：昨天有學習、今天完成一項學習才出現（只有打卡、玩遊戲不算），一天一次；連續 1 天（昨天沒學）不出現');
+        ok(window.PuppyWheel && PuppyWheel.starsFor(1) === 1 && PuppyWheel.starsFor(3) === 3 && PuppyWheel.starsFor(6) === 3 && PuppyWheel.starsFor(7) === 5 && PuppyWheel.starsFor(8) === 3 && PuppyWheel.starsFor(28) === 5 && PuppyWheel.PRIZES.length === 8,
+          '轉盤獎勵固定：第 2 天 2⭐、之後 3⭐、每滿 7 天 5⭐；8 格都是表演（價值一樣）');
         state.streak = JSON.parse(st0); state.wheel = JSON.parse(w0);
       }
       // v3.15.0：🐾 寵物互動、🔑 VIP 驗證碼
@@ -5504,7 +5515,7 @@
         const r1 = PZ.reward(L.c3a, 20, 3), r2 = PZ.reward(L.c3a, 15, 2);
         ok(r1.stars === 1 && r1.xp === 4 && r2.stars === 0 && r2.xp === 0 && pd.best.c3a === 15 && pd.bestm.c3a === 2, '魔術方塊暖身關：一天領一次獎勵，再過關只刷新紀錄');
         PZ.reward(L.c4, 300, 200); const r3 = PZ.reward(L.c3, 200, 150), r4 = PZ.reward(L.c3, 200, 150);
-        ok(r3.stars === 6 && r3.xp === 26 && r4.stars === 6 && r4.xp === 0 && PZ.today().xp === PZ.DAY_XP_CAP, '益智挑戰經驗值一天最多 ' + PZ.DAY_XP_CAP + '（星星照給）');
+        ok(r3.stars === 6 && r3.xp === 26 && r4.stars === 6 && r4.xp === 0 && PZ.repeatLeft() === 0 && PZ.today().xp === PZ.DAY_XP_CAP, '益智挑戰經驗值一天最多 ' + PZ.DAY_XP_CAP + '（星星照給）');
         // v3.57.0：題目固定的關卡（fixed）只有第一次過關給星星；隔天重玩也沒有星星、還有經驗值
         pd.days = {}; pd.wins = {}; pd.best = {}; pd.bestm = {};
         const fx = { id: 't_fix', name: '測試固定關', stars: 2, xp: 5, per: 3 };
@@ -5512,13 +5523,24 @@
         const f2 = PZ.reward(fx, 10, 1, true), f3 = PZ.reward(fx, 10, 1, false);
         ok(f1.stars === 2 && f2.stars === 0 && f2.xp === 5 && /重玩只有經驗值/.test(f2.note) && f3.stars === 2 && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('m24') >= 0 && (window.PuppyPuzzle.RANDOM_HUBS || []).indexOf('marble') < 0, '題目固定的關卡只有第一次過關給星星（隔天重玩只有經驗值）；每次題目不同的遊戲照舊');
         pd.days = {}; pd.wins = {}; pd.best = {}; pd.bestm = {};
+        { // v3.157.0：重複過關合計每天最多 6 顆；實驗室、國語教室可以補差額；心算＋打字舊課合計每天 2 顆
+          const rp = { id: 't_rep', name: '測試重複關', stars: 4, xp: 1, per: 5 }, a = [1, 2, 3, 4].map(() => PZ.reward(rp, 5, 1).stars);
+          ok(a.join() === '4,4,2,0' && PZ.repeatLeft() === 0, '益智遊戲：第一次過關照給，之後重複過關合計每天最多 6⭐ ' + a.join());
+          const lb = n => PZ.reward({ id: 't_lab', name: '測試實驗', stars: n, xp: 1, per: 1 }, 5, 1, 'best').stars, b = [lb(1), lb(1), lb(3), lb(3), lb(2)];
+          pd.wins.t_old = 1; const o = (n, old) => PZ.reward({ id: 't_old', name: '以前的', stars: n, xp: 1, per: 1 }, 5, 1, 'best', old).stars, c = [o(3), o(3, 1), o(3, 1)];
+          ok(b.join() === '1,0,2,0,0' && c.join() === '0,2,0', '實驗室、國語教室：之後拿更多顆補差額，不會重複給；不知道以前拿幾顆的不補 ' + b.join() + '｜' + c.join());
+          const km0 = state.mathc, kt0 = state.typing, td0 = todayStr(); state.mathc = { days: { [td0]: { rs: 1 } } }; state.typing = { days: { [td0]: { rs: 1 } } };
+          const l0 = window.PuppyRedo.left(); state.typing = {}; const l1 = window.PuppyRedo.left(); state.mathc = km0; state.typing = kt0;
+          ok(l0 === 0 && l1 === 1, '心算、打字滿 3 顆星的課再認真做好：合計每天最多 2⭐');
+          pd.days = {}; pd.wins = {}; pd.best = {}; pd.bestm = {}; pd.sb = {};
+        }
         // 數學教具箱：只有第一次過關給星星
         if (window.PuppyMathKit && window.PuppyMathKit._t) {
           const K = window.PuppyMathKit._t, km = K.data(), keepK = JSON.stringify(km), sK = state.stars;
           km.days = {}; km.done = {};
           const k1 = K.reward('pv1'); km.days = {};
           const k2 = K.reward('pv1');
-          ok(k1.stars === 1 && k2.stars === 0 && k2.xp > 0, '數學教具箱：只有第一次過關給星星，隔天重玩只有經驗值');
+          ok(k1.stars === 2 && k2.stars === 0 && k2.xp > 0, '數學教具箱：只有第一次過關給星星，隔天重玩只有經驗值');
           Object.assign(km, JSON.parse(keepK)); state.stars = sK;
         }
       }
@@ -6445,7 +6467,7 @@
         DT.data().days[todayStr()].r = 3;
         window.PuppyDuel.start('math', 'low'); g = DT.game();
         for (let i = 0; i < 10; i++) { DT.answer(0, g.qs[g.i].ans); DT.next(); }
-        ok(DT.game().done && state.stars === s0 + 1, '一天最多 3 場參加獎');
+        ok(DT.game().done && state.stars === s0 + 1, '一天最多 2 場參加獎（和遊樂場合計）');
         window.PuppyDuel.close();
         ok(!window.PuppyDuel.isOpen() && !document.body.classList.contains('du-on'), '結束對戰回到原本畫面');
         state = loadState();
@@ -6453,6 +6475,7 @@
       // v3.103.0：挑戰遊樂場（翻牌、分類、排順序、找單字）
       if (window.PuppyArcade) {
         state = loadState();
+        state.duel = {}; state.arcade = {};
         const F = window.PuppyArcade, FT = F._t, FG = FT.GAMES, tap = FG.flip._t.tap;
         const fbad = FT.check();
         ok(!fbad.length, '遊樂場：四款遊戲每種題目都過得了關、答案正確，同一個號碼出一樣的題目' + (fbad.length ? '：' + fbad.slice(0, 3).join('、') : ''));
@@ -6486,13 +6509,13 @@
         g.P[0].lock = 0; let last = '';
         for (let i = 0; i < 10; i++) last = so(0, g.P[0].B.q[i][1]);
         ok(last === 'win' && g.state === 'done', '分類：全部放對就過關');
-        ok(state.stars === s0 + 3 && FT.rewardsLeft() === 0, '遊樂場：四款合計一天最多 3 場參加獎');
+        ok(state.stars === s0 + 2 && FT.rewardsLeft() === 0 && window.PuppyDuel._t.rewardsLeft() === 0, '遊樂場：四款合計一天最多 2 場參加獎，和雙人對戰一起算');
         F.start({ game: 'order', deck: 'story', size: 3, n: 1 }); FT.go(); g = FT.game();
         const od = FG.order._t.ordTap;
         ok(od(0, 1) === 'no' && od(0, 0) === 'ignored', '排順序：點錯要停一下');
         g.P[0].lock = 0;
         for (let i = 0; i < 3; i++) g.c[i][1].forEach((_, k) => { last = od(0, k); });
-        ok(last === 'win' && g.state === 'done' && state.stars === s0 + 3, '排順序：照順序點完就過關');
+        ok(last === 'win' && g.state === 'done' && state.stars === s0 + 2, '排順序：照順序點完就過關');
         F.start({ game: 'find', deck: 'h', size: 6, n: 1 }); FT.go(); g = FT.game();
         const N = g.c.N, FI = FG.find._t;
         g.c.ws.forEach(x => { for (let a = 0; a < N * N; a++) for (let b = 0; b < N * N; b++) { const L = FI.line(N, a, b); if (g.state === 'play' && L && L.map(i => g.P[0].B.c[i]).join('') === x[0]) { last = FI.findTry(0, b, a); return; } } });
@@ -6558,9 +6581,9 @@
         K.startTask('pv1'); K.pv.h = 0; K.pv.t = 0; K.pv.o = 0;
         ok(K.check() === false && !K.task().done, '教具箱：答錯不會過關');
         let t1 = round();
-        ok(t1.done && state.stars === s0 + 1 && state.xp_total === x0 + 6 && K.today().pv1 === 1, '教具箱一回 5 題完成：今天第一次 +6 經驗值、+1⭐，實際 ' + (state.stars - s0) + '⭐ ' + (state.xp_total - x0));
+        ok(t1.done && state.stars === s0 + 2 && state.xp_total === x0 + 6 && K.today().pv1 === 1, '教具箱一回 5 題完成：今天第一次 +6 經驗值、+2⭐，實際 ' + (state.stars - s0) + '⭐ ' + (state.xp_total - x0));
         round(); round(); const x3 = state.xp_total; round();
-        ok(state.stars === s0 + 1 && x3 === x0 + 12 && state.xp_total === x3 && K.today().pv1 === 4, '同一關再練：第 2、3 次各 +3 經驗值、沒有星星，第 4 次沒有經驗值');
+        ok(state.stars === s0 + 2 && x3 === x0 + 12 && state.xp_total === x3 && K.today().pv1 === 4, '同一關再練：第 2、3 次各 +3 經驗值、沒有星星，第 4 次沒有經驗值');
         state = loadState();
       }
       // v3.96.0：📐 第四招的拖頂點活動
@@ -6639,7 +6662,7 @@
         }
         state.paintc = {}; const s0 = state.stars, x0 = state.xp_total;
         const r1 = PP._t.reward(PP.LESSONS[0], 0), r2 = PP._t.reward(PP.LESSONS[0], 0), r3 = PP._t.reward(PP.LESSONS.find(l => l.ch === 10), 1);
-        ok(r1.stars === 1 && r2.stars === 0 && r3.stars === 0 && state.stars === s0 + 1 && state.xp_total === x0 + 4 + 2, '電腦教室：第一次過關 +4 經驗值 +1⭐、同一天重玩沒有獎勵、有跳過步驟的作品沒有星星');
+        ok(r1.stars === 2 && r2.stars === 0 && r3.stars === 0 && state.stars === s0 + 2 && state.xp_total === x0 + 4 + 2, '電腦教室：第一次過關 +4 經驗值 +2⭐、同一天重玩沒有獎勵、有跳過步驟的作品沒有星星');
         ok(PP.EXAM && PP.EXAM.check() && PP.EXAM.tasks.length === 24 && PP.EXAM.minutes === 30, '小畫家能力檢定：24 題、30 分鐘、配分合計 100（8 類各自加總正確）');
         { // v3.84.0：通過超過 42 關（43 關以上）送一次夾娃娃機：不限次數、夾到為止、每人只送一次
           const CW = window.PuppyClaw, kC = JSON.stringify(state.claw || {});
@@ -6912,8 +6935,8 @@
           ok(!wrong.length && new Set(SK.LESSONS.map(L => L.id)).size === SK.LESSONS.length, 'Scratch：每一關原本的程式都還沒過關、照參考答案改就過關 ' + wrong.join());
           state.scr = {}; const s0 = state.stars, x0 = state.xp_total;
           const r1 = T.reward('t1', '測試', false, false), r2 = T.reward('t1', '測試', false, false), r3 = T.reward('t2', '測試', false, true), r4 = T.reward('t2', '測試', false, false), r5 = T.reward('t3', '測試', true, false);
-          ok(r1.xp === 4 && r1.stars === 1 && !r2.xp && !r2.stars && r3.xp === 2 && !r3.stars && r4.stars === 1 && r5.xp === 8 && r5.stars === 2 && state.stars === s0 + 4 && state.xp_total === x0 + 18,
-            'Scratch 獎勵：第一次 +4 經驗值 +1⭐、章末專題 +8 +2⭐、跳過沒有星星但回來完成就有、同一天重玩不重複給');
+          ok(r1.xp === 4 && r1.stars === 2 && !r2.xp && !r2.stars && r3.xp === 2 && !r3.stars && r4.stars === 2 && r5.xp === 8 && r5.stars === 4 && state.stars === s0 + 8 && state.xp_total === x0 + 18,
+            'Scratch 獎勵：第一次 +4 經驗值 +2⭐、章末專題 +8 +4⭐、跳過沒有星星但回來完成就有、同一天重玩不重複給');
           T.start('s1a'); const inside = C.inLesson() && !!cp.querySelector('#skWs') && !!cp.querySelector('#skCv'), stay = PP.home() === false && C.inLesson();
           ok(inside && stay, 'Scratch：關卡打得開，做到一半按「電腦教室」不會被打斷');
           C.leave();

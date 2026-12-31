@@ -49,6 +49,7 @@
     r.n = (+r.n || 0) + 1;
     if (ok) { if (stage(c) === 1) { r.m = t; up = 2; } else { r.a = t; up = 1; } d.ok++; if (d.ok - d.base >= RUN && (d.day[t] || 0) < MAX) { d.base = d.ok; d.s = (+d.s || 0) + 1; d.day[t] = (d.day[t] || 0) + 1; star = 1; } }
     else { r.w = (+r.w || 0) + 1; r.x = t; d.base = d.ok; if (!obj(r.e)) r.e = {}; (errs || []).slice(0, 3).forEach(e => { if (r.e[e] || Object.keys(r.e).length < 6) r.e[e] = (r.e[e] || 0) + 1; }); }
+    if (star) try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('bi:' + d.day[t], `筆順小教練：連續 ${RUN} 個字寫對`, { gr: 4 }); } catch (e) { /* 忽略 */ }   // v3.157.0：⏰ 寫字也加益智遊戲時間
     if (star) H().award(8, 1, 'puzzle', `筆順小教練：連續 ${RUN} 個字寫對`, '國語教室／筆順小教練'); H().save(); const les = up === 2 ? pay() : []; if ((star || les.length) && window.PuppyCurl) try { window.PuppyCurl.check(); } catch (e) { /* 忽略 */ } return { up, star, les, streak: star ? RUN : streak() };
   }
 

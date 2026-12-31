@@ -98,6 +98,7 @@
       try { if (EX()) EX().submit('read', rec); } catch (x) { /* 送不出去時，成績還在學生進度裡 */ }
       e.hist.push(rec); e.hist = e.hist.slice(-30); e.liveDone = Math.max(+e.liveDone || 0, L.t0); delete e.live; save();
       if (rec.stars) H().award(0, rec.stars, 'puzzle', `閱讀評量${PAPERS[L.p].name}做完了`, `國語教室／閱讀島／閱讀評量／${PAPERS[L.p].name}`);
+      if (!rec.qk.length) try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('zhex:' + L.p, `閱讀評量${PAPERS[L.p].name}`, { gr: 5 }); } catch (x) { /* 忽略 */ }   // v3.157.0：⏰ 也算學習，加益智遊戲時間
       return Object.assign({ skill: s }, rec);
     }
     // 有作答到一半的卷子：時間已經過了就補交；還有時間就讓學生接著做

@@ -110,12 +110,14 @@
   // ════════════════════════════════════════════════════════════════════
   //  星星（借用益智挑戰的紀錄）
   // ════════════════════════════════════════════════════════════════════
+  // v3.157.0：以前在這台裝置的最好成績（打開網頁時記一次），補差額用；沒有紀錄就當作已經拿滿
+  let oldBest = {}; try { oldBest = JSON.parse(localStorage.getItem('puppy_lab_best') || '{}') || {}; } catch (e) { /* 忽略 */ }
   const PZ = () => (window.PuppyPuzzle && window.PuppyPuzzle._t) || null;
   function grant(lv, sec, moves) {
     const P = PZ();
     if (!P) return { stars: 0, xp: 0, note: '', newBest: false };
     const zh = LABS.find(x => x.id === sel && x.home === 'zh'), first = !wins(lv.id);   // v3.99.0：國語教室過關＝扭蛋能量
-    const r = P.reward(lv, sec, moves, true);   // v3.57.0：實驗室題目固定，只有第一次過關給星星
+    const r = P.reward(lv, sec, moves, 'best', oldBest[lv.id]);   // v3.57.0：題目固定，只有第一次過關給星星；v3.157.0：之後拿更多顆可以補差額
     api.save();
     if (r.stars > 0 || r.xp > 0) {
       const L = LABS.find(x => x.id === sel);   // v3.52.0：今天紀錄用的完整路徑
@@ -131,7 +133,8 @@
   function dayLeft(lv) {
     const P = PZ(); if (!P) return 0;
     const d = P.today();
-    return Math.max(0, lv.per - ((d.wins && d.wins[lv.id]) || 0));
+    const sb = P.data().sb[lv.id];
+    return Math.max(sb > 0 && sb < 3 ? 1 : 0, lv.per - ((d.wins && d.wins[lv.id]) || 0));
   }
   function wins(id) { const P = PZ(); return P ? (P.data().wins[id] || 0) : 0; }
   function best(id) { const P = PZ(); return P ? (P.data().best[id] || 0) : 0; }
