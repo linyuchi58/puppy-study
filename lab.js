@@ -23,8 +23,8 @@
     // v3.95.0：📚 國語教室（home: 'zh'），借用實驗室的框架，畫在國語教室分頁裡（不算實驗室）
     { id: 'bpmf', mod: 'PuppyZhBpmf', ico: 'ㄅ', name: '注音王國', grade: '一～二年級・補救教學也適合', gr: 1, sub: '37 個符號、筆順、二拼三拼、結合韻、聲調、分辨易混淆的音', color: '#d6336c', short: '注音王國', home: 'zh' },
     { id: 'idiom', mod: 'PuppyZhIdiom', ico: '🐉', name: '成語學堂', grade: '三～六年級', gr: 3, sub: '成語圖鑑、故事劇場、看圖猜成語、接龍、消消樂、填字', color: '#c2700a', short: '成語學堂', home: 'zh' },
-    { id: 'zi', mod: 'PuppyZi', ico: '🔍', name: '生字小偵探', grade: '四、五年級（跟著課本）', gr: 4, sub: '選出版社和課次，分清楚長得很像的字，還可以寫寫看', color: '#0b7285', short: '生字小偵探', home: 'zh' },   // v3.147.0
-    { id: 'bi', mod: 'PuppyStroke', ico: '✍️', name: '筆順小教練', grade: '四、五年級（跟著課本）', gr: 4, sub: '一筆一筆教你寫，看注音寫國字，連續寫對 6 個字得 1 顆星', color: '#d9480f', short: '筆順小教練', home: 'zh' },   // v3.150.0
+    { id: 'zi', mod: 'PuppyZi', ico: '🔍', name: '生字小偵探', grade: '一到六年級（跟著課本）', gr: 4, sub: '選出版社和課次，分清楚長得很像的字，還可以寫寫看', color: '#0b7285', short: '生字小偵探', home: 'zh' },   // v3.147.0
+    { id: 'bi', mod: 'PuppyStroke', ico: '✍️', name: '筆順小教練', grade: '一到六年級（跟著課本）', gr: 4, sub: '一筆一筆教你寫，看注音寫國字，連續寫對 6 個字得 1 顆星', color: '#d9480f', short: '筆順小教練', home: 'zh' },   // v3.150.0
     { id: 'rhet', mod: 'PuppyZhRhetoric', ico: '🎨', name: '修辭學堂', grade: '三～六年級', gr: 3, sub: '譬喻、擬人、排比、誇飾……13 種修辭，看圖鑑、玩變身、練造句', color: '#7048e8', short: '修辭學堂', home: 'zh' },   // v3.126.0
     { id: 'read', mod: 'PuppyZhRead', ico: '📖', name: '閱讀島', grade: '低、中、高年級都有', gr: 3, sub: '選年級讀文章，再到文章裡找證據：找訊息、推理、抓重點、評論、查證', color: '#1c7ed6', short: '閱讀島', home: 'zh' },   // v3.127.0
     { id: 'lib', mod: 'PuppyZhLib', ico: '🏛️', name: '圖書館探險隊', grade: '低、中、高年級都有', gr: 3, sub: '33 堂自學課，先看教材再動手玩：認識圖書館、找書、讀書、查證消息、做研究', color: '#a04a12', short: '圖書館探險隊', home: 'zh' }   // v3.139.0

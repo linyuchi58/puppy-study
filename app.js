@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.152.0';
-  const APP_BUILD = '20261231-6';
+  const APP_VERSION = 'v3.153.0';
+  const APP_BUILD = '20261231-7';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6073,12 +6073,17 @@
           const m2 = BT.mark(cs[6], false, ['第1筆順序']); const a3 = BT.streak() === 0 && BT.lock(cs[6]) === 'wrong' && !m2.star; for (let i = 1; i <= 5; i++) state.bi.c[cs[i]].a = ago(3); const m3 = cs.slice(1, 6).map(c => BT.mark(c, true)), m4 = BT.mark(cs[7], true); const a4 = m3.every(m => m.up === 2 && !m.star) && m4.star === 1 && BT.streak() === 0 && state.stars === s0 + 1 && BT.stage(cs[1]) === 2 && BT.lock(cs[1]) === 'done';
           state.bi.day[td] = BT.MAX; cs.slice(8, 14).forEach(c => BT.mark(c, true)); const a5 = state.stars === s0 + 1; state.bi.c[cs[2]] = { a: ago(9), x: ago(2), w: 1 }; const a6 = BT.stage(cs[2]) === 0 && BT.lock(cs[2]) === '';
           const L1 = window.PuppyZi._t.LS[0]; state.bi = {}; BT.data(); L1.c.forEach(c => { state.bi.c[c] = { a: ago(5), m: ago(1) }; }); const lc = L1.c[0], s8 = state.stars; state.bi.c[lc] = { a: ago(3) }; const m8 = BT.mark(lc, true), a8 = m8.les.length === 1 && state.stars === s8 + 1 && !!state.bi.L[L1.k];
+          state.bi = {}; BT.data(); const LK = k => window.PuppyZi._t.LS.find(l => l.k === k), s9 = state.stars; LK('h4a7').c.concat(LK('n5a12').c).forEach(c => { state.bi.c[c] = { a: ago(5), m: ago(1) }; }); state.bi.L.h4a7 = 1; const p9 = BT.pay(), nx = window.PuppyZi._t.LS.filter(l => l.c.length > 3), half = p9.every(l => l.k !== 'h4a7') && state.stars === s9 + p9.length; const a9 = half && nx.length === 201;
           const mg = window.PuppyMerge ? window.PuppyMerge.merge({ saved_at: 1, bi: { ok: 9, base: 9 } }, { saved_at: 2, bi: { ok: 8, base: 3 } }).bi : { ok: 9, base: 9 }, a7 = mg.ok - mg.base === 0;
-          ok(!er.length && a1 && a2 && a3 && a4 && a5 && a6 && a7 && a8, '國語教室・筆順小教練：293 個字的筆順資料和批改；當天練過不能測、隔 3 天再對才算學會、連續 6 個字 1⭐、錯一個歸零、每天最多 5⭐' + (er.length ? '：' + er.slice(0, 8).join('、') : '') + [a1, a2, a3, a4, a5, a6, a7, a8].map((v, i) => (v ? '' : ' a' + (i + 1))).join(''));
+          ok(!er.length && a1 && a2 && a3 && a4 && a5 && a6 && a7 && a8 && a9, '國語教室・筆順小教練：2135 個字的筆順資料和批改；當天練過不能測、隔 3 天再對才算學會、連續 6 個字 1⭐、錯一個歸零、每天最多 5⭐' + (er.length ? '：' + er.slice(0, 8).join('、') : '') + [a1, a2, a3, a4, a5, a6, a7, a8, a9].map((v, i) => (v ? '' : ' a' + (i + 1))).join(''));
           if (keep === 'null') delete state.bi; else state.bi = JSON.parse(keep); state.stars = s0; state.xp_total = x0; saveState();
         }
         const ZQ = window.PuppyZi._t;   // v3.147.0：生字小偵探
-        ok(ZQ.checkAll() && window.PuppyZi.LEVELS.length === 18 && Object.keys(ZQ.C).length === 293 && ZQ.LS.reduce((n, l) => n + l.c.length, 0) === 305, '國語教室・生字小偵探：翰林四上、翰林五上、南一五上第 7～12 課共 18 課，每個字都有注音、句子和兩個不同的錯字，句子沒有洩漏答案，老師的網址可以還原範圍；18 關' + (ZQ.errs.length ? '：' + ZQ.errs.join('、') : ''));
+        ok(ZQ.checkAll() && window.PuppyZi.LEVELS.length === 201 && Object.keys(ZQ.C).length === 2135 && ZQ.B.length === 18 && new Set(ZQ.cover(ZQ.LS.find(l => l.k === 'h4a7').c, ZQ.B.map(b => ({ id: b.id, has: new Set([].concat(...b.L.map(l => Array.from(l[2])))) })))).size === 1, '國語教室・生字小偵探：康軒、翰林、南一一到六年級上學期共 201 課，每個字都有注音、句子和兩個不同的錯字，句子沒有洩漏答案，老師的網址可以還原範圍；201 關' + (ZQ.errs.length ? '：' + ZQ.errs.join('、') : ''));
+        {   // v3.153.0：測驗碼
+          const TC = window.PuppyTestCode, hs = ['#bi=h4a.7.8-10', '#bi=n1a.0.7-20', '#zi=k6a.1.12-30-2-012', '#zi=n5a.7-10-3-1'], c1 = hs.every(h => TC.decode(TC.encode(h)) === h && /^\d{7,9}$/.test(TC.encode(h))), c0 = TC.encode(hs[0]), bad = [...c0].some((d, i) => [1, 5].some(k => TC.decode(c0.slice(0, i) + (+d + k) % 10 + c0.slice(i + 1)))), c2 = TC.encode('#bi=h4a.7_n5a.12-10') === '' && TC.decode('1234567890') === '' && TC.route('#1234') === '#quiz=1234' && TC.route('#' + c0) === hs[0] && !TC.route('#typing');
+          const bx = document.createElement('div'); bx.innerHTML = TC.box(hs[0]); const c3 = !!bx.querySelector('svg') && bx.querySelector('.tc-u').textContent.endsWith('#' + c0) && bx.querySelector('.tc-c').textContent.replace(/ /g, '') === c0; ok(c1 && !bad && c2 && c3, '隨堂測驗的短網址和測驗碼：能還原範圍、打錯一個數字會擋下來、4 位數還是線上測驗');
+        }
         const ZR = window.PuppyZhRhetoric._t;   // v3.126.0：修辭學堂
         ok(ZR.checkAll() && window.PuppyZhRhetoric.LEVELS.length === 19 && ZR.T.length === 13 && ZR.S.length === 104, '國語教室・修辭學堂：13 種修辭各 8 個例句、每句都標出線索、錯的選項不會剛好也對、對偶字數一樣、頂真頭尾相接、題目選項不重複；19 關' + (ZR.errs.length ? '：' + ZR.errs.join('、') : ''));
         const RD = window.PuppyZhRead, RT = RD._t, rdN = b => RT.LV.filter(l => l.b === b).length;   // v3.127.0：閱讀島
@@ -7084,7 +7089,7 @@
     const ST = window.PuppyStandee, t0 = Date.now();
     const go = () => {
       const wait = ST && ST.skins.filter(d => ST._t.loadArt(d.id).left > 0 || ST._t.loadRig(d.id).left > 0).length;
-      if (wait && Date.now() - t0 < 15000) setTimeout(go, 50); else window.PuppyStroke._t.load().then(runAppSelfTest, runAppSelfTest);
+      if (wait && Date.now() - t0 < 15000) setTimeout(go, 50); else window.PuppyStroke._t.loadAll().then(runAppSelfTest, runAppSelfTest);
     };
     go();
   }

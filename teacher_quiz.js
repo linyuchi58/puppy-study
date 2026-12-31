@@ -192,6 +192,7 @@
 
   // ── 進行中／結果 ──
   const joinUrl = () => new URL('./index.html', location.href).href.split(/[?#]/)[0] + '#quiz=' + cur.code;
+  const shortUrl = () => joinUrl().replace(/^https?:\/\//, '').replace(/index\.html/, '').replace('#quiz=', '#');   // v3.153.0：#1234 會自動變成 #quiz=1234（test_code.js）
   function qrSvg(t) { try { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); } catch (e) { return ''; } }
   const bonusOf = x => (x.st ? x.bonus : bonus[x.sub] || 0);
   const clsOf = w => (/^\d+-\d+-\d+$/.test(w) ? w.split('-').slice(0, 2).join('-') : '?');
@@ -207,6 +208,7 @@
     const bad = s.some((x, i) => /^\d/.test(x.who) && given(x) && s.some((y, j) => j !== i && given(y) && y.who === x.who));
     return `<div class="card"><div class="row"><button id="tqBack">← 測驗清單</button><b>${esc(cur.title)}</b><span class="note">${cur.n} 題，每題 ${cur.star}⭐</span></div>
       ${on ? `<div class="tq-join"><div class="bigcode">${esc(cur.code)}</div><div class="tq-qr">${qrSvg(joinUrl())}</div></div>
+        <p>💻 電腦、Chromebook 在網址列打：<b class="tq-url" style="font-size:1.25rem;color:#0b5394;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere">${esc(shortUrl())}</b> <button id="tqUrl">📋 複製網址</button></p>
         <p class="note">學生打開學習小伙伴 →「🌟 今天」→「📝 線上測驗」，${cur.list === false ? '<b>輸入上面的號碼</b>（這一份沒有列在清單）' : `點<b>「${esc(cur.title)}」</b>就開始`}；也可以掃 QR。不用登入，選年班座號就好。</p>` : ''}
       <div class="row"><b class="tq-count">${ST[cur.st][0]}，${rows.length} 人交卷</b>${on ? `<button id="tqClose" class="danger" ${dis()}>⏸ 關閉</button>` : `<button id="tqOpen" class="main" ${dis()}>▶ 啟用</button>`}<button id="tqNow" ${dis()}>🔄 現在更新</button></div>
       ${msgHtml()}</div>
@@ -235,6 +237,7 @@
   function bindRun() {
     $('tqBack').onclick = () => { go('list'); loadList(); };
     const set = (st, t) => run(t, async () => { const r = await call('tqSet', { id: cur.id, st }); if (r.ok) { cur = r.quiz; msg = st === 'closed' ? '✅ 已經關閉，學生的清單看不到了。（正在作答的人 3 分鐘內還能交卷）' : '✅ 已經啟用，學生看得到了。'; await poll(); } });
+    if ($('tqUrl')) $('tqUrl').onclick = e => { const b = e.currentTarget, t = 'https://' + shortUrl(); if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => { b.textContent = '✅ 複製好了'; }, () => { b.textContent = '請用滑鼠選網址複製'; }); else b.textContent = '請用滑鼠選網址複製'; };
     if ($('tqClose')) $('tqClose').onclick = () => set('closed', '關閉中…');
     if ($('tqOpen')) $('tqOpen').onclick = () => set('open', '啟用中…').then(tick);
     $('tqNow').onclick = () => run('更新中…', async () => { msg = ''; await poll(); });

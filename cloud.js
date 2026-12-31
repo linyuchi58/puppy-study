@@ -394,7 +394,7 @@
   }
   const today = () => new Date().toDateString();
   // v3.136.0（老師 12-29）：來考檢定的不用登入，直接進去填班級座號
-  const examBtns = () => (window.PuppyExams ? `<div style="margin-top:14px;padding-top:12px;border-top:2px dashed #e6d8c8;"><div style="font-weight:900;margin-bottom:8px;">🎓 今天是來考檢定的？不用登入，直接考！</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-orange" data-gexam="paint" style="min-height:48px;">🎨 小畫家檢定</button><button class="btn btn-orange" data-gexam="scr" style="min-height:48px;">🧩 Scratch 檢測</button><button class="btn btn-orange" data-gexam="read" style="min-height:48px;">📖 閱讀評量</button><button class="btn btn-orange" data-gexam="lib" style="min-height:48px;">🏮 圖書館檢測</button></div></div>` : '');
+  const examBtns = () => (window.PuppyExams ? `<div style="margin-top:14px;padding-top:12px;border-top:2px dashed #e6d8c8;"><div style="font-weight:900;margin-bottom:8px;">🎓 今天是來考檢定的？不用登入，直接考！</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-orange" data-gexam="paint" style="min-height:48px;">🎨 小畫家檢定</button><button class="btn btn-orange" data-gexam="scr" style="min-height:48px;">🧩 Scratch 檢測</button><button class="btn btn-orange" data-gexam="read" style="min-height:48px;">📖 閱讀評量</button><button class="btn btn-orange" data-gexam="lib" style="min-height:48px;">🏮 圖書館檢測</button></div><form data-gcode="1" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;"><b>🔢 老師給的測驗碼</b><input inputmode="numeric" maxlength="11" autocomplete="off" aria-label="老師給的測驗碼" style="width:9em;font-size:1.3rem;padding:6px 10px;border-radius:12px;border:3px solid #74c0fc;"><button class="btn btn-orange" style="min-height:48px;">開始測驗</button><span role="status" style="font-weight:800;color:#b3421f;"></span></form></div>` : '');
   // force＝學生自己按的；不然今天按過「先玩」、沒網路、測驗中都不問
   function gate(force) {
     if (!ON || meta || inTest() || document.getElementById('cloudOverlay')) return;
@@ -437,6 +437,7 @@
       };
       q('#gateSkip').onclick = leave;
       q('#gateHelp').onclick = () => { leave(); app().openLogin(); };
+      el.querySelectorAll('[data-gcode]').forEach(f => { f.onsubmit = e => { e.preventDefault(); const T = window.PuppyTestCode, i = f.querySelector('input'), c = i.value.replace(/[\s-]/g, ''), Q = window.PuppyQuiz; if (T && T.decode(c)) { leave(); T.go(c); } else if (/^\d{4}$/.test(c) && Q && Q.open) { leave(); Q.open(c); } else f.querySelector('span').textContent = '數字不對，請再看一次老師的測驗碼。'; }; });   // v3.153.0
       el.querySelectorAll('[data-gexam]').forEach(b => { b.onclick = () => { leave(); app().openExam(b.dataset.gexam); }; });
       setTimeout(() => { if (q('#gateIn').isConnected && !/iP(hone|ad|od)|Android/.test(navigator.userAgent)) q('#gateIn').focus(); }, 50);
     });

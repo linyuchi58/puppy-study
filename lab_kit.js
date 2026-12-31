@@ -204,7 +204,7 @@
           setBest(g.task.id, stars);
           const r = ctx.grant(Object.assign({}, lv, { stars }), (Date.now() - g.t0) / 1000, g.misses);
           ctx.snd('win'); g.say('');
-          g.box.innerHTML = ctx.resultHtml({ title: `任務 ${k + 1}：${g.task.short}`, stars, r, learn: g.task.learn, next: next ? next.short : '' });
+          g.box.innerHTML = ctx.resultHtml({ title: cfg.pick ? g.task.short : `任務 ${k + 1}：${g.task.short}`, stars, r, learn: g.task.learn, next: next ? next.short : '' });
           ctx.confetti($('.card-box'));
           $('#lbAgain').addEventListener('click', () => startTask(k));
           $('#lbMenu').addEventListener('click', () => { ctx.snd('tap'); ctx.back(); });
@@ -220,7 +220,7 @@
       injectCss(); if (cfg.css && !document.getElementById(cfg.css.id)) { const s = document.createElement('style'); s.id = cfg.css.id; s.textContent = cfg.css.text; document.head.appendChild(s); }
       const t = G.task, k = t ? TASKS.indexOf(t) : -1;
       ctx.pane.innerHTML = `<div class="card-box">${ctx.bar(t ? `${t.ico} ${t.short}` : G.free.name, { reset: true })}
-        ${t ? `<div class="lb-task"><span class="lb-tno">任務 ${k + 1}</span>${t.goal || t.desc}</div>` : (G.free.tip ? `<div class="lb-task">💡 ${G.free.tip}</div>` : '')}
+        ${t ? `<div class="lb-task"><span class="lb-tno">${cfg.pick ? '任務' : `任務 ${k + 1}`}</span>${t.goal || t.desc}</div>` : (G.free.tip ? `<div class="lb-task">💡 ${G.free.tip}</div>` : '')}
         <div id="lkBody"></div><div class="lb-msg" id="lbMsg" aria-live="polite"></div><div id="lbQuiz"></div></div>`;
       ctx.bindBar({ reset: again });
       (t || G.free).play(G);
@@ -229,15 +229,16 @@
     function startFree(id) { stop(G); G = newGame(null, FREES.find(f => f.id === id)); ctx.enter(api); draw(); }
     function homeHtml() {
       const b = bests();
-      const card = t => { const k = TASKS.indexOf(t), lv = LEVELS[k], best = b[t.id] || 0; return `<button class="pz-level${best ? ' done' : ''}" data-go="task:${k}"><span class="pz-lv-name">${t.ico} ${k + 1}. ${t.short}</span><span class="pz-lv-sub">${t.desc}</span><span class="pz-lv-prize">${best ? '最佳 ' + '⭐'.repeat(best) : '還沒挑戰'}　✨ ${lv.xp} XP</span><span class="pz-lv-sub">${ctx.dayLeft(lv) ? '今天可以領星星（最多 3 ⭐）' : '今天的獎勵領完了'}</span></button>`; };
+      const card = t => { const k = TASKS.indexOf(t), lv = LEVELS[k], best = b[t.id] || 0; return `<button class="pz-level${best ? ' done' : ''}" data-go="task:${k}"><span class="pz-lv-name">${t.ico} ${cfg.pick ? '' : k + 1 + '. '}${t.short}</span><span class="pz-lv-sub">${t.desc}</span><span class="pz-lv-prize">${best ? '最佳 ' + '⭐'.repeat(best) : '還沒挑戰'}　✨ ${lv.xp} XP</span><span class="pz-lv-sub">${ctx.dayLeft(lv) ? '今天可以領星星（最多 3 ⭐）' : '今天的獎勵領完了'}</span></button>`; };
       return `<p class="section-sub" style="margin-top:0;">${cfg.intro}</p><h4>${cfg.freeH || '🧪 自由實驗（沒有分數，老師上課示範也好用）'}</h4>
         <div class="pz-levels">${FREES.map(f => `<button class="pz-level" data-go="free:${f.id}"><span class="pz-lv-name">${f.name}</span><span class="pz-lv-sub">${f.desc}</span></button>`).join('')}</div>
-        ${cfg.groups.map(gr => `<h4>${gr.h}</h4><div class="pz-levels">${gr.ids.map(id => card(TASKS.find(t => t.id === id))).join('')}</div>`).join('')}`;
+        ${cfg.pick ? cfg.pick.html() : ''}${cfg.groups.filter(gr => !cfg.pick || cfg.pick.show(gr)).map(gr => `<h4>${gr.h}</h4><div class="pz-levels">${gr.ids.map(id => card(TASKS.find(t => t.id === id))).join('')}</div>`).join('')}`;
     }
     const api = {
       attach(c) { ctx = c; },
       home(el) {
-        stop(G); G = null; injectCss(); el.innerHTML = homeHtml();
+        stop(G); G = null; injectCss(); el.innerHTML = homeHtml(); if (cfg.pick) cfg.pick.bind(el, () => api.home(el));   // v3.153.0：關卡很多時（生字 201 課）先選一本再列出來
+       
         el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { ctx.snd('tap'); const [a, v] = b.dataset.go.split(':'); if (a === 'free') startFree(v); else startTask(+v); }));
       },
       render() { if (G) again(); else ctx.back(); },
