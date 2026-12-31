@@ -562,7 +562,7 @@
     if (MODELS[id]) return MODELS[id];
     const data = window.PUPPY_3D_DATA && window.PUPPY_3D_DATA[id];
     if (!data) return null;
-    try { MODELS[id] = buildModel(data); } catch (e) { MODELS[id] = null; }
+    try { MODELS[id] = buildModel(data); MODELS[id].id = id; } catch (e) { MODELS[id] = null; }
     return MODELS[id];
   }
 
@@ -998,6 +998,8 @@
     return out;
   }
 
+  // v3.164.1（學生回報）：小藍龍頭和身體連在一起，脖子的飾品原本會蓋住嘴巴，要往下移到下巴下面
+  const NECK_AT = { '小藍龍': [14, 31] };
   // 頭頂、眼睛、脖子在畫面上的位置（給 2D 裝飾 PuppyWear.draw 用）
   function wearAnchor(m, info, view) {
     const Q = info.Q, G = info.G;
@@ -1007,7 +1009,8 @@
     const eye = project(Q, viewPoint(G, 'head', fa));
     const el = project(Q, viewPoint(G, 'head', [10.8, fa[1], fa[2] - 2]));
     const er = project(Q, viewPoint(G, 'head', [-10.8, fa[1], fa[2] - 2]));
-    const neck = project(Q, viewPoint(G, 'body', [0, (m.pivots.head || [0, 50, 0])[1] - 1, 12]));
+    const nk = NECK_AT[m.id] || [1, 12];   // 往下多少、往前多少
+    const neck = project(Q, viewPoint(G, 'body', [0, (m.pivots.head || [0, 50, 0])[1] - nk[0], nk[1]]));
     return {
       hx: head[0], top: top[1], u: m.headR * 0.75 * view.scale, ex: eye[0], ey: eye[1],
       gap: Math.max(4, Math.hypot(el[0] - er[0], el[1] - er[1])), nx: neck[0], ny: neck[1], dir: 0,
