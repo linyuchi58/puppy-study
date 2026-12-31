@@ -111,6 +111,7 @@
     { sel: '.lb-bar, .sy-bar', info: labInfo },
     { sel: '.mk-bar', info: b => ({ where: MATH, level: join('數學教具箱', txt(b, '.mk-title')) }) },
     { sel: '.ar-top', info: b => ({ where: MATH, level: join('複合圖形的面積', txt(b, 'h3')) }) },
+    { sel: '.so-play', info: b => ({ where: MATH, level: join('柱體、錐體和球', txt(b, 'h3')) }) },
     { sel: '.mc-top', b4: '.mc-quit', info: b => ({ where: MATH, level: `${txt(b, 'b')} 第 ${b.querySelectorAll('.mc-dot.done').length + 1} 題` }) },
     { sel: '.ty-play:not(.testing) .ty-head', b4: '#tyQuit', info: b => ({ where: TY, level: txt(b, '.ty-title') }) },
     { sel: '.zy-top', b4: '[data-act="say"]', info: b => ({ where: TY, level: join('注音打字小教室', b.dataset.bug || '選單') }) },

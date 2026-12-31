@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.153.0';
-  const APP_BUILD = '20261231-7';
+  const APP_VERSION = 'v3.154.1';
+  const APP_BUILD = '20261231-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6610,6 +6610,19 @@
         window.PuppyArea._t.setView('home'); el.querySelector('#arBack').click(); el.remove();
         state = loadState();
       }
+      // v3.154.0：📦 柱體、錐體和球
+      {
+        state = loadState(); state.solid = {};
+        const SO = window.PuppySolid, S3 = window.PuppySolid3D, ST = SO && SO._t, serr = SO ? ST.checkAll(15) : ['沒有載入'], H = S3.hexominoes();
+        ok(!serr.length && SO.LES.length === 26 && SO.CH.length === 7, `柱體錐體和球：26 課、7 個闖關，每種題目各出 15 次，答案都用真的形體重新算過（${serr.slice(0, 3).join('；') || '沒有錯'}）`);
+        ok(H.all.length === 35 && H.yes.length === 11 && S3.CUBE11.every(c => S3.closes(S3.cellNet(c))) && ['prism5', 'pyr6', 'cyl', 'cone', 'box:3x2x1'].every(k => S3.closes(S3.defNet(S3.make(k), 'row'))), '展開圖：6 個正方形有 35 種排法，剛好 11 種摺得成正方體；角柱、角錐、圓柱、圓錐、長方體都摺得回去');
+        const s0 = state.stars, x0 = state.xp_total, L0 = SO.LES[0]; ST.rewardLesson(L0, 2, 5); const s1 = state.stars; ST.rewardLesson(L0, 5, 5); const s2 = state.stars; ST.rewardLesson(L0, 5, 5);
+        const c1 = (ST.rewardChal(SO.CH[0], 3), state.stars), c2 = (ST.rewardChal(SO.CH[0], 5), state.stars), c3 = (ST.rewardChal(SO.CH[0], 5), state.stars), c4 = (ST.rewardChal(SO.CH[0], 5), state.stars);
+        ok(s1 === s0 && s2 === s0 + 1 && c1 === s2 && c2 === s2 + 1 && c3 === c2 + 1 && c4 === c3 && state.xp_total > x0, '柱體錐體和球的星星：答對不到 7 成沒有，練好補拿 1 顆，一課只有一次；闖關第一次過關 1 顆，之後一天最多 1 顆');
+        const mg = window.PuppyMerge.merge({ solid: { done: { w1: 1 }, star: { w1: 1 }, best: { g1: 3 } }, saved_at: 1 }, { solid: { done: { w1: 3 }, star: { a1: 1 }, best: { g1: 5 } }, saved_at: 2 }), q = mg.solid;
+        ok(q && q.done.w1 === 3 && q.star.w1 === 1 && q.star.a1 === 1 && q.best.g1 === 5, '柱體錐體和球：兩台電腦的紀錄合併，做過的、星星都不會不見');
+        state = loadState();
+      }
       // v3.79.0：🧩 複合圖形的面積
       if (window.PuppyArea) {
         state = loadState();
@@ -7089,7 +7102,7 @@
     const ST = window.PuppyStandee, t0 = Date.now();
     const go = () => {
       const wait = ST && ST.skins.filter(d => ST._t.loadArt(d.id).left > 0 || ST._t.loadRig(d.id).left > 0).length;
-      if (wait && Date.now() - t0 < 15000) setTimeout(go, 50); else window.PuppyStroke._t.loadAll().then(runAppSelfTest, runAppSelfTest);
+      if (wait && Date.now() - t0 < 15000) setTimeout(go, 50); else window.PuppyStroke._t.loadAll().then(() => (window.PuppyMath ? window.PuppyMath.loadSolid() : 0)).then(runAppSelfTest, runAppSelfTest);
     };
     go();
   }

@@ -761,6 +761,7 @@
           每門課的星星最多 3 顆；同一門課每天重複練習最多 ${REPLAY_PER_DAY} 次有經驗值${mg >= 3 ? `；比你已經精熟的程度（${mg} 年級）簡單兩級以上的課，重複練習不加經驗值` : ''}。</p>
         ${window.PuppyMathKit ? window.PuppyMathKit.entryHtml() : ''}
         ${window.PuppyArea ? window.PuppyArea.entryHtml() : ''}
+        <div class="mk-entry mk-entry-solid"><span class="mk-ei">📦🎾</span><span><b>柱體、錐體和球</b>（約 5 年級）：3D 形體轉一轉、展開圖打開又摺回去，一步一步學，還有闖關挑戰。</span><button class="btn btn-orange" id="mcSolid">打開</button></div>
         ${window.PuppyLab && window.PuppySym ? '<div class="mk-entry mk-entry-sym"><span class="mk-ei">🪞✂️</span><span><b>對稱魔法工坊</b>（約 5 年級）：剪紙、對摺、轉 180°，玩線對稱和點對稱。</span><button class="btn btn-purple" id="mcSym">打開對稱工坊</button></div>' : ''}
         <div class="mc-subhead">🧮 心算挑戰：自己挑一門課</div>
         ${rvBanner()}
@@ -839,10 +840,25 @@
     const h = pane.querySelector('#mcHint'); if (h) { h.hidden = !run.hint; h.innerHTML = run.hint ? `<span class="mc-step">${STEP_NAME[Math.min(LAST_STEP, run.tries)] || '💡'}（${Math.min(LAST_STEP, run.tries)}／${LAST_STEP}）</span>${fracHtml(run.hint)}` : ''; }
     const g = pane.querySelector('#mcGive'); if (g) g.hidden = !run.hint || run.lock;
   }
+  // v3.154.0：📦 柱體、錐體和球（三個檔打開才下載，不影響其他頁面的速度）
+  const back = () => { view = 'home'; render(); };
+  let solidBusy = null;
+  function loadSolid() {
+    if (window.PuppySolid) return Promise.resolve();
+    const me = document.querySelector('script[src*="math.js"]'), v = ((me && me.src.match(/\?.*/)) || [''])[0];
+    const one = (f, n) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + f + v; s.onload = ok; s.onerror = () => { s.remove(); n ? setTimeout(() => one(f, n - 1).then(ok, no), 1500) : no(new Error(f)); }; document.head.appendChild(s); });
+    return (solidBusy = solidBusy || one('solid3d.js', 2).then(() => one('solid_data.js', 2)).then(() => one('solid.js', 2)).then(() => { window.PuppySolid.mount({ getState: api.getState, save: api.save, award: api.award, focus: api.focus }); }).catch(e => { solidBusy = null; throw e; }));
+  }
+  function openSolid() {
+    if (window.PuppySolid) { window.PuppySolid.open(pane, back); return; }
+    pane.innerHTML = '<div class="card-box" style="text-align:center;font-weight:800;padding:40px">3D 教室準備中…</div>';
+    loadSolid().then(() => { if (view === 'solid' && pane) window.PuppySolid.open(pane, back); }, () => { if (view !== 'solid' || !pane) return; pane.innerHTML = '<div class="card-box" style="text-align:center;padding:30px"><p><b>沒有下載成功，請檢查網路，再打開一次。</b></p><button class="btn btn-orange" id="mcSolidBack">回數學教室</button></div>'; pane.querySelector('#mcSolidBack').addEventListener('click', back); });
+  }
   function render() {
     if (!pane) return;
     if (view === 'sym' && window.PuppyLab) { if (!window.PuppyLab.hostedIn(pane)) window.PuppyLab.openIn(pane, 'sym', () => { view = 'home'; render(); }); return; }   // v3.45.0 🪞 對稱魔法工坊（從實驗室搬來）
     if (view === 'area' && window.PuppyArea) { if (!window.PuppyArea.isOpen()) window.PuppyArea.open(pane, () => { view = 'home'; render(); }); return; }   // v3.79.0 🧩 複合圖形的面積
+    if (view === 'solid') { if (!window.PuppySolid || !window.PuppySolid.isOpen()) openSolid(); return; }   // v3.154.0 📦 柱體、錐體和球
     if (view === 'kit' && window.PuppyMathKit) { if (!window.PuppyMathKit.isOpen()) window.PuppyMathKit.open(pane, () => { view = 'home'; render(); }); return; }   // v3.42.0 🧱 數學教具箱
     pane.innerHTML = view === 'play' && run ? playHtml() : view === 'result' && last ? resultHtml() : homeHtml();
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
@@ -859,6 +875,7 @@
     on('#mcKit', () => { view = 'kit'; render(); });
     on('#mcSym', () => { view = 'sym'; render(); });
     on('#mcArea', () => { view = 'area'; render(); });
+    on('#mcSolid', () => { view = 'solid'; render(); });
     if (view === 'play') { paintAll(); initPad(); }
     try { if (api && api.focus) api.focus(); } catch (e) { /* 忽略 */ }   // 作答時狗狗到角落，不擋按鍵
   }
@@ -878,8 +895,9 @@
   }
   let ticker = 0;
   window.PuppyMath = {
-    isPlaying() { return (view === 'play' && !!run) || (view === 'sym' && !!window.PuppyLab && window.PuppyLab.isPlaying()); },
-    hideSym() { if (view === 'sym' && window.PuppyLab) window.PuppyLab.hide(); },
+    isPlaying() { return (view === 'play' && !!run) || (view === 'sym' && !!window.PuppyLab && window.PuppyLab.isPlaying()) || (view === 'solid' && !!window.PuppySolid && window.PuppySolid.isPlaying()); },
+    loadSolid,
+    hideSym() { if (view === 'sym' && window.PuppyLab) window.PuppyLab.hide(); if (view === 'solid' && window.PuppySolid) window.PuppySolid.hide(); },
     mount(el, hooks) {
       pane = el; api = hooks;
       try { speak = localStorage.getItem('puppy_math_speak') === '1'; } catch (e) { speak = false; }
