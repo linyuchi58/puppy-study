@@ -1,6 +1,7 @@
 // -*- coding: utf-8 -*-
 // 《汪汪小精靈 學習小伙伴》學生端 —— 📝 線上測驗（v3.63.0）
 // 打開就列出老師正在開放的測驗，點一下開始（每 8～12 秒自動更新）；也可以輸入 4 位數號碼或掃 QR（index.html#quiz=1234）。
+// v3.153.0：同一格也收 7～9 位的測驗碼（生字、筆順隨堂測驗，見 test_code.js），打開對應的測驗。
 // v3.64.0 老師 2026-12-17：「不輸入註冊碼也可以…測驗頁面會主動列出目前可以測驗的清單來配合老師說點選按鈕後開始測驗」
 //   有登入（同步碼或 Google）→ 用帳號交卷，星星進帳號。
 //   沒登入 → 用這台裝置的隨機鑰匙（localStorage puppy_study_quiz_guest 的 gk）＋年班座號交卷，星星領到這台裝置的進度。
@@ -82,7 +83,7 @@
     const w = H.who(), on = login();
     return `<div class="qz-mid"><h2>① 你是誰？</h2><div class="qz-who">${sel('qzG', 9, w.g, '年')} ${sel('qzC', 30, w.c, '班')} ${sel('qzS', 45, w.s, '號')}</div>
       <h2>② 點老師說的測驗</h2><div class="qz-list" id="qzList">${listHtml()}</div>
-      <details class="qz-code" ${pending ? 'open' : ''}><summary>清單裡沒有？輸入老師給的 4 位數號碼</summary><div><input id="qzCode" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位數號碼" value="${esc(pending)}"><button type="button" class="btn btn-orange" id="qzGo" ${busy ? 'disabled' : ''}>開始作答</button></div></details>
+      <details class="qz-code" open><summary>老師給了數字？在這裡輸入測驗碼</summary><div><input id="qzCode" inputmode="numeric" maxlength="11" autocomplete="off" aria-label="測驗碼" value="${esc(pending)}"><button type="button" class="btn btn-orange" id="qzGo" ${busy ? 'disabled' : ''}>開始作答</button></div></details>
       <p class="qz-who-note">${on ? '✅ 已經登入，星星會存到你的帳號。' : '沒有登入也可以作答，星星會存在<b>這台裝置</b>。想換裝置也看得到，<button type="button" class="qz-link" id="qzLogin">先登入</button>（同步碼或 Google）。'}</p></div>`;
   }
   const bindList = () => ov.querySelectorAll('[data-id]').forEach(b => b.onclick = () => start(b.dataset.id));
@@ -109,9 +110,10 @@
   }
   async function start(id) {
     if (busy) return;
-    const w = pickWho();
+    const w = pickWho(), TC = window.PuppyTestCode;
     if (w.g || w.c || w.s) H.setWho(w);
-    if (!id && !/^\d{4}$/.test(pending)) { msg = '請輸入 4 個數字。'; render(); return; }
+    if (!id && TC && TC.decode(pending)) { const p = pending; pending = ''; clearTimeout(lt); ov.remove(); ov = null; view = ''; TC.go(p); return; }   // v3.153.0
+    if (!id && !/^\d{4}$/.test(pending)) { msg = pending ? '數字不對，請再看一次老師的測驗碼。' : '請輸入老師給的數字。'; render(); return; }
     if (!w.g || !w.c || !w.s) { msg = '請選好年、班、座號，老師才知道是你。'; render(); return; }
     const who = me();
     busy = true; msg = '⏳ 拿題目中…'; render();
