@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.165.0';
-  const APP_BUILD = '20270101-1';
+  const APP_VERSION = 'v3.165.1';
+  const APP_BUILD = '20270101-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3301,6 +3301,16 @@
     return true;
   }
   if (window.PuppyStandee) window.PuppyStandee.setSkinSource(() => state && state.pets && state.pets.standee);
+  // v3.165.1：顯示卡重開後（電腦睡醒最常見），把存著的寵物圖丟掉重畫；其他遊戲的畫布收到 resize 也會自己重設
+  window.addEventListener('puppy-redraw', () => {
+    try {
+      if (window.Puppy3D && window.Puppy3D.redraw) window.Puppy3D.redraw();
+      if (window.PuppyStandee) window.PuppyStandee.redraw();
+      window.dispatchEvent(new Event('resize'));
+      if (activeTab === 'dex') renderDexTab();
+      updatePetSidebar(); drawPetStage();
+    } catch (e) { /* 忽略 */ }
+  });
   if (window.PuppyStandee) window.PuppyStandee.onChange(() => {
     try { if (activeTab === 'dex') renderDexTab(); updatePetSidebar(); } catch (e) { /* 忽略 */ }
   });
@@ -6118,6 +6128,15 @@
       if (window.PuppyLabQuake) {   // v3.93.0
         const QL = window.PuppyLabQuake._t;
         ok(QL.checkAll() && window.PuppyLabQuake.LEVELS.length === 13, '地震防災實驗室：震度 10 級、近大遠小、和課本地震報告的各地震度接近；抗震大樓在經費內有解、什麼都不做不會過；3 張逃生地圖都走得到操場；避難包必需品背得動；題目答案不重複；13 個任務' + (QL.errs && QL.errs.length ? '：' + QL.errs.join('、') : ''));
+      }
+      {   // v3.165.1：顯示卡重開後重畫
+        const w = document.getElementById('worldCanvas'), c = w && w.getContext('2d'), ST = window.PuppyStandee, P3 = window.Puppy3D;
+        if (c && ST && P3) {
+          const k = c.getTransform().a, r0 = ST.redraw, r1 = P3.redraw; let got = '';
+          c.setTransform(3, 0, 0, 3, 0, 0); w.dispatchEvent(new Event('contextrestored')); const k2 = c.getTransform().a;
+          try { ST.redraw = () => { got += 'S'; }; P3.redraw = () => { got += '3'; }; window.dispatchEvent(new Event('puppy-redraw')); } finally { ST.redraw = r0; P3.redraw = r1; }
+          ok(k2 === k && got === '3S', '電腦睡醒、顯示卡重開後：畫面比例恢復，寵物和立牌會重畫');
+        }
       }
       {   // v3.164.1：學生回報：魔術方塊上下一直轉、小藍龍的脖子飾品、考試換分頁先問
         const T = window.PuppyPuzzle && window.PuppyPuzzle._t, P3 = window.Puppy3D, P = window.PuppyPaint;
