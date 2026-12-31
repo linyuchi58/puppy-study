@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.164.1';
-  const APP_BUILD = '20261231-22';
+  const APP_VERSION = 'v3.165.0';
+  const APP_BUILD = '20270101-1';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -22,7 +22,9 @@
     cards: ['🃏', '閃卡'],
     games: ['🎮', '挑戰包'],
     calm: ['🌈', '照顧心情'],
-    typing: ['⌨️', '打字練習']
+    typing: ['⌨️', '打字練習'],
+    lab: ['🔬', '實驗室'],     // v3.165.0：試管三兄弟（做互動實驗室的任務）
+    zh: ['📚', '國語教室']      // v3.165.0：書帽小子
   };
 
   const DOG_COAT = {
@@ -67,6 +69,9 @@
     // v3.115.0：🏰 戰車與城堡（老師 12-28 從 10 組棋子精靈選的 C）：會下棋的獎勵，一次送兩隻
     ['c3d:衝衝戰車.json', '🚗', '衝衝戰車', ['math', 'homework'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和守護城堡一起來）', 2],
     ['c3d:守護城堡.json', '🏰', '守護城堡', ['math', 'english'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和衝衝戰車一起來）', 2],
+    // v3.165.0：老師 2027-01-01 從 20 個設計挑的（實驗室燒瓶 9 號、國語書本 8 號）
+    ['c3d:試管三兄弟.json', '🧪', '試管三兄弟', 'lab', 'lab8x3', '互動實驗室：8 個實驗室各完成 3 個任務', 8],
+    ['c3d:書帽小子.json', '📘', '書帽小子', 'zh', 'zhday10', '國語教室：有 10 天拿到星星（不用連續，同一天只算一次）', 10],
     ['standee', '🖼', '我的立牌', 'english', 'stars150', '累積賺到 150 顆星星', 150]
   ];
 
@@ -159,7 +164,10 @@
     // v3.115.0：🏰 戰車與城堡（資料在 pet_rooks.js，用 tools/make_pet_rooks.py 產生；顏色、配件的等級也寫在那裡）
     //   棋盤雙俠（帥帥象、騎士小馬，pet_chess.js）老師沒選，不公開：網頁不載入，檔案和 tools/make_pet_chess.py 留著
     'c3d:衝衝戰車.json': Object.assign({ save: 'xqcar', model: '衝衝戰車', name: '衝衝戰車', icon: '🚗', bg: '#e9f6ef', colors: [['翡翠戰車', 1]], outfitLv: {} }, (window.PUPPY_ROOKS_LV || {})['衝衝戰車']),
-    'c3d:守護城堡.json': Object.assign({ save: 'csrook', model: '守護城堡', name: '守護城堡', icon: '🏰', bg: '#eaf0fb', colors: [['石頭城堡', 1]], outfitLv: {} }, (window.PUPPY_ROOKS_LV || {})['守護城堡'])
+    'c3d:守護城堡.json': Object.assign({ save: 'csrook', model: '守護城堡', name: '守護城堡', icon: '🏰', bg: '#eaf0fb', colors: [['石頭城堡', 1]], outfitLv: {} }, (window.PUPPY_ROOKS_LV || {})['守護城堡']),
+    // v3.165.0：資料在 pet_study.js，用 tools/make_pet_study.js 產生（顏色、配件的等級也寫在那裡）
+    'c3d:試管三兄弟.json': Object.assign({ save: 'flask', model: '試管三兄弟', name: '試管三兄弟', icon: '🧪', bg: '#eaf6fb', colors: [['海洋藍', 1]], outfitLv: {} }, (window.PUPPY_STUDY_LV || {})['試管三兄弟']),
+    'c3d:書帽小子.json': Object.assign({ save: 'bookkid', model: '書帽小子', name: '書帽小子', icon: '📘', bg: '#fff3e0', colors: [['天空藍', 1]], outfitLv: {} }, (window.PUPPY_STUDY_LV || {})['書帽小子'])
   };
   // v3.113.0 解鎖條件（老師 12-28）：3 種棋至少 2 種「小教室全部學完＋正式比賽贏狗狗 2 次」。
   //   都看 state.puzzle.wins（登入帳號就會同步）；練習賽、讓子賽、兩個人下不算；以前的紀錄也算。
@@ -235,6 +243,18 @@
   const WANGNEW_STAMP_NEED = 6; // 「超過 5 次」＝第 6 次解鎖；state.totals.teacher_stamps（以前蓋的也算）
   const ROBOT_LABS = 5, ROBOT_TASKS = 3;   // 5 個實驗室，每個完成 3 個任務
   const ROBOT_PID = 'c3d:嗶波.json';
+  // v3.165.0：試管三兄弟＝8 個實驗室各 3 個任務；書帽小子＝國語教室有 10 天拿到星星（state.zhdays = { 'YYYY-MM-DD': 1 }，兩台裝置合併時兩邊的日子都留）
+  const FLASK_LABS = 8, ZH_DAYS_NEED = 10;
+  const isZhPath = p => /^國語教室／/.test(String(p || ''));
+  function zhDays() {   // 已經記下的日子＋最近 3 天的星星紀錄（這一版以前做的也算得到）
+    const d = Object.assign({}, state.zhdays && typeof state.zhdays === 'object' && !Array.isArray(state.zhdays) ? state.zhdays : {});
+    Object.entries(state.daylog && typeof state.daylog === 'object' ? state.daylog : {}).forEach(([k, l]) => { if (Array.isArray(l) && l.some(r => r && r.k !== 'play' && r.s > 0 && isZhPath(r.p))) d[k] = 1; });
+    return d;
+  }
+  function zhDayCount() {
+    const d = zhDays(), keys = Object.keys(d).sort();
+    if (keys.length) state.zhdays = Object.fromEntries(keys.slice(0, ZH_DAYS_NEED).map(k => [k, 1]));
+  }
   // 每個實驗室完成了幾個任務（任務紀錄借用益智挑戰的 state.puzzle.wins）
   function labTaskCounts() {
     const L = window.PuppyLab, wins = (state.puzzle && state.puzzle.wins) || {};
@@ -880,6 +900,8 @@
       case 'eng7d': return dayStreakProgress('eng');    // v3.77.0：小雲朵
       case 'zhty7d': return dayStreakProgress('zhty');  // v3.77.0：樹懶慢慢
       case 'lab5x3': return [Math.min(ROBOT_LABS, labTaskCounts().filter(x => x.done >= ROBOT_TASKS).length), ROBOT_LABS];   // v3.75.0：嗶波
+      case 'lab8x3': return [Math.min(FLASK_LABS, labTaskCounts().filter(x => x.done >= ROBOT_TASKS).length), FLASK_LABS];   // v3.165.0：試管三兄弟
+      case 'zhday10': return [Math.min(ZH_DAYS_NEED, Object.keys(zhDays()).length), ZH_DAYS_NEED];   // v3.165.0：書帽小子
       case 'chess2': return [Math.min(CHESS_NEED, chessStatus().filter(c => c.ok).length), CHESS_NEED];   // v3.113.0：戰車與城堡
       case 'eng30': return [Math.min(30, t.eng_lessons || 0), 30];
       case 'stars150': return [Math.min(150, t.stars_earned || 0), 150];
@@ -1059,7 +1081,9 @@
     let bonusXp = 0;
     let bonusNote = '';
 
-    if (xp > 0 && subjectKey && favSubj.includes(subjectKey)) {
+    // v3.165.0：實驗室、國語教室的獎勵都是用「益智」記的，看路徑分開（試管三兄弟、書帽小子的拿手科目）
+    const favKey = subjectKey === 'puzzle' ? (isZhPath(path) ? 'zh' : /^(互動實驗室|實驗室)／/.test(String(path || '')) ? 'lab' : subjectKey) : subjectKey;
+    if (xp > 0 && favKey && favSubj.includes(favKey)) {
       bonusXp = Math.max(1, Math.round(xp * SPECIALTY_BONUS));
       bonusNote = `（${petRow[2]}拿手科目 +${bonusXp} XP、親密度 ×2！）`;
     }
@@ -1074,6 +1098,7 @@
     state.totals.stars_earned = (state.totals.stars_earned || 0) + Math.max(0, stars);
     ledgerAdd(stars, totalXp);
     if (stars > 0 && path !== false) dayLogAdd(path || dayLogPath(subjectKey, reasonText), stars, stars);
+    if (stars > 0 && isZhPath(path)) zhDayCount();   // v3.165.0：書帽小子
 
     const bondRes = addBond(bondAdd, pid);
 
@@ -5184,6 +5209,33 @@
             '戰車與城堡：至少 2 種棋「小教室全部學完＋正式比賽贏 2 次」才解鎖（練習賽不算、沒上教學不算），兩隻一起送、領獎畫面只跳一次');
           state.puzzle.wins = kW; state.pets.unlocked = kU; window.PuppyInteractive = keepPI3;
         }
+        // v3.165.0 🧪 試管三兄弟、📘 書帽小子
+        {
+          const S2 = [['c3d:試管三兄弟.json', 'lab8x3'], ['c3d:書帽小子.json', 'zhday10']], cvS = document.createElement('canvas'); cvS.width = 400; cvS.height = 300;
+          const okData = S2.every(([pid, cond]) => { const cf = C3D_PETS[pid], m = cf.model, row = PETS.find(r => r[0] === pid);
+            return c3dReady(pid) && row && row[4] === cond && P3.actsOf(m).length === 8 && P3.foodsOf(m).length === 4 && cf.colors.length === 6 && cf.colors.slice(1).every(c => P3.variantsOf(m).includes(c[0])) &&
+              P3.outfitsOf(m).length === 8 && P3.outfitsOf(m).every(o => cf.outfitLv[o.id] >= 1) && P3.likesOf(m).every(l => P3.foodsOf(m).some(f => f.id === l)); });
+          const okDraw = S2.every(([pid]) => { const m = C3D_PETS[pid].model, A = new P3.Actor(m);
+            return ['walk', 'sit', 'sleep'].concat(P3.actsOf(m).map(a => 'act:' + a.id), P3.foodsOf(m).map(f => 'eat3d:' + f.id)).every(stt => { let inf = null;
+              for (let i = 0; i < 4; i++) inf = A.draw(cvS.getContext('2d'), { x: 200, y: 260, dir: 1, state: stt, state_t: 0.3 + i * 0.1, dur: 3, hx: 200, hy: 80, fx: 200, fy: 80 }, 0.05, { S: 1 });
+              return inf && inf.box[3] > inf.box[1] && (stt.includes(':') ? /^m:/.test(inf.clip) : true); }); });
+          ok(okData && okDraw, '試管三兄弟、書帽小子：角色資料、6 種顏色、8 件配件、8 種才藝、4 種點心都在，每個動作都畫得出來');
+          const kSt = JSON.stringify(state);
+          S2.forEach(([pid]) => delete state.pets.unlocked[pid]);
+          if (!state.puzzle) state.puzzle = {}; state.puzzle.wins = {};
+          const labs = window.PuppyLab.LABS.filter(l => l.home !== 'zh').map(l => window[l.mod]).filter(m => m && m.LEVELS && m.LEVELS.length >= 3);
+          const winL = m => m.LEVELS.slice(0, 3).forEach(l => { state.puzzle.wins[l.id] = 1; });
+          labs.slice(0, 7).forEach(winL); const l7 = condProgress('lab8x3')[0], u7 = isPetUnlocked(S2[0][0]);
+          winL(labs[7]); ok(l7 === 7 && !u7 && isPetUnlocked(S2[0][0]), '試管三兄弟：7 個實驗室還沒解鎖，第 8 個實驗室完成 3 個任務就解鎖');
+          state.zhdays = {}; state.daylog = {}; for (let i = 1; i <= 9; i++) state.zhdays[todayStr(-i - 5)] = 1;
+          award(5, 1, 'puzzle', 'x', '益智挑戰／數獨／x'); award(5, 0, 'puzzle', 'x', '國語教室／成語學堂／x');
+          const z9 = condProgress('zhday10')[0], n9 = isPetUnlocked(S2[1][0]);
+          award(5, 1, 'puzzle', 'x', '國語教室／成語學堂／x'); award(5, 1, 'puzzle', 'x', '國語教室／成語學堂／y');
+          ok(z9 === 9 && !n9 && Object.keys(state.zhdays).length === 10 && isPetUnlocked(S2[1][0]), '書帽小子：國語教室有拿到星星的第 10 天解鎖（同一天只算一次，沒有星星或別的分頁不算）');
+          state.pets.current = S2[1][0]; const b0 = state.xp_total; award(8, 0, 'puzzle', 'x', '國語教室／成語學堂／z'); const b1 = state.xp_total; award(8, 0, 'puzzle', 'x', '互動實驗室／電路／z');
+          ok(b1 - b0 === 10 && state.xp_total - b1 === 8, '書帽小子的拿手科目是國語教室（多 25% 經驗值），在實驗室不加');
+          Object.keys(state).forEach(k => delete state[k]); Object.assign(state, JSON.parse(kSt));
+        }
         // v3.77.0 🥤 可樂瓶小子、☁️ 小雲朵、🦥 樹懶慢慢（老師 12-19：寵物圖鑑新夥伴）
         {
           const NEW3 = [['c3d:可樂瓶小子.json', '可樂瓶小子', 'mathhi10'], ['c3d:小雲朵.json', '小雲朵', 'eng7d'], ['c3d:樹懶慢慢.json', '樹懶慢慢', 'zhty7d']];
@@ -6300,7 +6352,7 @@
       state.chinese = { days: { [todayStr()]: { lessons: 12, ms: 0 } } };
       ok(condProgress('math150')[0] === 12 && condProgress('math150')[1] === 30, '圖鑑顯示打字進度 12／30');
       // v3.9.0：每一隻狗的拿手科目，網頁版都有對應的練習（英語、自我打卡、打字）
-      ok(PETS.every(r => favSubjects(r).every(k => ['english', 'homework', 'typing', 'math'].includes(k))), '每一隻寵物的拿手科目網頁版都練得到（v3.47.1 起 QQ龍拿手英語＋數學）');
+      ok(PETS.every(r => favSubjects(r).every(k => ['english', 'homework', 'typing', 'math', 'lab', 'zh'].includes(k))), '每一隻寵物的拿手科目網頁版都練得到（v3.47.1 起 QQ龍拿手英語＋數學）');
       // v3.9.0 雲端同步：預設不開；上傳的那一份不含測驗鎖定和年班座號，而且簽章正確
       ok(!(window.PuppyCloud && window.PuppyCloud.on), '自動測試時雲端同步不開（不會連到真的 Google 和老師的試算表）');
       state = loadState();
