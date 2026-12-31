@@ -230,7 +230,7 @@
     function day(n0) {
       const n = n0 || 0; if (!n || !dayP) dayP = YL[S().day.lv]; const L = dayP, N = L.p.length, x = DY[L.p[n]], fut = L.p.filter(i => Math.abs(i - L.p[n]) >= 3), ot = shuf(fut).slice(0, L.n - 1).map(i => DY[i]), prev = n ? DY[L.p[n - 1]] : null, q = n ? `${prev[2]}以後，做什麼？` : '新的一天！小狗早上先做什麼？';
       const d = choose({ k: 'day', n, N, max: YL.length - 1, ms: L.ms, next: day, wait: 3300, q, tip: `${x[3]}！`, yes: `${x[3]}！`, head: `<div class="tl2">${L.p.map((i, j) => `<u class="${j < n ? 'f' : j === n ? 'on' : ''}">${j < n ? DY[i][1] : DY[i][0]}</u>`).join('')}</div>${ask(n ? `${prev[2]}以後呢？` : '早上先做什麼？')}`, done: e => { const u = e.querySelectorAll('.tl2 u')[n]; u.textContent = x[1]; u.className = 'f'; }, ops: [x].concat(ot).map(y => ({ h: `<i>${y[1]}</i>${y[2]}`, cls: 'w', no: `${y[2]}，等一下再做。現在是${x[2]}！` })) });
-      d.style.background = `linear-gradient(${x[4]} 0 62%, #a6db7c 62% 100%)`;
+      d.style.background = `linear-gradient(${x[4]} 0 62%, var(--land) 62% 100%)`;
     }
 
     // ════ 英語（v3.159.0，老師 2026-12-31 同意先做這三種）：聽的先、認字後；一次只學 3 個，會一個才換新的 ════

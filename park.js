@@ -10,7 +10,7 @@
   const KEY = 'puppy_park_v1', $ = s => document.querySelector(s), app = $('#app');
   const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   // ── 紀錄（只存在這台裝置）──
-  const BASE = () => ({ set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, ...Object.fromEntries('mimic move word face want hop clock sort day sign need phone'.split(' ').map(k => [k, { lv: 1, up: 0, down: 0 }])), ew: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, emv: { lv: 1, up: 0, down: 0 }, ph: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, tab: { i: 0 }, log: {}, stk: [], pics: [] });
+  const BASE = () => ({ set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, ...Object.fromEntries('mimic move word face want hop clock sort day sign need phone'.split(' ').map(k => [k, { lv: 1, up: 0, down: 0 }])), ew: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, emv: { lv: 1, up: 0, down: 0 }, ph: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, tab: { i: 0 }, th: { s: -1, l: -1, a: -1, k: 0 }, log: {}, stk: [], pics: [] });
   let S = BASE();
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') for (const k in S) if (o[k] && Array.isArray(o[k]) === Array.isArray(S[k])) S[k] = Array.isArray(S[k]) ? o[k] : Object.assign(S[k], o[k]); } catch (e) { /* 忽略 */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { S.pics = S.pics.slice(-3); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) { /* 忽略 */ } } }
@@ -54,10 +54,42 @@
     <ellipse cx="102" cy="154" rx="52" ry="38" fill="#e8923a" stroke="#4a3826" stroke-width="4"/><ellipse cx="96" cy="160" rx="28" ry="28" fill="#fff"/>
     <ellipse cx="76" cy="188" rx="18" ry="9" fill="#fff" stroke="#4a3826" stroke-width="4"/><ellipse cx="122" cy="188" rx="18" ry="9" fill="#fff" stroke="#4a3826" stroke-width="4"/>
     <path d="M52 66 L40 12 L86 38z" fill="#e8923a" stroke="#4a3826" stroke-width="4" stroke-linejoin="round"/><path d="M144 66 L156 12 L110 38z" fill="#e8923a" stroke="#4a3826" stroke-width="4" stroke-linejoin="round"/>
+    <path class="scf" d="M58 116 q40 26 80 0 l5 15 q-45 26 -90 0z M124 134 l22 26 l-20 4 l-12 -25z" stroke-width="4" stroke-linejoin="round"/>
     <ellipse cx="98" cy="82" rx="58" ry="50" fill="#e8923a" stroke="#4a3826" stroke-width="4"/><path d="M98 34 q16 34 20 46 q34 6 30 26 q-16 24 -50 24 t-50 -24 q-4 -20 30 -26 q4 -12 20 -46z" fill="#fff"/>
     ${face === 'happy' ? '<path d="M66 78 q9 -12 18 0 M112 78 q9 -12 18 0" fill="none" stroke="#4a3826" stroke-width="6" stroke-linecap="round"/>' : '<circle cx="75" cy="76" r="8" fill="#4a3826"/><circle cx="121" cy="76" r="8" fill="#4a3826"/><circle cx="78" cy="73" r="2.6" fill="#fff"/><circle cx="124" cy="73" r="2.6" fill="#fff"/>'}
     <ellipse cx="98" cy="92" rx="10" ry="7" fill="#4a3826"/><path d="M98 98 v6 M82 104 q8 10 16 0 q8 10 16 0" fill="none" stroke="#4a3826" stroke-width="4" stroke-linecap="round"/>
     ${face === 'happy' ? '<path d="M90 110 q8 22 16 0z" fill="#ff7f8f" stroke="#4a3826" stroke-width="3"/>' : ''}<circle cx="56" cy="96" r="8" fill="#ffb3a7"/><circle cx="140" cy="96" r="8" fill="#ffb3a7"/></svg>`;
+  // ── 我的顏色（v3.160.0，老師 2026-12-31：學生自己設定顏色、順便學配色，變成整個體驗版的風格）──
+  //   每個顏色：[名稱, 天空用的淡色, 草地用的中間色, 圍巾和邊框用的深色]。S.th 的 s、l、a＝天空、草地、圍巾選第幾個，-1＝原來的樣子
+  //   字都在白底上，背景只用淡色，換什麼顏色都看得清楚；提示和答對的顏色不跟著變
+  const PAL = [['紅色', '#ffd9d6', '#f0948c', '#d93a32'], ['橘色', '#ffe4c4', '#f5b46b', '#f07d1a'], ['黃色', '#fff6c2', '#f2d75c', '#f2b705'], ['綠色', '#dcf5d0', '#a6db7c', '#3f9d3a'], ['藍色', '#cfeaff', '#7fbdf0', '#2b7de0'], ['紫色', '#e8dcfb', '#bda0ea', '#7d4fd0'], ['粉紅色', '#ffdcea', '#f7a8c8', '#e0559a'], ['咖啡色', '#f1e2d0', '#cda57c', '#8a5a32']];
+  const NB = [[6, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 6], [5, 0], [1, 2]], OP = [3, 4, 5, 0, 1, 2, 3, 4];   // 好鄰居、亮晶晶（相反的顏色）
+  // 三種配法：同一家、好鄰居、亮晶晶
+  const SETS = i => [[i, i, i], [i, NB[i][1], NB[i][0]], [i, i, OP[i]]];
+  const rel = (a, b) => (a === b ? 0 : NB[a].includes(b) || NB[b].includes(a) ? 1 : OP[a] === b || OP[b] === a ? 2 : 3), REL = ['同一家的顏色，好舒服！', '是好鄰居，好和氣！', '亮晶晶，好清楚！', '好特別！'];
+  const relSay = (a, b) => (a === b ? `都是${PAL[a][0]}，${REL[0]}` : `${PAL[a][0]}配${PAL[b][0]}，${REL[rel(a, b)]}`);
+  function theme() {
+    const t = S.th, R = document.documentElement, on = [t.s, t.l, t.a].every(i => PAL[i]), v = on ? { sky: PAL[t.s][1], land: PAL[t.l][2], ac: PAL[t.a][3], sh: PAL[t.a][3] + '80' } : {};
+    ['sky', 'land', 'ac', 'sh'].forEach(k => (v[k] ? R.style.setProperty('--' + k, v[k]) : R.style.removeProperty('--' + k)));
+    document.body.classList.toggle('th', on); const m = $('meta[name="theme-color"]'); if (m) m.content = v.sky || '#bfe8ff';
+  }
+  const setTh = (a, k) => { S.th = { s: a[0], l: a[1], a: a[2], k: k || 0 }; save(); theme(); };
+  // 配色頁：三排顏色，點了馬上看到；和天空很配的顏色有 ⭐，選別的也可以，沒有對錯
+  function mix(said0) {
+    cur = 'mix'; clear(); bar(0, 0); if (!PAL[S.th.s]) setTh([4, 3, 0]);
+    const RW = [['s', '☁️', '天空'], ['l', '🌱', '草地'], ['a', '🧣', '圍巾']], d = document.createElement('div'); d.className = 'scr mix';
+    d.innerHTML = `<div class="mxd">${dog('', 'happy')}<div class="mxs" id="mxs"></div></div><div class="mxr">${RW.map(r => `<div class="mr"><span><i>${r[1]}</i>${r[2]}</span>${PAL.map((p, i) => `<button class="sw" data-r="${r[0]}" data-i="${i}" aria-label="${r[2]}${p[0]}" style="--p:${p[r[0] === 's' ? 1 : r[0] === 'l' ? 2 : 3]};--q:${p[3]}"></button>`).join('')}</div>`).join('')}<div class="mr mb"><button class="big sm" id="mxR">🎲 幫我配</button><button class="big sm" id="mxO">↩️ 原來的</button><button class="big sm okb" id="mxK">✔ 好了</button></div></div>`;
+    app.insertBefore(d, app.firstChild);
+    const draw = () => { d.querySelectorAll('.sw').forEach(b => { const i = +b.dataset.i, r = b.dataset.r; b.classList.toggle('on', S.th[r] === i); b.textContent = r !== 's' && rel(S.th.s, i) < 3 ? '⭐' : ''; }); $('#mxs').textContent = ['🏠 同一家', '🤝 好鄰居', '✨ 亮晶晶', '🌈 好特別'][Math.max(rel(S.th.s, S.th.l), rel(S.th.s, S.th.a))]; };
+    draw(); if (!said0) say('來配顏色！點一點，換天空、草地和小狗的圍巾。有星星的顏色很配喔！');
+    d.querySelectorAll('.sw').forEach(b => tap(b, () => { const r = b.dataset.r, i = +b.dataset.i, t = S.th; note(SC[i % 6], 0, 0.2, 'triangle', 0.12); setTh([r === 's' ? i : t.s, r === 'l' ? i : t.l, r === 'a' ? i : t.a]); draw(); say(r === 's' ? `${PAL[i][0]}的天空！` : relSay(S.th.s, i), true); d.querySelector('.dog').classList.remove('hop'); void d.offsetWidth; d.querySelector('.dog').classList.add('hop'); }));
+    tap($('#mxR'), () => { const i = Math.floor(Math.random() * PAL.length), k = Math.floor(Math.random() * 3), a = SETS(i)[k]; snd.pop(); setTh(a, k); draw(); say(relSay(a[0], k === 1 ? a[1] : a[2]), true); });
+    tap($('#mxO'), () => { S.th = BASE().th; save(); theme(); snd.tap(); say('變回原來的顏色！', true); later(home, 900); });
+    tap($('#mxK'), () => { snd.yes(); bits(innerWidth / 2, innerHeight / 2, 18); say('這是你配的顏色，好漂亮！', true); later(home, 1700); });
+    idle(() => say('點一點顏色！配好了，按「好了」。', true), 14000);
+  }
+  theme();
+
   // ── 畫面管理 ──
   let timers = [], raf = 0, cur = 'start', onKey = null, gen = 0;
   const later = (fn, ms) => { const g = gen, t = setTimeout(() => { if (g === gen) fn(); }, ms); timers.push(t); return t; };
@@ -89,12 +121,15 @@
   const GAMES = [['bubble', '🫧', '點泡泡', '#4aa8ff'], ['draw', '🎨', '畫畫', '#ff8a5c'], ['trace', '✏️', '描一描', '#b57bff'], ['find', '🔍', '找一找', '#57c46a'], ['keys', '🔤', '字母鍵盤', '#ffb300'], ['zy', 'ㄅ', '注音打字', '#2b7de0']];
   function home() {
     cur = 'home'; clear(); const ti = Math.max(0, Math.min(TABS.length - 1, S.tab.i | 0)), L = TABS[ti][2].split(' ').map(k => GAMES.find(g => g[0] === k)).filter(Boolean), txt = g => ['zy', 'bpm', 'word', 'ph'].includes(g[0]);
-    app.innerHTML = `<div class="scr home2"><div class="tabs">${dog('', 'happy')}${TABS.map((t, i) => `<button class="tab${i === ti ? ' on' : ''}" data-t="${i}"><i>${t[0]}</i>${t[1]}</button>`).join('')}<button class="tab" id="bWall"><i>🖼️</i>貼紙${S.stk.length ? ' ' + S.stk.length : ''}</button></div>
+    app.innerHTML = `<div class="pal">${PAL.map((p, i) => `<button class="pd2${S.th.s === i ? ' on' : ''}" data-p="${i}" aria-label="${p[0]}" style="--p:${p[3]}"></button>`).join('')}<button class="pd2 mk" id="bMix" aria-label="配顏色">🎨</button></div><div class="scr home2"><div class="tabs">${dog('', 'happy')}${TABS.map((t, i) => `<button class="tab${i === ti ? ' on' : ''}" data-t="${i}"><i>${t[0]}</i>${t[1]}</button>`).join('')}<button class="tab" id="bWall"><i>🖼️</i>貼紙${S.stk.length ? ' ' + S.stk.length : ''}</button></div>
       <div class="cards c${L.length}">${L.map(g => `<button class="card" data-g="${g[0]}" style="--c:${g[3]}"><i${txt(g) ? ' class="zyi"' : ''}>${g[1]}</i>${g[2]}</button>`).join('')}</div></div>`;
     say(home.said ? TABS[ti][1] : '你想玩什麼？點一個！'); home.said = true;
     app.querySelectorAll('.card').forEach(c => tap(c, () => { snd.tap(); home.said = false; play(c.dataset.g); }));
     app.querySelectorAll('.tab[data-t]').forEach(t => tap(t, () => { snd.tap(); S.tab.i = +t.dataset.t; save(); home(); }));
     tap($('#bWall'), () => { snd.tap(); wall(); });
+    // 最上面的顏色圓點：點一下整個換色；再點同一顆，換一種配法（同一家 → 好鄰居 → 亮晶晶）
+    app.querySelectorAll('.pd2[data-p]').forEach(b => tap(b, () => { const i = +b.dataset.p, n = S.th.s === i ? ((S.th.k | 0) + 1) % 3 : 0, a = SETS(i)[n]; note(SC[i % 6], 0, 0.25, 'triangle', 0.13); setTh(a, n); app.querySelectorAll('.pd2').forEach(x => x.classList.toggle('on', x === b)); const r = b.getBoundingClientRect(); bits(r.left + r.width / 2, r.top + r.height / 2, 8); say(n ? relSay(i, n === 1 ? a[1] : a[2]) : `${PAL[i][0]}！`, true); }));
+    tap($('#bMix'), () => { snd.tap(); home.said = false; mix(); });
     let k = 0; idle(() => { const c = app.querySelectorAll('.card')[k++ % L.length]; c.classList.remove('look'); void c.offsetWidth; c.classList.add('look'); say(L[(k - 1) % L.length][2] + '，要玩嗎？'); }, 9000);
   }
   // v3.155.0：第二批活動（park_more.js）
@@ -491,6 +526,6 @@
     $('#aLess').addEventListener('click', lv(-1)); $('#aMore').addEventListener('click', lv(1));
     let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); try { localStorage.removeItem('puppy_park_zy'); } catch (e2) { /* 忽略 */ } adult(); });
   }
-  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, MORE, LIFE, TABS, GAMES, get zyInst() { return zyInst; } };
+  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, mix, PAL, SETS, rel, setTh, theme, MORE, LIFE, TABS, GAMES, get zyInst() { return zyInst; } };
   start();
 })();
