@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.157.0';
-  const APP_BUILD = '20261231-14';
+  const APP_VERSION = 'v3.158.0';
+  const APP_BUILD = '20261231-15';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5533,6 +5533,13 @@
           const l0 = window.PuppyRedo.left(); state.typing = {}; const l1 = window.PuppyRedo.left(); state.mathc = km0; state.typing = kt0;
           ok(l0 === 0 && l1 === 1, '心算、打字滿 3 顆星的課再認真做好：合計每天最多 2⭐');
           pd.days = {}; pd.wins = {}; pd.best = {}; pd.bestm = {}; pd.sb = {};
+        }
+        { // v3.158.0：複合圖形做錯的題目放進錯題複習本（附圖、三階提示），答對三次會畢業
+          const MT = window.PuppyMath._t, AT = window.PuppyArea._t, mc = MT.data(), k0 = JSON.stringify(mc.rv), a0 = state.areac;
+          mc.rv = {}; state.areac = {}; AT.startProblem('k1', 'book'); AT.directAnswer(999); AT.directAnswer(998); AT.startProblem('p4', 'book');
+          const ks = Object.keys(mc.rv), it = mc.rv[ks[0]] || {}; it.due = '2000-01-01'; const go = window.PuppyMath.startReview(), rq = go && MT.run().qs[0];
+          ok(ks.length === 1 && it.a === '220' && it.fig === 'k1' && it.hs.length === 3 && !/220/.test(it.hs.join()) && go && rq.fig === 'k1' && /<svg/.test(window.PuppyArea.figHtml('k1')), '錯題複習本：複合圖形做錯的題目會放進來一次，有原圖和三階提示');
+          MT.run().qs.length = 0; MT.setView('home'); mc.rv = JSON.parse(k0); state.areac = a0;
         }
         // 數學教具箱：只有第一次過關給星星
         if (window.PuppyMathKit && window.PuppyMathKit._t) {

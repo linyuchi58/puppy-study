@@ -292,8 +292,15 @@
     const st = $('.so-n'); if (st) st.outerHTML = dots(); if (ctx && ctx.lock) ctx.lock(false);
     $('#soNav').innerHTML = `<button class="btn btn-orange" id="soNext">${run.i + 1 < run.list.length ? '下一步 ➜' : '完成'}</button>`; $('#soNext').onclick = next;
   }
+  // v3.158.0：只看文字就能算的填數字題，做錯的那一格放進數學教室的錯題複習本
+  function toReview(s) {
+    if (s.k !== 'num' || !s.noV || s.sc || !window.PuppyMath || !window.PuppyMath.addWrong) return;
+    const el = $$('[data-f]').find(i => String(i.value).trim() !== String(s.f[+i.dataset.f].a)), f = el && s.f[+el.dataset.f]; if (!f) return;
+    const q = s.q.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/[：]$/, '').replace(/^再一題：/, ''), u = f.u || '';
+    window.PuppyMath.addWrong({ cid: 'solid', q: s.f.length < 2 ? q : /有$/.test(q) ? `${q}幾${u}${f.l}？` : `${q}${/[。？]$/.test(q) ? '' : '，'}${f.l}${/是$/.test(f.l) ? '' : '是'}多少${u.replace(/（.*/, '')}？`, a: f.a, hint: String(s.hint || '').replace(/<br>/g, '；').replace(/<[^>]+>/g, ''), hs: ['想一想這個形體的樣子，可以拿紙畫畫看', String(s.hint || '').replace(/<br>/g, '；').replace(/<[^>]+>/g, '') || '慢慢數一次', String(s.hint || '').replace(/<br>/g, '；').replace(/<[^>]+>/g, '') || '慢慢數一次'] });
+  }
   function lose(s, msg) {
-    run.wrong++; fx('no'); if (run.chal) { run.gave = true; showHint(s); reveal(s, '答錯了，沒關係。'); return; }
+    run.wrong++; fx('no'); if (run.wrong === 1) toReview(s); if (run.chal) { run.gave = true; showHint(s); reveal(s, '答錯了，沒關係。'); return; }
     say(msg || '還不對，再想一想！', false); showHint(s);
     if (run.wrong >= 3 && !$('#soGive')) { const b = document.createElement('button'); b.className = 'btn btn-soft'; b.id = 'soGive'; b.textContent = '看答案'; b.onclick = () => { run.gave = true; reveal(s); }; $('#soNav').appendChild(b); }
   }
