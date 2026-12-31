@@ -7,7 +7,7 @@
 //   ・1 人：比自己的最快紀錄。每一局都有 5 位數號碼，同學在自己的裝置輸入同一個號碼，題目就一模一樣（不用網路連線）。
 //   ・2～4 人（跟 ⚔️ 雙人對戰一樣用同一台）：畫面分成幾塊，每人一份同時玩；題目一樣、位置或順序不一樣。
 //     第一個人完成後，其他人還有 LAST_SEC 秒。名次先比完成數、再比時間。
-// 獎勵跟雙人對戰一樣是參加獎：給「這台裝置的主人」，每天最多 REWARD_PER_DAY 場（全部遊戲合計）。
+// 獎勵跟雙人對戰一樣是參加獎：給「這台裝置的主人」，每天最多 REWARD_PER_DAY 場（全部遊戲＋雙人對戰合計）。
 // 存檔：state.arcade = { days: { 'YYYY-MM-DD': { n: 場數, r: 有獎勵的場數 } }, best: { '遊戲-題目-數量': 最快秒數 }, games: 總場數 }
 //   best 兩台裝置合併時取小的（cloud_merge.js）
 //
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  const REWARD_PER_DAY = 3, REWARD_XP = 5, REWARD_STARS = 1;
+  const REWARD_PER_DAY = 2, REWARD_XP = 5, REWARD_STARS = 1;
   const LAST_SEC = 30, LOCK_MS = 1500;
   const COLORS = ['🔵 藍隊', '🟠 橘隊', '🟢 綠隊', '🟣 紫隊'];
   const CODES = 'puppy_arcade_codes', OPT = 'puppy_arcade_opt';
@@ -73,7 +73,9 @@
     Object.keys(st.arcade.days).sort().slice(0, -30).forEach(k => { delete st.arcade.days[k]; });
     return st.arcade;
   }
-  const rewardsLeft = () => Math.max(0, REWARD_PER_DAY - ((data().days[todayStr()] || {}).r || 0));
+  // v3.157.0（老師 2026-12-31）：遊樂場和雙人對戰合計每天 REWARD_PER_DAY 場
+  const usedToday = () => { const st = H.getState(), t = todayStr(), r = k => +(((((st[k] || {}).days) || {})[t] || {}).r) || 0; return r('arcade') + r('duel'); };
+  const rewardsLeft = () => Math.max(0, REWARD_PER_DAY - usedToday());
   // 這台玩過這一題幾次：記得答案就會比較快，所以只有第一次算紀錄
   function tried(code, add) {
     let m = []; try { m = JSON.parse(localStorage.getItem(CODES) || '[]'); } catch (e) { /* 忽略 */ }
@@ -164,7 +166,7 @@
       if (!old || s < old) { d.best[k] = s; G.record = !!old; }
       G.old = old || 0;
     }
-    G.reward = d.days[td].r < REWARD_PER_DAY;
+    G.reward = rewardsLeft() > 0;
     if (G.reward) d.days[td].r += 1;
     H.save();
     if (G.reward) H.award(REWARD_XP, REWARD_STARS, 'arcade', `${G.g.icon} ${G.g.name}挑戰完成（參加獎）`);
@@ -294,7 +296,7 @@
       <div class="card-box td-card du-card" id="arcadeCard">
         <div class="section-title"><span>🎪 挑戰遊樂場（1～4 人）</span><span class="td-pill">今天玩了 ${(t && t.n) || 0} 場</span></div>
         <p class="section-sub">自己玩比最快紀錄；多人用同一台，每人一塊畫面<b>同時玩</b>，看誰先完成！<br>
-          玩完就有參加獎：+${REWARD_XP} 經驗值、+${REWARD_STARS}⭐，每天 ${REWARD_PER_DAY} 場（今天還有 ${rewardsLeft()} 場）。</p>
+          玩完就有參加獎：+${REWARD_XP} 經驗值、+${REWARD_STARS}⭐，和雙人對戰合計每天 ${REWARD_PER_DAY} 場（今天還有 ${rewardsLeft()} 場）。</p>
         <div class="ar-games">${list().map(x => `<button type="button" class="ar-game g-${x.id}${x === g ? ' on' : ''}" aria-pressed="${x === g}" data-aro="game:${x.id}"><i aria-hidden="true">${x.icon}</i>${x.name}</button>`).join('')}</div>
         <p class="ar-how">${esc(g.how)}</p>
         <div class="du-opts"><span class="du-opt-l">人數</span>${[1, 2, 3, 4].slice(0, mx).map(i => chip('n', i, n === i, i === 1 ? '👤 1 人' : `👥 ${i} 人`)).join('')}</div>

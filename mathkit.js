@@ -5,7 +5,7 @@
 //   🧱 位值積木（1～3 年級）：百格片、十條、一個；10 個換 1 條、10 條換 1 片，也可以拆開（看懂進位、退位）
 //   🕒 會轉的時鐘（1～3 年級）：拖長針、短針（長針轉一圈，短針走一格），撥到指定的時間、算經過多久
 //   🍫 分數條（3～5 年級）：1、1/2…1/12 疊成分數牆，點格子塗色，看等值分數、比大小
-// 任務一回 5 題，完成後：每一關每天第一次 +6 經驗值 +1⭐、之後再 2 次 +3 經驗值；也算「益智遊戲時間」的學習關卡。
+// 任務一回 5 題，完成後：每一關每天第一次 +6 經驗值 +2⭐、之後再 2 次 +3 經驗值；也算「益智遊戲時間」的學習關卡。
 // 紀錄：state.mathkit = { days: { 日期: { 關卡代號: 完成次數 } }, done: { 關卡代號: 累積次數 } }（只留 30 天，雲端合併數字取大）
 (function () {
   'use strict';
@@ -16,7 +16,7 @@
   function todayStr() { const d = new Date(); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
 
   const TASK_N = 5;
-  const FIRST_XP = 6, FIRST_STAR = 1, AGAIN_XP = 3, AGAIN_TIMES = 2;
+  const FIRST_XP = 6, FIRST_STAR = 2, AGAIN_XP = 3, AGAIN_TIMES = 2;
 
   const TOOLS = [
     { id: 'pv', icon: '🧱', name: '位值積木', gr: '1～3 年級', desc: '用百格片、十條、一個拼出數字。10 個換 1 條、10 條換 1 片，進位、退位一看就懂。',
@@ -451,7 +451,7 @@
     const d = today();
     return `<div class="card-box mk-menu">
       <div class="section-title"><span>🧱 數學教具箱</span><button class="btn btn-soft pz-quit" id="mkBack">🏠 回數學教室</button></div>
-      <p class="section-sub">看得見、摸得到的數學！先「自由玩」，再挑一關「任務挑戰」（一回 ${TASK_N} 題）。每一關每天第一次完成 +${FIRST_XP} 經驗值、+${FIRST_STAR}⭐，也能賺益智遊戲時間。</p>
+      <p class="section-sub">看得見、摸得到的數學！先「自由玩」，再挑一關「任務挑戰」（一回 ${TASK_N} 題）。第一次過關 +${FIRST_XP} 經驗值、+${FIRST_STAR}⭐，也能賺益智遊戲時間。</p>
       <div class="mk-cards">${TOOLS.map(t => `
         <div class="mk-card">
           <div class="mk-cico">${t.icon}</div>

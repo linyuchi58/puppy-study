@@ -307,6 +307,7 @@
     api.save();
     const xp = first ? Math.max(2, Math.round(R.score / 10)) : 0;
     if (xp || R.stars) api.award(xp, R.stars, 'computer', `Scratch 能力檢測 ${R.score} 分`, `電腦教室／Scratch 能力檢測／${R.score} 分`);
+    if (R.score >= 60) try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('scr:exam', 'Scratch 能力檢測', { gr: 5 }); } catch (x) { /* 忽略 */ }   // v3.157.0：⏰ 也算學習，加益智遊戲時間
     X = null; mode = 'result'; if (H && H.shown() && host.isConnected) paint(); if (H) H.sync();
   }
   // 當機、沒交卷就關掉：下次打開補交一筆（別台正在考的不要搶）

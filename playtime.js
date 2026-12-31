@@ -301,17 +301,18 @@
         <p>${canEarn && t.guest
           ? `還沒輸入同步碼，要完成 <b>${GUEST_MIN_GR} 年級以上</b>的關卡才會加時間：例如數學教室 5、6 年級的課程、實驗室的槓桿／光線／透鏡／對稱、英語的國中程度、中文打字和打字總複習。每一關 <b>+${PER_LEVEL_MIN} 分鐘</b>（同一關每天算一次）。`
           : canEarn
-          ? `去學習區賺時間吧！完成<b>英語、心算、打字、實驗室</b>的關卡，每一關 <b>+${PER_LEVEL_MIN} 分鐘</b>（同一關每天算一次，今天還可以再賺 <b>${LEVEL_CAP_MIN - t.levelMin} 分鐘</b>）。`
+          ? `去學習區賺時間吧！完成<b>英語、數學、打字、國語、實驗室、電腦教室</b>的關卡，每一關 <b>+${PER_LEVEL_MIN} 分鐘</b>（同一關每天算一次，今天還可以再賺 <b>${LEVEL_CAP_MIN - t.levelMin} 分鐘</b>）。`
           : `今天學習加時已經賺滿 ${LEVEL_CAP_MIN} 分鐘了，好厲害！明天再來玩吧。老師蓋章的星星還可以再加時間喔！`}</p>
         <div class="pt-lock-go">
           <button class="btn btn-orange" data-pt-go="english">🔤 英語闖關</button>
           <button class="btn btn-orange" data-pt-go="math">🧮 心算</button>
           <button class="btn btn-orange" data-pt-go="typing">⌨️ 打字</button>
+          <button class="btn btn-orange" data-pt-go="mandarin">📚 國語教室</button>
           <button class="btn btn-orange" data-pt-go="lab">🔬 實驗室</button>
         </div>
         ${roomsHtml()}
         <p class="section-sub">${t.guest
-          ? `還沒輸入同步碼：每天基本 ${GUEST_BASE_MIN} 分鐘，親密度不加時間。到「搬家碼」輸入同步碼，就是每天基本 ${BASE_MIN} 分鐘，最高親密度 Lv5 以前每升一級多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘（基本＋親密度最多 ${BOND_TOTAL_MAX} 分）`
+          ? `還沒輸入同步碼：每天基本 ${GUEST_BASE_MIN} 分鐘，親密度不加時間。到「同步碼」那一頁登入，就是每天基本 ${BASE_MIN} 分鐘，最高親密度 Lv5 以前每升一級多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘（基本＋親密度最多 ${BOND_TOTAL_MAX} 分）`
           : `每天基本 ${BASE_MIN} 分鐘；所有寵物裡最高的親密度，Lv5 以前每升一級每天多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘，基本＋親密度最多 ${BOND_TOTAL_MAX} 分（現在最高是 Lv${t.lv}${topPetTxt()}，多 ${t.lvMin} 分）`}；沒用完的時間不會留到明天。</p>
       </div>`;
   }

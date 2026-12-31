@@ -2,7 +2,7 @@
 // 《汪汪小精靈 學習小伙伴》網頁版 —— ⚔️ 雙人同機對戰（v3.26.0）
 // 一台平板放桌上，兩個同學面對面：畫面分成上下兩半，上半部倒過來給對面的人看。
 // 同一題同時出現在兩邊，四選一，先答對的得 1 分；答錯的那一邊停 1.5 秒（避免亂按）。一場 10 題。
-// 不用網路、不用帳號。獎勵給「這台裝置的主人」參加獎（贏輸一樣），每天最多 3 場有獎勵。
+// 不用網路、不用帳號。獎勵給「這台裝置的主人」參加獎（贏輸一樣），和挑戰遊樂場合計每天最多 2 場有獎勵。
 // 存檔：state.duel = { days: { 'YYYY-MM-DD': { n: 場數, r: 有獎勵的場數 } }, games: 總場數 }
 (function () {
   'use strict';
@@ -10,7 +10,7 @@
   const ROUND = 10;
   const LOCK_MS = 1500;          // 答錯停多久
   const NEXT_MS = 1300;          // 公布答案後多久換下一題
-  const REWARD_PER_DAY = 3;
+  const REWARD_PER_DAY = 2;
   const REWARD_XP = 5, REWARD_STARS = 1;
   const MIN_OK = 5;              // 這一場至少要答對 5 題（兩人加起來）才算數，避免亂按刷獎勵
 
@@ -83,7 +83,8 @@
     return st.duel;
   }
   function todayRec() { const d = data(), t = todayStr(); if (!d.days[t]) d.days[t] = { n: 0, r: 0 }; return d.days[t]; }
-  function rewardsLeft() { const t = data().days[todayStr()]; return Math.max(0, REWARD_PER_DAY - ((t && t.r) || 0)); }
+  // v3.157.0（老師 2026-12-31）：雙人對戰和挑戰遊樂場合計每天 REWARD_PER_DAY 場
+  function rewardsLeft() { const st = H.getState(), t = todayStr(), r = k => +(((((st[k] || {}).days) || {})[t] || {}).r) || 0; return Math.max(0, REWARD_PER_DAY - r('duel') - r('arcade')); }
 
   function start(subj, lv) {
     const qs = makeQs(subj, lv);
@@ -162,7 +163,7 @@
     const d = data();
     d.games = (d.games || 0) + 1;
     let got = false;
-    if (game.ok >= MIN_OK && rec.r < REWARD_PER_DAY) { rec.r += 1; got = true; }
+    if (game.ok >= MIN_OK && rewardsLeft() > 0) { rec.r += 1; got = true; }
     game.reward = got;
     H.save();
     if (got) H.award(REWARD_XP, REWARD_STARS, 'duel', '⚔️ 雙人對戰完成（參加獎）');
@@ -212,7 +213,7 @@
     let rw;
     if (game.reward) rw = `🎁 參加獎：+${REWARD_XP} 經驗值、+${REWARD_STARS}⭐（今天還有 ${left} 場有參加獎）`;
     else if (game.ok < MIN_OK) rw = `這一場答對的題目太少（兩人加起來要 ${MIN_OK} 題以上）才有參加獎，要認真想喔！`;
-    else rw = `今天的 ${REWARD_PER_DAY} 場參加獎已經拿完了，還是可以繼續玩！`;
+    else rw = `今天的 ${REWARD_PER_DAY} 場參加獎（和遊樂場合計）已經拿完了，還是可以繼續玩！`;
     const card = flip => `<div class="du-res${flip ? ' flip' : ''}"><div class="du-res-big">${win}</div>
       <div class="du-res-score"><span>🔵 ${a}</span><span>：</span><span>🟠 ${b}</span></div>
       <p>${rw}</p>
@@ -232,7 +233,7 @@
       <div class="card-box td-card du-card">
         <div class="section-title"><span>⚔️ 雙人對戰（同一台平板）</span><span class="td-pill">今天玩了 ${(t && t.n) || 0} 場</span></div>
         <p class="section-sub">平板平放在桌上，兩個人面對面坐：上半部是對面同學的（字會倒過來），下半部是你的。同一題先答對得 1 分，答錯要停一下。一場 ${ROUND} 題。<br>
-          參加就有獎勵（輸贏一樣）：+${REWARD_XP} 經驗值、+${REWARD_STARS}⭐，每天 ${REWARD_PER_DAY} 場（今天還有 ${left} 場）。</p>
+          參加就有獎勵（輸贏一樣）：+${REWARD_XP} 經驗值、+${REWARD_STARS}⭐，和挑戰遊樂場合計每天 ${REWARD_PER_DAY} 場（今天還有 ${left} 場）。</p>
         <div class="du-opts">
           <span class="du-opt-l">科目</span>
           <button type="button" class="chip-btn${opt.subj === 'math' ? ' pp-on' : ''}" data-duo="subj:math">🧮 心算</button>

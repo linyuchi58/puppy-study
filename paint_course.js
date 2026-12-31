@@ -3,7 +3,7 @@
 // v3.104.0（老師 12-26）：首頁分成 🎨 小畫家、⌨️ 打字練習 兩類；打字的按鈕由 typing.js 的 cards() 提供，按下去走 api.goTyping()
 // 分頁首頁 → 🎨 小畫家魔法學院（10 章地圖）→ 闖關（汪汪一步一步帶，做到就自動打勾）
 //          → 🖼️ 自由畫布（不用闖關，可以下載成圖片）
-// 獎勵：每一關第一次完成 +4 經驗值 +1⭐（綜合挑戰 +8 經驗值 +2⭐）；有跳過步驟的那一次沒有星星；之後每天第一次 +2 經驗值。
+// 獎勵：每一關第一次完成 +4 經驗值 +2⭐（綜合挑戰 +8 經驗值 +4⭐；v3.157.0 加倍）；有跳過步驟的那一次沒有星星；之後每天第一次 +2 經驗值。
 // v3.84.0：檢定改 30 分鐘；通過超過 42 關（43 關以上）送一次「不限次數、夾到為止」的夾娃娃機，每個帳號只送一次（記在 state.claw.pg）
 // v3.111.0（老師 12-28）：檢定可以點題號自由換題（跳過的可以回來做）；按離開、換分頁、關網頁、時間到都自動交卷存檔（how=leave）；
 //   作答中把進度存在 paintc.exam.live，當機或沒交卷就關掉，下次打開補交一筆；開始前班級座號和上次不同會提醒；歷次紀錄顯示當時填的班級座號姓名。
@@ -32,7 +32,7 @@
     const m = data(), d = today(), n = +d[L.id] || 0, before = +m.done[L.id] || 0, proj = L.ch === 10;
     d[L.id] = n + 1; m.done[L.id] = before + 1;
     let xp = 0, stars = 0, note;
-    if (!m.star[L.id] && !skipped) { xp = proj ? 8 : 4; stars = proj ? 2 : 1; m.star[L.id] = 1; note = `第一次完成：+${xp} 經驗值、+${stars}⭐`; }
+    if (!m.star[L.id] && !skipped) { xp = proj ? 8 : 4; stars = proj ? 4 : 2; m.star[L.id] = 1; note = `第一次完成：+${xp} 經驗值、+${stars}⭐`; }
     else if (!n) { xp = 2; note = skipped && !m.star[L.id] ? '有跳過的步驟，這次只有 +2 經驗值。全部自己完成就有星星喔！' : '今天第一次再練習：+2 經驗值'; }
     else note = '再練一次，越畫越熟練了！';
     api.save();
@@ -357,6 +357,7 @@
     api.save();
     const xp = first ? Math.max(2, Math.round(score / 10)) : 0;
     if (xp || stars) api.award(xp, stars, 'computer', `小畫家能力檢定 ${score} 分`, `電腦教室／小畫家能力檢定／${score} 分`);
+    if (score >= 60) try { if (window.PuppyPlaytime) window.PuppyPlaytime.earn('paint:exam', '小畫家能力檢定', { gr: 5 }); } catch (x) { /* 忽略 */ }   // v3.157.0：⏰ 也算學習，加益智遊戲時間
     X.res = Object.assign({ xp, firstStar: stars > 0 || (e.starGiven && e.starScore === score && e.hist.length === 1) }, rec);
     view = 'examResult'; if (visible) render(); else if (host) host.innerHTML = '';
   }
