@@ -352,7 +352,7 @@
     // h.url：外部網站，用連結開新分頁（不進遊戲、不給獎勵）
     const g = isGuest();
     if (g) list.sort((a, b) => (hubOpen(b.id) ? 1 : 0) - (hubOpen(a.id) ? 1 : 0));   // 訪客：開放的排前面
-    const note = g ? `<p class="pz-guest-note">🔑 還沒輸入同步碼，只能玩 ${GUEST_HUBS.map(id => { const h = HUBS.find(x => x.id === id); return h ? h.ico + ' ' + h.name : ''; }).filter(Boolean).join('、')}。到「搬家碼」輸入同步碼，全部遊戲都可以玩！</p>` : '';
+    const note = g ? `<p class="pz-guest-note">🔑 還沒輸入同步碼，只能玩 ${GUEST_HUBS.map(id => { const h = HUBS.find(x => x.id === id); return h ? h.ico + ' ' + h.name : ''; }).filter(Boolean).join('、')}。到「同步碼」那一頁登入，全部遊戲都可以玩！</p>` : '';
     return note + `<div class="pz-hub">${window.PuppyVisit ? window.PuppyVisit.tile() : ''}${list.map(h => !hubOpen(h.id)
       ? `<button class="pz-hub-btn pz-hub-lock" data-hub-lock="${h.id}" title="輸入同步碼才能玩"><span class="pz-hub-ico">🔒</span><b>${h.name}</b><small>輸入同步碼才能玩</small></button>`
       : h.url
@@ -424,7 +424,7 @@
         render();
       }));
       pane.querySelectorAll('[data-hub-lock]').forEach(b => b.addEventListener('click', () => {
-        try { if (api && api.petSay) api.petSay('🔑 這個遊戲要到「搬家碼」輸入同步碼才能玩喔！'); } catch (e) { /* 忽略 */ }
+        try { if (api && api.petSay) api.petSay('🔑 這個遊戲要到「同步碼」那一頁登入才能玩喔！'); } catch (e) { /* 忽略 */ }
       }));
       const sh = pane.querySelector('#pzSubHome'), m = subMod(hub);
       if (sh && m) m.home(sh);

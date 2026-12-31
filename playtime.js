@@ -311,7 +311,7 @@
         </div>
         ${roomsHtml()}
         <p class="section-sub">${t.guest
-          ? `還沒輸入同步碼：每天基本 ${GUEST_BASE_MIN} 分鐘，親密度不加時間。到「搬家碼」輸入同步碼，就是每天基本 ${BASE_MIN} 分鐘，最高親密度 Lv5 以前每升一級多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘（基本＋親密度最多 ${BOND_TOTAL_MAX} 分）`
+          ? `還沒輸入同步碼：每天基本 ${GUEST_BASE_MIN} 分鐘，親密度不加時間。到「同步碼」那一頁登入，就是每天基本 ${BASE_MIN} 分鐘，最高親密度 Lv5 以前每升一級多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘（基本＋親密度最多 ${BOND_TOTAL_MAX} 分）`
           : `每天基本 ${BASE_MIN} 分鐘；所有寵物裡最高的親密度，Lv5 以前每升一級每天多 ${PER_LV_MIN} 分鐘、之後每級多 ${PER_LV_MIN_HI} 分鐘，基本＋親密度最多 ${BOND_TOTAL_MAX} 分（現在最高是 Lv${t.lv}${topPetTxt()}，多 ${t.lvMin} 分）`}；沒用完的時間不會留到明天。</p>
       </div>`;
   }

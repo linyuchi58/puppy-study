@@ -722,7 +722,7 @@
     dress(skin, plain, fn) { const was = dressed; dressed = { skin, plain }; try { return fn(); } finally { dressed = was; } },   // v3.119.0 寵物作客
     pick(mode, done) {
       done = done || (() => {});
-      if (!this.canUse()) { done(false, '要先在「搬家碼／備份」輸入同步碼登入，才能放立牌照片喔！'); return; }
+      if (!this.canUse()) { done(false, '要先在「同步碼」那一頁登入，才能放立牌照片喔！'); return; }
       (mode === 'camera' ? camera : f => filePicker(false, f))(done);
     },
     clear() { save(''); },

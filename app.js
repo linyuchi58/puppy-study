@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.156.1';
-  const APP_BUILD = '20261231-12';
+  const APP_VERSION = 'v3.156.2';
+  const APP_BUILD = '20261231-13';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -634,7 +634,7 @@
         saveWarning = '🐾 學習紀錄好像被別的程式改過了，我已經幫你恢復成上一次的紀錄。';
         return mergeData(bak);
       }
-      saveWarning = '🐾 學習紀錄讀不出來，所以先重新開始。如果有備份檔或搬家碼，可以到「搬家碼／備份」還原。';
+      saveWarning = '🐾 學習紀錄讀不出來，所以先重新開始。請到「同步碼」登入拿回進度，或在那一頁最下面的「備份與還原」還原。';
     }
     return normalizeData(defaultData());
   }
@@ -3250,7 +3250,7 @@
   function standeeBtnsHtml() {
     const skin = '<button type="button" class="stn-btn stn-skin-btn" data-stn-open="1">🎨 換造型</button>';
     // v3.53.1：要有輸入同步碼（雲端登入）才能放照片，照片也只在登入時出現（老師 12-09）；換造型不用登入
-    if (!window.PuppyStandee.canUse()) return `<div class="stn-btns">${skin}<button type="button" class="stn-btn" data-standee="login" title="到「搬家碼／備份」輸入同步碼">🔑 輸入同步碼才能放照片</button></div>`;
+    if (!window.PuppyStandee.canUse()) return `<div class="stn-btns">${skin}<button type="button" class="stn-btn" data-standee="login" title="到「同步碼」那一頁登入">🔑 輸入同步碼才能放照片</button></div>`;
     const has = window.PuppyStandee.has();
     return `<div class="stn-btns">${skin}
         <button type="button" class="stn-btn" data-standee="camera">📷 拍照</button>
@@ -3391,7 +3391,7 @@
   }
 
   // ════════════════════════════════════════════════════════════════════
-  //  分頁 4：📦 搬家碼與備份（支援跨平板／電腦 study_save.json）
+  //  分頁 4：📦 同步碼（登入）、備份與還原（支援跨平板／電腦 study_save.json）
   // ════════════════════════════════════════════════════════════════════
   function encodeTransferCode() {
     state.sig = sigOf(state);
@@ -3408,50 +3408,29 @@
 
   function renderTransferTab() {
     const wrap = document.getElementById('tab-transfer');
-    const code = encodeTransferCode();
     const backups = listDailyBackups();
     const lastExport = state.settings.last_export || '';
 
     wrap.innerHTML = `
       <div id="a2hsBox" hidden></div>
       <div id="cloudBox" hidden></div>
-      <div class="card-box">
-        <div class="section-title"><span>📦 跨裝置搬家碼與備份</span></div>
-        <p class="section-sub">
-          學習紀錄只存在你自己的平板或電腦裡，不會上傳到任何伺服器。換平板或想備份時，可以複製下方的「搬家碼」或下載存檔！
-          （iPad 久未開啟可能會被系統清除快取，建議按上面的「加到主畫面」並定期備份喔！）
+      <details class="card-box" id="bkBox">
+        <summary style="cursor:pointer;font-weight:800;min-height:32px;line-height:32px;">🧰 備份與還原（老師或家長用）</summary>
+        <p class="section-sub" style="margin-top:10px;">
+          有登入同步碼的話，進度會自動存到雲端，平常不用做這裡的事。<strong>沒有登入</strong>的話，進度只存在這一台，換裝置或想留一份時，請下載備份檔。
         </p>
-
-        <div style="margin-bottom:14px;">
-          <div style="font-weight:800;margin-bottom:6px;">1️⃣ 我的搬家碼（複製到另一台裝置貼上）</div>
-          <textarea id="transferOutBox" readonly style="width:100%;height:88px;border-radius:14px;border:2px solid var(--line);padding:10px;font-family:monospace;font-size:0.85rem;">${code}</textarea>
-          <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
-            <button class="btn btn-green" id="btnCopyCode">📋 複製搬家碼</button>
-            <button class="btn btn-blue" id="btnDownloadJson">💾 下載備份檔 (study_save.json)</button>
-          </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-blue" id="btnDownloadJson">💾 下載備份檔 (study_save.json)</button>
+          <label class="btn btn-soft" style="cursor:pointer;">
+            📂 選擇備份檔匯入（電腦版的也可以）
+            <input type="file" id="fileImportJson" accept=".json" style="display:none;">
+          </label>
         </div>
+        <p class="section-sub" style="margin:8px 0 0;">${lastExport ? `上次下載備份檔：${lastExport}。` : '你還沒有下載過備份檔。'}</p>
 
         <hr style="border:none;border-top:2px dashed var(--line);margin:18px 0;">
-
-        <div>
-          <div style="font-weight:800;margin-bottom:6px;">2️⃣ 匯入搬家碼或電腦版 study_save.json</div>
-          <textarea id="transferInBox" placeholder="在此貼上 PUPPY3:... 搬家碼" style="width:100%;height:76px;border-radius:14px;border:2px solid var(--line);padding:10px;font-family:monospace;font-size:0.85rem;"></textarea>
-          <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
-            <button class="btn btn-orange" id="btnImportCode">📥 讀取搬家碼還原</button>
-            <label class="btn btn-soft" style="cursor:pointer;">
-              📂 選擇 study_save.json 檔案匯入
-              <input type="file" id="fileImportJson" accept=".json" style="display:none;">
-            </label>
-          </div>
-        </div>
-      </div>
-      <div class="card-box">
-        <div class="section-title"><span>🗂 自動備份（每天一份，保留 7 天）</span></div>
-        <p class="section-sub">
-          紀錄不見或出問題時，可以還原成某一天的樣子。自動備份也存在這台裝置的瀏覽器裡，
-          <strong>清除瀏覽器資料時會一起消失</strong>，所以重要的紀錄請另外按上面的「下載備份檔」保存。
-          ${lastExport ? `上次下載備份檔：${lastExport}。` : '你還沒有下載過備份檔。'}
-        </p>
+        <div style="font-weight:800;margin-bottom:6px;">🗂 自動備份（每天一份，保留 7 天）</div>
+        <p class="section-sub">紀錄出問題時，可以還原成某一天的樣子。自動備份存在這台裝置的瀏覽器裡，<strong>清除瀏覽器資料時會一起消失</strong>。</p>
         <div style="display:flex;flex-direction:column;gap:8px;">
           ${backups.length ? backups.map(b => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:#fff;">
@@ -3460,10 +3439,12 @@
               <button class="btn btn-soft" data-restore-day="${b.day}" style="min-height:38px;padding:4px 14px;">還原</button>
             </div>`).join('') : '<div class="section-sub" style="margin:0;">目前還沒有備份（學習一次之後就會有）。</div>'}
         </div>
-        <p class="section-sub" style="margin-top:12px;">
-          學習紀錄只存在你自己的裝置，沒有上傳到任何地方，所以紀錄遺失時，作者也沒有辦法幫忙找回。
-        </p>
-      </div>
+
+        <hr style="border:none;border-top:2px dashed var(--line);margin:18px 0;">
+        <div style="font-weight:800;margin-bottom:6px;">📥 以前抄下來的搬家碼（PUPPY3 開頭的一長串）</div>
+        <textarea id="transferInBox" aria-label="舊的搬家碼" placeholder="在此貼上 PUPPY3:..." style="width:100%;height:60px;border-radius:14px;border:2px solid var(--line);padding:10px;font-family:monospace;font-size:0.85rem;"></textarea>
+        <button class="btn btn-soft" id="btnImportCode" style="margin-top:8px;">讀取搬家碼還原</button>
+      </details>
       <p class="section-sub" style="text-align:center;">《汪汪小精靈 學習小伙伴》網頁版 ${APP_VERSION}（建置 ${APP_BUILD}）</p>
     `;
 
@@ -3483,13 +3464,6 @@
           PuppyAsk.tell('這份備份讀不出來，沒有還原。');
         }
       });
-    });
-
-    document.getElementById('btnCopyCode').addEventListener('click', () => {
-      const box = document.getElementById('transferOutBox');
-      box.select();
-      navigator.clipboard && navigator.clipboard.writeText(box.value);
-      petSay('📋 搬家碼已經複製好囉！可以貼到另一台平板或記事本保存！', 'happy');
     });
 
     document.getElementById('btnDownloadJson').addEventListener('click', () => {
@@ -3538,7 +3512,7 @@
     }
     // 只接受簽章正確的紀錄（桌面版 v3.2.0 以後的 study_save.json、網頁版 v3.3.0 以後的搬家碼和備份檔）
     if (checkSig(imported) !== 'ok') {
-      PuppyAsk.tell('這份紀錄沒有通過檢查（可能是舊版產生的、沒有複製完整，或內容被改過），所以沒有匯入。\n\n請在原本的裝置上更新到最新版，重新產生搬家碼或備份檔再試一次。');
+      PuppyAsk.tell('這份紀錄沒有通過檢查（可能是舊版產生的、沒有複製完整，或內容被改過），所以沒有匯入。\n\n請在原本的裝置上更新到最新版，重新下載備份檔再試一次。');
       return;
     }
     const mine = (state.xp_total || 0) > 0
@@ -4450,7 +4424,7 @@
       let t = '';
       try { t = await navigator.clipboard.readText(); } catch (e) { /* 沒有按「貼上」 */ }
       if (await takeOver(t)) { done(); closeModal(); return; }
-      if (q('goMsg')) q('goMsg').textContent = '還沒有拿到。請回 Safari，在「搬家碼」最上面再按一次「iPad／iPhone 加到主畫面」，然後回來這裡再按。';
+      if (q('goMsg')) q('goMsg').textContent = '還沒有拿到。請回 Safari，在「同步碼」最上面再按一次「iPad／iPhone 加到主畫面」，然後回來這裡再按。';
     });
     q('goSync').addEventListener('click', () => { closeModal(); if (C && C.on) C.gate(true); else switchTab('transfer'); });
     q('goNew').addEventListener('click', () => { done(); closeModal(); });
