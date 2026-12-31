@@ -529,5 +529,7 @@
     let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); try { localStorage.removeItem('puppy_park_zy'); } catch (e2) { /* 忽略 */ } adult(); });
   }
   if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, mix, PAL, SETS, rel, setTh, theme, MORE, LIFE, TABS, GAMES, get zyInst() { return zyInst; } };
+  // v3.164.0：有新版時（update.js）：只在開始畫面和首頁提醒，停一下沒動就自己換；玩到一半不打擾
+  if (window.PuppyUpdate) window.PuppyUpdate.host({ exam: () => cur !== 'start' && cur !== 'home', busy: () => false, auto: idle => idle > 30000, text: '按橘色的按鈕，就有新的可以玩！' });
   start();
 })();

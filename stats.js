@@ -10,6 +10,7 @@
 // ・?apptest=1：用假資料自我測試，結果寫在 <body data-stats-selftest>。
 (function () {
   'use strict';
+  if (window.PuppyUpdate) window.PuppyUpdate.host({ busy: () => false, text: '按一下就更新，會重新讀取成績。' });   // v3.164.0
   const TEST = /[?&]apptest=1/.test(location.search);
   const CFG = window.PUPPY_CLOUD || {};
   const CAT = window.PUPPY_STATS_CATALOG || { puzzle: [], lab: [], mathkit: [], math: { groups: [], courses: [] }, typing: { en: [], zh: [], cn: [] }, eng: [] };

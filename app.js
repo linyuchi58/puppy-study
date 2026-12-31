@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.163.0';
-  const APP_BUILD = '20261231-20';
+  const APP_VERSION = 'v3.164.0';
+  const APP_BUILD = '20261231-21';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1104,8 +1104,8 @@
     return st.last === td && (st.n || 0) >= 2 && w.last !== td && w.ld === td;
   }
   // 正在練習、考試、看其他視窗時先不要打擾，等空下來再掉下來
-  function wheelBusy() {
-    if (document.hidden) return true;
+  function wheelBusy() { return document.hidden || busyNow(); }
+  function busyNow() {
     if (document.body.classList.contains('ty-exam') || document.body.classList.contains('ty-playing')) return true;
     if (window.PuppyTyping && window.PuppyTyping.isPlaying && window.PuppyTyping.isPlaying()) return true;
     if (window.PuppyMath && window.PuppyMath.isPlaying && window.PuppyMath.isPlaying()) return true;
@@ -3911,6 +3911,13 @@
       }
     });
 
+    // v3.164.0：有新版時告訴學生（update.js）。考試中不出現；玩到一半只放上面的小標籤；停在「今天」一分鐘沒動、或切到別的畫面又沒在玩，就自己換
+    if (window.PuppyUpdate) window.PuppyUpdate.host({
+      exam: () => { const P = window.PuppyPaint, R = window.PuppyZhRead, L = window.PuppyZhLib; return document.body.classList.contains('ty-exam') || !!(P && P.inExam && P.inExam()) || !!(R && R._t.EX && R._t.EX.isPlaying()) || !!(L && L.EXM && L.EXM.isPlaying()) || !!(window.PuppyQuiz && window.PuppyQuiz.isOpen()); },
+      busy: () => busyNow() || !!document.getElementById('cloudOverlay') || activeTab === 'computer' || !!(window.PuppyLab && window.PuppyLab.isPlaying()) || !!(window.PuppyPaint && window.PuppyPaint.isPlaying && window.PuppyPaint.isPlaying()),
+      auto: idle => activeTab !== 'transfer' && (idle >= 1e9 || (activeTab === 'today' && idle > 60000)),   // 同步碼頁可能正在等信裡的驗證碼，不要自己換
+      slot: () => (window.innerWidth >= 700 ? document.querySelector('.topbar .brand') : null)   // 手機上面放不下，改放左下角
+    });
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -6051,6 +6058,13 @@
       if (window.PuppyLabQuake) {   // v3.93.0
         const QL = window.PuppyLabQuake._t;
         ok(QL.checkAll() && window.PuppyLabQuake.LEVELS.length === 13, '地震防災實驗室：震度 10 級、近大遠小、和課本地震報告的各地震度接近；抗震大樓在經費內有解、什麼都不做不會過；3 張逃生地圖都走得到操場；避難包必需品背得動；題目答案不重複；13 個任務' + (QL.errs && QL.errs.length ? '：' + QL.errs.join('、') : ''));
+      }
+      if (window.PuppyUpdate) {   // v3.164.0
+        const U = window.PuppyUpdate, UT = U._t, next = APP_BUILD.replace(/\d+$/, n => +n + 1); let went = 0; UT.reset(); UT.setGo(() => { went++; }); UT.use = Date.now();
+        const old = U.news('20200101-1') === false && U.news(APP_BUILD) === false && !UT.card, tab0 = activeTab, q0 = currentQuiz; currentQuiz = null; closeModal(); switchTab('english'); U.news(next); const c1 = !!UT.card && !UT.pill;
+        UT.card.querySelector('.up-no').click(); const c2 = !UT.card && !!UT.pill && !!UT.pill.closest('.topbar'); UT.pill.click(); const c3 = !!UT.card;
+        document.body.classList.add('ty-exam'); UT.draw(); const c4 = !UT.card && !UT.pill; document.body.classList.remove('ty-exam'); switchTab('today'); UT.use = Date.now() - 90000; UT.draw(); const c5 = went === 1; UT.reset(); switchTab(tab0); currentQuiz = q0;
+        ok(old && c1 && c2 && c3 && c4 && c5 && U.build === APP_BUILD && UT.num('20270101-1') > UT.num('20261231-99'), '有新版提示：舊的編號不理會、沒在忙跳卡片、按「等一下」變小標籤、考試中不出現、停在「今天」沒動就自己換 ' + [old, c1, c2, c3, c4, c5]);
       }
       if (window.PuppyLabSL) {   // v3.163.0
         const SL = window.PuppyLabSL._t, SA = window.PuppySL;
