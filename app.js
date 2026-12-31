@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.155.0';
-  const APP_BUILD = '20261231-10';
+  const APP_VERSION = 'v3.156.0';
+  const APP_BUILD = '20261231-11';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6628,15 +6628,15 @@
         state = loadState();
         const AR = window.PuppyArea, AT = AR._t;
         const aerr = AT.checkAll(120);
-        ok(!aerr.length && AR.BOOK.length >= 28 && AR.LEVELS.length === 3, `複合圖形：${AR.BOOK.length} 題課本題＋${Object.keys(AR.GEN).length} 種挑戰題（各出 120 題），每一步算式、每種方法的答案、用圖形座標算的面積都對` + (aerr.length ? '：' + aerr.slice(0, 3).join('；') : ''));
+        ok(!aerr.length && AR.BOOK.length === 49 && AR.BOOK.every(p => !/課本|習作|康軒|翰林|南一|p\d{2,3}/.test(p.src + p.title + p.text)) && AR.LEVELS.length === 3, `複合圖形：${AR.BOOK.length} 題練習題＋${Object.keys(AR.GEN).length} 種挑戰題（各出 120 題），每一步算式、每種方法的答案、用圖形座標算的面積都對` + (aerr.length ? '：' + aerr.slice(0, 3).join('；') : ''));
         ok(AT.parseAns('1/2') === 0.5 && AT.parseAns('１４００') === 1400 && AT.parseAns('2.5') === 2.5 && isNaN(AT.parseAns('')), '複合圖形：答案可以打分數 1/2、全形數字、小數');
         state.areac = {};
         const s0 = state.stars, x0 = state.xp_total;
         AT.startProblem('k4', 'book'); AT.beginWay(1); AT.nextInfo(); AT.answerStep(24);
         const wrongOk = AT.run().si === 1 && AT.run().wrong === 1;
-        AT.answerStep(25); AT.answerStep(45); AT.answerStep(1400);
-        ok(wrongOk && AT.run().mode === 'done' && state.stars === s0 + 1 && state.xp_total === x0 + 4 && AT.data().done['k:k4'] === 1, '複合圖形：梯形公園用「剪下道路」一步一步做完（答錯會停在原步驟），第一次完成 +4 經驗值、+1⭐');
-        AT.startProblem('k4', 'book'); AT.beginWay(0); AT.answerStep(1600); AT.answerStep(200); AT.answerStep(1400);
+        AT.answerStep(30); AT.answerStep(54); AT.answerStep(1260);
+        ok(wrongOk && AT.run().mode === 'done' && state.stars === s0 + 1 && state.xp_total === x0 + 4 && AT.data().done['k:k4'] === 1, '複合圖形：草地上的步道用「剪下道路」一步一步做完（答錯會停在原步驟），第一次完成 +4 經驗值、+1⭐');
+        AT.startProblem('k4', 'book'); AT.beginWay(0); AT.answerStep(1440); AT.answerStep(180); AT.answerStep(1260);
         ok(AT.run().mode === 'done' && state.stars === s0 + 1 && state.xp_total === x0 + 4, '複合圖形：同一題同一天再做一次，沒有星星也沒有經驗值');
         AT.startChal(0);
         for (let i = 0; i < 5; i++) { const c = AT.chal(); AT.startProblem(c.list[i], 'chal'); c.i = i; AT.directAnswer(c.list[i].ans); }

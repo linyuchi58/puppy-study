@@ -1,6 +1,6 @@
 // 《汪汪小精靈 學習小伙伴》📐 第四招：等底等高 —— 拖頂點、推小球、剪一剪（v3.96.0，老師指定）
 //   放在「數學教室／複合圖形的面積／學方法／第四招」裡（area.js 開啟）。
-//   1 drag  課本圖：三個三角形的頂點都可以拖，還能疊在一起比
+//   1 drag  三個三角形的頂點都可以拖，還能疊在一起比
 //   2 push  小圓球（或紙條）一排一排往旁邊滑，每排數量不變
 //   3 cut   剪一半轉下來、再搬過去，每個三角形都拼成同一個長方形
 //   4 find  頂點可以往上往下拖：高變了球數就變；找出面積一樣的位置
@@ -97,11 +97,11 @@
 
   // ══════════ 畫面共用 ══════════
   const ACTS = [
-    { id: 'drag', icon: '👆', name: '拖一拖', sub: '課本的三個三角形，抓住<b>頂點</b>左右拖，看什麼變、什麼不變。' },
+    { id: 'drag', icon: '👆', name: '拖一拖', sub: '三個三角形，抓住<b>頂點</b>左右拖，看什麼變、什麼不變。' },
     { id: 'push', icon: '🔵', name: '推推看', sub: '三角形裡鋪滿<b>小圓球</b>，拖頂點時球會不會變多？' },
     { id: 'cut', icon: '✂️', name: '剪剪看', sub: '不同樣子的三角形，剪開以後都能拼成<b>同一個長方形</b>。' },
     { id: 'find', icon: '🔍', name: '找一找', sub: '這次頂點可以<b>往上、往下</b>拖，找出面積一樣的地方。' },
-    { id: 'trap', icon: '🎯', name: '紅點拖到紫點', sub: '課本梯形題：兩塊藍色怎麼變成<b>一個大三角形</b>？' },
+    { id: 'trap', icon: '🎯', name: '紅點拖到紫點', sub: '梯形裡的兩塊藍色怎麼變成<b>一個大三角形</b>？' },
     { id: 'chal', icon: '🏆', name: '闖關', sub: '5 題，每次數字都不一樣。' }
   ];
   const BY = {}; ACTS.forEach(a => { BY[a.id] = a; });
@@ -145,7 +145,7 @@
     push: { q: '頂點往旁邊拖的時候，小球的總數為什麼不變？', opts: ['每一排只是往旁邊滑，每排的球數都沒變', '球偷偷變小了，所以還裝得下', '球擠得更緊了', '剛好碰巧一樣'], why: '每一排的球數一樣多，球和球之間的小縫也一樣，只是整排往旁邊滑。佔的地方一樣大，面積就一樣大！' },
     cut: { q: '三角形面積為什麼可以用「底×高÷2」？', opts: ['剪開後拼成長方形：長和底一樣，寬是高的一半', '因為三角形有兩條斜邊', '因為剪了兩刀', '因為長方形比三角形大 2 倍'], why: '每個三角形都拼成 4×2.5 的長方形，2.5 就是高 5 的一半，所以是 4×5÷2＝10。' },
     find: { q: '面積一樣的頂點，排成什麼樣子？', opts: ['一條和底平行的直線，因為高都一樣', '一個圓形', '一條越來越高的斜線', '沒有規則，到處都有'], why: '頂點在這條平行線上，高都是 5，面積就都是 10。離開這條線，高變了，面積也變了。' },
-    trap: { q: '藍色部分的面積是多少平方公分？', opts: ['12×5÷2＝30', '（12＋6）×5÷2＝45', '6×5÷2＝15', '12×5＝60'], why: '兩塊藍色合成粉紅框的大三角形：底 12、高 5，12×5÷2＝30。用梯形減白色三角形檢查：45－15＝30，一樣！' }
+    trap: { q: '藍色部分的面積是多少平方公分？', opts: ['11×4÷2＝22', '（11＋5）×4÷2＝32', '5×4÷2＝10', '11×4＝44'], why: '兩塊藍色合成粉紅框的大三角形：底 11、高 4，11×4÷2＝22。用梯形減白色三角形檢查：32－10＝22，一樣！' }
   };
   function ask(q) {
     const el = $('#trQ'), ord = mix(q.opts.map((t, i) => i));
@@ -292,28 +292,28 @@
       ui();
     },
     trap() {
-      shell('🎯 紅點拖到紫點：兩塊藍色變一塊', '梯形上底 12、下底 6、高 5（公分）。求<b>兩塊藍色</b>的面積。<br>抓住<b>紅色頂點</b>，沿著下邊拖到<b>紫色頂點</b>，看看會發生什麼事！');
-      A = { x: 9, hit: 0 };
-      const AP = 5.5, K = trapKs(AP, 12 - AP, 5), sum = a => a.reduce((x, y) => x + y, 0), n1 = sum(K[0]), n2 = sum(K[1]);
+      shell('🎯 紅點拖到紫點：兩塊藍色變一塊', '梯形上底 11、下底 5、高 4（公分）。求<b>兩塊藍色</b>的面積。<br>抓住<b>紅色頂點</b>，沿著下邊拖到<b>紫色頂點</b>，看看會發生什麼事！');
+      A = { x: 8, hit: 0 };
+      const AP = 5.5, K = trapKs(AP, 11 - AP, 4), sum = a => a.reduce((x, y) => x + y, 0), n1 = sum(K[0]), n2 = sum(K[1]);
       A.b = board($('#trFig'), {
-        w: 14, ox: 1, h: 8.2, top: 6.7, hit: 52, knob: 20,
-        handles: [{ col: '#e53935', label: '紅色頂點', at: () => [A.x, 0], move(x) { A.x = clamp(x, 3, 9); if (A.x < 3.25) { A.x = 3; A.hit = 1; } } }],
+        w: 13, ox: 1, h: 7.2, top: 5.7, hit: 52, knob: 20,
+        handles: [{ col: '#e53935', label: '紅色頂點', at: () => [A.x, 0], move(x) { A.x = clamp(x, 3, 8); if (A.x < 3.25) { A.x = 3; A.hit = 1; } } }],
         draw(S) {
-          const m = A.x === 3, L = [[0, 5], [AP, 5], [3, 0]], R = [[AP, 5], [12, 5], [A.x, 0]];
-          let s = S.poly([[0, 5], [12, 5], [9, 0], [3, 0]], '#fff');
-          if (!m) s += S.poly([[AP, 5], [12, 5], [9, 0]], 'none', 'stroke="#aaa" stroke-width="2" stroke-dasharray="6 6"');
+          const m = A.x === 3, L = [[0, 4], [AP, 4], [3, 0]], R = [[AP, 4], [11, 4], [A.x, 0]];
+          let s = S.poly([[0, 4], [11, 4], [8, 0], [3, 0]], '#fff');
+          if (!m) s += S.poly([[AP, 4], [11, 4], [8, 0]], 'none', 'stroke="#aaa" stroke-width="2" stroke-dasharray="6 6"');
           s += S.poly(L, '#a9d3f5', m ? 'stroke="none"' : '') + S.poly(R, '#b5e4ff', m ? 'stroke="none"' : '');
-          s += S.balls(rows(0, AP, 3, -5, 5, K[0]), DOT.b) + S.balls(rows(AP, 12 - AP, A.x, -5, 5, K[1]), DOT.g);
-          if (m) s += S.poly([[0, 5], [12, 5], [3, 0]], 'none', 'stroke="#d63fc4" stroke-width="7" stroke-linejoin="round"');
-          s += S.line([A.x, 0], [A.x, 5], '#d32f2f', 3, 1) + S.right(A.x, 5, 0.45, -0.45) + S.text(A.x + 0.65, 2.1, '5', 32, '#d32f2f');
+          s += S.balls(rows(0, AP, 3, -4, 4, K[0]), DOT.b) + S.balls(rows(AP, 11 - AP, A.x, -4, 4, K[1]), DOT.g);
+          if (m) s += S.poly([[0, 4], [11, 4], [3, 0]], 'none', 'stroke="#d63fc4" stroke-width="7" stroke-linejoin="round"');
+          s += S.line([A.x, 0], [A.x, 4], '#d32f2f', 3, 1) + S.right(A.x, 4, 0.45, -0.45) + S.text(A.x + 0.65, 1.6, '4', 32, '#d32f2f');
           s += `<circle cx="${S.X(3)}" cy="${S.Y(0)}" r="27" fill="none" stroke="#6a3fc9" stroke-width="6"/>`;
-          return s + S.text(6, 5.9, '12', 34, m ? '#c2185b' : '#333') + S.text(6, -0.95, '6', 32);
+          return s + S.text(5.5, 4.9, '11', 34, m ? '#c2185b' : '#333') + S.text(5.5, -0.95, '5', 32);
         },
         after: ui
       });
       function ui() {
         const m = A.x === 3;
-        $('#trLive').innerHTML = m ? cell('大三角形的底', '12') + cell('高', '5') + cell('小球合起來', n1 + n2 + ' 顆') : cell('右邊藍色的底', '沒變') + cell('高', '5') + cell('深藍的球', n1 + ' 顆') + cell('淺藍的球', n2 + ' 顆');
+        $('#trLive').innerHTML = m ? cell('大三角形的底', '11') + cell('高', '4') + cell('小球合起來', n1 + n2 + ' 顆') : cell('右邊藍色的底', '沒變') + cell('高', '4') + cell('深藍的球', n1 + ' 顆') + cell('淺藍的球', n2 + ' 顆');
         steps([[A.hit, '把紅點拖到紫點']]);
       }
       ui();
@@ -388,8 +388,8 @@
     const base = rows(0, 4, 0, 5, 0).map(r => r.balls.length).join();
     if (count(4, 5) !== 160) err.push('小球不是 160 顆');
     for (let h = 1; h <= 7.5; h += 0.5) if (Math.abs(count(4, h) - 32 * h) > 0) err.push(`高 ${h}：球數 ${count(4, h)} 和面積不成比例`);
-const tk = trapKs(5.5, 6.5, 5), ts = tk[0].concat(tk[1]).reduce((x, y) => x + y, 0);
-    if (ts !== count(12, 5) || tk[1].some(v => v < 0)) err.push(`梯形球數 ${ts}≠${count(12, 5)}`);
+const tk = trapKs(5.5, 5.5, 4), ts = tk[0].concat(tk[1]).reduce((x, y) => x + y, 0);
+    if (ts !== count(11, 4) || tk[1].some(v => v < 0)) err.push(`梯形球數 ${ts}≠${count(11, 4)}`);
     for (let p = -6; p <= 10; p += 0.5) {
       const rs = rows(0, 4, p, 5, 0);
       if (rs.map(r => r.balls.length).join() !== base) err.push('頂點 ' + p + '：每排球數變了');
