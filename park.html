@@ -10,8 +10,8 @@
   <title>小狗樂園</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/student-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/student-apple-180.png">
-  <script src="./emoji.js?v=20261231-9"></script>
-  <script src="./season.js?v=20261231-9"></script>
+  <script src="./emoji.js?v=20261231-10"></script>
+  <script src="./season.js?v=20261231-10"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
@@ -76,6 +76,23 @@
     .kb.only .key:not(.ans) { opacity: .28; } .kb.done .key:not(.yes) { opacity: .35; }
     @keyframes kdown { 40% { transform: translateY(1vmin) scale(.92); box-shadow: 0 0 0 rgba(90,60,30,.28); } }
     @media (max-aspect-ratio: 1/1) { .kscr { justify-content: center; gap: 5vmin; } .kb { padding: 1.4vmin; gap: 1vmin; } .kr { gap: 1vmin; } .key { flex-basis: calc((100% - 9 * 1vmin) / 10); font-size: 6vmin; border-width: .5vmin; border-radius: 2vmin; } .cards { grid-template-columns: repeat(3, 1fr); gap: 2.4vmin; } .cards .card i { font-size: 15vmin; } .cards .card { font-size: 5.6vmin; } }
+    /* v3.155.0：第二批活動 */
+    .scr > div > .dog.mini, .home2 .dog { width: 18vmin; } .home2 .card i { font-size: 11vmin; } .home2 .card { padding: 1.6vmin 0; gap: .6vmin; font-size: min(5vmin, 2.75vw) !important; white-space: nowrap; } .home2.scr { gap: 2.4vmin; }
+    .bpm { display: flex; gap: 5vmin; align-items: stretch; justify-content: center; } .bz { width: 46vmin; font-size: 34vmin; line-height: 1; color: #c2415a; } .bp { width: 40vmin; font-size: 8vmin; } .bz2 { font-size: 26vmin !important; line-height: 1; color: #c2415a; }
+    .mo { width: 46vmin; } .mth { width: 40vmin; height: 40vmin; } .mth .m1 { opacity: 0; } .mo.talk .m0 { animation: mshow 1.1s steps(1) infinite reverse; } .mo.talk .m1 { animation: mshow 1.1s steps(1) infinite; } @keyframes mshow { 0% { opacity: 0; } 45% { opacity: 1; } }
+    .tip2 { background: #fff; border-radius: 4vmin; padding: 1.2vmin 4vmin; font-size: 5.6vmin; text-align: center; } .go2 { background: #ffcf3f; font-size: 6.4vmin; padding: 1.8vmin 6vmin; } .big.sm { font-size: 6vmin; padding: 1vmin 2.4vmin; }
+    .recd { position: absolute; inset: 0; z-index: 40; background: rgba(191,232,255,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vmin; } .recd .dog { width: 44vmin; } .recd b { width: 60vmin; height: 6vmin; border-radius: 3vmin; background: #fff; overflow: hidden; } .recd u { display: block; height: 100%; width: 0; background: #57c46a; }
+    .hint2 { animation: breathe 1s ease-in-out infinite; box-shadow: 0 0 0 1.2vmin #ffb300 !important; } .hop2 { animation: hop .4s ease-in-out 1; }
+    .shop { display: flex; gap: 5vmin; align-items: stretch; justify-content: center; width: 100%; } .good { height: 40vmin; flex: 0 0 38vmin; } .good i { font-size: 20vmin !important; } .good b { font-size: 9vmin; color: #c2415a; }
+    .dish { flex: 0 1 84vmin; background: #fff8ea; border: 1.4vmin dashed #d8b98a; border-radius: 6vmin; padding: 2vmin; display: flex; flex-direction: column; align-items: center; } .dish span { font-size: 6.4vmin; } .dish div { display: flex; flex-wrap: wrap; gap: .6vmin; justify-content: center; } .dish .coin { width: 13vmin; }
+    .coins { gap: 6vmin; } .cb { background: none; border-radius: 50%; padding: 0; line-height: 0; } .cb .coin { filter: drop-shadow(0 1vmin 0 rgba(90,60,30,.22)); } .coins .coin { width: 27vmin; }
+    .slots { display: flex; gap: 2.4vmin; justify-content: center; } .slot { width: 32vmin; height: 25vmin; background: rgba(255,255,255,.7); border: 1vmin dashed #b9a98f; border-radius: 4vmin; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; font-size: 4.4vmin; } .slot small { position: absolute; left: 1.4vmin; top: .4vmin; font-size: 5vmin; color: #7a6ff0; } .slot i { font-style: normal; font-size: 12vmin; line-height: 1.15; } .slot.on { background: #fff3c4; border: 1vmin solid #ffb300; }
+    .sq .opt { height: 34vmin; flex-basis: 34vmin; font-size: 5.6vmin !important; text-align: center; } .sq .opt i { font-size: 16vmin !important; } .gone { visibility: hidden; }
+    .cntw { display: flex; gap: 4vmin; align-items: center; justify-content: center; } .bowl { width: 96vmin; max-width: 92vw; min-height: 32vmin; background: #fff; border-radius: 6vmin 6vmin 18vmin 18vmin; box-shadow: 0 1.6vmin 0 #7ab6e0; padding: 2vmin 6vmin 3vmin; } .bowl div { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vmin; } .bowl u { width: 14vmin; height: 14vmin; border-radius: 50%; border: .9vmin dashed #c9b8a6; text-decoration: none; display: grid; place-items: center; font-size: 9vmin; line-height: 1; } .bowl u.f { border-color: transparent; } .bowl s { text-decoration: none; font-size: 11vmin; line-height: 1.2; }
+    .okb { background: #57c46a; } .nb { color: #c2415a; font-size: 11vmin; } .pile { display: flex; flex-wrap: wrap; gap: 1.6vmin; justify-content: center; max-width: 150vmin; } .it { background: #fff; border-radius: 4vmin; width: 15vmin; height: 15vmin; font-size: 10vmin; line-height: 1; padding: 0; box-shadow: 0 .8vmin 0 rgba(90,60,30,.2); }
+    .seqd { display: flex; gap: 2.4vmin; } .seqd u { width: 8vmin; height: 8vmin; border-radius: 50%; background: rgba(255,255,255,.8); border: .8vmin solid #fff; } .seqd u.on { transform: scale(1.25); } .pads { gap: 4vmin; } .pad { flex: 0 0 auto; width: min(40vmin, 21vw); height: min(40vmin, 21vw); border-radius: 50%; background: var(--c); border: 1.6vmin solid #fff; font-size: 20vmin; line-height: 1; padding: 0; box-shadow: 0 1.6vmin 0 rgba(90,60,30,.25); }
+    .many { max-width: 185vmin; } .many .it { width: min(13.5vmin, 7vw); height: min(13.5vmin, 7vw); font-size: min(9vmin, 4.7vw); }
+    @media (max-aspect-ratio: 1/1) { .home2 .cards { grid-template-columns: repeat(3, 1fr); gap: 2vmin; } .home2 .card i { font-size: 11.5vmin; } .many .it { width: 13.5vmin; height: 13.5vmin; font-size: 9vmin; } .home2 .card { font-size: 4.8vmin !important; padding: 1vmin; border-bottom-width: 1.8vmin; } .home2 .dog { width: 16vmin !important; } .sq .opt { height: 25vmin !important; } .sq .opt i { font-size: 12vmin !important; } .slot { height: 15.5vmin !important; font-size: 3.8vmin; } .slot i { font-size: 8.5vmin; } .bz, .mo { width: 42vmin; } .bz { font-size: 30vmin; } .shop, .cntw { flex-direction: column; align-items: center; } .dish { flex-basis: auto; width: 88vmin; min-height: 34vmin; } .slots, .sq { flex-wrap: wrap; } .slot { width: 40vmin; } .sq .opt { flex-basis: 42vmin; } .pads { flex-wrap: wrap; } .pads .pad { width: 38vmin; height: 38vmin; } .coins { gap: 4vmin; } }
     .zyhost { position: absolute; inset: 0; padding: 10px 1.5vw 0; overflow: hidden; }
     .card i.zyi { font-family: inherit; color: #2b7de0; font-weight: 900; }
     .calm *, .calm { animation-duration: 3s !important; } .calm .bit { display: none; }
@@ -86,9 +103,10 @@
   <button class="x" id="xA" aria-label="離開第一步">✕</button>
   <button class="x" id="xB" aria-label="離開，回到汪汪小精靈" hidden>✕</button>
   <div id="xTip" hidden>要離開嗎？請再點右上角的 ✕ ⬆<button id="xSet">大人設定、看紀錄</button></div>
-  <script src="./zh_sound.js?v=20261231-9"></script>
-  <script src="./zhuyin_data.js?v=20261231-9"></script>
-  <script src="./zhuyin.js?v=20261231-9"></script>
-  <script src="./park.js?v=20261231-9"></script>
+  <script src="./zh_sound.js?v=20261231-10"></script>
+  <script src="./zhuyin_data.js?v=20261231-10"></script>
+  <script src="./zhuyin.js?v=20261231-10"></script>
+  <script src="./park_more.js?v=20261231-10"></script>
+  <script src="./park.js?v=20261231-10"></script>
 </body>
 </html>

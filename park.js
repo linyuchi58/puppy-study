@@ -10,7 +10,7 @@
   const KEY = 'puppy_park_v1', $ = s => document.querySelector(s), app = $('#app');
   const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   // ── 紀錄（只存在這台裝置）──
-  const BASE = () => ({ set: { voice: true, sfx: true, calm: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, log: {}, stk: [], pics: [] });
+  const BASE = () => ({ set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, log: {}, stk: [], pics: [] });
   let S = BASE();
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') for (const k in S) if (o[k] && Array.isArray(o[k]) === Array.isArray(S[k])) S[k] = Array.isArray(S[k]) ? o[k] : Object.assign(S[k], o[k]); } catch (e) { /* 忽略 */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { S.pics = S.pics.slice(-3); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) { /* 忽略 */ } } }
@@ -61,7 +61,8 @@
   // ── 畫面管理 ──
   let timers = [], raf = 0, cur = 'start', onKey = null, gen = 0;
   const later = (fn, ms) => { const g = gen, t = setTimeout(() => { if (g === gen) fn(); }, ms); timers.push(t); return t; };
-  function clear() { if (zyInst) { const z = zyInst; zyInst = null; z.destroy(); } gen++; timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); onKey = null; app.innerHTML = ''; document.body.classList.toggle('calm', !!S.set.calm); }
+  let rep = null, offs = [];   // rep＝這個活動自己的「再聽一次」；offs＝離開畫面時要關的（麥克風）
+  function clear() { rep = null; offs.splice(0).forEach(f => { try { f(); } catch (e) { /* 忽略 */ } }); try { if (window.PuppyZySound && !zyInst) window.PuppyZySound.stop(); } catch (e) { /* 忽略 */ } if (zyInst) { const z = zyInst; zyInst = null; z.destroy(); } gen++; timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); onKey = null; app.innerHTML = ''; document.body.classList.toggle('calm', !!S.set.calm); }
   // 沒動靜就再提醒一次；間隔越來越長，不會一直吵
   let idleT = 0; function idle(fn, ms) { clearTimeout(idleT); let w = ms; idleT = later(function again() { fn(); w = Math.min(90000, w * 1.5); idleT = later(again, w); }, w); }
   function tap(el, fn) { el.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button > 0) return; fn(e); }); el.addEventListener('click', e => { if (e.detail === 0) fn(e); }); }
@@ -88,14 +89,17 @@
   const GAMES = [['bubble', '🫧', '點泡泡', '#4aa8ff'], ['draw', '🎨', '畫畫', '#ff8a5c'], ['trace', '✏️', '描一描', '#b57bff'], ['find', '🔍', '找一找', '#57c46a'], ['keys', '🔤', '字母鍵盤', '#ffb300'], ['zy', 'ㄅ', '注音打字', '#2b7de0']];
   function home() {
     cur = 'home'; clear();
-    app.innerHTML = `<div class="scr"><div style="display:flex;align-items:flex-end;gap:4vmin">${dog('', 'happy')}<button class="big" id="bWall">🖼️ 我的貼紙${S.stk.length ? ' ' + S.stk.length : ''}</button></div>
-      <div class="cards">${GAMES.map(g => `<button class="card" data-g="${g[0]}" style="--c:${g[3]}"><i${g[0] === 'zy' ? ' class="zyi"' : ''}>${g[1]}</i>${g[2]}</button>`).join('')}</div></div>`;
+    app.innerHTML = `<div class="scr home2"><div style="display:flex;align-items:flex-end;gap:4vmin">${dog('', 'happy')}<button class="big" id="bWall">🖼️ 我的貼紙${S.stk.length ? ' ' + S.stk.length : ''}</button></div>
+      <div class="cards">${GAMES.map(g => `<button class="card" data-g="${g[0]}" style="--c:${g[3]}"><i${g[0] === 'zy' || g[0] === 'bpm' ? ' class="zyi"' : ''}>${g[1]}</i>${g[2]}</button>`).join('')}</div></div>`;
     say('你想玩什麼？點一個！');
     app.querySelectorAll('.card').forEach(c => tap(c, () => { snd.tap(); play(c.dataset.g); }));
     tap($('#bWall'), () => { snd.tap(); wall(); });
     let k = 0; idle(() => { const c = app.querySelectorAll('.card')[k++ % GAMES.length]; c.classList.remove('look'); void c.offsetWidth; c.classList.add('look'); say(GAMES[(k - 1) % GAMES.length][2] + '，要玩嗎？'); }, 9000);
   }
-  const play = g => ({ bubble, draw, trace, find, keys, zy })[g]();
+  // v3.155.0：第二批活動（park_more.js）
+  const MORE = window.PuppyParkMore ? window.PuppyParkMore({ S: () => S, app, pick, shuf, log, note, snd, say, dog, later, idle: (f, ms) => idle(f, ms), tap, bar, bits, flash, step: (...a) => step(...a), save, said, reward: () => reward(), enter: k => { cur = k; clear(); }, onKey: f => { onKey = f; }, replay: f => { rep = f; }, onLeave: f => offs.push(f), gen: () => gen }) : { games: [], run: {}, levels: [] };
+  GAMES.push(...MORE.games);
+  const play = g => (Object.assign({ bubble, draw, trace, find, keys, zy }, MORE.run))[g]();
 
   // ── 完成一輪：自己選一張貼紙 ──
   const STK = [['🐶', '小狗'], ['🐱', '小貓'], ['🐰', '兔子'], ['🐻', '熊'], ['🐼', '熊貓'], ['🦁', '獅子'], ['🐸', '青蛙'], ['🐥', '小雞'], ['🦋', '蝴蝶'], ['🐠', '小魚'], ['🐢', '烏龜'], ['🦖', '恐龍'], ['🚗', '車子'], ['🚒', '消防車'], ['🚂', '火車'], ['🚀', '火箭'], ['⚽', '足球'], ['🎈', '氣球'], ['🌈', '彩虹'], ['⭐', '星星'], ['🌻', '向日葵'], ['🍓', '草莓'], ['🍦', '冰淇淋'], ['🍩', '甜甜圈'], ['👑', '皇冠'], ['🎁', '禮物']];
@@ -364,7 +368,7 @@
       });
     } catch (e) { /* 忽略 */ }
   }
-  const replay = () => (lastSeq && !lastSay ? seq(lastSeq, true) : say(lastSay, true));
+  const replay = () => (rep ? rep() : lastSeq && !lastSay ? seq(lastSeq, true) : say(lastSay, true));
   let kLast = '';
   function keys(n0) {
     cur = 'keys'; clear(); const n = n0 || 0, K = S.keys, L = KL[K.lv]; bar(5, n);
@@ -463,23 +467,24 @@
     p.querySelectorAll('[data-v]').forEach(q => q.addEventListener('click', () => { clearTimeout(t); +q.dataset.v === a + b ? adult() : closePanel(); }));
     $('#gx').addEventListener('click', () => { clearTimeout(t); closePanel(); });
   }
-  const KN = { bubble: '點泡泡', draw: '畫畫（畫好幾張）', color: '照小狗說的顏色畫', trace: '描一描', find: '找一找', keys: '字母鍵盤', zy: '注音打字（一輪）' };
+  const KN = { bubble: '點泡泡', draw: '畫畫（畫好幾張）', color: '照小狗說的顏色畫', trace: '描一描', find: '找一找', keys: '字母鍵盤', zy: '注音打字（一輪）', bpm: '認識注音', shop: '小狗商店', seq: '一步一步做', cnt: '數一數', beat: '打節奏' };
   function adult() {
     const ds = Object.keys(S.log).sort().reverse().slice(0, 10), F = S.find, good = Object.keys(F.ok).filter(i => F.ok[i] >= 3).map(i => W[i][1]);
     const p = panel(`<h2>給大人看的</h2><p>紀錄只存在這台裝置，換電腦或電腦重開會還原的話就看不到。這裡不會加星星，也不會動到學習小伙伴的紀錄。</p>
       <p><button class="p" id="aBack">繼續玩</button><button id="aExit">離開，回學習小伙伴</button></p>
       <h3>目前程度</h3><table><tr><th>找一找</th><td>第 ${F.lv} 級／共 ${FL.length - 1} 級（${FL[F.lv].t}）</td></tr><tr><th>已經會的詞</th><td>${good.join('、') || '還沒有'}</td></tr><tr><th>正在學的詞</th><td>${F.act.map(i => W[i][1]).join('、')}</td></tr><tr><th>描一描</th><td>第 ${S.trace.lv} 級／共 3 級（${['', '畫得很寬鬆也算', '要畫得比較準', '要畫得很準'][S.trace.lv]}），下一個：${SH[S.trace.i % SH.length][0]}</td></tr><tr><th>字母鍵盤</th><td>第 ${S.keys.lv} 級／共 ${KL.length - 1} 級（${KL[S.keys.lv].t}）</td></tr><tr><th>已經會的字母</th><td>${Object.keys(S.keys.ok).filter(c => S.keys.ok[c] >= 3).sort().join(' ') || '還沒有'}</td></tr><tr><th>正在學的字母</th><td>${S.keys.act.join(' ')}</td></tr>${window.PuppyZhuyin ? window.PuppyZhuyin.summary('puppy_park_zy').map(r => `<tr><th>注音・${r[0]}</th><td>${r[1]}</td></tr>`).join('') : ''}</table>
-      <h3>最近 10 天（自己做對／看提示做對）</h3><table><tr><th>日期</th>${Object.values(KN).map(x => `<th>${x}</th>`).join('')}</tr>${ds.map(d => `<tr><td>${d.slice(5)}</td>${Object.keys(KN).map(k => { const r = S.log[d][k]; return `<td>${r ? (k === 'trace' || k === 'find' || k === 'keys' || k === 'zy' ? r[0] + '／' + r[1] : r[0] + r[1]) : ''}</td>`; }).join('')}</tr>`).join('') || '<tr><td colspan="8">還沒有紀錄</td></tr>'}</table>
-      <h3>設定</h3><p>${[['voice', '說話'], ['sfx', '音效'], ['calm', '動畫慢一點、少一點']].map(s => `<button data-s="${s[0]}">${s[1]}：${S.set[s[0]] ? '開' : '關'}</button>`).join('')}</p><p><button id="aLess">找一找降一級</button><button id="aMore">找一找升一級</button><button id="kLess">字母鍵盤降一級</button><button id="kMore">字母鍵盤升一級</button><button id="aNew">換一位學生（全部重新開始）</button></p>`);
+      <h3>最近 10 天（自己做對／看提示做對）</h3><table><tr><th>日期</th>${Object.values(KN).map(x => `<th>${x}</th>`).join('')}</tr>${ds.map(d => `<tr><td>${d.slice(5)}</td>${Object.keys(KN).map(k => { const r = S.log[d][k]; return `<td>${r ? (k !== 'bubble' && k !== 'draw' && k !== 'color' ? r[0] + '／' + r[1] : r[0] + r[1]) : ''}</td>`; }).join('')}</tr>`).join('') || '<tr><td colspan="13">還沒有紀錄</td></tr>'}</table>
+      <h3>設定</h3><p>${[['voice', '說話'], ['sfx', '音效'], ['calm', '動畫慢一點、少一點'], ['mic', '認識注音：錄音放給自己聽']].map(s => `<button data-s="${s[0]}">${s[1]}：${S.set[s[0]] ? '開' : '關'}</button>`).join('')}</p><p><button id="aLess">找一找降一級</button><button id="aMore">找一找升一級</button><button id="kLess">字母鍵盤降一級</button><button id="kMore">字母鍵盤升一級</button></p>${MORE.levels.map(v => `<p><b>${v[1]}</b>：${v[2]()} <button data-lv="${v[0]}" data-d="-1">降一級</button><button data-lv="${v[0]}" data-d="1">升一級</button></p>`).join('')}${MORE.bpmInfo ? `<p>已經會的注音：${MORE.bpmInfo()[0]}　正在學：${MORE.bpmInfo()[1]}</p>` : ''}<p><small>錄音預設是關的。打開後，瀏覽器會問可不可以用麥克風，請大人按「允許」。聲音只放給學生自己聽，不會存檔，也不會傳出去。</small></p><p><button id="aNew">換一位學生（全部重新開始）</button></p>`);
     p.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { S.set[b.dataset.s] = !S.set[b.dataset.s]; save(); adult(); }));
     $('#aBack').addEventListener('click', () => { const fs = document.fullscreenElement || !document.documentElement.requestFullscreen; closePanel(); if (fs) home(); });
     $('#aExit').addEventListener('click', leave);
     const lv = k => () => { F.lv = Math.max(1, Math.min(FL.length - 1, F.lv + k)); F.up = F.down = 0; save(); adult(); };
     const kl = k => () => { const K = S.keys; K.lv = Math.max(1, Math.min(KL.length - 1, K.lv + k)); K.up = K.down = 0; save(); adult(); };
+    p.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => { const v = MORE.levels.find(x => x[0] === b.dataset.lv), o = S[v[0]]; o.lv = Math.max(1, Math.min(v[3], o.lv + +b.dataset.d)); o.up = o.down = 0; save(); adult(); }));
     $('#kLess').addEventListener('click', kl(-1)); $('#kMore').addEventListener('click', kl(1));
     $('#aLess').addEventListener('click', lv(-1)); $('#aMore').addEventListener('click', lv(1));
     let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); try { localStorage.removeItem('puppy_park_zy'); } catch (e2) { /* 忽略 */ } adult(); });
   }
-  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, get zyInst() { return zyInst; } };
+  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, MORE, get zyInst() { return zyInst; } };
   start();
 })();
