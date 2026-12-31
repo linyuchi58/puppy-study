@@ -16,6 +16,7 @@
     // 記錄＋升降級：第 1 級（馬上提示）做滿 4 次就升；之後連續自己做對 4 次升、連續看提示 3 次降
     const adv = (k, self, max) => { const o = S()[k]; A.log(k, self); if (o.lv === 1 && max > 1) { if (++o.up >= 4) { o.up = o.down = 0; o.lv = 2; } } else step(o, self, 4, 3, max); A.save(); };
     const T = {};   // 自動測試用
+    const talk = (x, keep) => (Array.isArray(x) ? A.seq(x, keep) : say(x, keep)), E = t => [t, 1], C = t => [t, 0];   // 陣列＝中英文接著唸
 
     // ── 共用：看題目，點一個 ──
     // o：{ k, n（第幾題）, N（一輪幾題）, head（上面的 HTML）, q（唸的題目）, tip（提示時再說的話）, ops [{ h, cls, no（按到這個時說的話） }]（第一個是答案）, ms, yes（答對說的話）, keep（不洗牌）, wait, next, max }
@@ -25,14 +26,14 @@
       const d = el(`${o.head}<div class="opts ${o.row || ''}">${ord.map(x => `<button class="opt ${x.cls || ''}" data-i="${x.i}">${x.h}</button>`).join('')}</div>`), bs = [...d.querySelectorAll('.opts > .opt')], good = bs.find(b => b.dataset.i === '0');
       let helped = false, over = false, busy = false;
       const hint = () => { if (!over) { helped = true; good.classList.add('hint'); } };
-      say(o.q); later(hint, o.ms || 700);
+      talk(o.q); later(hint, o.ms || 700);
       bs.forEach(b => tap(b, () => {
         if (busy || over) return;
-        if (b !== good) { busy = true; snd.tap(); b.classList.add('dim'); say(o.ops[+b.dataset.i].no, true); hint(); later(() => { busy = false; }, 1700); return; }
-        over = true; bs.forEach(x => { x.classList.remove('hint'); x.classList.add(x === good ? 'yes' : 'dim'); }); snd.yes(); bits(...mid(good), 14); say(o.yes, true); if (o.done) o.done(d);
+        if (b !== good) { busy = true; snd.tap(); b.classList.add('dim'); talk(o.ops[+b.dataset.i].no, true); hint(); later(() => { busy = false; }, o.lag || 1700); return; }
+        over = true; bs.forEach(x => { x.classList.remove('hint'); x.classList.add(x === good ? 'yes' : 'dim'); }); snd.yes(); bits(...mid(good), 14); talk(o.yes, true); if (o.done) o.done(d); if (o.learn) o.learn(!helped);
         adv(o.k, !helped, o.max); later(() => (o.n + 1 >= o.N ? A.reward() : o.next(o.n + 1)), o.wait || 3000);
       }));
-      idle(() => { if (!over) { hint(); say(o.tip || o.q, true); } }, 10000);
+      idle(() => { if (!over) { hint(); talk(o.tip || o.q, true); } }, 10000);
       T.cur = { k: o.k, good, bs, get over() { return over; } };
       return d;
     }
@@ -232,12 +233,64 @@
       d.style.background = `linear-gradient(${x[4]} 0 62%, #a6db7c 62% 100%)`;
     }
 
+    // ════ 英語（v3.159.0，老師 2026-12-31 同意先做這三種）：聽的先、認字後；一次只學 3 個，會一個才換新的 ════
+    // 會了幾次就換新的：o＝S().ew 或 S().ph
+    const learn = (o, i, self, len) => { if (self) o.ok[i] = (o.ok[i] || 0) + 1; else o.ok[i] = o.lv === 1 ? Math.min(2, (o.ok[i] || 0) + 0.5) : Math.max(0, (o.ok[i] || 0) - 1); const at = o.act.indexOf(i); if (at >= 0 && o.ok[i] >= 3 && o.next < len) o.act[at] = o.next++; };
+    const known = o => Object.keys(o.ok).map(Number).filter(i => o.ok[i] >= 3);
+    // 這次考哪一個：正在學的為主，偶爾複習會的；不跟上一題一樣
+    const turn3 = (k, o) => { const old = known(o).filter(i => i !== last[k] && !o.act.includes(i)), p = o.act.filter(i => i !== last[k]); return (last[k] = old.length && Math.random() < 0.25 ? pick(old) : pick(p.length ? p : o.act)); };
+    // 1. 聽英文，點圖片
+    const EW = [['🍎', 'apple', '蘋果'], ['🐶', 'dog', '狗'], ['💧', 'water', '水'], ['🐱', 'cat', '貓'], ['⚽', 'ball', '球'], ['📖', 'book', '書'], ['🍌', 'banana', '香蕉'], ['🐟', 'fish', '魚'], ['🥛', 'milk', '牛奶'], ['🚗', 'car', '車子'], ['🥚', 'egg', '蛋'], ['👕', 'shirt', '衣服'], ['🐰', 'rabbit', '兔子'], ['🍚', 'rice', '飯'], ['🚌', 'bus', '公車'], ['👟', 'shoes', '鞋子'], ['🎒', 'bag', '書包'], ['🐷', 'pig', '豬'], ['🍞', 'bread', '麵包'], ['☂️', 'umbrella', '雨傘'], ['🪑', 'chair', '椅子'], ['🏠', 'house', '房子'], ['✏️', 'pencil', '鉛筆'], ['🎩', 'hat', '帽子']];
+    const EWL = [null, { n: 2, ms: 0, zh: 1, t: '有中文，兩張圖，馬上提示' }, { n: 2, ms: 4000, zh: 1, t: '有中文，兩張圖' }, { n: 2, ms: 6000, t: '只聽英文，兩張圖' }, { n: 3, ms: 7000, t: '只聽英文，三張圖' }, { n: 3, ms: 9000, w: 1, t: '只聽英文，三張圖加英文字' }];
+    function ew(n0) {
+      const n = n0 || 0, o = S().ew, L = EWL[o.lv], i = turn3('ew', o), g = EW[i], ot = shuf([...new Set(o.act.concat(known(o)))].filter(x => x !== i)).slice(0, L.n - 1).map(x => EW[x]);
+      choose({ k: 'ew', n, N: 5, max: EWL.length - 1, ms: L.ms, next: ew, wait: 3800, lag: 1800, q: L.zh ? [E(g[1]), C(g[2]), E(g[1])] : [E(g[1]), E(g[1])], tip: [E(g[1]), C(`${g[2]}在這裡`)], yes: [C('對了！'), E(g[1]), E(g[1])], learn: self => learn(o, i, self, EW.length),
+        head: ask(L.zh ? `<b class="en">${g[1]}</b> ${g[2]}` : L.w ? '聽一聽，點哪一個？' : `<b class="en">${g[1]}</b>`), ops: [g].concat(ot).map(x => ({ h: `<i>${x[0]}</i>${L.w ? `<b class="en">${x[1]}</b>` : ''}`, cls: L.w ? 'w' : '', no: [C('這是'), E(x[1]), C(`${x[2]}。`), E(g[1]), C('在這裡！')] })) });
+    }
+    // 2. 教室英語，動一動
+    const EM = [['up', '🧍', 'Stand up', '站起來', 1300], ['sit', '🪑', 'Sit down', '坐下', 1500], ['clap', '👏', 'Clap your hands', '拍拍手', 700], ['jump', '🦘', 'Jump', '跳一跳', 800], ['spin', '🔄', 'Turn around', '轉一圈', 1800], ['reach', '🙌', 'Hands up', '手舉高', 1500], ['head', '👃', 'Touch your nose', '摸鼻子', 1000], ['sway', '👋', 'Wave your hand', '揮揮手', 900], ['tread', '🦶', 'Stomp your feet', '踏踏腳', 700], ['still', '🛑', 'Stop', '停下來', 1500]];
+    const EML = [null, { zh: 1, t: '英文加中文，跟著小狗做' }, { t: '只說英文，跟著小狗做' }, { ch: 2, ms: 6000, t: '先聽英文選圖，再做動作，兩個選' }, { ch: 3, ms: 8000, t: '先聽英文選圖，再做動作，三個選' }];
+    function emv(n0) {
+      const n = n0 || 0, L = EML[S().emv.lv], i = pickNew('emv', S().emv.lv === 1 ? 6 : EM.length), m = EM[i]; if (!L.ch) return emDo(n, m, L, true);
+      begin('emv', 4, n); const bad = [['up', 'reach', 'jump'], ['sit'], ['still']].find(a => a.includes(m[0])) || [], ops = shuf([m].concat(shuf(EM.filter(x => x !== m && !bad.includes(x[0]))).slice(0, L.ch - 1)));
+      const d = el(`${ask('聽一聽，是哪一個？')}<div class="opts">${ops.map(x => `<button class="opt w" data-g="${x === m ? 1 : 0}" data-i="${EM.indexOf(x)}"><i>${x[1]}</i></button>`).join('')}</div>`), bs = [...d.querySelectorAll('.opt')], good = bs.find(b => b.dataset.g === '1'); let helped = false, over = false, busy = false; const hint = () => { if (!over) { helped = true; good.classList.add('hint'); } };
+      A.seq([E(m[2] + '!'), E(m[2] + '!')]); later(hint, L.ms);
+      bs.forEach(b => tap(b, () => { if (busy || over) return; if (b !== good) { busy = true; snd.tap(); b.classList.add('dim'); const x = EM[+b.dataset.i]; A.seq([C('這是'), E(x[2]), E(m[2]), C('在這裡！')], true); hint(); later(() => { busy = false; }, 1800); return; } over = true; good.classList.remove('hint'); good.classList.add('yes'); snd.yes(); A.seq([C(`對了！${m[3]}。`)], true); step(S().emv, !helped, 4, 3, EML.length - 1); A.save(); later(() => emDo(n, m, L, false), 2000); }));
+      idle(() => { if (!over) { hint(); A.seq([E(m[2] + '!')], true); } }, 10000); T.cur = { k: 'emv', good, bs, get over() { return over; } };
+    }
+    function emDo(n, m, L, count) {
+      begin('emv', 4, n); let ready = false, over = false; const d = el(`<div class="ask"><i class="bg">${m[1]}</i><span><b class="en">${m[2]}</b>${L.zh ? `<br>${m[3]}` : ''}</span></div><div class="mv ${m[0]}" id="mv" style="--t:${m[4]}ms">${dog('', 'happy')}</div><button class="big go2" id="go" style="visibility:hidden">👍 我做好了</button>`), go = d.querySelector('#go'), bx = d.querySelector('#mv');
+      const cmd = L.zh ? [E(m[2] + '!'), C(m[3] + '！'), E(m[2] + '!')] : [E(m[2] + '!'), E(m[2] + '!')]; A.seq(cmd); later(() => bx.classList.add('run'), 900);
+      later(() => { ready = true; go.style.visibility = ''; go.classList.add('hint2'); }, 5200);
+      const done = () => { if (!ready || over) return; over = true; bx.classList.remove('run'); go.classList.remove('hint2'); snd.yes(); bits(innerWidth / 2, innerHeight / 2, 18); d.querySelector('.dog').classList.add('hop'); A.seq([E(pick(['Good job!', 'Great!', 'Very good!'])), C('做得好！')], true); A.log('emv', true); if (count) { const o = S().emv; if (++o.up >= 8) { o.up = 0; o.lv = Math.min(EML.length - 1, o.lv + 1); } } A.save(); later(() => (n + 1 >= 4 ? A.reward() : emv(n + 1)), 3000); };
+      tap(go, done); tap(bx, done); A.onKey(done); idle(() => { if (!over) { A.seq(cmd, true); } }, 12000); T.cur = { k: 'emv', go, get ready() { return ready; }, get over() { return over; } };
+    }
+    // 3. 字母和聲音：聽單字，找開頭的字母（電腦語音唸不準單獨的字母音，所以用整個單字帶）
+    const PHN = [['s', '☀️', 'sun', '太陽'], ['m', '🌙', 'moon', '月亮'], ['b', '⚽', 'ball', '球'], ['t', '🐯', 'tiger', '老虎'], ['f', '🐟', 'fish', '魚'], ['a', '🍎', 'apple', '蘋果'], ['p', '🐷', 'pig', '豬'], ['h', '🎩', 'hat', '帽子'], ['c', '🐱', 'cat', '貓'], ['r', '🐰', 'rabbit', '兔子'], ['l', '🦁', 'lion', '獅子'], ['o', '🐙', 'octopus', '章魚'], ['d', '🐶', 'dog', '狗'], ['g', '🐐', 'goat', '山羊'], ['e', '🥚', 'egg', '蛋'], ['n', '👃', 'nose', '鼻子'], ['w', '💧', 'water', '水'], ['k', '🔑', 'key', '鑰匙'], ['u', '☂️', 'umbrella', '雨傘'], ['j', '🧃', 'juice', '果汁'], ['i', '🐞', 'insect', '昆蟲'], ['v', '🚐', 'van', '廂型車'], ['y', '🪀', 'yo-yo', '溜溜球'], ['z', '🦓', 'zebra', '斑馬'], ['q', '👸', 'queen', '女王']];
+    // 樣子或聲音太像的，不要同時當選項
+    const NEAR = ['bdpq', 'mnwu', 'ck', 'gj', 'sz', 'ilj', 'fv', 'ae', 'ei', 'uvy', 'gq', 'ao'], near = (a, b) => a !== b && NEAR.some(x => x.includes(a) && x.includes(b));
+    const PHL = [null, { n: 2, ms: 0, t: '兩個字母，馬上提示' }, { n: 2, ms: 5000, t: '兩個字母，5 秒後才提示' }, { n: 3, ms: 6000, t: '三個字母' }, { n: 3, ms: 8000, plain: 1, t: '三個字母，看不到英文單字' }], both = c => `<b class="en ab">${c.toUpperCase()}${c}</b>`;
+    const colr = w => `<b class="en"><u>${w[0]}</u>${w.slice(1)}</b>`;
+    function ph(n0) { const n = n0 || 0, o = S().ph; if (!n) { const p = o.act.filter(i => i !== last.ph0); last.ph0 = pick(p.length ? p : o.act); return phMeet(last.ph0); } phFind(n, n === 1 ? (last.ph = last.ph0) : turn3('ph', o)); }
+    function phMeet(i) {
+      begin('ph', 5, 0); const g = PHN[i], d = el(`<div class="ask">${dog('')}<span>聽一聽，點一點</span></div><div class="bpm"><button class="opt bz" id="bz">${both(g[0])}</button><button class="opt bp" id="bp"><i>${g[1]}</i>${colr(g[2])}</button></div>`), b = d.querySelector('#bz'); let k = 0;
+      b.classList.add('hint'); A.seq([E(g[0].toUpperCase()), E(g[2]), C(g[3])]); const hit = () => { if (k >= 3) return; k++; b.classList.remove('hop2'); void b.offsetWidth; b.classList.add('hop2'); snd.pop(); bits(...mid(b), 6); A.seq([E(g[0].toUpperCase()), E(g[2])], true); if (k >= 3) { b.classList.remove('hint'); b.classList.add('yes'); A.log('ph', true); later(() => ph(1), 2600); } };
+      tap(b, hit); tap(d.querySelector('#bp'), () => { snd.tap(); A.seq([E(g[2])], true); }); A.onKey(hit); idle(() => A.seq([C('點一點'), E(g[0].toUpperCase())], true), 9000); T.cur = { k: 'ph', meet: 1, hit, get over() { return k >= 3; } };
+    }
+    function phFind(n, i) {
+      const o = S().ph, L = PHL[o.lv], g = PHN[i], pool = shuf([...new Set(o.act.concat(known(o)))].filter(x => x !== i && !near(PHN[x][0], g[0]))), ot = [];
+      for (const x of pool.concat(shuf(PHN.map((_, j) => j)))) { if (ot.length >= L.n - 1) break; if (x !== i && !ot.includes(x) && !near(PHN[x][0], g[0]) && !ot.some(y => near(PHN[x][0], PHN[y][0]))) ot.push(x); }
+      choose({ k: 'ph', n, N: 5, max: PHL.length - 1, ms: L.ms, next: ph, wait: 3900, lag: 1800, q: [E(g[2]), E(g[2]), C('是哪一個字母開頭？')], tip: [E(g[2]), C('開頭是'), E(g[0].toUpperCase())], yes: [C('對了！'), E(g[0].toUpperCase()), E(g[2])], learn: self => learn(o, i, self, PHN.length),
+        head: `<div class="ask"><i class="bg">${g[1]}</i><span>${L.plain ? '哪個字母開頭？' : `<b class="en">＿${g[2].slice(1)}</b>`}</span></div>`, done: d => { d.querySelector('.ask span').innerHTML = colr(g[2]); }, ops: [i].concat(ot).map(x => ({ h: both(PHN[x][0]), cls: 't', no: [C('這是'), E(PHN[x][0].toUpperCase()), E(g[2]), C('的開頭是'), E(g[0].toUpperCase())] })) });
+    }
+
     const row = (k, t, X) => [k, t, () => `第 ${S()[k].lv} 級／共 ${X.length - 1} 級（${X[S()[k].lv].t}）`, X.length - 1];
     return {
-      T, games: [['mimic', '🐾', '看我做', '#ff8a5c'], ['move', '🤸', '動一動', '#57c46a'], ['word', '字', '生活字卡', '#2b7de0'], ['face', '😀', '表情', '#ffb300'], ['want', '💬', '我想要', '#e0559a'], ['hop', '🐸', '青蛙跳', '#2fa37c'], ['clock', '🕒', '看時鐘', '#7a6ff0'], ['sort', '🧺', '分一分', '#d98324'], ['day', '🌞', '小狗的一天', '#f08a24'], ['sign', '🚦', '看標誌', '#1f9d55'], ['need', '🤔', '怎麼辦', '#4aa8ff'], ['phone', '📞', '打電話', '#e0433a']],
-      run: { mimic, move, word, face, want, hop, clock, sort, day, sign, need, phone },
-      levels: [row('mimic', '看小狗做換你做', DL), row('move', '跟小狗動一動', ML), row('word', '生活字卡', WL), row('face', '表情猜一猜', EL), row('want', '我想要……', AL), row('hop', '青蛙跳數線', FL), row('clock', '看時鐘', KT), row('sort', '分類小幫手', TL), row('day', '小狗的一天', YL), row('sign', '看標誌', GL), row('need', '該怎麼辦', NL), row('phone', '打電話求救', HL)],
-      names: { mimic: '看小狗做', move: '動一動', word: '生活字卡', face: '表情', want: '我想要', hop: '青蛙跳數線', clock: '看時鐘', sort: '分類', day: '小狗的一天', sign: '看標誌', need: '該怎麼辦', phone: '打電話求救' }
+      T, games: [['mimic', '🐾', '看我做', '#ff8a5c'], ['move', '🤸', '動一動', '#57c46a'], ['word', '字', '生活字卡', '#2b7de0'], ['face', '😀', '表情', '#ffb300'], ['want', '💬', '我想要', '#e0559a'], ['hop', '🐸', '青蛙跳', '#2fa37c'], ['clock', '🕒', '看時鐘', '#7a6ff0'], ['sort', '🧺', '分一分', '#d98324'], ['day', '🌞', '小狗的一天', '#f08a24'], ['sign', '🚦', '看標誌', '#1f9d55'], ['need', '🤔', '怎麼辦', '#4aa8ff'], ['phone', '📞', '打電話', '#e0433a'], ['ew', '🎧', '聽單字', '#4aa8ff'], ['emv', '🦘', '英語動一動', '#57c46a'], ['ph', 'Aa', '字母聲音', '#b57bff']],
+      run: { mimic, move, word, face, want, hop, clock, sort, day, sign, need, phone, ew, emv, ph },
+      enInfo: () => { const f = (o, X, j) => [known(o).map(i => X[i][j]).join('、') || '還沒有', o.act.map(i => X[i][j]).join('、')]; return f(S().ew, EW, 1).concat(f(S().ph, PHN, 0)); }, EW, PHN, near,
+      levels: [row('mimic', '看小狗做換你做', DL), row('move', '跟小狗動一動', ML), row('word', '生活字卡', WL), row('face', '表情猜一猜', EL), row('want', '我想要……', AL), row('hop', '青蛙跳數線', FL), row('clock', '看時鐘', KT), row('sort', '分類小幫手', TL), row('day', '小狗的一天', YL), row('sign', '看標誌', GL), row('need', '該怎麼辦', NL), row('phone', '打電話求救', HL), row('ew', '聽英文點圖片', EWL), row('emv', '英語動一動', EML), row('ph', '字母和聲音', PHL)],
+      names: { mimic: '看小狗做', move: '動一動', word: '生活字卡', face: '表情', want: '我想要', hop: '青蛙跳數線', clock: '看時鐘', sort: '分類', day: '小狗的一天', sign: '看標誌', need: '該怎麼辦', phone: '打電話求救', ew: '聽英文單字', emv: '英語動一動', ph: '字母和聲音' }
     };
   };
 })();
