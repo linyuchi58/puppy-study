@@ -1027,6 +1027,12 @@
     if (run.ctx === 'book' && !run.rewarded) { run.rewarded = true; run.note = rewardOnce('k:' + p.id, p.title); }
     if (run.ctx === 'chal') { if (chal.res[chal.i] !== 'ok') chal.res[chal.i] = 'help'; }
   }
+  // v3.158.0：練習題做錯（自己算答錯，或同一步錯兩次）→ 整題放進數學教室的錯題複習本，過幾天附圖再出一次。挑戰區的題目是隨機的，不放
+  function toReview() {
+    const p = run.p; if (run.ctx !== 'book' || run.rv || p.ans == null || p.noDirect || !window.PuppyMath || !window.PuppyMath.addWrong) return; run.rv = 1;
+    const w = p.ways[0], ex = w.steps.filter(s => s.k !== 'i' && s.k !== 'c' && s.e), txt = s => `${String(s.q).replace(/<[^>]+>/g, '').replace(/（[^）]*）/g, '').replace(/[？。]$/, '')}＝${s.e}`;
+    window.PuppyMath.addWrong({ cid: 'area', q: p.text.replace(/<[^>]+>/g, ''), a: p.ans, fig: p.id, hint: ex.map(s => s.e).join('，再算 '), hs: [`想法：${w.name}`, ex.length > 1 ? `先算這一步：${ex[0].e}` : `想想看公式：${(ex[0] && ex[0].f) || w.name}`, `算式：${ex.map(s => s.e).join('，再算 ')}`] });
+  }
   function answerStep(val) {
     const s = curSteps()[run.si];
     const okv = s.k === 'c' ? val === s.a : same(val, s.a);
@@ -1041,7 +1047,7 @@
         run.hint = 1; run.msg = '不對喔，看看提示再選一次。'; run.msgCls = 'bad';
         if (run.wrong >= 2) { run.showAns = true; run.msg = `答案是「${s.opts[s.a]}」。`; }
       } else if (run.wrong === 1) { run.msg = '再算算看！可以按 💡 提示。'; run.msgCls = 'bad'; }
-      else if (run.wrong === 2) { run.hint = 2; run.msg = '還不對，看看下面的算式。'; run.msgCls = 'bad'; }
+      else if (run.wrong === 2) { toReview(); run.hint = 2; run.msg = '還不對，看看下面的算式。'; run.msgCls = 'bad'; }
       else { run.showAns = true; run.msg = ''; }
     }
     renderSide();
@@ -1062,7 +1068,7 @@
       run.way = 0; run.lines = curSteps().filter(s => s.k !== 'i').map(stepLine); run.directOk = true;
       finishProblem();
     } else {
-      run.dwrong++; run.helped = run.ctx === 'chal' ? true : run.helped;
+      toReview(); run.dwrong++; run.helped = run.ctx === 'chal' ? true : run.helped;
       run.msg = run.dwrong >= 2 ? '還是不對。按「🪜 一步一步」，跟著做就會了！' : '不對喔，再算一次（檢查單位、底和高有沒有找對）。'; run.msgCls = 'bad';
     }
     renderSide();
@@ -1191,6 +1197,7 @@
     open(el, back) { pane = el; onBack = back; addStyle(); view = 'home'; run = null; setFlash(''); render(); },
     isOpen() { return !!pane && !!pane.querySelector('.ar-root'); },
     BOOK, GEN, LEVELS, METHODS,
+    figHtml(id) { const p = BOOK_BY[id]; return p ? `<div class="ar-rvfig" style="max-width:350px;margin:0 auto 8px">${figSvg(p.fig, []).html}</div>` : ''; },   // v3.158.0：錯題複習本用
     _t: { checkAll, checkProblem, evalExpr, parseAns, polyArea, roadFig, genProblem, rewardOnce, rewardChal, data, today, startProblem: (id, ctx) => startProblem(typeof id === 'string' ? BOOK_BY[id] : id, ctx), run: () => run, answerStep, directAnswer, nextInfo, beginWay, startChal, chal: () => chal, setView: v => { view = v; render(); }, openTri, curM: m => { curM = m; view = 'method'; render(); } }
   };
   try { addStyle(); } catch (e) { /* 忽略 */ }

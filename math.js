@@ -189,6 +189,7 @@
     return best;
   }
   function stepHint(q, c, n) {
+    if (Array.isArray(q.hs) && q.hs[n - 1]) return q.hs[n - 1];   // v3.158.0：別的單元放進來的題目
     if (n === 1) return (c && STEP1[c.g]) || '再看一次題目：題目告訴你什麼？要你回答什麼？';
     if (n === 2) { const x = likeQ(q, c); if (x) return `${filled(x)}。想法：${x.hint.replace(/[。]$/, '')}${/[？！]$/.test(x.hint) ? '' : '。'}換你用一樣的方法算這一題`; }
     return q.hint || '再看一次題目，一步一步算';
@@ -409,7 +410,7 @@
     const rv = data().rv, k = rvKey(cid, q), td = todayStr();
     const old = rv[k];
     const it = { q: q.q, a: q.a, cid, lv: 0, due: addDays(td, RV_STEPS[0]), add: td, n: ((old && old.n) || 0) + 1 };
-    ['hint', 'say', 'fr', 'v', 'form'].forEach(f => { if (q[f] !== undefined) it[f] = q[f]; });
+    ['hint', 'say', 'fr', 'v', 'form', 'fig', 'hs'].forEach(f => { if (q[f] !== undefined) it[f] = q[f]; });
     rv[k] = it;
     // 太多就把最舊的拿掉（畢業的也只留最近 100 題）
     const act = Object.keys(rv).filter(x => !rv[x].g).sort((x, y) => String(rv[x].add).localeCompare(String(rv[y].add)));
@@ -417,6 +418,13 @@
     const gr = Object.keys(rv).filter(x => rv[x].g).sort((x, y) => String(rv[x].gd || '').localeCompare(String(rv[y].gd || '')));
     gr.slice(0, Math.max(0, gr.length - 100)).forEach(x => { delete rv[x]; });
   }
+  // v3.158.0（老師 2026-12-31：別的單元方便加的錯題也放進來）：複合圖形的面積、柱體錐體和球會呼叫
+  //   it：{ cid, q, a, hint, fig（複合圖形的題目代號，複習時畫出原圖）, hs（三階提示） }
+  function addWrong(it) {
+    if (!api || !it || !it.q || it.a === undefined || !/^\d+(\.\d+)?$/.test(String(it.a))) return false;
+    try { rvAdd(Object.assign({}, it, { a: String(it.a) }), it.cid); api.save(); return true; } catch (e) { return false; }
+  }
+  const rvFig = q => { try { return q.fig && window.PuppyArea && window.PuppyArea.figHtml ? window.PuppyArea.figHtml(q.fig) : ''; } catch (e) { return ''; } };
   // 複習時的結果：ok＝一次就答對；fixed＝看提示才對；其他＝沒答對
   function rvResult(k, how) {
     const it = data().rv[k], td = todayStr();
@@ -536,7 +544,7 @@
     if (run.tries === 1 && !run.rv) { try { rvAdd(q, run.c.id); } catch (e) { /* 忽略 */ } }
     if (run.tries <= LAST_STEP) {
       run.hint = stepHint(q, run.rv ? BY_ID[q.cid] : run.c, run.tries);
-      run.msg = ['', '再想一想，看下面的 🧭 提示', '快要想到了，往下看一題像的', '慢慢來，往下看第一步怎麼算'][run.tries];
+      run.msg = ['', '再想一想，看下面的 🧭 提示', q.hs ? '快要想到了，往下看提示' : '快要想到了，往下看一題像的', '慢慢來，往下看第一步怎麼算'][run.tries];
       markStep(q, run.tries);
       run.input = ''; run.fin = { w: '', n: '', d: '' }; run.box = 'd';
       paintAll();
@@ -787,7 +795,7 @@
   function rvBanner() {
     const s = rvStats();
     if (!s.total) return '';
-    return `<div class="mc-rv"><span>🔁 錯題複習本：還有 <b>${s.total}</b> 題${s.due ? `，今天要複習 <b>${s.due}</b> 題` : s.next ? `，下一次複習是 ${s.next.slice(5).replace('-', '/')}` : ''}</span>
+    return `<div class="mc-rv" title="心算、複合圖形的面積、柱體錐體和球的錯題都會放進來"><span>🔁 錯題複習本：還有 <b>${s.total}</b> 題${s.due ? `，今天要複習 <b>${s.due}</b> 題` : s.next ? `，下一次複習是 ${s.next.slice(5).replace('-', '/')}` : ''}</span>
       ${s.due ? '<button class="btn btn-orange" id="mcRvGo">開始複習</button>' : ''}</div>`;
   }
   function playHtml() {
@@ -797,7 +805,7 @@
       <div class="card-box mc-play">
         <div class="mc-top"><b>${esc(run.c.name)}</b><span class="mc-dots">${dots}</span><span class="mc-time" id="mcTime">0 秒</span><button class="btn btn-soft mc-quit" id="mcQuit">結束</button></div>
 <div class="mc-split"><div class="mc-main">
-        <div class="mc-q${q.fr ? ' frq' : ''}${q.q.length > 16 ? ' long' : ''}" id="mcQ"><span class="mc-qt">${fracHtml(q.q)}</span></div>
+        ${rvFig(q)}<div class="mc-q${q.fig ? ' rvf' : ''}${q.fr ? ' frq' : ''}${q.q.length > 16 ? ' long' : ''}" id="mcQ"><span class="mc-qt">${fracHtml(q.q)}</span></div>
         ${q.fr ? `<div class="mc-fin" id="mcFin"><button class="mc-box w" data-k="box:w" data-ph="整數"></button>
           <span class="mc-fstack"><button class="mc-box n" data-k="box:n" data-ph="分子"></button><span class="mc-fbar"></span><button class="mc-box d" data-k="box:d" data-ph="分母"></button></span></div>` : '<div class="mc-in" id="mcIn"></div>'}
         <div class="mc-msg" id="mcMsg"></div>
@@ -841,7 +849,7 @@
     if (!pane || !run) return;
     paintInput();
     const m = pane.querySelector('#mcMsg'); if (m) { m.innerHTML = fracHtml(run.reveal ? `${run.msg}　${run.reveal}` : run.msg); m.className = 'mc-msg' + (run.lock && !run.reveal ? ' ok' : run.reveal ? ' bad' : run.msg ? ' warn' : ''); }
-    const h = pane.querySelector('#mcHint'); if (h) { h.hidden = !run.hint; h.innerHTML = run.hint ? `<span class="mc-step">${STEP_NAME[Math.min(LAST_STEP, run.tries)] || '💡'}（${Math.min(LAST_STEP, run.tries)}／${LAST_STEP}）</span>${fracHtml(run.hint)}` : ''; }
+    const h = pane.querySelector('#mcHint'); if (h) { h.hidden = !run.hint; h.innerHTML = run.hint ? `<span class="mc-step">${(cur() && cur().hs ? ['', '🧭 想方向', '👀 再想一步', '👣 算式'] : STEP_NAME)[Math.min(LAST_STEP, run.tries)] || '💡'}（${Math.min(LAST_STEP, run.tries)}／${LAST_STEP}）</span>${fracHtml(run.hint)}` : ''; }
     const g = pane.querySelector('#mcGive'); if (g) g.hidden = !run.hint || run.lock;
   }
   // v3.154.0：📦 柱體、錐體和球（三個檔打開才下載，不影響其他頁面的速度）
@@ -911,6 +919,7 @@
     show() { render(); },
     myGrade() { try { return api ? maxMasteredGrade() : 0; } catch (e) { return 0; } },   // v3.55.0：拿滿 3 顆星的最高年級（判斷「太簡單」用）
     openKit(t) { if (!pane || !window.PuppyMathKit) return false; run = null; view = 'kit'; window.PuppyMathKit.open(pane, () => { view = 'home'; render(); }, t); return true; },   // v3.43.0：故事裡的「去玩教具」
+    addWrong,
     startReview() { if (!api) return false; const ok = startReview(); return ok; },
     reviewStats() { try { return api ? rvStats() : { due: 0, total: 0, grad: 0, next: '' }; } catch (e) { return { due: 0, total: 0, grad: 0, next: '' }; } },
     hide() { },
