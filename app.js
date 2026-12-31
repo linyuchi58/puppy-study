@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.162.0';
-  const APP_BUILD = '20261231-19';
+  const APP_VERSION = 'v3.163.0';
+  const APP_BUILD = '20261231-20';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6000,7 +6000,7 @@
       // v3.34.0：互動實驗室
       if (window.PuppyLab) {
         const hubSym = (window.PuppyPuzzle && window.PuppyPuzzle._t) ? !document.querySelector('#tab-puzzle [data-hub="sym"]') : true;
-        ok(window.PuppyLab.LABS.filter(l => l.home !== 'zh').length === 10 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：10 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
+        ok(window.PuppyLab.LABS.filter(l => l.home !== 'zh').length === 11 && !!document.getElementById('tab-lab') && !!document.querySelector('.nav-tab[data-tab="lab"]') && hubSym, '互動實驗室分頁：11 個實驗室的程式都在，益智挑戰裡已經沒有對稱魔法工坊');
         // v3.45.0：對稱魔法工坊搬到數學教室
         switchTab('lab'); window.PuppyLab._t.hall();
         const hallSym = !!document.querySelector('#tab-lab [data-lab="sym"]'), hallN = document.querySelectorAll('#tab-lab [data-lab]').length;
@@ -6014,7 +6014,7 @@
         const backOk = !window.PuppyLab.hostedIn(mp) && !!mp.querySelector('#mcSym');
         switchTab('lab'); const labOk = !!document.querySelector('#tab-lab [data-lab="lever"]');
         switchTab('today');
-        ok(!hallSym && hallN === 9 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳有 9 個（v3.92.0 岩石礦物、v3.93.0 地震防災）');
+        ok(!hallSym && hallN === 10 && navOk && !!btn && symIn && backOk && labOk, '心算挑戰改名「數學教室」；對稱魔法工坊在數學教室打開、可以回數學教室，實驗室大廳有 10 個（v3.92.0 岩石礦物、v3.93.0 地震防災、v3.163.0 聲光）');
       }
       if (window.PuppyLabLever) {
         const LT = window.PuppyLabLever._t;
@@ -6051,6 +6051,10 @@
       if (window.PuppyLabQuake) {   // v3.93.0
         const QL = window.PuppyLabQuake._t;
         ok(QL.checkAll() && window.PuppyLabQuake.LEVELS.length === 13, '地震防災實驗室：震度 10 級、近大遠小、和課本地震報告的各地震度接近；抗震大樓在經費內有解、什麼都不做不會過；3 張逃生地圖都走得到操場；避難包必需品背得動；題目答案不重複；13 個任務' + (QL.errs && QL.errs.length ? '：' + QL.errs.join('、') : ''));
+      }
+      if (window.PuppyLabSL) {   // v3.163.0
+        const SL = window.PuppyLabSL._t, SA = window.PuppySL;
+        ok(SL.checkAll() && window.PuppyLabSL.LEVELS.length === 13 && window.PuppyLabSL.FREES.length === 12 && SA.FILES.length === 30 && SA.rubber(4).duration > 1, '聲光探險館：反射角＝入射角、影子近大遠小、萬花筒影像數、聲音在固體最快、直尺越短越高、分貝由小到大、題目答案不重複、聲音檔名都對；12 個自由實驗、13 個任務' + (SL.errs && SL.errs.length ? '：' + SL.errs.join('、') : ''));
       }
       if (window.PuppyZySound) {   // v3.97.0：單獨的注音播教育部真人發音
         const Z = window.PuppyZySound, p = Z.plan('這是#ㄅ。#ㄆ，在哪裡？');

@@ -100,3 +100,43 @@ SOFTWARE.
 | 二胡、古箏的聲音 | 自己用程式合成的（不是真的錄音） | — |
 
 拼完播放的曲子都是傳統或公有領域的曲調。產生這些檔案的程式在 `tools/make_jigsaw_maps.py`、`make_jigsaw_pics.js`、`make_jigsaw_sound.py`。
+
+---
+
+# 聲光探險館的聲音來源（v3.163.0）
+
+`snd` 資料夾的 30 段錄音全部是 **CC0（公眾領域，不用標示也可以使用）**，這裡還是寫出來謝謝作者。都剪短過、調過音量，沒有做別的改變。
+樂器來自 [VCSL](https://github.com/sgossner/VCSL)；環境聲音經由 [ESC-50](https://github.com/karolpiczak/ESC-50) 取得，只挑裡面標 CC0 的片段。
+
+- drum.mp3：Versilian Community Sample Library（VCSL），CC0
+- drum_s.mp3：Versilian Community Sample Library（VCSL），CC0
+- string.mp3：Versilian Community Sample Library（VCSL），CC0
+- string_s.mp3：Versilian Community Sample Library（VCSL），CC0
+- tri.mp3：Versilian Community Sample Library（VCSL），CC0
+- gong.mp3：Versilian Community Sample Library（VCSL），CC0
+- glass.mp3：Versilian Community Sample Library（VCSL），CC0
+- bell.mp3：Versilian Community Sample Library（VCSL），CC0
+- chime.mp3：Versilian Community Sample Library（VCSL），CC0
+- clap.mp3：Versilian Community Sample Library（VCSL），CC0
+- whistle.mp3：Versilian Community Sample Library（VCSL），CC0
+- door.mp3：freesound「Knock」，作者 TeamKill3r（http://www.freesound.org/people/TeamKill3r/sounds/180147/），CC0
+- table.mp3：freesound「door knock.wav」，作者 semccab（http://www.freesound.org/people/semccab/sounds/154378/），CC0
+- dog.mp3：freesound「one bark of a poodle dog」，作者 fabiopx（http://www.freesound.org/people/fabiopx/sounds/170015/），CC0
+- rooster.mp3：freesound「Rooster - Crow 2 - 96kHz.wav」，作者 JarredGibb（http://www.freesound.org/people/JarredGibb/sounds/233160/），CC0
+- cat.mp3：freesound「Cat meow」，作者 philsapphire（http://www.freesound.org/people/philsapphire/sounds/256452/），CC0
+- cricket.mp3：freesound「crickets.wav」，作者 Sclolex（http://www.freesound.org/people/Sclolex/sounds/210540/），CC0
+- bird.mp3：freesound「bird chirps.wav」，作者 keweldog（http://www.freesound.org/people/keweldog/sounds/181132/），CC0
+- thunder.mp3：freesound「Lightening.wav」，作者 chrscrwfrd18（http://www.freesound.org/people/chrscrwfrd18/sounds/156999/），CC0
+- firework.mp3：freesound「Fireworks - explode and fizz.wav」，作者 soundmary（http://www.freesound.org/people/soundmary/sounds/117615/），CC0
+- police.mp3：freesound「police.wav」，作者 guitarguy1985（http://www.freesound.org/people/guitarguy1985/sounds/70936/），CC0
+- horn.mp3：freesound「car horn 1 - 11.4.11.wav」，作者 toiletrolltube（http://www.freesound.org/people/toiletrolltube/sounds/179863/），CC0
+- clock.mp3：freesound「old alarm clock ringing」，作者 tuberatanka（http://www.freesound.org/people/tuberatanka/sounds/102435/），CC0
+- tick.mp3：freesound「clock_tick_close.wav」，作者 life_interconnected（http://www.freesound.org/people/life_interconnected/sounds/62849/），CC0
+- baby.mp3：freesound「crying baby merged.wav」，作者 bonehead（http://www.freesound.org/people/bonehead/sounds/66637/），CC0
+- laugh.mp3：freesound「Young girl laughing uncontrollably.mp3」，作者 caculo（http://www.freesound.org/people/caculo/sounds/164243/），CC0
+- rain.mp3：freesound「rain.wav」，作者 schafferdavid（http://www.freesound.org/people/schafferdavid/sounds/198321/），CC0
+- drop.mp3：freesound「Water Drop」，作者 willstepp（http://www.freesound.org/people/willstepp/sounds/188293/），CC0
+- wash.mp3：freesound「Washing Machine.wav」，作者 RutgerMuller（http://www.freesound.org/people/RutgerMuller/sounds/51173/），CC0
+- motor.mp3：freesound「Motorbike Idling.wav」，作者 lmbubec（http://www.freesound.org/people/lmbubec/sounds/119455/），CC0
+
+橡皮筋、直尺、人的聲音（啊、喂）、救護車、火災警報器、倒車聲、蟬、上課鐘聲是用程式算出來的（lab_sl_audio.js），不是錄音。分貝的參考值來自美國疾病管制與預防中心（CDC）的聽力保護資料。
