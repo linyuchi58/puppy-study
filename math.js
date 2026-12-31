@@ -454,6 +454,7 @@
     run = { c: RV_COURSE, rv: true, qs, i: 0, input: '', fin: { w: '', n: '', d: '' }, box: 'd', tries: 0, firstOk: 0, fixed: 0, wrong: 0, fast: 0, started: Date.now(), qAt: Date.now(), activeMs: 0, msg: '', hint: '', reveal: '', lock: false, steps: [0, 0, 0, 0], wrongList: [], grad: 0, up: 0 };
     view = 'play';
     render();
+    toQuestion();
     sayQ();
     return true;
   }
@@ -473,10 +474,18 @@
     run = { c, qs, i: 0, input: '', fin: { w: '', n: '', d: '' }, box: 'd', tries: 0, firstOk: 0, fixed: 0, wrong: 0, fast: 0, started: Date.now(), qAt: Date.now(), activeMs: 0, msg: '', hint: '', reveal: '', lock: false, steps: [0, 0, 0, 0], wrongList: [] };
     view = 'play';
     render();
-    // 手機上題目在狗狗卡片下面：開始時捲到題目
-    try { if (pane && window.innerWidth < 900) { const sc = document.body; const y = Math.max(0, pane.getBoundingClientRect().top + (sc.scrollTop || window.scrollY) - 110); sc.scrollTo({ top: y, behavior: 'smooth' }); window.scrollTo({ top: y, behavior: 'smooth' }); } } catch (e) { /* 忽略 */ }
+    toQuestion();
     sayQ();
     return true;
+  }
+  // v3.164.1（學生回報）：從下面的課程按進來，題目會在畫面上方外面看不到 → 開始時捲到題目（原本只有手機會捲，而且捲不到位）
+  function toQuestion() {
+    try {
+      const q = pane && pane.querySelector('.mc-q'), top = pane && pane.querySelector('.mc-top'), bar = document.querySelector('.topbar'); if (!q) return;
+      const b = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0, e = top && window.innerHeight >= 600 ? top : q;   // 螢幕很矮時直接對準題目，答案的格子才看得到
+      const d = e.getBoundingClientRect().top - b - 8, sc = document.body;
+      if (sc.scrollHeight > sc.clientHeight + 1 && getComputedStyle(sc).overflowY !== 'visible') sc.scrollTop += d; else window.scrollBy(0, d);
+    } catch (e) { /* 忽略 */ }
   }
   function cur() { return run && run.qs[run.i]; }
   function sayQ() {

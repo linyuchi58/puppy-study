@@ -245,7 +245,8 @@
   let hub = 'cube';            // 首頁選了哪一個遊戲：cube｜tangram｜gomoku
   try { hub = localStorage.getItem('puppy_puzzle_hub') || 'cube'; } catch (e) { /* 忽略 */ }
   let game = null;             // { lv（挑戰關卡，練習時 null）, n, cube, moves, undo:[], started, scrambling, solved, result }
-  let rx = -28, ry = -38;      // 看方塊的角度
+  // v3.164.1（學生回報）：看方塊的角度改用矩陣記，上下左右都能一直轉下去（原本上下最多到 90 度，轉到底面就卡住）
+  let VM = null;
   let busy = false;            // 正在播放轉動動畫
   let els = null;              // { stage, cube, cubieEls[], s }
   let drag = null;
@@ -489,7 +490,19 @@
       els.cubieEls[i].style.transform = `rotate${AX[axis]}(${deg}deg) ${cubieTf(c, els.s)}`;
     });
   }
-  function paintView() { if (els) els.cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; }
+  const T3 = m => m[0].map((_, i) => m.map(r => r[i]));
+  const rotX = d => { const a = d * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
+  const rotY = d => { const a = d * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
+  const viewOf = (x, y) => mulMM(rotX(x), rotY(y));
+  VM = viewOf(-28, -38);
+  // 現在是方塊的哪一面朝上：傳回 S（把方塊擺正的 90 度整數轉法），VM × S 的反轉 = 往前後斜 a 度、往左右轉 b 度
+  function upright(V) {
+    let k = 0; [1, 2].forEach(i => { if (Math.abs(V[1][i]) > Math.abs(V[1][k])) k = i; });
+    const y = [0, 0, 0], x = [0, 0, 0]; y[k] = V[1][k] < 0 ? -1 : 1; x[(k + 1) % 3] = 1;
+    const S = [x, y, cross(x, y)], W = mulMM(V, T3(S));
+    return { S, a: Math.atan2(W[2][1], W[1][1]) * 180 / Math.PI, b: Math.atan2(W[0][2], W[0][0]) * 180 / Math.PI };
+  }
+  function paintView() { if (els) { const V = VM; els.cube.style.transform = `matrix3d(${[0, 1, 2].map(c => [0, 1, 2].map(r => V[r][c].toFixed(5)).join(',') + ',0').join(',')},0,0,0,1)`; } }
   function paintStats() {
     if (!pane || !game) return;
     const m = pane.querySelector('#pzMoves'); if (m) m.textContent = game.moves;
@@ -541,7 +554,7 @@
     if (timeOut()) { view = 'home'; game = null; render(); return; }
     game = { lv, n, cube: makeCube(n), moves: 0, undo: [], all: [], started: 0, endAt: 0, scrambling: false, solved: false, result: null };
     answerPeeked = false; window.PuppyAnswer.close();   // v3.74.0
-    rx = -28; ry = -38;
+    VM = viewOf(-28, -38);
     view = 'play';
     render();
     try { if (pane.getBoundingClientRect().top < 0) pane.scrollIntoView({ block: 'start' }); } catch (e) { /* 忽略 */ }
@@ -618,8 +631,8 @@
   }
   function celebrate() {
     if (!els) return;
-    const r0 = ry;
-    animate(0, 360, 900, d => { ry = r0 + d; paintView(); }, () => { ry = r0; paintView(); });
+    const V0 = VM, S = upright(V0).S;
+    animate(0, 360, 900, d => { VM = mulMM(V0, mulMM(T3(S), mulMM(rotY(d), S))); paintView(); }, () => { VM = V0; paintView(); });
   }
   function showResult() {
     const box = pane && pane.querySelector('#pzResult');
@@ -647,10 +660,20 @@
   }
 
   // ── 操作：按鈕 ──
-  function spinView(dx, dy) {
+  // 按鈕：轉過去的同時把方塊擺正（go 收到現在的斜度 a、左右角度 b，回傳要去的角度）
+  function spinView(go) {
     if (busy || !els) return;
-    const r0 = rx, y0 = ry;
-    animate(0, 1, 320, k => { ry = y0 + dx * k; rx = r0 + dy * k; paintView(); }, () => { ry = y0 + dx; rx = r0 + dy; paintView(); });
+    const V0 = VM, u = upright(V0), [a, b] = go(u.a, u.b), V1 = mulMM(viewOf(a, b), u.S);
+    // 先歪著的部分（V0 和擺正後的差）慢慢收掉，再加上要轉的角度
+    const R = mulMM(V0, T3(mulMM(viewOf(u.a, u.b), u.S)));
+    const c = Math.max(-1, Math.min(1, (R[0][0] + R[1][1] + R[2][2] - 1) / 2)), w = Math.acos(c), sn = Math.sin(w);
+    const ax = sn > 1e-4 ? [R[2][1] - R[1][2], R[0][2] - R[2][0], R[1][0] - R[0][1]].map(v => v / (2 * sn)) : null;
+    const part = k => {
+      if (!ax) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      const t = w * (1 - k), C = Math.cos(t), D = Math.sin(t), [x, y, z] = ax, m = 1 - C;
+      return [[C + x * x * m, x * y * m - z * D, x * z * m + y * D], [y * x * m + z * D, C + y * y * m, y * z * m - x * D], [z * x * m - y * D, z * y * m + x * D, C + z * z * m]];
+    };
+    animate(0, 1, 320, k => { VM = mulMM(part(k), mulMM(viewOf(u.a + (a - u.a) * k, u.b + (b - u.b) * k), u.S)); paintView(); }, () => { VM = V1; paintView(); });
   }
   function bindPlay() {
     const on = (sel, fn) => { const el = pane.querySelector(sel); if (el) el.addEventListener('click', fn); };
@@ -658,9 +681,9 @@
       if (game && game.lv && game.moves && !game.solved && !await PuppyAsk('要放棄這一關嗎？這次不會記錄。')) return;
       game = null; view = 'home'; render();
     });
-    on('#pzLeft', () => spinView(-90, 0));
-    on('#pzRight', () => spinView(90, 0));
-    on('#pzFlip', () => spinView(0, (rx < 0 ? 28 : -28) - rx));   // 從上面看 ↔ 從下面看
+    on('#pzLeft', () => spinView((a, b) => [a, b - 90]));
+    on('#pzRight', () => spinView((a, b) => [a, b + 90]));
+    on('#pzFlip', () => spinView((a, b) => [a < 0 ? 28 : -28, b]));   // 從上面看 ↔ 從下面看
     on('#pzUndo', () => {
       const g = game;
       if (busy || !g || g.solved || g.scrambling || !g.undo.length) return;
@@ -703,13 +726,8 @@
   }
 
   // ── 操作：拖曳 ──
-  // 視角矩陣（跟 .pz-cube 的 rotateX(rx) rotateY(ry) 一樣）
-  function viewMatrix() {
-    const a = rx * Math.PI / 180, b = ry * Math.PI / 180;
-    const X = [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]];
-    const Y = [[Math.cos(b), 0, Math.sin(b)], [0, 1, 0], [-Math.sin(b), 0, Math.cos(b)]];
-    return mulMM(X, Y);
-  }
+  // 視角矩陣：畫方塊和判斷「往哪邊拖」用同一個
+  function viewMatrix() { return VM; }
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   // 拖貼紙時，決定轉哪一個軸、哪一層、哪個方向
   function pickTurn(ci, fi, dx, dy) {
@@ -734,7 +752,7 @@
     if (drag || busy || !game || game.scrambling) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     const st = ev.target.closest && ev.target.closest('.pz-st');
-    drag = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, mode: st && !game.solved ? 'sticker' : 'view', ci: st ? +st.dataset.c : -1, fi: st ? +st.dataset.f : -1, rx0: rx, ry0: ry, turn: null, deg: 0 };
+    drag = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, mode: st && !game.solved ? 'sticker' : 'view', ci: st ? +st.dataset.c : -1, fi: st ? +st.dataset.f : -1, V0: VM, S: upright(VM).S, turn: null, deg: 0 };
     try { els.stage.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ }
     ev.preventDefault();
   }
@@ -742,8 +760,7 @@
     if (!drag || ev.pointerId !== drag.id || !els) return;
     const dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
     if (drag.mode === 'view') {
-      ry = drag.ry0 + dx * 0.5;
-      rx = Math.max(-90, Math.min(90, drag.rx0 - dy * 0.5));
+      VM = mulMM(rotX(-dy * 0.5), mulMM(drag.V0, mulMM(T3(drag.S), mulMM(rotY(dx * 0.5), drag.S))));   // 左右拖＝繞著現在最直的那根軸轉；上下拖不設限
       paintView();
       return;
     }
@@ -845,6 +862,6 @@
     LEVELS,
     ctx,
     GUEST_HUBS, hubOpen, RANDOM_HUBS,
-    _t: { tryLv, setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, repeatLeft, REPEAT_STAR_CAP, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { rx = x; ry = y; paintView(); } }
+    _t: { tryLv, setHub: h => { hub = h; }, sub: () => sub, hubName, setSub: m => { sub = m; }, makeCube, turn, isSolved, scrambleMoves, reward, repeatLeft, REPEAT_STAR_CAP, data, today, BY_ID, DAY_XP_CAP, pickTurn, startLevel, startPractice, game: () => game, view: () => view, afterMove, rotM, faceIndex, mulMV, setView: (x, y) => { VM = viewOf(x, y); paintView(); }, vm: () => VM, upright }
   };
 })();

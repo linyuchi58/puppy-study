@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.164.0';
-  const APP_BUILD = '20261231-21';
+  const APP_VERSION = 'v3.164.1';
+  const APP_BUILD = '20261231-22';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3751,7 +3751,12 @@
   }
   window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); else { openZi(); if (window.PuppyCurl && window.PuppyCurl.want()) window.PuppyCurl.open(true); if (window.PuppyStroke && window.PuppyStroke.want()) openBi(); } });
   const goTab = t => (t === 'typing' ? goTyping() : switchTab(t));
-  function switchTab(tab) {
+  function switchTab(tab, sure) {
+    // v3.164.1（學生回報）：電腦教室考到一半，不小心按到別的分頁會直接交卷 → 先問一聲
+    if (!sure && activeTab === 'computer' && tab !== 'computer' && inComputerExam()) {
+      if (!window.PuppyAsk.open) window.PuppyAsk('考試還沒做完喔！換到別的地方會直接交卷，不能再回來改。確定要交卷離開嗎？').then(yes => { if (yes) switchTab(tab, true); });
+      return;
+    }
     // v3.7.6：打字測驗模式中（含測驗結束等老師解除），不能切到別的分頁
     if (tab !== 'typing' && window.PuppyTyping && window.PuppyTyping.isExam && window.PuppyTyping.isExam()) tab = 'typing';
     // v3.10.0：先記下原本在哪一頁，離開打字頁時才會正確收起（原本先改 activeTab，這行永遠不會成立）
@@ -3790,7 +3795,10 @@
     if (tab !== 'english') syncFocusMode();
   }
 
+  const inComputerExam = () => { const P = window.PuppyPaint; return !!(P && P.inExam && P.inExam()); };
+
   function initEvents() {
+    window.addEventListener('beforeunload', ev => { if (inComputerExam()) { ev.preventDefault(); ev.returnValue = ''; } });   // v3.164.1：考到一半按到重新整理或關掉，瀏覽器會先問
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -6058,6 +6066,26 @@
       if (window.PuppyLabQuake) {   // v3.93.0
         const QL = window.PuppyLabQuake._t;
         ok(QL.checkAll() && window.PuppyLabQuake.LEVELS.length === 13, '地震防災實驗室：震度 10 級、近大遠小、和課本地震報告的各地震度接近；抗震大樓在經費內有解、什麼都不做不會過；3 張逃生地圖都走得到操場；避難包必需品背得動；題目答案不重複；13 個任務' + (QL.errs && QL.errs.length ? '：' + QL.errs.join('、') : ''));
+      }
+      {   // v3.164.1：學生回報：魔術方塊上下一直轉、小藍龍的脖子飾品、考試換分頁先問
+        const T = window.PuppyPuzzle && window.PuppyPuzzle._t, P3 = window.Puppy3D, P = window.PuppyPaint;
+        if (T && T.upright) {
+          T.setView(150, 20); const u = T.upright(T.vm()); T.setView(-28, -38); const u0 = T.upright(T.vm());
+          ok(Math.abs(u.a) <= 55 && Math.abs(u0.a + 28) < 0.01, '魔術方塊：轉到底面以後還能繼續轉，按鈕會把方塊擺正');
+        }
+        if (P3 && P3.model('小藍龍')) {
+          const c = document.createElement('canvas'); c.width = c.height = 200;
+          const A = P3.drawStatic(c.getContext('2d'), '小藍龍', { cx: 100, bottom: 190, height: 150 }).anchor;
+          ok(A.ny > A.ey + 0.7 * A.u, '小藍龍的脖子飾品在嘴巴下面，不會蓋住臉');
+        }
+        if (P && P.inExam) {
+          const ie = P.inExam, at = activeTab, ask = window.PuppyAsk; let n = 0;
+          try {
+            activeTab = 'computer'; P.inExam = () => true;
+            window.PuppyAsk = Object.assign(() => { n += 1; return { then(f) { f(false); } }; }, { open: false });
+            switchTab('today'); ok(n === 1 && activeTab === 'computer', '電腦教室考試中按到別的分頁：先問，按取消就留在考試');
+          } finally { P.inExam = ie; window.PuppyAsk = ask; activeTab = at; }
+        }
       }
       if (window.PuppyUpdate) {   // v3.164.0
         const U = window.PuppyUpdate, UT = U._t, next = APP_BUILD.replace(/\d+$/, n => +n + 1); let went = 0; UT.reset(); UT.setGo(() => { went++; }); UT.use = Date.now();
