@@ -84,12 +84,94 @@
       T.cur = { k: 'blend', free: 1, bs, got, get over() { return over; } };
     }
 
+    // ════ v3.162.0 四種「準備上小學」的基礎（畫面不寫年級）：拍拍看、聽話做、合起來、上學去 ════
+    const adv = K.adv, CN = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十'], C2 = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+    // ════ 拍拍看有幾個音 ════
+    const SY = [L2('🐟 魚,📖 書,🐱 貓,🌸 花,💡 燈,🚪 門,🚗 車'), L2('🍉 西瓜,🍎 蘋果,🍌 香蕉,🐰 兔子,🐘 大象,✏️ 鉛筆,🏠 房子'), L2('🍦 冰淇淋,🚲 腳踏車,🍫 巧克力,🚒 消防車,🍩 甜甜圈,🤖 機器人')];
+    const SO = [['ㄆ', '🍎 蘋果,🍇 葡萄'], ['ㄊ', '🐰 兔子,☀️ 太陽'], ['ㄈ', '✈️ 飛機,🏠 房子'], ['ㄇ', '🐱 貓咪,🧢 帽子'], ['ㄏ', '🦋 蝴蝶,🌸 花朵'], ['ㄕ', '📖 書本,💧 水滴'], ['ㄧ', '🦆 鴨子,🪥 牙刷'], ['ㄒ', '👟 鞋子,🍉 西瓜']].map(x => [x[0], L2(x[1])]);
+    const YL = [null, { c: 1, m: [1, 2], ms: 0, t: '跟著拍，一個音拍一下，馬上提示' }, { c: 1, m: [1, 2, 3], ms: 4000, t: '自己拍，一到三個音' }, { m: [1, 2, 3], ms: 6000, t: '聽一聽，選有幾個音' }, { st: 1, n: 2, ms: 7000, t: '找開頭的音一樣的，兩個選' }, { st: 1, n: 3, ms: 9000, t: '找開頭的音一樣的，三個選' }];
+    const dot = k => `<span class="sdt">${'<u></u>'.repeat(k)}</span>`;
+    function syl(n0) {
+      const n = n0 || 0, lv = S().syl.lv, L = YL[lv];
+      if (L.st) {
+        const i = pickNew('sylst', SO.length), g = SO[i], [a, b] = shuf(g[1]), ot = shuf(SO.filter((_, j) => j !== i)).slice(0, L.n - 1).map(x => pick(x[1])), sl = x => `${x[1][0]}，${x[1]}`;
+        return void choose({ k: 'syl', n, N: 5, max: YL.length - 1, ms: L.ms, next: syl, wait: 4600, lag: 2600, q: `${a[1]}。誰開頭的音，跟${a[1]}一樣？`, tip: `${sl(a)}。${sl(b)}。開頭的音一樣！`, yes: `對了！${sl(a)}。${sl(b)}。開頭的音一樣！`, head: `<div class="ask"><i class="bg">${a[0]}</i><span>${a[1]}</span><em class="zi"></em></div>`, done: d => { d.querySelector('.zi').textContent = g[0]; }, ops: [b].concat(ot).map(x => ({ h: `<i>${x[0]}</i>${x[1]}`, cls: 'w', no: `${sl(x)}。跟${sl(a)}，開頭不一樣。聽聽看，${sl(b)}！` })) });
+      }
+      const m = pick(L.m), w = SY[m - 1][pickNew('syl' + m, SY[m - 1].length)], one = `${[...w[1]].join('，')}，${CN[m]}個音`;
+      if (!L.c) return void choose({ k: 'syl', n, N: 5, max: YL.length - 1, ms: L.ms, next: syl, keep: true, wait: 4000, q: `${w[1]}。有幾個音？`, tip: `${one}！`, yes: `對了！${w[1]}，${one}！`, head: `<div class="ask"><i class="bg">${w[0]}</i><span class="sw2">${w[1]}</span></div>`, ops: [m].concat([1, 2, 3].filter(x => x !== m)).map(x => ({ at: x, h: `<b class="tm">${x}</b>${dot(x)}`, cls: 't', no: `這是${CN[x]}個。${one}！` })) });
+      begin('syl', 5, n); let at = 0, over = false, helped = false, hm = 0;
+      const d = el(`<div class="ask"><i class="bg">${w[0]}</i><span class="syw">${[...w[1]].map(c => `<b>${c}</b>`).join('')}</span></div><button class="drm" id="dr">🥁</button><div class="sdt big3">${'<u></u>'.repeat(m)}</div>`), dr = d.querySelector('#dr'), bs = [...d.querySelectorAll('.syw b')], us = [...d.querySelectorAll('.sdt u')];
+      const hint = () => { if (!over) { helped = true; dr.classList.add('hint2'); } }, arm = () => { const my = ++hm; dr.classList.remove('hint2'); later(() => { if (my === hm) hint(); }, L.ms || 500); };
+      say(`${w[1]}。一個音，拍一下！`); arm();
+      const hit = () => { if (over) return; note(at % 2 ? 220 : 165, 0, 0.18, 'triangle', 0.3); say(w[1][at], true); bs[at].classList.add('on'); us[at].classList.add('on'); dr.classList.remove('hop2'); void dr.offsetWidth; dr.classList.add('hop2'); at++; if (at < m) { arm(); return; } over = true; hm++; dr.classList.remove('hint2'); adv('syl', !helped, YL.length - 1); later(() => { snd.yes(); bits(...mid(dr), 14); say(`好棒！${w[1]}，拍${CN[m]}下，有${CN[m]}個音！`, true); }, 1000); later(() => (n + 1 >= 5 ? A.reward() : syl(n + 1)), 4800); };
+      tap(dr, hit); A.onKey(hit); idle(() => { if (!over) { hint(); say(`${w[1]}，拍一拍鼓！`, true); } }, 10000); T.cur = { k: 'syl', tapBtn: dr, get over() { return over; } };
+    }
+
+    // ════ 聽話做做看：照順序點 ════
+    const HI = L2('🍎 蘋果,⚽ 球,🐱 小貓,🚗 車子,📖 書,⭐ 星星,🐟 魚,🧢 帽子,🌸 花,🔑 鑰匙'), HV = [null, { s: 2, n: 3, ms: 0, t: '兩件事、三張圖，馬上提示' }, { s: 2, n: 4, ms: 6000, t: '兩件事、四張圖' }, { s: 2, n: 6, ms: 8000, t: '兩件事、六張圖' }, { s: 3, n: 5, ms: 9000, t: '三件事、五張圖' }];
+    function hear(n0) {
+      const n = n0 || 0, L = HV[S().hear.lv], I = shuf(HI.slice()).slice(0, L.n), g = shuf(I.slice()).slice(0, L.s), q = L.s === 3 ? `先點${g[0][1]}，再點${g[1][1]}，最後點${g[2][1]}。` : `先點${g[0][1]}，再點${g[1][1]}。`; begin('hear', 4, n); let at = 0, over = false, helped = false, busy = false, hm = 0;
+      const d = el(`<div class="ask">${A.dog('')}<span>聽一聽，再做</span></div><div class="slots sm">${g.map((_, i) => `<div class="slot"><small>${i + 1}</small><i></i></div>`).join('')}</div><div class="opts wg n${L.n} hr">${I.map((x, i) => `<button class="opt" data-i="${i}"><i>${x[0]}</i></button>`).join('')}</div>`), bs = [...d.querySelectorAll('.opts > .opt')], sl = [...d.querySelectorAll('.slot')], want = () => bs[I.indexOf(g[at])];
+      const hint = () => { if (over) return; helped = true; bs.forEach(b => b.classList.toggle('hint', b === want())); }, arm = ms => { const my = ++hm; bs.forEach(b => b.classList.remove('hint')); later(() => { if (my === hm) hint(); }, ms); };
+      const mark = () => sl.forEach((s, i) => s.classList.toggle('on', i === at)); mark(); say(q); arm(L.ms ? L.ms + 2500 : 2600);
+      bs.forEach((b, i) => tap(b, () => {
+        if (over || busy) return; const x = I[i];
+        if (x !== g[at]) { busy = true; snd.tap(); say(g.indexOf(x) > at ? `${x[1]}等一下。${at ? '現在' : '先'}點${g[at][1]}！` : `這是${x[1]}。${at ? '再' : '先'}點${g[at][1]}！`, true); hint(); later(() => { busy = false; }, 1500); return; }
+        note(523 + at * 130, 0, 0.25, 'triangle', 0.15); sl[at].querySelector('i').textContent = x[0]; sl[at].querySelector('small').textContent = ''; b.classList.remove('hint'); b.classList.add('yes'); at++; mark();
+        if (at < g.length) { say(`${x[1]}！${L.ms ? '' : `再點${g[at][1]}。`}`, true); arm(L.ms || 1200); return; }
+        over = true; hm++; bs.forEach(z => { if (!z.classList.contains('yes')) z.classList.add('dim'); }); snd.yes(); bits(...mid(b), 16); say(`做對了！先${g.map(z => z[1]).join('，再')}。你有認真聽！`, true); adv('hear', !helped, HV.length - 1); later(() => (n + 1 >= 4 ? A.reward() : hear(n + 1)), 4000);
+      }));
+      idle(() => { if (!over) { hint(); say(`${at ? '再' : '先'}點${g[at][1]}！`, true); } }, 13000); T.cur = { k: 'hear', bs, get good() { return want(); }, multi: 1, g, get over() { return over; } };
+    }
+
+    // ════ 合起來是 5 和 10 ════
+    const TL = [null, { w: 5, fill: 1, ms: 0, t: '把空格放滿到 5，馬上提示' }, { w: 5, n: 2, ms: 6000, t: '合起來是 5，還要幾個，兩個選' }, { w: 10, fill: 1, ms: 5000, t: '把空格放滿到 10' }, { w: 10, n: 3, ms: 8000, t: '合起來是 10，還要幾個，三個選' }, { w: 0, n: 3, hide: 1, ms: 10000, t: '5 或 10，不畫空格，自己想' }], TF = L2('🍎 蘋果,🍪 餅乾,🍓 草莓,🦴 骨頭');
+    const frame = (w, h, e, hide) => `<div class="ten t${w}">${Array.from({ length: hide ? h : w }, (_, i) => `<u class="${i < h ? 'f' : ''}">${i < h ? e : ''}</u>`).join('')}</div>`;
+    function ten(n0) {
+      const n = n0 || 0, L = TL[S().ten.lv], W = L.w || pick([5, 10]), h = W === 5 ? 1 + pickNew('ten5', 4) : (L.fill ? 5 + pickNew('ten10f', 4) : 2 + pickNew('ten10', 7)), r = W - h, f = TF[pickNew('tenf', TF.length)], um = f[1] === '骨頭' ? '根' : f[1] === '餅乾' ? '片' : '顆', one = `${C2[h]}和${C2[r]}，合起來是${C2[W]}`;
+      if (!L.fill) return void choose({ k: 'ten', n, N: 5, max: TL.length - 1, ms: L.ms, next: ten, wait: 4400, q: `盤子裡有${CN[h]}${um}${f[1]}。還要幾${um}，合起來才是${CN[W]}${um}？`, tip: `${one}！`, yes: `對了！${one}！`, row: 'low3', head: `<div class="tnw">${frame(W, h, f[0], L.hide)}<div class="ask"><span class="tq"><b class="nb">${h}</b> 和 <b class="nb" id="tr">？</b><br>合起來是 <b class="nb">${W}</b></span></div></div>`,
+        done: d => { d.querySelector('#tr').textContent = r; const t = d.querySelector('.ten'); if (L.hide) t.insertAdjacentHTML('beforeend', '<u></u>'.repeat(r)); t.querySelectorAll('u:not(.f)').forEach((u, i) => later(() => { u.textContent = f[0]; u.classList.add('f', 'nw2'); }, i * 160)); },
+        ops: [r].concat(shuf([r - 1, r + 1, r + 2, h].filter((x, i, z) => x > 0 && x < W && x !== r && z.indexOf(x) === i)).slice(0, L.n - 1)).map(x => ({ h: `<b class="tm">${x}</b>`, cls: 't', no: `${C2[h]}和${C2[x]}，合起來是${h + x > 10 ? `十${h + x > 10 ? C2[h + x - 10] : ''}` : C2[h + x]}，${h + x > W ? '太多了' : '還不夠'}。${one}！` })) });
+      begin('ten', 4, n); let at = 0, over = false, helped = false, hm = 0;
+      const d = el(`<div class="ask"><span>放滿 <b class="nb">${W}</b> 個</span></div>${frame(W, h, f[0])}<div class="ask tsay"><span><b class="nb">${h}</b> 和 <b class="nb" id="tr">0</b></span></div>`), us = [...d.querySelectorAll('.ten u:not(.f)')];
+      const hint = () => { if (!over) { helped = true; us.forEach((u, i) => u.classList.toggle('hint2', i === at)); } }, arm = () => { const my = ++hm; us.forEach(u => u.classList.remove('hint2')); later(() => { if (my === hm) hint(); }, L.ms || 600); };
+      say(`有${CN[h]}${um}${f[1]}。點空格，放滿${CN[W]}${um}！`); arm();
+      const put = () => { if (over) return; const u = us[at]; u.textContent = f[0]; u.classList.remove('hint2'); u.classList.add('f', 'nw2'); at++; note(440 + at * 50, 0, 0.2, 'triangle', 0.14); say(C2[at], true); d.querySelector('#tr').textContent = at; if (at < r) { arm(); return; } over = true; hm++; adv('ten', !helped, TL.length - 1); later(() => { snd.yes(); bits(innerWidth / 2, innerHeight / 2, 16); d.querySelector('.tsay span').innerHTML = `<b class="nb">${h}</b> 和 <b class="nb">${r}</b>，合起來是 <b class="nb">${W}</b>`; say(`放滿了！${one}！`, true); }, 1000); later(() => (n + 1 >= 4 ? A.reward() : ten(n + 1)), 5000); };
+      tap(d.querySelector('.ten'), put); idle(() => { if (!over) { hint(); say('點空格，再放一個！', true); } }, 10000); T.cur = { k: 'ten', get tapBtn() { return us[at] || us[0]; }, get over() { return over; } };
+    }
+
+    // ════ 準備上學去 ════
+    const BK = L2('✏️ 鉛筆,📖 課本,🥤 水壺,🧻 衛生紙,📏 尺,🖍️ 蠟筆'), NB = L2('📺 電視,🛏️ 床,🍳 平底鍋,🔨 鐵鎚,🚽 馬桶,🛁 浴缸');
+    // [事情, 圖, 好的做法（圖、字、原因）, 其他做法（圖、字）…]
+    const SC = [
+      ['上課時，想跟老師說話', '💬', ['🙋', '先舉手', '老師看到了，就會請你說'], ['📢', '一直大叫'], ['🏃', '跑來跑去']],
+      ['下課了，想上廁所', '🔔', ['🚻', '先去廁所', '先上廁所，再去玩'], ['⚽', '玩到上課'], ['🤐', '忍住不說']],
+      ['上課時，很想上廁所', '😣', ['🙋', '舉手跟老師說', '跟老師說，就可以去'], ['🤐', '忍住不說'], ['🏃', '自己跑出去']],
+      ['找不到鉛筆', '✏️', ['🙋', '跟老師說', '老師會幫你想辦法'], ['😭', '一直哭'], ['🤫', '偷拿別人的']],
+      ['上課鐘響了', '🔔', ['🏫', '走回教室', '鐘響了，回教室坐好'], ['⚽', '繼續玩'], ['🙈', '躲起來']],
+      ['跌倒了，膝蓋好痛', '🤕', ['🩹', '跟老師說', '老師會帶你去保健室'], ['🤐', '都不說'], ['🏃', '繼續跑']],
+      ['想玩同學的玩具', '🧸', ['💬', '問：可以借我嗎', '先問一問，同學說好才拿'], ['✊', '搶過來'], ['🤫', '偷偷拿走']],
+      ['有人推你', '😠', ['✋', '說：不可以', '大聲說不可以，再跟老師說'], ['👊', '推回去'], ['🤐', '都不說']],
+      ['功課不會寫', '📖', ['🙋', '請老師幫忙', '不會沒關係，問老師就好'], ['😭', '一直哭'], ['🗑️', '丟掉']],
+      ['早上看到老師', '🏫', ['👋', '說：老師早', '打招呼，老師好開心'], ['🙈', '躲起來'], ['🏃', '跑走']],
+      ['要吃午餐了', '🍱', ['🧼', '先洗手', '手洗乾淨，再吃飯'], ['🍚', '髒手直接吃'], ['🏃', '跑來跑去']],
+      ['放學了，家人還沒來', '🎒', ['🏫', '在學校等', '跟老師說，在學校等家人'], ['🚶', '自己走出去'], ['🚗', '跟不認識的人走']]
+    ];
+    const SCL = [null, { bag: 1, n: 2, ms: 0, t: '收書包，兩個選，馬上提示' }, { bag: 1, n: 3, ms: 5000, t: '收書包，三個選' }, { n: 2, ms: 7000, t: '在學校怎麼做，兩個選' }, { n: 3, ms: 9000, t: '在學校怎麼做，三個選' }];
+    function sch(n0) {
+      const n = n0 || 0, L = SCL[S().sch.lv];
+      if (L.bag) { const i = pickNew('schb', BK.length), g = BK[i], ot = shuf(NB.slice()).slice(0, L.n - 1); return void choose({ k: 'sch', n, N: 5, max: SCL.length - 1, ms: L.ms, next: sch, q: '要上學了！哪一個放進書包？', tip: `${g[1]}，放進書包！`, yes: `對了！${g[1]}，放進書包！`, head: '<div class="ask"><i class="bg">🎒</i><span>放進書包</span></div>', ops: [g].concat(ot).map(x => ({ h: `<i>${x[0]}</i><span class="sct bk">${x[1]}</span>`, cls: 'w', no: `${x[1]}不用帶去學校。${g[1]}要放進書包！` })) }); }
+      const c = SC[pickNew('schs', SC.length)], g = c[2];
+      choose({ k: 'sch', n, N: 4, max: SCL.length - 1, ms: L.ms, next: sch, wait: 4600, lag: 2600, q: `${c[0]}，要怎麼做？`, tip: `${g[1]}！${g[2]}。`, yes: `對了！${g[1]}！${g[2]}。`, head: `<div class="ask scq"><i class="bg">${c[1]}</i><span>${c[0]}</span></div>`, ops: [g].concat(shuf([c[3], c[4]]).slice(0, L.n - 1)).map(x => ({ h: `<i>${x[0]}</i><span class="sct">${x[1]}</span>`, cls: 'w', no: `${x[1]}，這樣不太好。${g[1]}！${g[2]}。` })) });
+    }
+
     const row = (k, t, X) => [k, t, () => `第 ${S()[k].lv} 級／共 ${X.length - 1} 級（${X[S()[k].lv].t}）`, X.length - 1];
     return {
-      games: [['shade', '<span class="shd">🐰</span>', '找影子', '#7a6ff0'], ['blend', '<svg viewBox="0 0 100 100" style="width:1em;height:1em;vertical-align:-.12em" aria-hidden="true"><circle cx="50" cy="34" r="28" fill="#e0332c"/><circle cx="33" cy="64" r="28" fill="#ffd21f"/><circle cx="67" cy="64" r="28" fill="#2b7de0" fill-opacity=".85"/></svg>', '混顏色', '#e0559a'], ['size', '<span class="two2">🐘<small>🐘</small></span>', '比一比', '#f08a24'], ['pat', '<span class="two2 p3">🍎🍌❓</span>', '接下來', '#1f9d55']],
-      run: { shade, blend, size, pat }, mixOf, CL,
-      levels: [row('shade', '找影子', HL), row('blend', '顏色混一混', BL), row('size', '比一比', ZL), row('pat', '接下來是誰（規律）', PL)],
-      names: { shade: '找影子', blend: '顏色混一混', size: '比一比', pat: '接下來是誰' }
+      games: [['shade', '<span class="shd">🐰</span>', '找影子', '#7a6ff0'], ['blend', '<svg viewBox="0 0 100 100" style="width:1em;height:1em;vertical-align:-.12em" aria-hidden="true"><circle cx="50" cy="34" r="28" fill="#e0332c"/><circle cx="33" cy="64" r="28" fill="#ffd21f"/><circle cx="67" cy="64" r="28" fill="#2b7de0" fill-opacity=".85"/></svg>', '混顏色', '#e0559a'], ['size', '<span class="two2">🐘<small>🐘</small></span>', '比一比', '#f08a24'], ['pat', '<span class="two2 p3">🍎🍌❓</span>', '接下來', '#1f9d55'], ['syl', '🥁', '拍拍看', '#e0559a'], ['hear', '👂', '聽話做', '#1f9d55'], ['ten', '🖐️', '合起來', '#2b7de0'], ['sch', '🎒', '上學去', '#ff8a5c']],
+      run: { shade, blend, size, pat, syl, hear, ten, sch }, mixOf, CL,
+      levels: [row('shade', '找影子', HL), row('blend', '顏色混一混', BL), row('size', '比一比', ZL), row('pat', '接下來是誰（規律）', PL), row('syl', '拍拍看有幾個音', YL), row('hear', '聽話做做看', HV), row('ten', '合起來是 5 和 10', TL), row('sch', '準備上學去', SCL)],
+      names: { shade: '找影子', blend: '顏色混一混', size: '比一比', pat: '接下來是誰', syl: '拍拍看有幾個音', hear: '聽話做做看', ten: '合起來是 5 和 10', sch: '準備上學去' }
     };
   };
 })();
