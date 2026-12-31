@@ -10,7 +10,7 @@
   const KEY = 'puppy_park_v1', $ = s => document.querySelector(s), app = $('#app');
   const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   // ── 紀錄（只存在這台裝置）──
-  const BASE = () => ({ set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, ...Object.fromEntries('mimic move word face want hop clock sort day sign need phone shade blend size pat'.split(' ').map(k => [k, { lv: 1, up: 0, down: 0 }])), ew: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, emv: { lv: 1, up: 0, down: 0 }, ph: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, tab: { i: 0 }, th: { s: -1, l: -1, a: -1, k: 0 }, log: {}, stk: [], pics: [] });
+  const BASE = () => ({ set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, ...Object.fromEntries('mimic move word face want hop clock sort day sign need phone shade blend size pat syl hear ten sch'.split(' ').map(k => [k, { lv: 1, up: 0, down: 0 }])), ew: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, emv: { lv: 1, up: 0, down: 0 }, ph: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, tab: { i: 0 }, th: { s: -1, l: -1, a: -1, k: 0 }, log: {}, stk: [], pics: [] });
   let S = BASE();
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') for (const k in S) if (o[k] && Array.isArray(o[k]) === Array.isArray(S[k])) S[k] = Array.isArray(S[k]) ? o[k] : Object.assign(S[k], o[k]); } catch (e) { /* 忽略 */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { S.pics = S.pics.slice(-3); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) { /* 忽略 */ } } }
@@ -141,7 +141,7 @@
   Object.assign(MORE.run, LIFE.run); MORE.levels.push(...LIFE.levels);
   GAMES.push(...MORE.games, ...LIFE.games);
   // 首頁分四類，一次只看幾張大卡片
-  const TABS = [['🎈', '玩一玩', 'bubble draw blend trace shade beat mimic move'], ['💬', '說話認字', 'find word bpm zy face want'], ['🔤', '英語', 'ew emv ph keys'], ['🔢', '數一數', 'size cnt pat hop shop clock'], ['🏠', '過生活', 'seq day sort sign need phone']];
+  const TABS = [['🎈', '玩一玩', 'bubble draw blend trace shade beat mimic move'], ['💬', '說話認字', 'find hear word syl bpm zy face want'], ['🔤', '英語', 'ew emv ph keys'], ['🔢', '數一數', 'size cnt ten pat hop shop clock'], ['🏠', '過生活', 'seq day sch sort sign need phone']];
   const play = g => (Object.assign({ bubble, draw, trace, find, keys, zy }, MORE.run))[g]();
 
   // ── 完成一輪：自己選一張貼紙 ──
