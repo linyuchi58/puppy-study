@@ -46,7 +46,6 @@
     if (document.getElementById('soStyle')) return; const s = document.createElement('style'); s.id = 'soStyle';
     s.textContent = `
 .so-root{max-width:1180px;margin:0 auto}.so-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.so-top h3{margin:0;font-size:1.15rem;flex:1;min-width:140px}
-.so-pg{background:#eef3ff;color:#3949ab;border-radius:999px;padding:2px 10px;font-size:.85rem;white-space:nowrap}
 .so-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:8px 0 14px}
 .so-card{border:2px solid #e3e8f0;border-radius:16px;padding:12px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;gap:10px;align-items:center}.so-card:hover{border-color:#8ecae6}
 .so-card i{font-style:normal;font-size:1.8rem}.so-card b{display:block;font-size:1.05rem}.so-card small{color:#5b6672;line-height:1.5;display:block}.so-card.ok{background:#f1fbf1;border-color:#a5d6a7}.so-card.big{border-color:#ffc83d;background:#fffaf0}
@@ -83,11 +82,11 @@
   function homeHtml() {
     const m = data(), n = LES.filter(l => m.done[l.id]).length;
     return `<div class="card-box so-root">${top('📦 柱體、錐體和球（約 5 年級）', '回數學教室')}
-      <p class="section-sub">每個形體都可以<b>轉一轉、拉近看、打開、摺回去</b>。照順序一課一課做，做完就去闖關！</p>
+      <p class="section-sub">每個形體都可以<b>轉一轉、拉近看、打開、摺回去</b>。照順序一課一課做，做完就去闖關！<br><small>依照教育部數學課綱（S-5-6、S-5-7）設計，用哪個版本的課本都適合。</small></p>
       <div class="so-cards"><button class="so-card big" data-go="lab"><i>🔬</i><span><b>展開圖實驗室</b><small>想玩哪個形體就玩哪個：展開、縮合、透視、找對面。老師上課示範也很好用。</small></span></button>
       <button class="so-card big" data-go="chal"><i>🏆</i><span><b>闖關挑戰</b><small>${CH.length} 個關卡，每次題目都不一樣。已過 ${CH.filter(c => m.star[c[0]]).length}／${CH.length} 關</small></span></button></div>
       <div class="so-q" style="margin:0"><b>📘 一步一步學</b>（完成 ${n}／${LES.length} 課）</div>
-      ${SEC.map(([s, t, d]) => { const L = LES.filter(l => l.sec === s); return `<details class="so-sec" data-s="${s}"${lastG === s ? ' open' : ''}><summary>${t}<small>${d}　${L.filter(l => m.done[l.id]).length}／${L.length}</small></summary><div class="so-cards">${L.map(l => `<button class="so-card${m.done[l.id] ? ' ok' : ''}" data-l="${l.id}"><i>${l.icon}</i><span><b>${l.name}</b><small>課本 ${l.pg}<br>${m.star[l.id] ? '⭐ 拿到了' : m.done[l.id] ? '做過了，再練可以拿 ⭐' : '還沒做'}</small></span></button>`).join('')}</div></details>`; }).join('')}</div>`;
+      ${SEC.map(([s, t, d]) => { const L = LES.filter(l => l.sec === s); return `<details class="so-sec" data-s="${s}"${lastG === s ? ' open' : ''}><summary>${t}<small>${d}　${L.filter(l => m.done[l.id]).length}／${L.length}</small></summary><div class="so-cards">${L.map(l => `<button class="so-card${m.done[l.id] ? ' ok' : ''}" data-l="${l.id}"><i>${l.icon}</i><span><b>${l.name}</b><small>${m.star[l.id] ? '⭐ 拿到了' : m.done[l.id] ? '做過了，再練可以拿 ⭐' : '還沒做'}</small></span></button>`).join('')}</div></details>`; }).join('')}</div>`;
   }
   function chalHtml() { const m = data(), d = today(); return `<div class="card-box so-root">${top('🏆 闖關挑戰', '回單元')}<p class="section-sub">每關 ${QN} 題，答對 ${PASS} 題以上就過關。每一關第一次過關有 1 顆 ⭐；以後每天第一次過關也有 1 顆 ⭐${d.gs ? '（今天拿過了）' : ''}。沒有限時，慢慢想！</p><div class="so-cards">${CH.map(c => `<button class="so-card${m.star[c[0]] ? ' ok' : ''}" data-c="${c[0]}"><i>${c[1]}</i><span><b>${c[2]}</b><small>${c[3]}<br>${m.best[c[0]] != null ? `最佳 ${m.best[c[0]]}／${QN}` : '還沒挑戰'}</small></span></button>`).join('')}</div></div>`; }
 
@@ -255,7 +254,7 @@
 
   // ══════════════════════ 一課（或一關）的流程 ══════════════════════
   function start(list, meta) { endView(); run = Object.assign({ list, i: 0, res: list.map(() => null), wrong: 0 }, meta); view = 'run'; render(); }
-  const runHtml = () => `<div class="card-box so-root"><div class="so-top so-play"><button class="btn btn-soft" id="soBack">← ${run.chal ? '回闖關' : '回單元'}</button><h3>${run.icon} ${run.name}</h3>${run.pg ? `<span class="so-pg">課本 ${run.pg}</span>` : ''}</div><div class="so-split" id="soSplit"><div id="soL">${viewHtml()}</div><div class="so-step" id="soStep"></div></div></div>`;
+  const runHtml = () => `<div class="card-box so-root"><div class="so-top so-play"><button class="btn btn-soft" id="soBack">← ${run.chal ? '回闖關' : '回單元'}</button><h3>${run.icon} ${run.name}</h3></div><div class="so-split" id="soSplit"><div id="soL">${viewHtml()}</div><div class="so-step" id="soStep"></div></div></div>`;
   const FLAT = ['sort', 'match', 'table', 'spot'];
   // 這一步要不要顯示 3D：自己有場景，或沿用上一步的
   function needs3d() { const s = run.list[run.i]; if (s.sc || s.k === 'fold') return true; if (s.pic || s.noV || FLAT.includes(s.k)) return false; return !!V; }
@@ -384,7 +383,7 @@
   }
 
   // ══════════════════════ 換頁 ══════════════════════
-  const startLesson = id => { const l = LBY[id]; lastG = l.sec; start(l.steps(), { les: l, name: l.name, icon: l.icon, pg: l.pg }); };
+  const startLesson = id => { const l = LBY[id]; lastG = l.sec; start(l.steps(), { les: l, name: l.name, icon: l.icon }); };
   const startChal = id => { const c = CH.find(x => x[0] === id); start(Array.from({ length: QN }, () => GQ[id]()), { chal: c, name: c[2], icon: c[1] }); };
   function render() {
     if (!pane) return; endView(); pane.innerHTML = view === 'home' ? homeHtml() : view === 'chal' ? chalHtml() : view === 'lab' ? labHtml() : view === 'done' ? doneHtml() : runHtml();
