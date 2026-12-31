@@ -999,7 +999,7 @@
   }
 
   // v3.164.1（學生回報）：小藍龍頭和身體連在一起，脖子的飾品原本會蓋住嘴巴，要往下移到下巴下面
-  const NECK_AT = { '小藍龍': [14, 31] };
+  const NECK_AT = { '小藍龍': [14, 31], '試管三兄弟': [-34, 12], '書帽小子': [11, 13] };
   // 頭頂、眼睛、脖子在畫面上的位置（給 2D 裝飾 PuppyWear.draw 用）
   function wearAnchor(m, info, view) {
     const Q = info.Q, G = info.G;
