@@ -1276,7 +1276,7 @@
   function fairTile() {
     if (!site) return '';
     css(); const no = fairLocked();
-    return `<button type="button" class="pz-hub-btn ${no ? 'pz-hub-lock' : 'pz-fair'}" data-fair="1"><span class="pz-hub-ico">${no ? '🔒' : '🎡'}</span><b>汪汪遊樂場</b><small>${no || '9 種設施，自己玩、約同學都可以'}</small></button>`;
+    return `<button type="button" class="pz-hub-btn ${no ? 'pz-hub-lock' : 'pz-fair'}" data-fair="1"><span class="pz-hub-ico">${no ? '🔒' : '🎡'}</span><b>汪汪遊樂場</b><small>${no || '13 種設施，自己玩、約同學都可以'}</small></button>`;
   }
   let fairBusy = false;
   async function openFair(btn) {
