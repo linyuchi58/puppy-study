@@ -1,7 +1,7 @@
 // 《汪汪小精靈 學習小伙伴》📊 學習分析（老師專用，v3.76.0；老師 12-19 要求）
 // ・網頁本身沒有任何學生資料：用「老師蓋章」存在這台的信箱＋金鑰（teacher.html 驗證過）向雲端要。
 //   雲端只給「設定」工作表 B3 管理者、B4 列出的老師（Code.gs anAllowed_）。
-// ・雲端每小時整理一次（Code.gs anHourly）；這頁只是把整理好的結果畫出來，打開不會讓試算表重新讀全部存檔。
+// ・雲端每天 12:10、17:30、19:00、21:00 整理（Code.gs 第 21 版 AN_SLOTS；更舊的雲端是每小時）；這頁只是把整理好的結果畫出來，打開不會讓試算表重新讀全部存檔。
 // ・關卡名稱來自 stats_catalog.js（tools/make_stats_catalog.py 產生）；不認得的代號放在「其他」。
 // ・v3.110.2：剛部署新版雲端時，打開會自動重新整理一次（不然會看到舊版整理的結果）。
 // ・v3.110.0：小畫家成績依序列出最近一次、前一次……的分數和日期時間、進步、🏆 多練習排行、鼓勵標章（雲端第 14 版）。
@@ -69,15 +69,16 @@
   function show(html) { $('app').innerHTML = html; }
   function topMsg(html) { $('top').innerHTML = html; }
 
+  const autoTxt = () => RES && RES.slots ? '每天 ' + RES.slots.join('、') + ' ' : '每小時';   // v3.167.0：雲端第 21 版起一天 4 次
   function header(res, hourly) {
     return `<div class="card noprint"><div class="row">
       <span>🕐 最後整理：<b>${esc(res.at)}</b>（台灣時間）</span>
-      <span class="tag ${hourly ? 'green' : hourly === false ? 'orange' : 'gray'}">${hourly ? '✅ 每小時自動更新中' : hourly === false ? '⚠️ 還沒設定每小時自動更新' : '每小時自動更新：不確定'}</span>
+      <span class="tag ${hourly ? 'green' : hourly === false ? 'orange' : 'gray'}">${hourly ? '✅ ' + autoTxt() + '自動更新' : hourly === false ? '⚠️ 還沒設定自動更新' : '自動更新：不確定'}</span>
       <button id="stRun">🔄 立刻更新</button><button id="stCsv">⬇️ 下載學生名單（Excel 可開）</button>${RES.url ? `<button id="stSheet">📊 開啟 Google 試算表</button>` : ''}<button onclick="print()">🖨️ 列印</button>
-    </div>${hourly === false ? '<p class="note">要每小時自動更新：在 Apps Script 編輯器上方選 <b>setupAnalysis</b>，按「執行」一次（第一次會要求授權）。沒設定也可以按「立刻更新」。</p>' : ''}
-    ${res.left ? `<p class="note">這次還有 ${res.left} 位學生沒整理完（一次最多 150 位），下一小時會接著整理。</p>` : ''}
+    </div>${hourly === false ? '<p class="note">要自動更新：在 Apps Script 編輯器上方選 <b>setupAnalysis</b>，按「執行」一次（第一次會要求授權）。沒設定也可以按「立刻更新」。</p>' : ''}
+    ${res.left ? `<p class="note">這次還有 ${res.left} 位學生沒整理完，下一次更新會接著整理。</p>` : ''}
     <p class="note">資料只包含<b>有登入雲端（同步碼、信箱、Google）</b>的學生；只在自己平板玩、沒登入的學生雲端看不到（<b>檢定例外</b>：小畫家、Scratch 檢定、閱讀評量沒登入也收得到成績）。</p></div>
-    <div class="tabs noprint">${[['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績'], ['scr', '⑥ 🧩 Scratch 成績'], ['restore', '⑦ 🕘 還原學生進度'], ['hot', '⑧ 🔥 近七天熱衷排行'], ['read', '⑨ 📖 閱讀評量']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
+    <div class="tabs noprint">${[['day', '🕐 最近 24 小時'], ['overview', '① 總覽：受歡迎／待改善'], ['tasks', '② 各任務完成人次'], ['students', `③ 學生名單（${res.stu.length}）`], ['levels', '④ 遊樂場要加關卡嗎'], ['paint', '⑤ 🎨 小畫家成績'], ['scr', '⑥ 🧩 Scratch 成績'], ['restore', '⑦ 🕘 還原學生進度'], ['hot', '⑧ 🔥 近七天熱衷排行'], ['read', '⑨ 📖 閱讀評量']].map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
   }
 
   // ① 總覽
@@ -392,7 +393,7 @@
     const impTxt = v => v === '' || v == null ? '—' : v > 0 ? `<b class="up">+${v}</b>` : v < 0 ? `<span class="down">${v}</span>` : '0';
     return `<div class="card"><h2>🎨 小畫家能力檢定成績</h2>
       <div class="row noprint"><button id="stPcCsv">⬇️ 下載小畫家成績（Excel 可開）</button><button id="stPqCsv">⬇️ 下載題目分析</button>${RES.url ? '<button id="stSheet2">📊 開啟 Google 試算表</button>' : ''}</div>
-      <p class="note">Google 試算表裡也有一樣的資料（每小時自動更新）：「小畫家檢定成績」（<b>每考一次一列</b>，照班級座號、日期時間由近到遠排，班級座號下一欄是註冊信箱）「小畫家題目分析」「小畫家闖關進度」（練習量、進步、鼓勵標章）3 個分頁。老師對照上課時間，自己挑要記哪一次；同一個帳號填過別的班級座號會標「⚠️」。格子顏色：<span class="qf">　滿分　</span> <span class="qp">　部分分　</span> <span class="q0">　0 分　</span>。</p>
+      <p class="note">Google 試算表裡也有一樣的資料（自動更新）：「小畫家檢定成績」（<b>每考一次一列</b>，照班級座號、日期時間由近到遠排，班級座號下一欄是註冊信箱）「小畫家題目分析」「小畫家闖關進度」（練習量、進步、鼓勵標章）3 個分頁。老師對照上課時間，自己挑要記哪一次；同一個帳號填過別的班級座號會標「⚠️」。格子顏色：<span class="qf">　滿分　</span> <span class="qp">　部分分　</span> <span class="q0">　0 分　</span>。</p>
       ${!nw ? `<p class="msg info">這份成績是 ${esc(String(res.at || '').slice(5, 16))} 用舊版雲端程式整理的，還沒有「每考一次一列」和填錯座號的提醒。<br>請按上面的「🔄 立刻更新」重新整理一次（剛整理過要等 5 分鐘）。如果更新後還看到這段，代表 Apps Script 還沒部署 <b>雲端同步/Code.gs（第 15 版）</b>：打開部署網址要看到 <code>"v":15</code>。</p>` : ''}
       ${guests ? `<p>沒登入就考的學生 <b>${guests}</b> 位（列在下面的每次成績裡）。</p>` : ''}${tested.length ? `<p>${guests ? '有登入、' : ''}考過的學生 <b>${tested.length}</b> 位，最近一次平均 <b>${avg}</b> 分。${tested.length > withQ.length ? `<span class="small">（有 ${tested.length - withQ.length} 位最近一次是舊版紀錄，沒有每一題的分數）</span>` : ''}</p>` : guests ? '' : '<p class="msg info">還沒有學生考過小畫家能力檢定。</p>'}</div>
       ${withQ.length || guests ? `<div class="card"><h2>🧗 哪一題最多人卡住（最近一次）</h2><p class="note">拿滿分比例低的排在上面。「沒拿到分的學生」可以直接找來個別指導。</p>
@@ -528,7 +529,7 @@
     return `<div class="card"><h2>🔥 近七天最熱衷的前 30 名（${md(H.from)}～${md(H.to)}）</h2>
       <p class="note">這七天有使用的學生一共 <b>${H.n}</b> 位。只算<b>這七天內增加的</b>，不看累積總數，所以新學生和老學生一樣公平。<b>名單是學生個資，請不要截圖外流。</b></p>
       <div class="row noprint"><button id="hotCsv" ${H.list.length ? '' : 'disabled'}>⬇️ 下載排行（Excel 可開）</button><button id="hotMail" ${H.list.length ? '' : 'disabled'}>📋 複製這些信箱</button></div>
-      ${H.left ? `<p class="note">⚠️ 還有 ${H.left} 位學生的星星沒算完，下一小時會接著算，名次可能會變。</p>` : ''}
+      ${H.left ? `<p class="note">⚠️ 還有 ${H.left} 位學生的星星沒算完，下一次更新會接著算，名次可能會變。</p>` : ''}
       <div class="tablewrap"><table><tr><th class="n">名次</th><th>信箱</th><th>年班座號</th><th class="n">熱衷分數</th><th class="n">用了幾天</th><th class="n">經驗值</th><th class="n">星星</th><th class="n">登入次數（參考）</th><th>最常做的</th></tr>
       ${H.list.map(x => `<tr><td class="n"><b>${x.no}</b></td><td>${esc(x.em)}</td><td>${esc(x.who)}</td><td class="n main"><b>${x.sc.toFixed(1)}</b><div class="small">${x.p[0]}＋${x.p[1]}＋${x.p[2]}</div></td><td class="n">${x.d} 天</td><td class="n">+${x.xp}</td><td class="n">+${x.st}${x.ap ? `<div class="small">※ 從 ${md(x.ap)} 起</div>` : ''}</td><td class="n">${x.lg}</td><td>${esc(favTxt(x))}</td></tr>`).join('') || '<tr><td colspan="9">這七天還沒有人使用</td></tr>'}</table></div>
       ${approx ? '<p class="note">※ 這位學生沒有七天以前的備份，星星只能從那一天開始算，實際可能更多。每天有備份以後就會準。</p>' : ''}
@@ -543,10 +544,45 @@
       H.list.map(x => [x.no, x.em, x.who, x.sc, x.d, x.xp, x.st, x.lg, x.p[0], x.p[1], x.p[2], x.last, favTxt(x), x.ap ? '星星從 ' + x.ap + ' 起算' : '']));
   }
 
+  // 🕐 最近 24 小時（v3.167.0，老師 2027-01-01；雲端第 21 版 dayRank_ 算好的 res.day）
+  let dayIt = -1;            // 只看玩過哪個項目的學生（-1＝全部）
+  const dayT = m => { const d = new Date((m + 480) * 60000), z = x => String(x).padStart(2, '0'); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };   // 臺灣時間
+  const dayName = (D, i) => D.items[i].replace('／', ' › ');
+  function day(res) {
+    const D = res.day;
+    if (!D || !D.list) return `<div class="card"><h2>🕐 最近 24 小時</h2><p class="note">⚠️ 還沒有資料。請先按上面的「🔄 立刻更新」。${D && D.err ? '雲端這次沒有算成功：' + esc(D.err) : '還是沒有的話，表示雲端程式是舊版，要把第 21 版的 Code.gs 貼到 Apps Script 並部署新版本。'}</p></div>`;
+    if (!D.items[dayIt]) dayIt = -1;
+    const pop = D.sum.map((x, i) => ({ i, n: x[0], c: x[1], s: x[2] })).sort((a, b) => b.n - a.n || b.c - a.c || b.s - a.s), max = pop.length ? pop[0].n : 0;
+    const who = dayIt < 0 ? D.list : D.list.filter(x => x.it.some(q => q[0] === dayIt)), free = D.list.filter(x => x.f > 0).length;
+    const sum = k => D.list.reduce((a, x) => a + x[k], 0);
+    return `<div class="card"><h2>🕐 最近 24 小時拿到星星的學生</h2>
+      <p class="note">${dayT(D.t - 1440)}～${dayT(D.t)}（臺灣時間）。${autoTxt()}更新，想看最新的請按「🔄 立刻更新」（更新時學生存進度會變慢，上課中請少按）。<b>名單是學生個資，請不要截圖外流。</b></p>
+      <div class="kpis"><div class="kpi"><b>${D.n}</b><span>位學生拿到星星</span></div><div class="kpi"><b>${free}</b><span>位在課外時間自己來</span></div><div class="kpi"><b>${D.items.length}</b><span>種項目有人玩</span></div><div class="kpi"><b>${sum('st')}</b><span>顆星星</span></div></div></div>
+    <div class="card"><h2>🔥 最受歡迎的項目</h2><p class="note">照人數排，人數一樣再看次數。按「看是誰」，下面只列玩過這一項的學生。</p>
+      <div class="tablewrap" style="max-height:420px"><table><tr><th class="n">名次</th><th>項目</th><th class="n">幾位學生</th><th style="width:22%"></th><th class="n">拿星星幾次</th><th class="n">星星</th><th class="noprint"></th></tr>
+      ${pop.map((x, k) => `<tr><td class="n">${k + 1}</td><td><b>${esc(dayName(D, x.i))}</b></td><td class="n">${x.n}</td><td>${bar(x.n, max)}</td><td class="n">${x.c}</td><td class="n">${x.s}</td><td class="noprint"><button class="vb" style="margin:0" data-dayit="${x.i}">${dayIt === x.i ? '✕ 取消' : '看是誰'}</button></td></tr>`).join('') || '<tr><td colspan="7">這 24 小時還沒有人拿到星星</td></tr>'}</table></div></div>
+    <div class="card" id="dayWho" style="scroll-margin-top:150px"><h2>👦👧 ${dayIt < 0 ? '哪些學生來玩' : `玩過「${esc(dayName(D, dayIt))}」的學生`}（${who.length} 位）</h2>
+      <p class="note">越主動的排越前面：先看「課外自己來」幾次，再看一共進來幾次、拿星星幾次。</p>
+      <div class="row noprint"><button id="dayCsv" ${D.list.length ? '' : 'disabled'}>⬇️ 下載名單（Excel 可開）</button>${dayIt < 0 ? '' : '<button id="dayAll">看全部學生</button>'}</div>
+      <div class="tablewrap"><table><tr><th>信箱</th><th>年班座號</th><th class="n">課外自己來</th><th class="n">一共進來</th><th class="n">星星</th><th>玩了哪些（拿星星幾次）</th><th>最後一次</th><th class="n">這 7 天用了</th></tr>
+      ${who.map(x => `<tr><td>${esc(x.em)}</td><td>${esc(x.who)}</td><td class="n main"><b>${x.f}</b> 次</td><td class="n">${x.v} 次</td><td class="n">${x.st}</td><td>${x.it.map(q => `${q[0] === dayIt ? '<b>' : ''}${esc(dayName(D, q[0]))} ×${q[1]}${q[0] === dayIt ? '</b>' : ''}`).join('、')}</td><td style="white-space:nowrap">${dayT(x.t1)}</td><td class="n">${x.d7} 天${x.d7 >= 5 ? '<div><span class="tag green">常客</span></div>' : ''}</td></tr>`).join('') || '<tr><td colspan="8">這 24 小時還沒有人拿到星星</td></tr>'}</table></div>
+      ${D.n > D.list.length ? `<p class="note">只列出前 ${D.list.length} 位。</p>` : ''}
+      <h3>這些數字怎麼來的</h3>
+      <ul class="note"><li><b>進來幾次</b>：拿星星的時間隔 30 分鐘以上，就算另外一次。進來了但沒拿到星星，看不到。</li>
+        <li><b>課外自己來</b>：平日早上 8 點以前、下午 4 點以後，或星期六、日。系統不知道國定假日和補課日，那幾天請自己判斷；也分不出是不是回家作業。</li>
+        <li><b>常客</b>：這 7 天裡有 5 天以上在用。想看一整週的排名，請看「⑧ 近七天熱衷排行」。</li>
+        <li>沒有登入的學生、還沒同步到雲端的進度看不到；用星星買東西、陪夥伴玩不算。${D.ex ? `另有 ${D.ex} 個老師或展示帳號沒有列進來。` : ''}</li></ul></div>`;
+  }
+  function dayCsv(res) {
+    const D = res.day;
+    return saveCsv(`最近24小時_${dayT(D.t).replace(/[/:]/g, '').replace(' ', '_')}.csv`, ['信箱', '年班座號', '課外自己來幾次', '一共進來幾次', '星星', '拿星星幾次', '玩了哪些', '第一次', '最後一次', '這7天用了幾天'],
+      D.list.map(x => [x.em, x.who, x.f, x.v, x.st, x.c, x.it.map(q => D.items[q[0]] + '×' + q[1]).join('、'), dayT(x.t0), dayT(x.t1), x.d7]));
+  }
+
   function render() {
     if (!RES) return;
     const res = RES.res;
-    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'read' ? readTab(res) : tab === 'paint' ? paint(res) : tab === 'scr' ? scr(res) : tab === 'restore' ? restore() : tab === 'hot' ? hot(res) : overview(res);
+    const body = tab === 'tasks' ? tasks(res) : tab === 'students' ? students(res) : tab === 'levels' ? levels(res) : tab === 'read' ? readTab(res) : tab === 'paint' ? paint(res) : tab === 'scr' ? scr(res) : tab === 'restore' ? restore() : tab === 'hot' ? hot(res) : tab === 'day' ? day(res) : overview(res);
     show(header(res, RES.hourly) + `<div class="pane">${body}</div>`);
     document.querySelectorAll('[data-rdf]').forEach(b => b.onclick = () => { rdF = +b.dataset.rdf; render(); });
     if ($('rdCls')) { $('rdCls').onchange = () => { rdCls = $('rdCls').value; render(); }; $('rdCsv1').onclick = () => readCsv(res); $('rdCsv2').onclick = () => readCsv(res, 'q'); }
@@ -560,6 +596,9 @@
     const sc = $('scCls'); if (sc) { sc.onchange = () => { scrCls = sc.value; render(); }; $('scCsvD').onclick = () => scrCsv(res, 'd'); $('scCsvS').onclick = () => scrCsv(res, 's'); }
     const pc = $('stPcCsv'); if (pc) pc.onclick = () => paintCsv(res, 's');
     const pq = $('stPqCsv'); if (pq) pq.onclick = () => paintCsv(res, 'q');
+    document.querySelectorAll('[data-dayit]').forEach(b => b.onclick = () => { dayIt = dayIt === +b.dataset.dayit ? -1 : +b.dataset.dayit; render(); const w = $('dayWho'); if (w && dayIt >= 0) w.scrollIntoView({ block: 'start' }); });
+    const da = $('dayAll'); if (da) da.onclick = () => { dayIt = -1; render(); };
+    const dc = $('dayCsv'); if (dc) dc.onclick = () => dayCsv(res);
     const hc = $('hotCsv'); if (hc) hc.onclick = () => hotCsv(res);
     const hm = $('hotMail'); if (hm) hm.onclick = async () => { const t = res.hot.list.map(x => x.em).join('\n'); try { await navigator.clipboard.writeText(t); hm.textContent = '✅ 複製好了'; } catch (e) { window.prompt('請按 Ctrl＋C 複製：', t.replace(/\n/g, ', ')); } };
     const sb = $('stSug'); if (sb) sb.onclick = async () => { const t = sugText(res); try { await navigator.clipboard.writeText(t); sb.textContent = '✅ 複製好了，貼給 Claude 吧'; } catch (e) { window.prompt('請按 Ctrl＋C 複製：', t); } };
@@ -575,13 +614,13 @@
   };
   // v3.110.2：剛換新版雲端時，存著的還是舊程式整理的結果 → 打開這頁就自動重新整理一次（只試一次）。v3.111.0 起看 res.paint.att（第 15 版才有）
   let autoTried = false;
-  // （雲端第 17 版起另有 res.hot：每小時整理會自動算，或按「立刻更新」）
+  // （雲端第 17 版起另有 res.hot：自動整理時會算，或按「立刻更新」）
   function needsRefresh(res) { return !!(res && res.paint && !res.paint.att); }
   async function runNow() {
     const b = $('stRun'); if (b) { b.disabled = true; b.textContent = '整理中…（可能要 1 分鐘）'; }
     try {
       const r = await post('anRun');
-      if (r.ok) { RES = { res: r.res, hourly: r.hourly, url: r.url || '' }; topMsg(`<div class="msg ok">✅ 更新好了：這次整理了 ${r.res.done} 位有變動的學生。</div>`); render(); }
+      if (r.ok) { RES = { res: r.res, hourly: r.hourly, slots: r.slots, url: r.url || '' }; topMsg(`<div class="msg ok">✅ 更新好了：這次整理了 ${r.res.done} 位有變動的學生。</div>`); render(); }
       else { topMsg(`<div class="msg bad">${ERR[r.err] || '雲端暫時不能用，請再按一次。'}${r.wait ? `（約 ${Math.ceil(r.wait / 60)} 分鐘後）` : ''}</div>`); if (b) { b.disabled = false; b.textContent = '🔄 立刻更新'; } }
     } catch (e) { topMsg('<div class="msg bad">📶 連不上雲端，請確認網路後再按一次。</div>'); if (b) { b.disabled = false; b.textContent = '🔄 立刻更新'; } }
   }
@@ -593,11 +632,11 @@
       const r = await post('anGet');
       if (!r.ok) { topMsg(`<div class="msg bad">${ERR[r.err] || '雲端暫時不能用，請重新整理這一頁。'}</div>`); return; }
       if (r.empty) {
-        topMsg('<div class="msg info">雲端還沒整理過。按下面的按鈕整理第一次（學生多的話要等 1 分鐘左右）；之後在 Apps Script 執行一次 <b>setupAnalysis</b>，就會每小時自動更新。</div>');
+        topMsg('<div class="msg info">雲端還沒整理過。按下面的按鈕整理第一次（學生多的話要等 1 分鐘左右）；之後在 Apps Script 執行一次 <b>setupAnalysis</b>，就會自動更新。</div>');
         show('<div class="card"><button class="main" id="stRun">📊 整理第一次</button></div>'); $('stRun').onclick = runNow; return;
       }
       topMsg('');
-      RES = { res: r.res, hourly: r.hourly, url: r.url || '' };
+      RES = { res: r.res, hourly: r.hourly, slots: r.slots, url: r.url || '' };
       render();
       if (needsRefresh(r.res) && !autoTried) { autoTried = true; topMsg('<div class="msg info">雲端程式更新過了，正在用新版重新整理成績…（可能要 1 分鐘）</div>'); runNow(); }
     } catch (e) { topMsg('<div class="msg bad">📶 連不上雲端，請確認網路後重新整理這一頁。</div>'); }
@@ -632,7 +671,7 @@
     ok(/這 3 天最受歡迎/.test(h1) && h1.indexOf('益智挑戰／') < h1.indexOf('英語闖關</b> — 2 人') && h1.includes(esc(pz0.name)), '總覽：3 天內最受歡迎的功能、遊戲');
     ok(/建議加提示的關卡/.test(h1) && new RegExp('建議</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[2][1])).test(h1) && new RegExp('觀察中</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[0][1])).test(h1) && new RegExp('觀察中</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[1][1])).test(h1) && $('stSug'), '總覽：建議加提示（5 人努力卡關→建議；4 人、1 人→觀察中），有複製給 Claude 的按鈕');
     ok(/努力卡關 5 人/.test(sugText(fake)) && !sugText(fake).includes(pz0.levels[1][1] + '」') && !sugText(fake).includes(pz0.levels[0][1] + '」'), '複製給 Claude 的文字：只列建議的關卡');
-    ok(/還沒設定每小時自動更新/.test(h1) && /setupAnalysis/.test(h1), '沒設定觸發器：提醒老師執行 setupAnalysis');
+    ok(/還沒設定自動更新/.test(h1) && /setupAnalysis/.test(h1), '沒設定觸發器：提醒老師執行 setupAnalysis');
     tab = 'tasks'; render();
     const h2 = $('app').innerHTML;
     ok(h2.includes(esc(pz0.name)) && h2.includes('20') && /其他（新代號）/.test(h2), '各任務：用名稱顯示，新代號放「其他」');
@@ -698,6 +737,24 @@
         const c4 = scrCsv(fake, 'd'); scrCls = ''; const c5 = scrCsv(fake, 's'); ok(c4.length === 3 && /"待加強","精熟","待加強","精熟","舞台（第 1 章）"/.test(c4[2]) && c5.length === 5 && /192\.168\.1\.10/.test(c5[2]), 'Scratch：下載學習診斷、每次成績'); delete fake.scr;
       }
       delete fake.paint; RES.url = '';
+    }
+    { // 最近 24 小時（v3.167.0）
+      tab = 'day'; render();
+      ok(/第 21 版/.test($('app').innerHTML) && !$('dayCsv'), '最近 24 小時：雲端還沒第 21 版 → 說明要怎麼做');
+      ok(/每小時/.test(autoTxt()), '舊版雲端：寫每小時'); RES.slots = ['12:10', '21:00']; ok(autoTxt() === '每天 12:10、21:00 ', '第 21 版雲端：寫更新的時間'); delete RES.slots;
+      const t = Date.UTC(2027, 0, 1, 2, 30) / 60000;   // 臺灣 1/1 10:30
+      fake.day = { v: 1, t, n: 2, ex: 1, items: ['益智挑戰／數獨', '國語教室／<i>成語'], sum: [[1, 9, 9], [2, 3, 5]],
+        list: [{ em: 'a@x.tw', who: '4-3-12', st: 12, c: 11, v: 3, f: 2, t0: t - 900, t1: t - 30, d7: 6, it: [[0, 9, 9], [1, 2, 3]] }, { em: '<b>@x.tw', who: '', st: 2, c: 1, v: 1, f: 0, t0: t - 60, t1: t - 60, d7: 1, it: [[1, 1, 2]] }] };
+      render();
+      const h = $('app').innerHTML, c = dayCsv(fake);
+      ok(h.includes('12/31 10:30～1/1 10:30') && h.indexOf('國語教室 › &lt;i&gt;成語') < h.indexOf('益智挑戰 › 數獨') && h.includes('&lt;b&gt;@x.tw') && (h.match(/常客<\/span>/g) || []).length === 1, '最近 24 小時：時間範圍、項目照人數排、學生、常客');
+      document.querySelector('[data-dayit="0"]').click();
+      const a = $('dayWho').innerHTML; $('dayAll').click();
+      ok(a.includes('a@x.tw') && !a.includes('&lt;b&gt;@x.tw') && $('dayWho').innerHTML.includes('&lt;b&gt;@x.tw'), '最近 24 小時：看是誰玩過這一項、回到全部');
+      ok(c.length === 3 && c[1].startsWith('"a@x.tw","4-3-12","2","3","12","11","益智挑戰／數獨×9、國語教室／<i>成語×2"'), '最近 24 小時：下載');
+      fake.day = { v: 1, t, n: 0, ex: 0, items: [], sum: [], list: [] }; render();
+      ok(/還沒有人拿到星星/.test($('app').innerHTML) && $('dayCsv').disabled, '最近 24 小時：沒有人也不會壞');
+      delete fake.day;
     }
     { // 近七天熱衷排行
       tab = 'hot'; render();
