@@ -1,5 +1,6 @@
 // 《汪汪小精靈 學習小伙伴》🎡 來去遊樂場（v3.166.0，老師 2027-01-01）
-// 從「寵物作客」第一個畫面進來（visit.js 的 data-v="fair"），按了才下載這個檔。純粹好玩：不給星星、不算作客的時間，每天 TICKETS 張票。
+// v3.169.0（老師 2027-01-01）：從「益智挑戰」第一個按鈕進來（visit.js 的 openFair），按了才下載這個檔。先到大門口的購票處選和誰去（汪汪、掃同學的 QR、輸入 5 碼），進去以後玩伴不會變。
+//   時間＝益智挑戰的每日時間（playtime.js spend），只算設施開始到結束；中途用完也玩到結束，超過的不扣。不限張數。純粹好玩：不給星星、不算作客的時間，每天 TICKETS 張票。
 // 一定有伴：預設和汪汪一起去，也可以換成自己的其他夥伴，或今天來作客過的同學寵物（state.fair.pals，只有寵物的樣子，沒有名字和照片）。
 // v3.168.0 再加六種（老師 2027-01-01）：🗼 自由落體（看準煞車）、👻 爆笑鬼屋（手電筒照鬼）、🛶 激流獨木舟（左右閃）、☕ 咖啡杯（一直按）、🔨 打地鼠、🎡 摩天輪（點天空放煙火）。對話不要出現內褲之類的梗（老師 2027-01-01）。
 // 一開始的三種：🎢 雲霄飛車（按「舉手尖叫」）、🏴‍☠️ 海盜船（按「再高一點」，最後可以翻一圈）、🚗 碰碰車（按住哪裡就開去哪裡，方向鍵也可以）。
@@ -8,7 +9,7 @@
 // 紀錄 state.fair = { d: 日期, n: 今天用掉幾張票, g: { 事件代號: 1 }, pals: [{ d, look }] }
 (function () {
   'use strict';
-  const W = 960, H = 540, TAU = Math.PI * 2, SIN = Math.sin, COS = Math.cos, TICKETS = 5;
+  const W = 960, H = 540, TAU = Math.PI * 2, SIN = Math.sin, COS = Math.cos;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1), rnd = (a, b) => a + Math.random() * (b - a);
   const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, any = a => a[Math.floor(Math.random() * a.length)];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -33,6 +34,7 @@
     cup: { bpm: 168, lead: 'triangle', k: 'x.....x.....x...', s: '..x.x...x.x...x.', h: 'x.x.x.x.x.x.x.x.', b: [41, 0, 0, 0, 0, 0, 48, 0, 0, 0, 0, 0, 41, 0, 45, 0, 46, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 48, 0, 36, 0], l: [77, 0, 81, 0, 84, 0, 89, 0, 88, 0, 84, 0, 81, 0, 84, 0, 82, 0, 86, 0, 89, 0, 94, 0, 91, 0, 88, 0, 84, 0, 82, 0], p: [[53, 57, 60], [58, 62, 65]] },
     mole: { bpm: 150, lead: 'square', k: 'x...x...x...x.x.', s: '..x...x...x...xx', h: '................', b: [48, 0, 55, 0, 48, 0, 55, 0, 53, 0, 57, 0, 55, 0, 43, 0, 48, 0, 55, 0, 52, 0, 45, 0, 50, 0, 43, 0, 48, 0, 0, 0], l: [72, 72, 0, 76, 0, 79, 0, 76, 77, 77, 0, 81, 79, 0, 0, 0, 84, 84, 0, 79, 0, 76, 0, 73, 74, 0, 77, 74, 72, 0, 84, 0] },
     wheel: { bpm: 88, lead: 'sine', k: 'x.......x.......', s: '................', h: '....x.......x...', b: [48, 0, 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 0, 0, 0, 0], l: [76, 0, 79, 0, 84, 0, 83, 79, 76, 0, 72, 0, 76, 0, 0, 0, 77, 0, 81, 0, 84, 0, 88, 86, 83, 0, 79, 0, 74, 0, 0, 0], p: [[60, 64, 67], [57, 60, 65]] },
+    gate: { bpm: 132, lead: 'square', k: 'x...x...x...x...', s: '....x.......x.x.', h: 'x.x.x.x.x.x.x.x.', b: [48, 0, 43, 0, 48, 0, 43, 0, 53, 0, 48, 0, 53, 0, 48, 0, 55, 0, 50, 0, 55, 0, 50, 0, 48, 0, 43, 0, 48, 0, 0, 0], l: [79, 0, 79, 76, 72, 0, 76, 0, 81, 0, 81, 77, 72, 0, 77, 0, 83, 0, 83, 79, 74, 0, 79, 81, 84, 0, 79, 0, 84, 0, 0, 0], p: [[60, 64, 67], [60, 65, 69]] },
     photo: { bpm: 126, lead: 'triangle', k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', b: [48, 0, 48, 0, 52, 0, 55, 0, 53, 0, 53, 0, 55, 0, 43, 0, 48, 0, 48, 0, 52, 0, 55, 0, 53, 0, 55, 0, 48, 0, 0, 0], l: [72, 76, 79, 0, 84, 0, 79, 0, 81, 0, 77, 0, 79, 0, 0, 0, 72, 76, 79, 0, 88, 0, 84, 0, 83, 0, 86, 0, 84, 0, 0, 0] }
   };
   const snd = {
@@ -730,12 +732,53 @@
     { const k = (t * 0.16) % 1, x = 620 + k * 360, y = z => 250 + 90 * SIN((z - 620) * 0.022) + 20 * SIN(z * 0.05); [0, 26, 52].forEach((d, i) => { const q = x - d; if (q > 620) { c.fillStyle = ['#ffe45e', '#4fc3f0', '#ff5f6d'][i]; rr(c, q - 11, y(q) - 18, 22, 15, 5); c.fill(); } }); }
     c.fillStyle = '#3d7a52'; c.fillRect(0, 420, W, 120); c.fillStyle = '#e9c79a'; c.beginPath(); c.moveTo(380, 420); c.lineTo(580, 420); c.lineTo(760, H); c.lineTo(200, H); c.fill();
     // 大門
-    c.fillStyle = '#e0457b'; [330, 604].forEach(x => { rr(c, x, 200, 30, 224, 6); c.fill(); }); c.fillStyle = '#ffd23f'; rr(c, 300, 130, 364, 82, 24); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke(); word(c, '汪汪遊樂場', 482, 172, 44, '#b3225b'); for (let i = 0; i < 16; i++) { c.fillStyle = ['#fff', '#ff5fa2', '#1fb6e8'][(i + Math.floor(t * 4)) % 3]; c.beginPath(); c.arc(316 + i * 22.2, i % 2 ? 139 : 203, 4.5, 0, TAU); c.fill(); }
+    c.fillStyle = '#e0457b'; [330, 604].forEach(x => { rr(c, x, 200, 30, 224, 6); c.fill(); }); c.fillStyle = '#ffd23f'; rr(c, 300, 130, 364, 82, 24); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke(); word(c, '想玩哪一個？', 482, 172, 44, '#b3225b'); for (let i = 0; i < 16; i++) { c.fillStyle = ['#fff', '#ff5fa2', '#1fb6e8'][(i + Math.floor(t * 4)) % 3]; c.beginPath(); c.arc(316 + i * 22.2, i % 2 ? 139 : 203, 4.5, 0, TAU); c.fill(); }
     [[790, '#ff5f6d'], [70, '#4fb6f2']].forEach(([x, col]) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, 340); c.lineTo(x + 76, 396); c.lineTo(x - 76, 396); c.fill(); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : col; c.fillRect(x - 70 + i * 23.4, 396, 23.5, 56); } });
     [[300, 300, '🎈'], [668, 290, '🎈'], [876, 440, '🍿'], [60, 470, '🍦']].forEach(([x, y, ch], i) => em(c, ch, x, y + 6 * SIN(t * 2 + i), 46));
     c.fillStyle = 'rgba(40,20,10,.25)'; [380, 580].forEach(x => { c.beginPath(); c.ellipse(x, 506, 60, 10, 0, 0, TAU); c.fill(); });
     petDraw(c, F.me, 580, 504, 0, 1.08, -1); petDraw(c, F.pal, 380, 504, 0, 1.08, 1);
     if (F.line && F.lineT > 0) { const p = F.line[0], x = p === F.me ? 580 : 380; bubble(c, F.line[1], x + (p === F.me ? 40 : -40), 504 + p.top[1] * 1.08 - 34, p === F.me ? '#2fa86b' : '#f0883e'); }
+  }
+
+  // ════════ 🎪 大門口（v3.169.0，老師 2027-01-01：歡樂主題樂園的大門，有入口、購票處）════════
+  const GX = 440;   // 大門中間
+  const tower3 = (c, x, y, w, h, col, t, i) => {   // 糖果塔：條紋、尖屋頂、小旗子
+    c.fillStyle = '#fff'; c.fillRect(x - w / 2, y - h, w, h); c.save(); c.beginPath(); c.rect(x - w / 2, y - h, w, h); c.clip(); c.fillStyle = col; for (let k = -2; k < h / 26 + 2; k += 2) { c.beginPath(); c.moveTo(x - w / 2, y - k * 26); c.lineTo(x + w / 2, y - k * 26 - w * 0.7); c.lineTo(x + w / 2, y - k * 26 - w * 0.7 - 26); c.lineTo(x - w / 2, y - k * 26 - 26); c.fill(); } c.restore();
+    c.fillStyle = mixCol(col, -0.15); c.beginPath(); c.moveTo(x - w / 2 - 12, y - h); c.lineTo(x, y - h - w * 1.35); c.lineTo(x + w / 2 + 12, y - h); c.fill(); c.strokeStyle = '#8a5a34'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y - h - w * 1.35); c.lineTo(x, y - h - w * 1.35 - 34); c.stroke();
+    const f = 5 * SIN(t * 6 + i); c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(x, y - h - w * 1.35 - 34); c.quadraticCurveTo(x + 18, y - h - w * 1.35 - 34 + f, x + 36, y - h - w * 1.35 - 25); c.quadraticCurveTo(x + 18, y - h - w * 1.35 - 18 + f, x, y - h - w * 1.35 - 15); c.fill();
+  };
+  const flags = (c, x0, y0, x1, y1, sag, t) => { c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1); c.stroke(); const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 34); for (let i = 1; i < n; i++) { const k = i / n, x = mix(mix(x0, (x0 + x1) / 2, k), mix((x0 + x1) / 2, x1, k), k), m = (y0 + y1) / 2 + sag * 2, y = mix(mix(y0, m, k), mix(m, y1, k), k), q = 3 * SIN(t * 4 + i); c.fillStyle = ['#ff5f8a', '#ffd23f', '#4fc3f0', '#7bd66e', '#b07bf0'][i % 5]; c.beginPath(); c.moveTo(x - 11, y); c.lineTo(x + 11, y); c.lineTo(x + q, y + 24); c.fill(); } };
+  function gate(c, F, t) {
+    const inn = F.inT || 0, open = ease((inn - 0.9) * 1.6), walk = ease((inn - 1.3) / 1.7), sky = grad(c, 0, 430, '#38b6f1', '#a8e6ff', '#fff0c9'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(GX, 400); c.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + t * 0.05; c.beginPath(); c.moveTo(0, 0); c.lineTo(COS(a) * 900, SIN(a) * 900); c.lineTo(COS(a + 0.2) * 900, SIN(a + 0.2) * 900); c.fill(); } c.restore();
+    [[90, 80], [330, 44], [860, 66]].forEach(([x, y], i) => em(c, '☁️', (x + t * 5 + i * 9) % 1100 - 60, y, 84, 0.95));
+    // 遠處：摩天輪、雲霄飛車、城堡
+    const fx = 120, fy = 232, fr = 118; c.strokeStyle = '#fff'; c.lineWidth = 11; c.beginPath(); c.moveTo(fx - 62, 420); c.lineTo(fx, fy); c.lineTo(fx + 62, 420); c.stroke(); c.lineWidth = 6; c.beginPath(); c.arc(fx, fy, fr, 0, TAU); c.stroke(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t * 0.3, x = fx + COS(a) * fr, y = fy + SIN(a) * fr; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.beginPath(); c.moveTo(fx, fy); c.lineTo(x, y); c.stroke(); c.fillStyle = ['#ff5f8a', '#ffb52e', '#2fa9e0', '#54c46a', '#9a6cf0'][i % 5]; rr(c, x - 16, y, 32, 28, 9); c.fill(); c.fillStyle = '#fff6d8'; c.fillRect(x - 10, y + 6, 20, 9); }
+    const rail = x => 262 + 84 * SIN((x - 560) * 0.02 + 1) + 16 * SIN(x * 0.05); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 4; for (let x = 570; x < 980; x += 38) { c.beginPath(); c.moveTo(x, rail(x)); c.lineTo(x, 430); c.stroke(); } c.strokeStyle = '#ff4f7b'; c.lineWidth = 9; c.beginPath(); for (let x = 560; x <= 980; x += 8) c.lineTo(x, rail(x)); c.stroke(); { const x = 560 + ((t * 0.2) % 1) * 480; [0, 30, 60].forEach((d, i) => { const q = x - d; if (q > 560) { c.fillStyle = ['#ffd23f', '#2fa9e0', '#54c46a'][i]; rr(c, q - 13, rail(q) - 21, 26, 17, 6); c.fill(); } }); }
+    [[372, 92, 38, '#9a6cf0'], [508, 92, 38, '#2fa9e0'], [440, 150, 58, '#ff7ab0']].forEach(([x, h, w, col], i) => tower3(c, x, 400, w, h + 90, col, t, i));
+    c.fillStyle = '#58b368'; c.fillRect(0, 404, W, 140); c.fillStyle = '#6cc77b'; for (let i = 0; i < 12; i++) { c.beginPath(); c.ellipse(i * 90, 408, 62, 22, 0, 0, TAU); c.fill(); } c.fillStyle = '#ffe2b0'; c.beginPath(); c.moveTo(GX - 72, 404); c.lineTo(GX + 72, 404); c.lineTo(GX + 250, H); c.lineTo(GX - 250, H); c.fill(); c.strokeStyle = '#f3c988'; c.lineWidth = 3; for (let i = 1; i < 6; i++) { const y = 404 + i * i * 5.4; c.beginPath(); c.moveTo(GX - 72 - (y - 404) * 1.3, y); c.lineTo(GX + 72 + (y - 404) * 1.3, y); c.stroke(); }
+    for (let i = 0; i < 9; i++) em(c, ['🌷', '🌼', '🌸'][i % 3], [20, 60, 104, 150, 196, 700, 920, 940, 660][i], [500, 522, 498, 520, 506, 528, 500, 526, 512][i], 30);
+    for (let i = 0; i < 7; i++) { const k = (t * 0.06 + i * 0.143) % 1; em(c, '🎈', (i * 173 + 60) % W + 24 * SIN(t + i), 560 - k * 640, 40); }
+    // 往裡面走的兩隻（在大門後面）
+    const go = (p, x, side) => { const k = walk, y = mix(508, 420, k), s = mix(1.05, 0.5, k); c.globalAlpha = clamp((1 - k) * 6, 0, 1); petDraw(c, p, mix(x, GX + side * 26, k), y - Math.abs(SIN(inn * 11)) * 7 * (inn > 1.3 ? 1 : 0), 0, s, inn > 1.3 ? -side : side < 0 ? 1 : -1); c.globalAlpha = 1; };
+    const behind = walk > 0.72; if (behind && F.pal) { go(F.pal, 330, -1); go(F.me, 560, 1); }
+    // 大門：兩座塔、招牌、柵門
+    const G = 104; c.fillStyle = '#ffb52e'; [-1, 1].forEach(s => { c.save(); c.translate(GX + s * G, 300); c.scale(mix(1, 0.22, open), 1); for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? '#ffd23f' : '#ff9f2e'; rr(c, -s * (i * 20 + 16) - 7, 4 + 14 * SIN(i), 14, 128 - 14 * SIN(i), 7); c.fill(); } c.fillStyle = '#e0457b'; c.fillRect(s > 0 ? -104 : 0, 50, 104, 11); c.fillRect(s > 0 ? -104 : 0, 104, 104, 11); c.restore(); });
+    tower3(c, GX - G - 30, 436, 60, 190, '#ff4f7b', t, 3); tower3(c, GX + G + 30, 436, 60, 190, '#ff4f7b', t, 4);
+    flags(c, 0, 60, GX - 170, 120, 46, t); flags(c, GX + 170, 120, W, 40, 52, t);
+    c.fillStyle = '#7a2fb8'; c.beginPath(); c.moveTo(GX - 186, 250); c.quadraticCurveTo(GX, 96, GX + 186, 250); c.lineTo(GX + 186, 186); c.quadraticCurveTo(GX, 30, GX - 186, 186); c.fill(); c.fillStyle = '#ffd23f'; rr(c, GX - 176, 136, 352, 84, 28); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 6; c.stroke(); word(c, '汪汪遊樂場', GX, 180, 52, '#c8265f'); for (let i = 0; i < 30; i++) { c.fillStyle = ['#fff', '#ff5fa2', '#23b0e6'][(i + Math.floor(t * 5)) % 3]; const k = i % 15; c.beginPath(); c.arc(GX - 161 + k * 23, i < 15 ? 146 : 211, 5, 0, TAU); c.fill(); }
+    em(c, '⭐', GX, 86 + 4 * SIN(t * 3), 62, 1, 0.15 * SIN(t * 2)); c.fillStyle = '#23855a'; rr(c, GX - 62, 236, 124, 42, 14); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#fff'; c.font = `900 28px ${TEXT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('入　口', GX, 258);
+    // 購票處
+    const bx = 800; c.fillStyle = 'rgba(40,60,30,.25)'; c.beginPath(); c.ellipse(bx, 500, 118, 14, 0, 0, TAU); c.fill(); c.fillStyle = '#2fa9e0'; rr(c, bx - 104, 250, 208, 250, 12); c.fill(); c.fillStyle = '#5b3a7a'; rr(c, bx - 78, 290, 156, 118, 12); c.fill(); c.save(); rr(c, bx - 78, 290, 156, 118, 12); c.clip(); c.fillStyle = '#8a62b0'; c.fillRect(bx - 78, 290, 156, 40); petDraw(c, F.clerk, bx, 428, 0, 0.84, -1); em(c, '🎫', bx + 56, 320, 30); em(c, '🎫', bx - 58, 312, 24); c.restore();
+    c.fillStyle = '#fff'; rr(c, bx - 116, 402, 232, 22, 8); c.fill(); c.fillStyle = '#ffd23f'; rr(c, bx - 90, 436, 180, 48, 12); c.fill(); word(c, '購票處', bx, 461, 34, '#c8265f'); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff' : '#ff4f7b'; const x = bx - 124 + i * 31; c.beginPath(); c.moveTo(x + 6, 214); c.lineTo(x + 30, 214); c.lineTo(x + 31, 262); c.arc(x + 15.5, 262, 15.5, 0, Math.PI); c.fill(); }
+    // 氣球攤、飄上天的氣球、彩紙
+    [0, 1, 2, 3, 4].forEach(i => { const x = 252 + (i - 2) * 20, y = 330 - (i % 2) * 26 + 4 * SIN(t * 2 + i); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(252, 444); c.lineTo(x, y + 20); c.stroke(); c.fillStyle = ['#ff5f8a', '#ffd23f', '#4fc3f0', '#7bd66e', '#b07bf0'][i]; c.beginPath(); c.ellipse(x, y, 19, 23, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(x - 6, y - 8, 5, 7, 0.5, 0, TAU); c.fill(); });
+    if (!F.calm) for (let i = 0; i < 46; i++) { const y = (i * 53 + t * (36 + i % 5 * 12)) % 560 - 10; c.save(); c.translate((i * 97 + 30 * SIN(t * 1.3 + i)) % W, y); c.rotate(t * 3 + i); c.fillStyle = ['#ff5f8a', '#ffd23f', '#fff', '#4fc3f0', '#b07bf0'][i % 5]; c.fillRect(-5, -3, 10, 6); c.restore(); }
+    em(c, '🍿', 60, 452, 58); em(c, '🍦', 690, 478, 46);
+    if (!behind) { c.fillStyle = 'rgba(60,40,10,.22)'; if (F.pal) { c.beginPath(); c.ellipse(330, 510, 56, 9, 0, 0, TAU); if (!walk) c.fill(); } if (!walk) { c.beginPath(); c.ellipse(560, 510, 56, 9, 0, 0, TAU); c.fill(); } if (F.pal) go(F.pal, mix(-120, 330, ease(inn * 1.4)), -1); go(F.me, 560, 1); }
+    if (inn > 0.5 && inn < 1.5) { em(c, '🎫', 330, 350 - 40 * ease(inn - 0.5), 60, clamp((1.5 - inn) * 4, 0, 1)); em(c, '🎫', 560, 350 - 40 * ease(inn - 0.5), 60, clamp((1.5 - inn) * 4, 0, 1)); }
+    if (F.line && F.lineT > 0) { const p = F.line[0]; if (p === F.clerk) bubble(c, F.line[1], 740, 236, '#2f7fb8'); else bubble(c, F.line[1], p === F.me ? 560 : 330, 508 + p.top[1] * 1.05 - 32, p === F.me ? '#2fa86b' : '#f0883e'); }
+    const out = ease((inn - 2.9) * 2.6); if (out > 0) { c.fillStyle = '#1a1040'; c.beginPath(); c.rect(0, 0, W, H); c.arc(GX, 330, Math.max(0.1, 900 * (1 - out)), 0, TAU, true); c.fill(); }
   }
 
   // ════════ 搞笑照片 ════════
@@ -768,11 +811,13 @@
 .ff .big.pad{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding-left:0;padding-right:0;min-height:112px;margin:14px 0 26px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s}.ff .big.pad span{pointer-events:none}.ff .big.pad span+span{border-left:3px dashed rgba(74,47,0,.35)}.ff .big.pad.l,.ff .big.pad.l:active{transform:rotate(-5deg) translateY(4px)}.ff .big.pad.r,.ff .big.pad.r:active{transform:rotate(5deg) translateY(4px)}
 @media(min-width:700px){.ff .big.pad.l,.ff .big.pad.l:active{transform:rotate(-3deg) translateY(4px)}.ff .big.pad.r,.ff .big.pad.r:active{transform:rotate(3deg) translateY(4px)}}
 .ff p{margin:8px 2px;text-align:center}.ff-pals{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 2px;align-items:center}.ff .pal{min-height:44px;padding:4px 14px;font-size:16px;background:#4a2f8f;color:#fff}.ff .pal[aria-pressed=true]{background:#6ff0ff;color:#1a1040}
+.ff-rides.g{grid-template-columns:repeat(auto-fit,minmax(min(220px,46%),1fr))}.ff h3{margin:2px 0 10px;text-align:center;font-size:21px}.ff-out{background:#fff3c9;color:#4a2f00;border-radius:16px;padding:12px 16px}.ff-msg{min-height:1.5em;font-weight:700;color:#ffe45e}.ff-share{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:center;max-width:820px;margin:0 auto}.ff-qr{background:#fff;border-radius:16px;overflow:hidden;max-width:min(300px,38vh);margin:0 auto;width:100%;min-height:120px}.ff-qr svg{display:block;width:100%;height:auto}.ff-code{display:block;text-align:center;font:700 52px/1.15 Consolas,Menlo,"Roboto Mono",monospace;letter-spacing:.14em;color:#ffe45e}@media(max-width:640px){.ff-share{grid-template-columns:minmax(0,1fr)}}
+.ff-typed{display:flex;gap:8px;justify-content:center;margin:6px 0}.ff-typed i{font:700 30px/52px Consolas,Menlo,"Roboto Mono",monospace;width:46px;height:52px;text-align:center;border-radius:12px;background:#fff6d6;color:#3a2560}.ff-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:520px;margin:0 auto 12px}.ff-keys button{min-height:54px;font-size:24px;padding:2px}
 .ff-book{margin-top:12px;background:#2b1766;border-radius:16px;padding:10px 14px}.ff-book summary{cursor:pointer;font-weight:700;min-height:32px}.ff-book ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.ff-book li{background:#3d2780;border-radius:12px;padding:8px 10px;display:flex;gap:10px;align-items:center}.ff-book li i{font-style:normal;font-size:28px;width:36px;text-align:center}.ff-book small{display:block;font-size:14px;color:#d9ccff}
 .ff-bar b,.ff-bar button{white-space:nowrap}@media(max-width:520px){.ff-bar span span,.ff-bar b span,.ff-bar button span{display:none}}
 @media(max-height:520px){.ff canvas{width:min(100%,calc(58vh*960/540))}.ff .big{min-height:56px;font-size:23px}.ff .big.pad{min-height:72px;margin:6px 0 14px}.ff-p{padding:8px 12px}.ff-bar{padding:4px 12px}}`;
 
-  // o：{ me: 樣子, name, pals: [{ key, name, look }], vip(), state(), save(), onClose() }
+  // o：{ me: 樣子, name, clerk: 售票員的樣子, pals() → [{ key, name, look, kind: 'w'汪汪｜'g'同學｜'o'自己的夥伴 }], time: { left() 秒, spend(秒), flush() }, inv: 邀請（visit.js fairInvite）, vip(), state(), save(), onClose() }
   function open(o) {
     if (F) return;
     if (!document.getElementById('ffCss')) { const s = document.createElement('style'); s.id = 'ffCss'; s.textContent = css; document.head.append(s); }
@@ -782,33 +827,65 @@
     const cv = el.querySelector('canvas'), d = clamp(window.devicePixelRatio || 1, 1, 1.5); cv.width = W * d; cv.height = H * d;
     const c = cv.getContext('2d'), P = el.querySelector('.ff-p'), $ = q => el.querySelector(q);
     F = {
-      o, el, mode: 'lobby', ride: null, res: null, t: 0, fire: [], line: null, lineT: 0, calm: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
-      me: makePet(o.me, o.name), pal: null, palKey: '',
-      store() { const S = o.state(); if (!S.fair || typeof S.fair !== 'object' || Array.isArray(S.fair)) S.fair = {}; const q = S.fair; if (!q.g || typeof q.g !== 'object' || Array.isArray(q.g)) q.g = {}; if (q.d !== today()) { q.d = today(); q.n = 0; } if (typeof q.n !== 'number' || !(q.n >= 0)) q.n = 0; return q; },
-      left() { return o.vip() ? 99 : Math.max(0, TICKETS - this.store().n); },
+      o, el, mode: 'gate', inT: 0, acc: 0, page: '', typed: '', ride: null, res: null, t: 0, fire: [], line: null, lineT: 0, calm: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+      me: makePet(o.me, o.name), clerk: makePet(o.clerk, '售票員'), pal: null, palKey: '',
+      store() { const S = o.state(); if (!S.fair || typeof S.fair !== 'object' || Array.isArray(S.fair)) S.fair = {}; const q = S.fair; if (!q.g || typeof q.g !== 'object' || Array.isArray(q.g)) q.g = {}; return q; },
+      left() { return o.vip() ? 999 : o.time.left(); },
+      use(s) {   // 玩設施才算時間；用完了也讓這一項玩到結束
+        if (o.vip()) return; this.acc += s; const n = Math.floor(this.acc); if (n < 1) return; this.acc -= n; const was = this.left(); o.time.spend(n); top();
+        if (was > 0 && this.left() <= 0 && this.ride) this.ride.shout('時間到！這一項玩完再回家', 480, 110, 40, '#fff');
+      },
       collect(id) { const q = this.store(); if (q.g[id]) return false; if (!o.vip()) { q.g[id] = 1; o.save(); } return true; },
-      setPal(k) { const q = o.pals.find(x => x.key === k) || o.pals[0]; this.palKey = q.key; this.pal = makePet(q.look, q.name); mood(this.pal, 'happy', 2); this.talk(this.pal, any([`我是${q.name}，出發！`, '耶！遊樂場！', '我要坐第一排！'])); },
+      setPal(q) { this.palKey = q.key; this.pal = makePet(q.look, q.name); mood(this.pal, 'happy', 2); this.talk(this.pal, any([`我是${q.name}，出發！`, '耶！遊樂場！', '我要坐第一排！'])); },
       talk(p, t) { this.line = [p, t]; this.lineT = 2.8; }
     };
-    const top = () => { $('.ff-tk').textContent = o.vip() ? '🎫 老師展示' : `🎫 今天剩 ${F.left()} 張`; $('[data-f=snd]').textContent = ''; $('[data-f=snd]').innerHTML = snd.on ? '🔊<span> 聲音開</span>' : '🔇<span> 聲音關</span>'; $('[data-f=snd]').setAttribute('aria-label', snd.on ? '聲音：開' : '聲音：關'); };
+    const top = () => { $('.ff-tk').textContent = o.vip() ? '🎫 老師展示' : (F.left() > 0 ? `⏰ 還可以玩 ${Math.floor(F.left() / 60)}:${String(Math.floor(F.left() % 60)).padStart(2, '0')}` : '⏰ 時間用完了'); $('[data-f=snd]').textContent = ''; $('[data-f=snd]').innerHTML = snd.on ? '🔊<span> 聲音開</span>' : '🔇<span> 聲音關</span>'; $('[data-f=snd]').setAttribute('aria-label', snd.on ? '聲音：開' : '聲音：關'); };
     const book = () => { const g = F.store().g, ids = Object.keys(GAGS), n = ids.filter(k => g[k]).length; return `<details class="ff-book"><summary>📒 搞笑圖鑑 ${n}／${ids.length}</summary><ul>${ids.map(k => { const q = GAGS[k]; return `<li><i>${g[k] ? q[1] : '❓'}</i><div><b>${g[k] ? q[2] : '還沒遇到'}</b><small>${RIDES[q[0]].ico} ${g[k] ? q[3] : q[4] ? '祕訣：' + q[4] : RIDES[q[0]].name + '，隨機出現'}</small></div></li>`; }).join('')}</ul></details>`; };
+    const out = '<p class="ff-out"><b>今天的遊戲時間用完了！</b><br>去學習區完成關卡，每一關多 2 分鐘，就可以再來玩。</p>';
+    // ── 大門口、購票處 ──
+    const row = (f, ico, t, sub, col) => `<button type="button" class="ride" style="background:${col}" data-f="${f}">${ico} ${t}<small>${sub}</small></button>`;
+    const gatePage = line => {
+      F.mode = 'gate'; F.page = ''; F.inT = 0; F.pal = null; F.palKey = ''; F.ride = null; F.res = null; el.classList.add('home'); snd.play('gate'); snd.pow = 1; snd.blow(0); top(); o.inv.stop();
+      if (line !== '') F.talk(F.clerk, line || any(['歡迎光臨！今天和誰一起玩？', '歡迎來到汪汪遊樂場！', '你好！要幾張票？']));
+      const L = o.pals(), pal = k => L.filter(q => q.kind === k);
+      P.innerHTML = F.left() <= 0 ? out + book() : `<h3>🎫 購票處：今天和誰一起玩？</h3><div class="ff-rides g">${pal('w').map(q => row('p:' + q.key, '🐶', '跟汪汪一起去', '一個人在家也能玩', '#c8501e')).join('')}${pal('g').map(q => row('p:' + q.key, '🤝', `跟${esc(q.name)}一起去`, '今天來找過你', '#23855a')).join('')}${row('scan', '📷', '掃同學的 QR Code', '邀請同學的寵物', '#1f7fb8')}${row('type', '⌨️', '輸入同學的代碼', '5 個數字', '#1f7fb8')}${row('share', '🎫', '我的代碼', '讓同學邀請我的寵物', '#7a4fd0')}</div>
+        ${pal('o').length ? `<div class="ff-pals"><span>或是帶自己的夥伴：</span>${pal('o').map(q => `<button type="button" class="pal" data-f="p:${esc(q.key)}">${esc(q.name)}</button>`).join('')}</div>` : ''}<p class="ff-msg" role="status"></p>${book()}`;
+    };
+    const note = t => { const m = $('.ff-msg'); if (m) { m.textContent = t; m.scrollIntoView({ block: 'nearest' }); } };
+    const enter = q => {   // 拿票、走進大門
+      if (F.mode !== 'gate' || F.inT || F.left() <= 0) return; o.inv.stop(); F.page = 'in'; F.setPal(q); F.inT = 0.001; F.lineT = 1.4; snd.fx('fan'); el.scrollTop = 0;
+      P.innerHTML = `<p><b>🎫 兩張票拿好了，和${esc(q.name)}一起出發！</b></p>`;
+    };
+    const share = () => {   // 我的代碼：同學掃了或打了，我的寵物就會出現在他的遊樂場。自己的這一隻不會不見，也不扣作客時間
+      F.page = 'share'; F.talk(F.clerk, '把代碼給同學看！'); P.innerHTML = '<div class="ff-share"><div class="ff-qr"></div><div><p>同學在他的遊樂場，掃這個 QR Code 或輸入代碼：</p><b class="ff-code">·····</b><p class="ff-small"></p><p>想一起玩，你也要輸入<b>同學的</b>代碼喔！</p><div class="ff-row"><button type="button" data-f="type">⌨️ 輸入同學的代碼</button><button type="button" data-f="gate">回購票處</button></div></div></div>';
+      o.inv.share(o.me, (svg, code, full) => { if (!F || F.page !== 'share') return; $('.ff-qr').innerHTML = svg; $('.ff-code').textContent = code || '·····'; $('.ff-small').textContent = !code ? '號碼準備中……' : full ? '' : '帽子、配件要掃 QR Code 才會跟著去'; });
+    };
+    const typing = () => { F.page = 'type'; F.typed = ''; F.ask = 0; o.inv.stop(); P.innerHTML = `<h3>輸入同學畫面上的代碼（5 個數字）</h3><div class="ff-typed" aria-live="polite"></div><p class="ff-msg" role="status"></p><div class="ff-keys">${[...'1234567890'].map(k => `<button type="button" data-f="k:${k}">${k}</button>`).join('')}</div><div class="ff-row"><button type="button" data-f="k:<">退一格</button><button type="button" data-f="gate">回購票處</button></div>`; typed(); };
+    const typed = () => { const e = $('.ff-typed'); if (e) e.innerHTML = Array.from({ length: 5 }, (_, i) => `<i>${F.typed[i] || ''}</i>`).join(''); };
+    const come = r => { if (r && r.pal) enter(r.pal); else note(r ? r.err : ''); };
+    const digit = async k => {
+      if (F.page !== 'type' || F.ask) return; if (k === '<') { F.typed = F.typed.slice(0, -1); typed(); return; } if (F.typed.length > 4) return; F.typed += k; typed(); snd.fx('click');
+      if (F.typed.length === 5) { const me = F; F.ask = 1; note('正在找同學的寵物……'); const r = await o.inv.code(F.typed); if (F !== me || F.page !== 'type') return; F.ask = 0; come(r); }
+    };
+    const scan = async () => { const me = F; if (F.page) return; F.page = 'scan'; const r = await o.inv.scan(); if (F !== me) return; F.page = ''; if (r) come(r); };
     const menu = () => {
-      F.mode = 'lobby'; el.classList.add('home'); F.ride = null; F.res = null; snd.play('lobby'); snd.pow = 1; snd.blow(0); top(); const no = F.left() < 1;
+      if (!F.pal) { gatePage(); return; }
+      F.mode = 'lobby'; el.classList.add('home'); F.ride = null; F.res = null; snd.play('lobby'); snd.pow = 1; snd.blow(0); top(); o.time.flush(); const no = F.left() <= 0; F.page = ''; F.inT = 0;
       P.innerHTML = `<div class="ff-rides">${Object.entries(RIDES).map(([k, r]) => `<button type="button" class="ride" style="background:${r.col}" data-f="go:${k}"${no ? ' disabled' : ''}>${r.ico} ${r.name}<small>${r.hint}</small></button>`).join('')}</div>
-        ${no ? '<p><b>今天的票用完了，明天再來玩！</b></p>' : ''}<div class="ff-pals"><span>和誰一起去：</span>${o.pals.map(q => `<button type="button" class="pal" data-f="p:${esc(q.key)}" aria-pressed="${q.key === F.palKey}">${esc(q.name)}</button>`).join('')}</div>${book()}`;
+        ${no ? out : ''}<div class="ff-pals"><span>今天和<b>${esc(F.pal.name)}</b>一起玩</span><button type="button" class="pal" data-f="gate">🎪 回大門口換玩伴</button></div>${book()}`;
     };
     const go = id => {
-      if (!PLAY[id] || F.left() < 1) return; const q = F.store(); if (!o.vip()) { q.n += 1; o.save(); }
+      if (!PLAY[id] || !F.pal || F.left() <= 0) return; F.acc = 0;
       F.mode = 'ride'; el.classList.remove('home'); F.t = 0; F.ride = new PLAY[id](F); top(); el.scrollTop = 0;
       P.innerHTML = `<button type="button" class="big${RIDES[id].pad ? ' pad' : ''}" data-f="tap">${RIDES[id].btn}</button><p>${RIDES[id].hint}</p>`; P.querySelector('.big').focus({ preventScroll: true });
     };
     const end = () => {
       const r = F.ride, last = r.id === 'bumper' && r.n >= 30 ? 'b6' : ON.has(r.last) ? r.last : any(POSE[r.id]);
       F.res = { id: r.id, score: r.score(), cap: any(CAPTION[r.id]), gag: last, onMe: last === 'b6' || Math.random() < 0.5, conf: Array.from({ length: 70 }, () => [rnd(0, W), rnd(0, H), rnd(40, 120), any(['#ffe45e', '#ff8ad0', '#6ff0ff', '#7bd66e', '#fff'])]) };
-      F.mode = 'photo'; F.t = 0; F.ride = null; snd.blow(0); snd.pow = 1; snd.fx('snap'); snd.play('photo'); [F.me, F.pal].forEach(p => mood(p, 'happy', 99));
-      P.innerHTML = `<div class="ff-row">${F.left() > 0 ? `<button type="button" class="ride" style="background:${RIDES[r.id].col}" data-f="go:${r.id}">🔁 再玩一次</button>` : ''}<button type="button" class="ride" style="background:#23855a" data-f="menu">🎡 玩別的</button></div>${book()}`; P.querySelector('button').focus({ preventScroll: true });
+      F.mode = 'photo'; F.t = 0; F.ride = null; snd.blow(0); snd.pow = 1; snd.fx('snap'); snd.play('photo'); o.time.flush(); top(); [F.me, F.pal].forEach(p => mood(p, 'happy', 99));
+      P.innerHTML = `${F.left() > 0 ? '' : out}<div class="ff-row">${F.left() > 0 ? `<button type="button" class="ride" style="background:${RIDES[r.id].col}" data-f="go:${r.id}">🔁 再玩一次</button>` : ''}<button type="button" class="ride" style="background:#23855a" data-f="${F.left() > 0 ? 'menu">🎡 玩別的' : 'bye">🏠 回家'}</button></div>${book()}`; P.querySelector('button').focus({ preventScroll: true });
     };
-    F.go = go; F.end = end; F.menu = menu;
+    F.go = go; F.end = end; F.menu = menu; F.gate = gatePage; F.enter = enter; F.digit = digit;
     const tap = () => { if (F && F.ride) F.ride.tap(); };
     const at = ev => { const q = cv.getBoundingClientRect(); return [(ev.clientX - q.left) / q.width * W, (ev.clientY - q.top) / q.height * H]; };
     el.addEventListener('pointerdown', ev => { snd.start(); const b = ev.target.closest('.big'); if (!b) return; ev.preventDefault(); if (F.ride && F.ride.pad && b.classList.contains('pad')) { try { b.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ } F.ride.pad(ev.pointerId, padU(b, ev), true); } else tap(); });
@@ -820,25 +897,25 @@
       const b = ev.target.closest('[data-f]'); if (!b || b.disabled) return; const v = b.dataset.f; snd.start();
       if (v === 'tap') { if (ev.detail === 0) tap(); return; }   // 滑鼠、手指在 pointerdown 就算了；這裡只接鍵盤
       snd.fx('pop');
-      if (v === 'bye') close(); else if (v === 'snd') { snd.toggle(); top(); } else if (v === 'menu') menu(); else if (v.startsWith('go:')) go(v.slice(3)); else if (v.startsWith('p:')) { F.setPal(v.slice(2)); menu(); }
+      if (v === 'bye') close(); else if (v === 'snd') { snd.toggle(); top(); } else if (v === 'menu') menu(); else if (v.startsWith('go:')) go(v.slice(3)); else if (v === 'gate') gatePage(); else if (v === 'scan') scan(); else if (v === 'type') typing(); else if (v === 'share') share(); else if (v.startsWith('k:')) digit(v.slice(2)); else if (v.startsWith('p:')) { const q = o.pals().find(x => x.key === v.slice(2)); if (q) enter(q); }
     });
-    cv.addEventListener('pointerdown', ev => { const [x, y] = at(ev); if (F.ride) { if (F.ride.aimy) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ } F.ride.down(x, y); } else tap(); } else if (F.mode === 'lobby' && y > 300) { const p = x > 480 ? F.me : F.pal; if (Math.abs(x - (p === F.me ? 580 : 380)) < 90) { mood(p, any(['happy', 'dance', 'split']), 2.2); F.talk(p, any(['嘿嘿，走吧走吧！', '我不怕！……應該啦。', '先玩哪一個好呢？', '等一下要吃冰淇淋！', '鬼屋你走前面喔。', '今天要玩幾個？全部！'])); snd.fx('boing'); } } });
+    cv.addEventListener('pointerdown', ev => { const [x, y] = at(ev); if (F.ride) { if (F.ride.aimy) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ } F.ride.down(x, y); } else tap(); } else if (F.mode === 'gate') { if (F.inT) return; snd.fx('boing'); if (x > 690 && y > 200) { mood(F.clerk, 'happy', 2); F.talk(F.clerk, any(['票都免費，開心就好！', '先選一個玩伴，再進去玩喔！', '今天的鬼屋很好笑喔！'])); } else if (Math.abs(x - 560) < 80 && y > 330) { mood(F.me, any(['happy', 'dance', 'split']), 2.2); F.talk(F.me, any(['快點快點，我等不及了！', '我想先坐雲霄飛車！', '好香的爆米花！'])); } else if (Math.abs(x - GX) < 110 && y > 230) F.talk(F.clerk, '先在購票處選玩伴喔！'); } else if (F.mode === 'lobby' && y > 300) { const p = x > 480 ? F.me : F.pal; if (Math.abs(x - (p === F.me ? 580 : 380)) < 90) { mood(p, any(['happy', 'dance', 'split']), 2.2); F.talk(p, any(['嘿嘿，走吧走吧！', '我不怕！……應該啦。', '先玩哪一個好呢？', '等一下要吃冰淇淋！', '鬼屋你走前面喔。', '今天要玩幾個？全部！'])); snd.fx('boing'); } } });
     cv.addEventListener('pointermove', ev => { if (F.ride) F.ride.move(...at(ev)); }); ['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, () => { if (F && F.ride) F.ride.up(); }));
-    F.key = ev => { if (!F) return; const dn = ev.type === 'keydown'; if (F.ride && F.ride.key(ev.key, dn)) { ev.preventDefault(); ev.stopPropagation(); return; } if (!dn) return; if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (F.mode === 'lobby') close(); else menu(); } else if (F.ride && ev.code === 'Space') { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat) tap(); } };
+    F.key = ev => { if (!F || document.querySelector('.vz-cam')) return; const dn = ev.type === 'keydown'; if (F.ride && F.ride.key(ev.key, dn)) { ev.preventDefault(); ev.stopPropagation(); return; } if (!dn) return; if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (F.mode === 'gate') { if (F.page === 'share' || F.page === 'type') gatePage(); else if (!F.inT) close(); } else if (F.mode === 'lobby') gatePage(); else menu(); } else if (F.page === 'type' && /^(\d|Backspace)$/.test(ev.key)) { ev.preventDefault(); ev.stopPropagation(); digit(ev.key === 'Backspace' ? '<' : ev.key); } else if (F.ride && ev.code === 'Space') { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat) tap(); } };
     document.addEventListener('keydown', F.key, true); document.addEventListener('keyup', F.key, true);
     F.step = dt => {
       F.t += dt; snd.tick();
-      if (F.ride) { F.ride.step(dt); if (F.ride.over) end(); } else { [F.me, F.pal].forEach(p => window.PuppyStage.step(p.w, dt)); if (F.mode === 'lobby') { F.lineT -= dt; if (Math.random() < dt * 0.55) F.fire.push({ x: rnd(260, 900), y: rnd(50, 150), t: 0, c: any(['#ffe45e', '#ff8ad0', '#6ff0ff', '#9dff8a']) }); F.fire.forEach(q => { q.t += dt; }); F.fire = F.fire.filter(q => q.t < 1.5); } }
+      if (F.ride) { F.ride.step(dt); if (F.ride.over) end(); } else { [F.me, F.pal, F.mode === 'gate' && F.clerk].forEach(p => { if (p) window.PuppyStage.step(p.w, dt); }); if (F.mode === 'gate') { F.lineT -= dt; if (F.inT) { F.inT += dt; if (F.inT > (F.calm ? 1.2 : 3.4)) menu(); } } if (F.mode === 'lobby') { F.lineT -= dt; if (Math.random() < dt * 0.55) F.fire.push({ x: rnd(260, 900), y: rnd(50, 150), t: 0, c: any(['#ffe45e', '#ff8ad0', '#6ff0ff', '#9dff8a']) }); F.fire.forEach(q => { q.t += dt; }); F.fire = F.fire.filter(q => q.t < 1.5); } }
       if (!F) return; c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); c.globalAlpha = 1;
-      if (F.ride) F.ride.draw(c); else if (F.mode === 'photo') photo(c, F, F.t); else lobby(c, F, F.t);
+      if (F.ride) F.ride.draw(c); else if (F.mode === 'photo') photo(c, F, F.t); else if (F.mode === 'gate') gate(c, F, F.t); else lobby(c, F, F.t);
     };
     const mine = F; F.last = performance.now();
-    const loop = now => { if (F !== mine) return; const dt = clamp((now - F.last) / 1000, 0, 0.05); F.last = now; if (!document.hidden) F.step(dt); if (F === mine) F.raf = requestAnimationFrame(loop); };
+    const loop = now => { if (F !== mine) return; const raw = (now - F.last) / 1000, dt = clamp(raw, 0, 0.05); F.last = now; if (!document.hidden) { if (F.ride && !(window.PuppyBug && window.PuppyBug.writing())) F.use(clamp(raw, 0, 1)); F.step(dt); } if (F === mine) F.raf = requestAnimationFrame(loop); };
     F.hide = () => { if (snd.ctx) { if (document.hidden) snd.ctx.suspend(); else snd.ctx.resume(); } }; document.addEventListener('visibilitychange', F.hide);
-    F.setPal(o.pals[0].key); snd.start(); menu(); F.raf = requestAnimationFrame(loop); P.querySelector('button:not(:disabled)').focus({ preventScroll: true });
+    snd.start(); gatePage(); F.raf = requestAnimationFrame(loop); P.querySelector('button:not(:disabled)').focus({ preventScroll: true });
   }
   function close() {
-    if (!F) return; const f = F; F = null; cancelAnimationFrame(f.raf); document.removeEventListener('keydown', f.key, true); document.removeEventListener('keyup', f.key, true); document.removeEventListener('visibilitychange', f.hide); snd.stop(); f.el.remove(); if (f.o.onClose) f.o.onClose();
+    if (!F) return; const f = F; F = null; cancelAnimationFrame(f.raf); document.removeEventListener('keydown', f.key, true); document.removeEventListener('keyup', f.key, true); document.removeEventListener('visibilitychange', f.hide); snd.stop(); f.o.inv.stop(); f.o.time.flush(); f.el.remove(); if (f.o.onClose) f.o.onClose();
   }
-  window.PuppyFair = { open, close, isOpen: () => !!F, GAGS, RIDES, TICKETS, _t: { F: () => F, snd, TRACK, SONG, PLAY, stick, POSE, ON } };
+  window.PuppyFair = { open, close, isOpen: () => !!F, GAGS, RIDES, _t: { F: () => F, snd, TRACK, SONG, PLAY, stick, POSE, ON } };
 })();

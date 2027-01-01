@@ -368,7 +368,7 @@
     const g = isGuest();
     if (g) list.sort((a, b) => (hubOpen(b.id) ? 1 : 0) - (hubOpen(a.id) ? 1 : 0));   // 訪客：開放的排前面
     const note = g ? `<p class="pz-guest-note">🔑 還沒輸入同步碼，只能玩 ${GUEST_HUBS.map(id => { const h = HUBS.find(x => x.id === id); return h ? h.ico + ' ' + h.name : ''; }).filter(Boolean).join('、')}。到「同步碼」那一頁登入，全部遊戲都可以玩！</p>` : '';
-    return note + `<div class="pz-hub">${window.PuppyVisit ? window.PuppyVisit.tile() : ''}${list.map(h => !hubOpen(h.id)
+    return note + `<div class="pz-hub">${window.PuppyVisit ? window.PuppyVisit.fairTile() + window.PuppyVisit.tile() : ''}${list.map(h => !hubOpen(h.id)
       ? `<button class="pz-hub-btn pz-hub-lock" data-hub-lock="${h.id}" title="輸入同步碼才能玩"><span class="pz-hub-ico">🔒</span><b>${h.name}</b><small>輸入同步碼才能玩</small></button>`
       : h.url
       ? `<a class="pz-hub-btn pz-hub-ext" href="${h.url}" target="_blank" rel="noopener noreferrer"><span class="pz-hub-ico">${h.ico}</span><b>${h.name} ↗</b><small>${h.sub}</small></a>`

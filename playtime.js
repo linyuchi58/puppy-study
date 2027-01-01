@@ -186,6 +186,16 @@
     return add;
   }
 
+  // v3.169.0：🎡 遊樂場玩設施的時間也算在這裡（funfair.js）。超過的不扣：用掉的最多到剛好用完，之後學習賺的時間不會被吃掉
+  function spend(sec) {
+    if (!api || !(sec > 0)) return;
+    const left = info().left, n = Math.min(sec, left);
+    if (n <= 0) return;
+    today().used += n; unsaved += n;
+    if (n >= left || unsaved >= SAVE_EVERY) save();
+    refresh();
+  }
+
   function pz() { return window.PuppyPuzzle || null; }
   function puzzleShown() {
     const el = document.getElementById('tab-puzzle');
@@ -380,7 +390,7 @@
         window.addEventListener(ev, poke, { capture: true, passive: true }));
       refresh();
     },
-    earn, addBonus, info, locked, refresh,
+    earn, addBonus, info, locked, refresh, spend, flush: () => { if (unsaved) save(); },
     isGrace: () => grace,
     isPaused: () => paused,
     lockHtml, bindLock,
