@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.172.0';
-  const APP_BUILD = '20270102-1';
+  const APP_VERSION = 'v3.173.0';
+  const APP_BUILD = '20270102-2';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5743,6 +5743,12 @@
         ok(!SL.isSolved(b) && b.slice().sort((x, y) => x - y).join() === Array.from({ length: 16 }, (_, i) => i).join() && moved === 1 && SL.isSolved(b2) && moved3 === 3 && SL.isSolved(b3), '數字華容道：打亂後不是原樣、數字齊全；點同一欄最下面一次滑 3 格');
       }
       // v3.48.0：🔐 密碼破解王、🎯 24 點、🚗 塞車大脫困
+      if (window.PuppyMines) {   // v3.173.0：💣 踩地雷
+        const M = window.PuppyMines._t, e = []; 
+        window.PuppyMines.LEVELS.slice(0, 5).forEach(lv => { const f = Math.floor(lv.w * lv.h / 2), r = M.make(lv, f), N = M.nbs(lv.w, lv.h), c = M.count(N, r.m); if (r.m.reduce((a, b) => a + b, 0) !== lv.n || c[f] || r.m[f] || !r.fair || !M.solvable(lv.w, lv.h, lv.n, r.m, f)) e.push(lv.id); });
+        M.LESSONS.forEach((L, k) => { const s = [...L.b.join('')], w = L.b[0].length, N = M.nbs(w, L.b.length), m = s.map(x => (/[*F]/.test(x) ? 1 : 0)), d = M.deduce(N, M.count(N, m), s.map(x => (x === 'o' ? 1 : 0)), m.reduce((a, b) => a + b, 0), true), sf = d.safe.map(x => x[0]); if (L.b.some(r => r.length !== w) || s.some((x, i) => (x === '.' && !sf.includes(i)) || (m[i] && !d.mine.has(i)))) e.push('小教室 ' + (k + 1)); });
+        ok(!e.length, '踩地雷：第一下一定安全、地雷數量對、題目靠推理就能完成，小教室每一招都推得出來：' + e.join('、'));
+      }
       if (window.PuppyCode) {
         const C = window.PuppyCode._t, L4 = C.BY_ID.cbn4;
         const s1 = C.score(['1', '2', '3'], ['1', '3', '5']), s2 = C.score(['5', '0', '7', '2'], ['5', '0', '7', '2']);
