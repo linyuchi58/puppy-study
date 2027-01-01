@@ -712,7 +712,14 @@
     open('environment');
   }
 
+  // v3.165.1：電腦睡醒、顯示卡重開後，先畫好存著的圖會變成空白 → 全部丟掉重做
+  function redraw() {
+    [baked, rigs].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+    fire();
+  }
+
   window.PuppyStandee = {
+    redraw,
     canUse: () => { sync(); return !!loadedKey; },   // 有輸入同步碼（雲端登入）才可以
     has: () => { sync(); return !!url; },
     image: () => img,

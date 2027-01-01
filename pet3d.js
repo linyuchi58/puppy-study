@@ -1229,6 +1229,8 @@
     model, drawStatic, Actor, SLOTS, SLOT_NAMES,
     has: id => !!model(id),
     isFused: id => { const m = model(id); return !!(m && m.blend); },   // v3.50.0
+    // v3.165.1：顯示卡重開後，上好顏色存著的圖會變成空白 → 丟掉重上色
+    redraw() { Object.values(MODELS).forEach(m => m && m.blend && Object.values(m.blend).forEach(g => g.cache.forEach(v => { if (v) { v.col.clear(); v.out.clear(); } }))); },
     outfitsOf: id => { const m = model(id); return m ? Object.values(m.outfits) : []; },
     variantsOf: id => { const m = model(id); return m ? Object.keys(m.variants) : []; },
     paletteOf: (id, v) => { const m = model(id); return m ? paletteFor(m, v) : null; },

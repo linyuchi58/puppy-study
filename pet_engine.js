@@ -1757,6 +1757,13 @@
     }
     window.addEventListener('resize', resize);
     resize();
+    // v3.165.1（老師 2027-01-01）：電腦睡醒、顯示卡重開時，瀏覽器會把畫布清空、比例也歸零 → 立牌只剩手和帽子、地上留下一排殘影。
+    // 恢復後重設畫布，並通知 app.js 把存著的圖、圖鑑重畫（連續來好幾次只做最後一次）
+    let redrawT = 0;
+    cv.addEventListener('contextrestored', () => {
+      resize();
+      clearTimeout(redrawT); redrawT = setTimeout(() => window.dispatchEvent(new Event('puppy-redraw')), 300);
+    });
 
     world.dog = new Dog();
 
