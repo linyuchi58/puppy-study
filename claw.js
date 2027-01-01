@@ -147,7 +147,7 @@
     if (x) return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>${petCoin() ? '寵物帶回來的娃娃機代幣' : '老師加送的夾娃娃機'}</b><br>還可以夾 <b>${x}</b> 次！這是額外送的，不算在每天 ${DAY_MAX} 個裡面${m ? `（後面還有 ${m} 輪）` : ''}</div><button type="button" class="btn btn-orange" data-claw-open>去夾！</button></div>`;
     if (!n && !always) return '';
     const cnt = `<br><small>今天夾到 ${caught()}／${DAY_MAX} 個${caught() < DAY_MAX ? `，夾滿 ${DAY_MAX} 個可以得到「娃娃機高手帽」` : ''}</small>`;
-    return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${full() ? `今天已經夾到 ${DAY_MAX} 個，明天再來！${m ? `（還有 ${m} 輪留著）` : ''}` : n ? `${t ? '老師送的' : ''}這一輪可以夾 <b>${n}</b> 次，夾到就結束${m > 1 ? `（後面還有 ${m - 1} 輪）` : ''}` : `英語答對 7 成以上：新關卡可以夾 ${ENG_PLAYS} 次，舊關卡 ${OLD_PLAYS} 次`}${cnt}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
+    return `<div class="card-box cl-ban"><span class="cl-ban-i">🕹️</span><div><b>汪汪夾夾樂</b><br>${full() ? `今天已經夾到 ${DAY_MAX} 個，明天再來！${m ? `（還有 ${m} 輪留著）` : ''}` : n ? `${t ? '老師送的' : ''}這一輪可以夾 <b>${n}</b> 次，夾到就結束${m > 1 ? `（後面還有 ${m - 1} 輪）` : ''}` : `外語教室答對 7 成以上：新關卡可以夾 ${ENG_PLAYS} 次，舊關卡 ${OLD_PLAYS} 次`}${cnt}</div><button type="button" class="btn btn-orange" data-claw-open>${n ? '去夾！' : '看看'}</button></div>`;
   }
   function loadJs(f, name) {
     if (window[name]) return Promise.resolve();
@@ -162,7 +162,7 @@
       <div class="cl-sign"><span class="cl-name">${demoOn() ? '👑 老師展示' : roboOn() ? '🤖 嗶波保證夾' : paintOn() ? '🎨 小畫家獎勵' : bugOn() || bug3() ? '🐞 回報問題獎勵' : '汪汪夾夾樂'}</span><span class="cl-lcd">剩 <b id="cl-plays">${freeOn() ? '∞' : left()}</b> 次　<b id="cl-time">40</b> 秒</span><button type="button" class="cl-sm" id="cl-x">離開</button></div>
       <div class="cl-glass"><canvas id="cl-cv"></canvas><div class="cl-say" id="cl-say" role="status">機器開機中…</div>
         <div class="cl-grip" id="cl-grip" hidden>抓力<i><span id="cl-gbar"></span></i></div>
-        <button type="button" class="cl-sm cl-eng" id="cl-eng" hidden>去英語闖關</button>
+        <button type="button" class="cl-sm cl-eng" id="cl-eng" hidden>去外語教室</button>
         <div class="cl-win" id="cl-win" hidden><div><span id="cl-wsmall"></span><strong id="cl-wbig"></strong><button type="button" class="cl-sm" id="cl-wok">太棒了！</button></div></div></div>
       <div class="cl-out" aria-hidden="true"><span>取物口</span><i id="cl-box">🎁</i></div><div class="cl-deck"><div class="cl-stick" id="cl-stick" role="group" aria-label="搖桿，也可以用鍵盤方向鍵"><svg viewBox="0 0 140 140" aria-hidden="true">
           <defs><radialGradient id="clB" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#ffc2b5"/><stop offset=".3" stop-color="#f4523d"/><stop offset="1" stop-color="#8f1611"/></radialGradient><linearGradient id="clS"><stop offset="0" stop-color="#6d7a84"/><stop offset=".45" stop-color="#f4f8fa"/><stop offset="1" stop-color="#5b6670"/></linearGradient></defs>

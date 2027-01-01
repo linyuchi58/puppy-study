@@ -88,7 +88,7 @@
 
   function start(subj, lv) {
     const qs = makeQs(subj, lv);
-    if (!qs || qs.length < ROUND) { if (H.petSay) H.petSay('英語單字還不夠多，先去「英語闖關」學幾關，或改玩心算對戰吧！', 'normal'); return false; }
+    if (!qs || qs.length < ROUND) { if (H.petSay) H.petSay('英語單字還不夠多，先去「外語教室」的英語單字闖關學幾關，或改玩心算對戰吧！', 'normal'); return false; }
     game = { subj, lv, qs, i: 0, score: [0, 0], lock: [0, 0], done: false, winner: -1, picked: [-1, -1], ok: 0, started: Date.now() };
     open();
     paint();

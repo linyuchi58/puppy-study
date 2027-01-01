@@ -12,7 +12,7 @@
   'use strict';
   const url = () => (window.PUPPY_CLOUD || {}).scriptUrl;      // cloud_config.js 比這個檔晚載入，要用的時候才讀
   const STARS = 10, MIN = 10;
-  const WHERE = ['🌟 今天', '🦉 英語闖關', '✅ 自我打卡', '🧮 數學教室', '📚 國語教室', '🧩 益智挑戰', '🔬 實驗室', '🎨 電腦教室：小畫家', '🧩 電腦教室：Scratch', '⌨️ 電腦教室：打字練習', '📖 寵物圖鑑', '🐶 狗狗、裝飾、道具', '🕹️ 夾娃娃機', '🎰 國語扭蛋機', '🎪 挑戰遊樂場、雙人對戰', '📦 同步碼、登入', '❓ 其他'];
+  const WHERE = ['🌟 今天', '🌍 外語教室', '✅ 自我打卡', '🧮 數學教室', '📚 國語教室', '🧩 益智挑戰', '🔬 實驗室', '🎨 電腦教室：小畫家', '🧩 電腦教室：Scratch', '⌨️ 電腦教室：打字練習', '📖 寵物圖鑑', '🐶 狗狗、裝飾、道具', '🕹️ 夾娃娃機', '🎰 國語扭蛋機', '🎪 挑戰遊樂場、雙人對戰', '📦 同步碼、登入', '❓ 其他'];
   const ST = { new: ['⏳', '老師還沒看'], ok: ['✅', '真的有問題，謝謝你！'], no: ['🔎', '測試後沒有發現問題'] };
   const ERR = {
     short: `請寫清楚一點：要選功能、寫哪一關，內容至少 ${MIN} 個字。`,
@@ -116,7 +116,7 @@
     { sel: '.ty-play:not(.testing) .ty-head', b4: '#tyQuit', info: b => ({ where: TY, level: txt(b, '.ty-title') }) },
     { sel: '.zy-top', b4: '[data-act="say"]', info: b => ({ where: TY, level: join('注音打字小教室', b.dataset.bug || '選單') }) },
     { sel: '.pc-play:not(.pc-exam) .pc-top', info: b => ({ where: b.closest('.sk-play') ? '🧩 電腦教室：Scratch' : PT, level: `${txt(b, 'h2')} ${txt(b, '.pc-chtag')}`.trim() }) },
-    { sel: '.eq-top', info: b => ({ where: '🦉 英語闖關', level: b.dataset.bug || '英語單字闖關' }) },
+    { sel: '.eq-top', info: b => ({ where: '🌍 外語教室', level: b.dataset.bug || '英語單字闖關' }) },
     { sel: '.cl-sign', b4: '#cl-x', info: b => ({ where: '🕹️ 夾娃娃機', level: join('夾娃娃機', txt(b, '.cl-name')) }) },
     { sel: '.ga-head', info: () => ({ where: '🎰 國語扭蛋機', level: '國語扭蛋機' }) },
     { sel: '.ar-bar', b4: '[data-act="quit"]', info: b => ({ where: GAME, level: join('挑戰遊樂場', txt(b, 'span')) }) },

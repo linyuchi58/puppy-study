@@ -314,7 +314,7 @@
           ? `去學習區賺時間吧！完成<b>英語、數學、打字、國語、實驗室、電腦教室</b>的關卡，每一關 <b>+${PER_LEVEL_MIN} 分鐘</b>（同一關每天算一次，今天還可以再賺 <b>${LEVEL_CAP_MIN - t.levelMin} 分鐘</b>）。`
           : `今天學習加時已經賺滿 ${LEVEL_CAP_MIN} 分鐘了，好厲害！明天再來玩吧。老師蓋章的星星還可以再加時間喔！`}</p>
         <div class="pt-lock-go">
-          <button class="btn btn-orange" data-pt-go="english">🔤 英語闖關</button>
+          <button class="btn btn-orange" data-pt-go="lang">🌍 外語教室</button>
           <button class="btn btn-orange" data-pt-go="math">🧮 心算</button>
           <button class="btn btn-orange" data-pt-go="typing">⌨️ 打字</button>
           <button class="btn btn-orange" data-pt-go="mandarin">📚 國語教室</button>
