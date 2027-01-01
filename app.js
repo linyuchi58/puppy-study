@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.168.1';
-  const APP_BUILD = '20270101-6';
+  const APP_VERSION = 'v3.169.0';
+  const APP_BUILD = '20270101-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -845,8 +845,20 @@
     const newLv = bondLevel(state.pets.bond[pid]);
     const after = maxBondLevel();
     const newTricks = TRICKS.filter(t => t[3] > before && t[3] <= after);
+    dexBond(pid, newLv !== oldLv);
     return { oldLv, newLv, newTricks };
   }
+
+  // v3.168.2（學生回報 2027-01-01「升到 2 級了，圖鑑還顯示 1 級」）：人在圖鑑頁時餵食、玩玩具，卡片上的親密度也要馬上跟著變
+  function dexBond(pid, lvUp) {
+    if (activeTab !== 'dex') return;
+    try {
+      if (lvUp) { const y = document.body.scrollTop; renderDexTab(); document.body.scrollTop = y; return; }   // 升級：可以用的顏色、造型也會變，整頁重畫
+      const el = [...document.querySelectorAll('#tab-dex [data-bond]')].find(e => e.dataset.bond === pid);
+      if (el) el.textContent = bondText(state.pets.bond[pid]);
+    } catch (e) { /* 忽略 */ }
+  }
+  const bondText = pts => `💕 親密度 Lv${bondLevel(pts || 0)} (${pts || 0} pt)`;
 
   function announceBond(res, petName, more) {
     if (res.newLv <= res.oldLv) return false;
@@ -3355,7 +3367,7 @@
                   拿手：${subj[0]} ${subj[1]}
                 </div>
                 ${unlocked ? `
-                  <div style="font-weight:800;color:var(--pink);font-size:0.92rem;margin:6px 0;">💕 親密度 Lv${lv} (${pts} pt)</div>
+                  <div style="font-weight:800;color:var(--pink);font-size:0.92rem;margin:6px 0;" data-bond="${pid}">${bondText(pts)}</div>
                   <button class="btn ${isCurrent ? 'btn-green' : 'btn-soft'}" data-use-pet="${pid}" style="width:100%;min-height:40px;" ${isCurrent ? 'disabled' : ''}>
                     ${isCurrent ? '✓ 目前陪伴中' : '換上牠'}
                   </button>
@@ -4288,7 +4300,7 @@
       topPet: () => maxBondPet()     // v3.86.1：最高親密度是哪一隻（時間條寫出名字）
     });
   }
-  // v3.119.0：🐾 寵物作客（掃 QR 去同學的平板玩；要在益智挑戰之前掛上，按鈕是第一個）
+  // v3.119.0：🐾 寵物作客（掃 QR 去同學的平板玩；要在益智挑戰之前掛上；v3.169.0 起第一個按鈕是汪汪遊樂場、第二個是寵物作客）
   if (window.PuppyVisit && window.PuppyStage) {
     // 寵物代號寫在 QR 裡，用了就不要改；新增寵物要在這裡補一個
     const CODES = { 威爾斯柯基: 'wales', 奶油柯基: 'cream', 黑頭三色柯基: 'tri', 柴犬: 'shiba', 米格魯: 'beagle', 哈士奇: 'husky', 大麥町: 'dalma', 巧克力拉布拉多: 'lab' };
@@ -4445,12 +4457,13 @@
   const setGo = (v, age) => { document.cookie = `${GO}=${encodeURIComponent(v)}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${age}; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`; };
   const getGo = () => { const m = document.cookie.match(new RegExp('(?:^|; )' + GO + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };
   const copyText = t => { try { const r = navigator.clipboard && navigator.clipboard.writeText(t); if (r && r.catch) r.catch(() => {}); } catch (e) { /* 忽略 */ } };
+  const GO_OK = '✅ 你的進度準備好了！加好以後<b>馬上</b>從圖示打開，就會自動登入。如果沒有自動登入，就按「把進度拿過來」。';   // iOS 17.2 以前不會自動登入
   function handoff() {
     const m = window.PuppyCloud && window.PuppyCloud.meta();
     setGo('', 0);
     if (m && m.shared) return '⚠️ 這台是共用的，加好以後要自己再登入一次。';
-    if (m && m.sync && !m.limited) { setGo(m.sync, 86400); copyText('PUPPYGO:' + m.sync); return '✅ 你的進度準備好了！加好以後，從圖示打開就會自動登入。'; }
-    if (m && m.acct && !m.acct.includes('*')) { setGo('A:' + m.acct, 86400); copyText('PUPPYGO:A:' + m.acct); return '✅ 你的進度準備好了！加好以後，從圖示打開就會自動登入。'; }
+    if (m && m.sync && !m.limited) { setGo(m.sync, 86400); copyText('PUPPYGO:' + m.sync); return GO_OK; }
+    if (m && m.acct && !m.acct.includes('*')) { setGo('A:' + m.acct, 86400); copyText('PUPPYGO:A:' + m.acct); return GO_OK; }
     if (m) return '加好以後，第一次從圖示打開時，要再輸入一次帳號登入。';
     if (!(state.xp_total > 0 || state.stars > 0)) return '';
     copyText(encodeTransferCode());
@@ -4480,11 +4493,21 @@
         <button class="btn btn-soft" id="goNew" style="min-height:52px;">🌱 我是第一次玩</button>
       </div><p id="goMsg" role="status" style="font-weight:800;color:#b3421f;"></p>`);
     const q = id => document.getElementById(id);
+    // v3.168.2（學生回報「按了很多次沒有反應」）：按下去馬上說正在拿；沒拿到時每次都看得出來有按到，並且請他改用登入
+    let tries = 0;
     q('goTake').addEventListener('click', async () => {
+      const b = q('goTake'), m = q('goMsg'), old = b.textContent;
+      b.disabled = true; b.textContent = '⏳ 正在拿…'; m.textContent = '如果跳出「貼上」，請按一下。';
       let t = '';
-      try { t = await navigator.clipboard.readText(); } catch (e) { /* 沒有按「貼上」 */ }
+      try { t = await Promise.race([navigator.clipboard.readText(), new Promise(ok => setTimeout(ok, 15000, ''))]); } catch (e) { /* 沒有按「貼上」 */ }
+      const got = /^PUPPY(GO|3):/.test(String(t || '').trim());
+      if (got) m.textContent = '拿到了，正在登入，等一下喔…';
       if (await takeOver(t)) { done(); closeModal(); return; }
-      if (q('goMsg')) q('goMsg').textContent = '還沒有拿到。請回 Safari，在「同步碼」最上面再按一次「iPad／iPhone 加到主畫面」，然後回來這裡再按。';
+      if (!b.isConnected) return;
+      tries++;
+      b.disabled = false; b.textContent = old.replace(/^📥 (再試一次：)?/, '📥 再試一次：'); b.className = 'btn btn-soft'; q('goSync').className = 'btn btn-orange';
+      m.textContent = `😢 ${tries > 1 ? `試了 ${tries} 次，` : ''}${got ? '登入沒有成功，可能是網路不通。' : '沒有拿到進度。'}請按上面橘色的「🔑 我要登入」，輸入同步碼或帳號，進度就會回來。`;
+      m.scrollIntoView({ block: 'nearest' });
     });
     q('goSync').addEventListener('click', () => { closeModal(); if (C && C.on) C.gate(true); else switchTab('transfer'); });
     q('goNew').addEventListener('click', () => { done(); closeModal(); });
@@ -4636,6 +4659,13 @@
       state.pets.fullness = 5;
       state.stars = 20;
       ok(useItem('frisbee') === false && state.stars === 20, '餓的時候不能玩飛盤，星星不扣');
+      { // v3.168.2：人在圖鑑頁時升級，卡片馬上跟著變
+        const pid = state.pets.current, keep = state.pets.bond[pid], tab = activeTab, txt = () => [...document.querySelectorAll('#tab-dex [data-bond]')].find(e => e.dataset.bond === pid).textContent;
+        state.pets.bond[pid] = 26; switchTab('dex'); addBond(2);
+        const t1 = txt(); addBond(2); const t2 = txt();
+        ok(/Lv1 \(28 pt\)/.test(t1) && /Lv2 \(30 pt\)/.test(t2), '圖鑑：親密度增加、升級時卡片馬上更新，實際 ' + t1 + '／' + t2);
+        if (keep === undefined) delete state.pets.bond[pid]; else state.pets.bond[pid] = keep; switchTab(tab);
+      }
       addBond(100);
       lastTrickAt = 0;
       ok(doTrick('roll') === false, '餓的時候不能翻滾');
@@ -6946,18 +6976,27 @@
           V._t.metPal({ pid: 'c3d:QQ龍.json', variant: '', outfits: {}, wear: { head: 'none', face: 'none', neck: 'none' }, skin: '' }); const g = V._t.fairPals(B0);
           state.fair.pals[0].d = '20200101'; const old = V._t.fairPals(B0);
           ok(a[0].name === '汪汪' && a[0].look.pid === W0.pid && b[0].name === '汪汪' && b[0].look.pid !== W0.pid && g.some(q => q.name.startsWith('同學的') && q.look.guest) && !old.some(q => q.look.guest), '來去遊樂場：一定有汪汪作伴，今天來作客過的同學寵物也可以約，隔天就不在名單上');
+          { // v3.169.0：遊樂場和作客分開：第一個按鈕、登入就能玩、代碼分得清楚、時間算在益智時間裡
+            const C = V._t.site().codec, T = window.PuppyPlaytime, x0 = state.xp_total, kp = JSON.stringify(state.playtime || null), L = V._t.site().look();
+            T._t.setGuest(false); state.xp_total = 0; switchTab('today'); switchTab('puzzle'); window.PuppyPuzzle.show(); const b = document.querySelector('#tab-puzzle .pz-hub > :first-child'), openOk = b && b.dataset.fair && b.classList.contains('pz-fair') && !V.fairLocked(); T._t.setGuest(true); const g2 = V.fairLocked(); T._t.setGuest(false);
+            const f = C.read(C.go('00', L, { vid: 'zzzzzz', sec: 60, mask: 0, fair: true })), v = C.read(C.go('01', L, { vid: 'zzzzzz', sec: 60, mask: 0 })), I = V._t.fairInvite, mine = I.take(C.read(C.go('00', L, { vid: V._t.site().store.vid(), sec: 60, mask: 0, fair: true }))), ok1 = I.take(f), no1 = I.take(v);
+            ok(openOk && /同步碼/.test(g2) && f.kind === 'fair' && v.kind === 'go' && ok1.pal && ok1.pal.look.pid === L.pid && ok1.pal.look.guest && /自己/.test(mine.err) && /寵物作客/.test(no1.err), '汪汪遊樂場：益智挑戰第一個按鈕，登入就能玩；遊樂場和作客的代碼分得清楚，不能輸入自己的');
+            state.playtime = { days: {} }; const t0 = T.info(); T.spend(30); const a1 = T.info().left; T.spend(99999); const a2 = T.info(); T.earn('test:fair', '', { gr: 5 }); const a3 = T.info().left;
+            ok(t0.left - a1 === 30 && a2.left === 0 && a2.used === a2.total && a3 === 120, '汪汪遊樂場：玩多久扣多久，超過的不扣，之後學習賺的時間都還在 ' + [t0.left, a1, a2.left, a3]);
+            state.xp_total = x0; if (kp === 'null') delete state.playtime; else state.playtime = JSON.parse(kp); T.refresh();
+          }
           if (kF === 'null') delete state.fair; else state.fair = JSON.parse(kF);
         }
         if (window.PuppyVisit && window.PuppyVisit._t.site()) { // v3.119.0：🐾 寵物作客
           const V = window.PuppyVisit, site = V._t.site(), C = site.codec, keepV = JSON.stringify(state.visit || null), x0 = state.xp_total, T = window.PuppyPlaytime, L0 = JSON.stringify(state.daylog || null), stars0 = state.stars, se0 = state.totals.stars_earned, lg0 = JSON.stringify(state.cloud_ledger || null);
           try {
             T._t.setGuest(false); switchTab('today'); switchTab('puzzle');
-            const first = () => { state.stars += 0; window.PuppyPuzzle.show(); return document.querySelector('#tab-puzzle .pz-hub > :first-child'); };
+            const first = () => { state.stars += 0; window.PuppyPuzzle.show(); return document.querySelector('#tab-puzzle .pz-hub > :nth-child(2)'); };
             state.xp_total = 200; const no = first(); no.click(); const shut = !V.isOpen();
             state.xp_total = 201; const yes = first(); yes.click(); const opened = V.isOpen(); V.close();
             T._t.setGuest(true); const g = V.locked(); T._t.setGuest(false);
             ok(no.dataset.visit && no.classList.contains('pz-hub-lock') && /再賺 1 經驗值/.test(no.textContent) && shut && yes.classList.contains('pz-visit') && opened && /同步碼/.test(g),
-              '寵物作客：益智挑戰第一個按鈕，經驗值超過 200 才亮、才打得開，沒登入要先輸入同步碼');
+              '寵物作客：益智挑戰第二個按鈕，經驗值超過 200 才亮、才打得開，沒登入要先輸入同步碼');
             const all = V.skills({ eng: 99, hw: 99, math: 99, lab: 9, type: 99, days: 99, streak: 99, paint: 99, figs: 99, xp: 9999, ch: Array(9).fill([5, 5]) }), few = V.skills({});
             const real = V.skills(site.stats());
             ok(all.every(a => a.ok) && all.length === 28 && V.ACTS[27].c === 'v' && all.filter(a => a.kind === 'scr').length === 9 && all.filter(a => a.kind === 'idea').length === 10 && few.filter(a => a.ok).length === 9 && Object.values(V.TALK).every(L => L.length >= 12 && L.every(q => q.slice(-3).every(x => x && x.length <= 27))) && V.staySec(few) === 60 && V.staySec(all) === 180 && real.length === 28 && real.filter(a => a.kind === 'scr').every(a => a.need > 1),
