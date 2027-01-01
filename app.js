@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.169.0';
-  const APP_BUILD = '20270101-8';
+  const APP_VERSION = 'v3.170.0';
+  const APP_BUILD = '20270101-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6980,7 +6980,7 @@
             const C = V._t.site().codec, T = window.PuppyPlaytime, x0 = state.xp_total, kp = JSON.stringify(state.playtime || null), L = V._t.site().look();
             T._t.setGuest(false); state.xp_total = 0; switchTab('today'); switchTab('puzzle'); window.PuppyPuzzle.show(); const b = document.querySelector('#tab-puzzle .pz-hub > :first-child'), openOk = b && b.dataset.fair && b.classList.contains('pz-fair') && !V.fairLocked(); T._t.setGuest(true); const g2 = V.fairLocked(); T._t.setGuest(false);
             const f = C.read(C.go('00', L, { vid: 'zzzzzz', sec: 60, mask: 0, fair: true })), v = C.read(C.go('01', L, { vid: 'zzzzzz', sec: 60, mask: 0 })), I = V._t.fairInvite, mine = I.take(C.read(C.go('00', L, { vid: V._t.site().store.vid(), sec: 60, mask: 0, fair: true }))), ok1 = I.take(f), no1 = I.take(v);
-            ok(openOk && /同步碼/.test(g2) && f.kind === 'fair' && v.kind === 'go' && ok1.pal && ok1.pal.look.pid === L.pid && ok1.pal.look.guest && /自己/.test(mine.err) && /寵物作客/.test(no1.err), '汪汪遊樂場：益智挑戰第一個按鈕，登入就能玩；遊樂場和作客的代碼分得清楚，不能輸入自己的');
+            ok(openOk && /13 種設施/.test(b.textContent) && /同步碼/.test(g2) && f.kind === 'fair' && v.kind === 'go' && ok1.pal && ok1.pal.look.pid === L.pid && ok1.pal.look.guest && /自己/.test(mine.err) && /寵物作客/.test(no1.err), '汪汪遊樂場：益智挑戰第一個按鈕，登入就能玩；遊樂場和作客的代碼分得清楚，不能輸入自己的');
             state.playtime = { days: {} }; const t0 = T.info(); T.spend(30); const a1 = T.info().left; T.spend(99999); const a2 = T.info(); T.earn('test:fair', '', { gr: 5 }); const a3 = T.info().left;
             ok(t0.left - a1 === 30 && a2.left === 0 && a2.used === a2.total && a3 === 120, '汪汪遊樂場：玩多久扣多久，超過的不扣，之後學習賺的時間都還在 ' + [t0.left, a1, a2.left, a3]);
             state.xp_total = x0; if (kp === 'null') delete state.playtime; else state.playtime = JSON.parse(kp); T.refresh();
