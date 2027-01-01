@@ -39,6 +39,7 @@
     if (a === undefined || a === null) return clone(b);
     if (b === undefined || b === null) return clone(a);
     if (NEWER_WINS.has(path)) return clone(newerIsA ? a : b);
+    if (/^music\.songs\.[^.]+$/.test(path) && isObj(a) && isObj(b)) return clone((+a.u || 0) >= (+b.u || 0) ? a : b);   // v3.174.0：音樂創作的作品，用比較晚存的那一份（刪掉的也算）
     if (/^eng\.words\.[^.]+$/.test(path)) return mergeWordRec(a, b);
     if (/^mathc\.best\.[^.]+$/.test(path) && typeof a === 'number' && typeof b === 'number') return Math.min(a, b);   // v3.10.0：心算最快秒數，越少越好
     if (/^puzzle\.bestm?\.[^.]+$/.test(path) && typeof a === 'number' && typeof b === 'number') return Math.min(a, b);   // v3.14.0：益智挑戰最快秒數、最少步數，越少越好

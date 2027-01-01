@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.173.0';
-  const APP_BUILD = '20270102-2';
+  const APP_VERSION = 'v3.174.0';
+  const APP_BUILD = '20270102-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -3847,9 +3847,10 @@
     if (window.PuppyMath && window.PuppyMath.hideSym && activeTab === 'math' && tab !== 'math') window.PuppyMath.hideSym();   // v3.45.0：數學教室裡的對稱魔法工坊
     if (window.PuppyMandarin && activeTab === 'mandarin' && tab !== 'mandarin') window.PuppyMandarin.hide();   // v3.95.0：📚 國語教室
     if (window.PuppyLang && activeTab === 'english' && tab !== 'english') window.PuppyLang.hide();   // v3.171.0：🌍 外語教室
+    if (window.PuppyArt && activeTab === 'art' && tab !== 'art') window.PuppyArt.hide();   // v3.174.0：🎪 綜合教室
     activeTab = tab;
     foldPet(false);
-    ['today', 'english', 'checkin', 'typing', 'math', 'mandarin', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
+    ['today', 'english', 'checkin', 'typing', 'math', 'mandarin', 'art', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
       const pane = document.getElementById('tab-' + t);
       if (pane) pane.style.display = t === tab ? 'block' : 'none';
     });
@@ -3868,6 +3869,7 @@
     if (tab === 'typing' && window.PuppyTyping) window.PuppyTyping.show();
     if (tab === 'math' && window.PuppyMath) window.PuppyMath.show();
     if (tab === 'mandarin' && window.PuppyMandarin) window.PuppyMandarin.show();
+    if (tab === 'art' && window.PuppyArt) window.PuppyArt.show();
     if (tab === 'puzzle' && window.PuppyPuzzle) window.PuppyPuzzle.show();
     if (tab === 'lab' && window.PuppyLab) window.PuppyLab.show();
     if (tab === 'computer' && window.PuppyPaint && window.PuppyPaint.show) window.PuppyPaint.show();
@@ -3882,6 +3884,7 @@
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.dataset.tab === 'english' && activeTab === 'english' && window.PuppyLang && !currentQuiz && !window.PuppyLang.isPlaying()) window.PuppyLang.setView('home');   // v3.171.0：再按一次回大廳
+        if (btn.dataset.tab === 'art' && activeTab === 'art' && window.PuppyArt) { window.PuppyArt.home(); return; }   // v3.174.0：再按一次回大廳
         switchTab(btn.dataset.tab);
       });
     });
@@ -4223,6 +4226,13 @@
       words: () => renderWords(document.getElementById('tab-english')),
       wordsText: () => { const n = (state.totals || {}).eng_lessons || 0; return n ? `🏆 過關 ${n} 關` : '從這裡開始吧！'; },
       finish: r => langFinish(r)
+    });
+  }
+  // v3.174.0：🎪 綜合教室（artroom.js）：音樂創作
+  if (window.PuppyArt) {
+    window.PuppyArt.mount(document.getElementById('tab-art'), {
+      getState: () => state, save: () => saveState(), active: () => activeTab === 'art', say: msg => petSay(msg, 'normal'),
+      who: () => { const m = window.PuppyCloud && window.PuppyCloud.meta(); return m ? String(m.sync || m.email || m.acct) : ''; }
     });
   }
   // v3.43.0：📖 汪汪冒險故事（卡片在「🌟 今天」分頁）
@@ -7038,6 +7048,21 @@
         } catch (e) { ok(false, '外語教室檢查出錯：' + e.message); }
         const o = JSON.parse(bk); o.tstamp = state.tstamp; o.tstamp2 = state.tstamp2; Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, o); currentQuiz = q0; G.setView('words'); closeModal(); switchTab(t0);
       }
+        if (window.PuppyArt && window.PuppyArtRooms.music) {   // v3.174.0：🎪 綜合教室、音樂創作
+          const A = window.PuppyArt, R = window.PuppyArtRooms.music, M = window.PuppyMusic, T = R._t, kM = JSON.stringify(state.music || null), t0 = activeTab;
+          try {
+            delete state.music; switchTab('art'); A.home(); const c1 = document.querySelectorAll('#tab-art [data-art]').length === A.CARDS.length && !!document.querySelector('.nav-tab[data-tab="art"]');
+            document.querySelector('#tab-art [data-art="music"]').click(); const c2 = !!document.querySelector('#tab-art .mu-paper svg');
+            const bad = window.PuppySongs.L.filter(s => { const S = T.fromSong(s), cap = M.capOf(s.ts), n = s.x.split('//')[0].split('|').length; return S.parts.some((p, i) => p.some((b, j) => b.length !== s.x.split('//')[i].split('|')[j].replace(/^<[^>]*>/, '').trim().split(/\s+/).length || (j && j < n - 1 && Math.abs(M.sum(b, cap) - cap) > 1e-6))); }).map(s => s.n);
+            ok(c1 && c2 && !bad.length && window.PuppySongs.L.length >= 50, '綜合教室：大廳、音樂創作打得開，範例歌曲每一小節的拍數都對' + (bad.length ? '（' + bad.join('、') + '）' : ''));
+            T.set(M.blank(8)); T.tool({ g: 'note', v: 'q' }); [-2, 2, 4, 7].forEach((p, i) => T.put(0, 0, i, p)); const x1 = M.text(T.S()).split('|')[0], full = T.put(0, 0, 0, 0) === false; T.tool({ g: 'acc', v: '^' }); T.mark({ pt: 0, bar: 0, i: 1 }); const x2 = M.text(T.S()).split('|')[0]; T.undo(); const x3 = M.text(T.S()).split('|')[0];
+            const J = JSON.parse(JSON.stringify(M.toSprite(T.fromSong(window.PuppySongs.L.find(s => s.id === 'elise'))).data)); delete J.puppy_study; const mid = S => M.timeline(S).ev.filter(e => e.midi).map(e => e.midi).join(), same = mid(M.fromSprite(J)) === mid(T.fromSong(window.PuppySongs.L.find(s => s.id === 'elise')));
+            ok(x1 === "c g b e'" && full && x2 === "c ^g b e'" && x3 === x1 && same, '音樂創作：放音符、滿拍擋住、升記號、上一步；電腦版汪汪小精靈的編曲檔打開後每個音都一樣');
+            T.save(); const id = T.mine()[0], mg = window.PuppyMerge.merge({ music: { songs: { a: { u: 5, x: 1 }, b: { u: 1, d: '舊' } } } }, { music: { songs: { a: { u: 3, d: 'z' }, b: { u: 2, d: '新' } } } }).music.songs;
+            ok(!!id && M.unpack(state.music.songs[id].d).parts[0][0].length === 4 && mg.a.x === 1 && mg.b.d === '新' && M.order(M.fix({ x: '<rs>c1|<e1,re>d1|<e2>e1' })).join() === '0,1,0,2', '音樂創作：作品跟著學生存，雲端合併用比較晚的那一份；反覆記號會照順序走');
+          } catch (e) { ok(false, '綜合教室檢查出錯：' + e.message); }
+          T.tool({ g: 'note', v: 'q' }); A.home(); const k = JSON.parse(kM); if (k) state.music = k; else delete state.music; switchTab(t0);
+        }
         if (window.PuppyVisit && window.PuppyVisit._t.fairPals) {   // v3.166.0：🎡 來去遊樂場
           const V = window.PuppyVisit, kF = JSON.stringify(state.fair || null), W0 = { pid: 'dog:威爾斯柯基' }, B0 = { pid: 'c3d:書帽小子.json' };
           delete state.fair; const a = V._t.fairPals(B0), b = V._t.fairPals(W0);
@@ -7285,7 +7310,7 @@
       }
       { // v3.105.0：主按鈕在最上方、縮小後不再自動全螢幕、學生頁面不用瀏覽器內建視窗
         const nv = document.querySelector('.bottom-nav'), up = document.body.classList.contains('nav-top');
-        ok(nv.querySelectorAll('.nav-tab').length === 10 && !!nv.closest('.topbar') === up && up === window.matchMedia('(min-width: 1000px) and (orientation: landscape)').matches, '主按鈕：電腦和平板橫放在最上方，其他在下方，10 個都在');
+        ok(nv.querySelectorAll('.nav-tab').length === 11 && !!nv.closest('.topbar') === up && up === window.matchMedia('(min-width: 1000px) and (orientation: landscape)').matches, '主按鈕：電腦和平板橫放在最上方，其他在下方，11 個都在');
         const f0 = PuppyShell.off; PuppyShell.off = true;
         ok(PuppyShell.auto() === false && PuppyShell.layer() === document.body, '學生自己縮小後，不再自動全螢幕');
         PuppyShell.off = f0;
