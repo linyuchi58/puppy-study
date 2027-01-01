@@ -5,7 +5,9 @@
   'use strict';
   const ROOMS = window.PuppyArtRooms = window.PuppyArtRooms || {};
   const CARDS = [
-    { id: 'music', files: ['music_core.js', 'music_songs.js', 'music.js'], ico: '🎼', name: '音樂創作', sub: '把音符放到五線譜上，小狗就會唱給你聽！還有好多範例歌曲可以聽、可以改。', c: '#d6568c', bg: '#fff0f6' }
+    { id: 'music', files: ['music_core.js', 'music_songs.js', 'music.js'], ico: '🎼', name: '音樂創作', sub: '把音符放到五線譜上，小狗就會唱給你聽！還有好多範例歌曲可以聽、可以改。', c: '#d6568c', bg: '#fff0f6' },
+    { id: 'perc', files: ['music_core.js', 'music_songs.js', 'stage.js', 'stage_perc.js'], ico: '🥁', name: '打擊樂教室', sub: '把鼓、木琴、大鑼拖上舞台，選一首歌，小狗樂團就會合奏！還有每個樂器的祕密。', c: '#c2410c', bg: '#fff4e6' },
+    { id: 'str', files: ['music_core.js', 'music_songs.js', 'stage.js', 'stage_str.js'], ico: '🎻', name: '弦樂教室', sub: '小提琴、大提琴、二胡、豎琴……排出你的弦樂團，聽聽看誰唱旋律、誰唱低音。', c: '#3b5bdb', bg: '#eef3ff' }
   ];
   let api = null, pane = null, view = 'home', busy = false;
   const loaded = {};
@@ -25,7 +27,7 @@
   function home() {
     close(); view = 'home'; css();
     pane.innerHTML = `<div class="card-box"><h2 style="margin:0;font-size:1.4rem">🎪 綜合教室</h2><p class="section-sub" style="margin:4px 0">在這裡玩創作！想玩哪一個？</p>
-      <div class="ar2-cards">${CARDS.map(k => `<button type="button" class="ar2-card" data-art="${k.id}" style="--c:${k.c};--b:${k.bg}"><span class="i" aria-hidden="true">${k.ico}</span><b>${k.name}</b><small>${k.sub}</small><em>${k.id === 'music' ? '🎵 開始作曲' : '🥁 上台表演'}</em></button>`).join('')}</div></div>`;
+      <div class="ar2-cards">${CARDS.map(k => `<button type="button" class="ar2-card" data-art="${k.id}" style="--c:${k.c};--b:${k.bg}"><span class="i" aria-hidden="true">${k.ico}</span><b>${k.name}</b><small>${k.sub}</small><em>${k.id === 'music' ? '🎵 開始作曲' : '🎭 上台表演'}</em></button>`).join('')}</div></div>`;
     pane.querySelectorAll('[data-art]').forEach(b => b.addEventListener('click', () => open(b.dataset.art)));
   }
   const close = () => { if (view !== 'home' && ROOMS[view]) ROOMS[view].close(); };
@@ -36,7 +38,7 @@
     close(); view = id; css(); ROOMS[id].open(pane, Object.assign({ home }, api)); return true;
   }
   // 自動檢查時先把教室都載進來（平常按了才下載）
-  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') CARDS.forEach(k => k.files.forEach(f => { loaded[f] = 1; document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'); }));
+  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') CARDS.forEach(k => k.files.forEach(f => { if (loaded[f]) return; loaded[f] = 1; document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'); }));
   window.PuppyArt = {
     mount(el, a) { pane = el; api = a; },
     show() { if (view === 'home') home(); else if (ROOMS[view].show) ROOMS[view].show(); else ROOMS[view].open(pane, Object.assign({ home }, api)); },

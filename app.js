@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.174.0';
-  const APP_BUILD = '20270102-3';
+  const APP_VERSION = 'v3.175.0';
+  const APP_BUILD = '20270102-4';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -7060,6 +7060,13 @@
             ok(x1 === "c g b e'" && full && x2 === "c ^g b e'" && x3 === x1 && same, '音樂創作：放音符、滿拍擋住、升記號、上一步；電腦版汪汪小精靈的編曲檔打開後每個音都一樣');
             T.save(); const id = T.mine()[0], mg = window.PuppyMerge.merge({ music: { songs: { a: { u: 5, x: 1 }, b: { u: 1, d: '舊' } } } }, { music: { songs: { a: { u: 3, d: 'z' }, b: { u: 2, d: '新' } } } }).music.songs;
             ok(!!id && M.unpack(state.music.songs[id].d).parts[0][0].length === 4 && mg.a.x === 1 && mg.b.d === '新' && M.order(M.fix({ x: '<rs>c1|<e1,re>d1|<e2>e1' })).join() === '0,1,0,2', '音樂創作：作品跟著學生存，雲端合併用比較晚的那一份；反覆記號會照順序走');
+            ['perc', 'str'].forEach(id => {   // v3.175.0：🎭 打擊樂教室、弦樂教室
+              const Z = window.PuppyArtRooms[id], Q = Z._t; A.home(); document.querySelector('#tab-art [data-art="' + id + '"]').click(); const n0 = Q.stage().length, bad2 = [];
+              window.PuppySongs.L.filter((s, i) => s.g !== 'ex' && i % 6 === 0).forEach(s => { const S = T.fromSong(s), TL = M.timeline(S), H = window.PuppyBand.harmony(S, TL); Q.cfg.list.forEach(I => (I.roles || [I.role]).forEach(r => { const e = window.PuppyBand.score(I, r, { S, TL, H, spb: 60 / S.bpm }); if (e.some(z => z.t < -0.01 || z.t > TL.total || (I.lo ? z.midi < I.lo - 1 || z.midi > I.hi + 11 : z.v >= (I.nv || 1))) || (!e.length && r !== 'col')) bad2.push(s.n + I.n + r); })); });
+              const info = Q.cfg.list.every(I => I.info.length === 3 && I.info.every(x => x.length > 6) && window.PuppyBand.LABS[I.lab] && Q.cfg.fams.some(f => f[0] === I.fam)), pre = Q.cfg.presets.every(p => p.a.every(a => Q.IN[a[0]] && (!a[3] || (Q.IN[a[0]].roles || []).includes(a[3]))));
+              Q.preset({ a: [] }); const s1 = Q.add(Q.cfg.list[0].id, 0.3, 0.4); Q.keep(); const sv = JSON.parse(state.music.st[id].d);
+              ok(n0 >= 4 && !bad2.length && info && pre && !!s1 && sv[4].length === 1 && sv[4][0][1] === 30 && document.querySelectorAll('#tab-art .sg-k').length > 4, (id === 'perc' ? '打擊樂教室' : '弦樂教室') + '：' + Q.cfg.list.length + ' 種樂器都有介紹和小實驗，每首歌每種角色都排得出譜，舞台會記住' + (bad2.length ? '（' + bad2.slice(0, 3).join('、') + '）' : ''));
+            });
           } catch (e) { ok(false, '綜合教室檢查出錯：' + e.message); }
           T.tool({ g: 'note', v: 'q' }); A.home(); const k = JSON.parse(kM); if (k) state.music = k; else delete state.music; switchTab(t0);
         }
