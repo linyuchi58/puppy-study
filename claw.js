@@ -162,7 +162,7 @@
       <div class="cl-sign"><span class="cl-name">${demoOn() ? '👑 老師展示' : roboOn() ? '🤖 嗶波保證夾' : paintOn() ? '🎨 小畫家獎勵' : bugOn() || bug3() ? '🐞 回報問題獎勵' : '汪汪夾夾樂'}</span><span class="cl-lcd">剩 <b id="cl-plays">${freeOn() ? '∞' : left()}</b> 次　<b id="cl-time">40</b> 秒</span><button type="button" class="cl-sm" id="cl-x">離開</button></div>
       <div class="cl-glass"><canvas id="cl-cv"></canvas><div class="cl-say" id="cl-say" role="status">機器開機中…</div>
         <div class="cl-grip" id="cl-grip" hidden>抓力<i><span id="cl-gbar"></span></i></div>
-        <button type="button" class="cl-sm cl-eng" id="cl-eng" hidden>去英語闖關</button>
+        <button type="button" class="cl-sm cl-eng" id="cl-eng" hidden>去外語教室</button>
         <div class="cl-win" id="cl-win" hidden><div><span id="cl-wsmall"></span><strong id="cl-wbig"></strong><button type="button" class="cl-sm" id="cl-wok">太棒了！</button></div></div></div>
       <div class="cl-out" aria-hidden="true"><span>取物口</span><i id="cl-box">🎁</i></div><div class="cl-deck"><div class="cl-stick" id="cl-stick" role="group" aria-label="搖桿，也可以用鍵盤方向鍵"><svg viewBox="0 0 140 140" aria-hidden="true">
           <defs><radialGradient id="clB" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#ffc2b5"/><stop offset=".3" stop-color="#f4523d"/><stop offset="1" stop-color="#8f1611"/></radialGradient><linearGradient id="clS"><stop offset="0" stop-color="#6d7a84"/><stop offset=".45" stop-color="#f4f8fa"/><stop offset="1" stop-color="#5b6670"/></linearGradient></defs>

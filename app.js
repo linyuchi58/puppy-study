@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.170.0';
-  const APP_BUILD = '20270101-9';
+  const APP_VERSION = 'v3.171.0';
+  const APP_BUILD = '20270101-10';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -53,18 +53,18 @@
     ['c3d:麻糬龍.json', '🍡', '麻糬龍', 'homework', 'bondlv3', '再養大一點：任一隻夥伴的親密度升到 Lv3', 3],   // v3.50.0：融合造型（林老師原創）
     ['dog:奶油柯基', '🐕', '奶油柯基', 'homework', 'focus1', '完成 1 次專注讀書或打卡', 1],
     ['dog:黑頭三色柯基', '🐕', '三色柯基', 'homework', 'days10', '累積學習 10 天（不用連續）', 10],   // v3.7.2：原本「挑戰包過 3 關」
-    ['dog:柴犬', '🐕', '柴犬', 'english', 'eng5', '英語闖關完成 5 關', 5],
+    ['dog:柴犬', '🐕', '柴犬', 'english', 'eng5', '英語單字闖關完成 5 關', 5],
     ['dog:米格魯', '🐕', '米格魯', 'english', 'streak3', '連續學習 3 天', 3],
     ['dog:哈士奇', '🐕', '哈士奇', 'typing', 'math150', '心算一次就答對 150 題，或打字練習完成 30 回', 30],   // v3.10.0：網頁版有心算了
     ['dog:大麥町', '🐕', '大麥町', 'homework', 'hw15', '自我打卡累積 15 項', 15],
     ['dog:巧克力拉布拉多', '🐕', '拉布拉多', 'typing', 'focus300', '打字練習累積 60 分鐘（電腦版專注讀書 300 分鐘也可以）', 60],   // v3.9.0：網頁版沒有專注計時
     ['c3d:小熊可可.json', '🧸', '小熊可可', 'homework', 'streak7', '連續學習 7 天', 7],
-    ['c3d:小藍龍.json', '🐲', '小藍龍', 'english', 'eng30', '英語闖關完成 30 關', 30],
+    ['c3d:小藍龍.json', '🐲', '小藍龍', 'english', 'eng30', '英語單字闖關完成 30 關', 30],
     ['c3d:汪汪_新.json', '🐶', '汪汪（新）', 'homework', 'tstamp6', '老師蓋章超過 5 次', 6],   // v3.70.0：四腳走路＋專屬動作（桌面版 v2.48.0）；v3.75.0 老師 12-19 改成老師蓋章
     ['c3d:微笑酷卡.json', '🦘', '微笑酷卡', 'math', 'mathrun21', '12/19 起數學教室關卡玩超過 20 次（有拿到星星才算）', 21],   // v3.70.0；v3.75.0 老師 12-19 改成數學關卡（即日起算）
     ['c3d:嗶波.json', '🤖', '嗶波', ['math', 'typing'], 'lab5x3', '互動實驗室：5 個實驗室各完成 3 個任務（解鎖送「保證夾到」娃娃機）', 5],   // v3.75.0：Claude 設計的機器人夥伴
     ['c3d:可樂瓶小子.json', '🥤', '可樂瓶小子', 'math', 'mathhi10', '數學教室 5、6 年級的課完成 10 次（有拿到星星才算，v3.77.0 起算）', 10],   // v3.77.0：老師 12-19
-    ['c3d:小雲朵.json', '☁️', '小雲朵', 'english', 'eng7d', '連續 7 天，每天都完成 1 個英語闖關（中斷就重算）', 7],   // v3.77.0：老師 12-19
+    ['c3d:小雲朵.json', '☁️', '小雲朵', 'english', 'eng7d', '連續 7 天，每天都完成 1 個英語單字闖關（中斷就重算）', 7],   // v3.77.0：老師 12-19
     ['c3d:樹懶慢慢.json', '🦥', '樹懶慢慢', 'typing', 'zhty7d', '連續 7 天，每天都練習中文打字（中文打字或注音鍵位有拿到星星；中斷就重算）', 7],   // v3.77.0：老師 12-19
     // v3.115.0：🏰 戰車與城堡（老師 12-28 從 10 組棋子精靈選的 C）：會下棋的獎勵，一次送兩隻
     ['c3d:衝衝戰車.json', '🚗', '衝衝戰車', ['math', 'homework'], 'chess2', '跳棋、象棋、西洋棋至少 2 種：小教室全部學完，正式比賽也贏狗狗 2 次以上（和守護城堡一起來）', 2],
@@ -348,8 +348,8 @@
 
   const TRACKS = [
     ['kid', '🐣', '國小入門', 'Level 1 最常用的 300 字', 'kid'],
-    ['jh1', '📗', '國中基礎', 'Level 1・約英檢初級・會考', 1],
-    ['jh2', '📘', '國中進階', 'Level 2・約英檢初級・會考', 2],
+    ['jh1', '📗', '國小進階', 'Level 1・約 1,000 字・升國中前先學', 1],
+    ['jh2', '📘', '國中單字', 'Level 2・約英檢初級・會考', 2],
     ['sh3', '📙', '高中 Level 3', '約英檢中級・學測', 3],
     ['sh4', '📕', '高中 Level 4', '約英檢中級・學測', 4],
     ['sh5', '📓', '高中 Level 5', '約英檢中高級・學測', 5],
@@ -1148,7 +1148,7 @@
     if (window.PuppyMath && window.PuppyMath.isPlaying && window.PuppyMath.isPlaying()) return true;
     if (window.PuppyMandarin && window.PuppyMandarin.isPlaying()) return true;   // v3.95.0
     if (window.PuppyPuzzle && window.PuppyPuzzle.isPlaying && window.PuppyPuzzle.isPlaying()) return true;
-    if (currentQuiz && activeTab === 'english') return true;
+    if ((currentQuiz || (window.PuppyLang && window.PuppyLang.isPlaying())) && activeTab === 'english') return true;
     if (window.PuppySEL && window.PuppySEL.isOpen && window.PuppySEL.isOpen()) return true;
     if (window.PuppyDuel && window.PuppyDuel.isOpen()) return true;
     if (window.PuppyArcade && window.PuppyArcade.isOpen()) return true;   // v3.103.0
@@ -1206,7 +1206,7 @@
     // v3.44.0：禮物盒抽到的免費道具先用
     const free = isVip() || !!(window.PuppyGift && window.PuppyGift.inv(kind) > 0);
     if (!free && (state.stars || 0) < cost) {
-      petSay(`⭐ ${name}要 ${cost} 顆星星，你現在有 ${state.stars || 0} 顆。完成一關英語闖關或自我打卡就能賺到喔！`, 'normal');
+      petSay(`⭐ ${name}要 ${cost} 顆星星，你現在有 ${state.stars || 0} 顆。到外語教室過一關，或是自我打卡，就能賺到喔！`, 'normal');
       return false;
     }
     if (free) { if (!isVip()) window.PuppyGift.useFree(kind); } else state.stars -= cost;
@@ -1333,7 +1333,7 @@
     if (full >= 95 && !isVip()) { petSay('😋 我現在好飽，吃不下了～晚一點再餵我吧！（星星幫你留著）', 'normal'); return false; }
     const foodCost = isVip() ? 0 : OWN_FOOD_COST;
     if ((state.stars || 0) < foodCost) {
-      petSay(`⭐ ${f.name}要 ${OWN_FOOD_COST} 顆星星，你現在有 ${state.stars || 0} 顆。完成一關英語闖關或自我打卡就能賺到喔！`, 'normal');
+      petSay(`⭐ ${f.name}要 ${OWN_FOOD_COST} 顆星星，你現在有 ${state.stars || 0} 顆。到外語教室過一關，或是自我打卡，就能賺到喔！`, 'normal');
       return false;
     }
     state.stars -= foodCost;
@@ -1475,7 +1475,7 @@
 
     if (yHist && (yHist.xp || 0) > 0) {
       const did = [];
-      if (yHist.english) did.push('英語闖關');
+      if (yHist.english) did.push('外語教室');
       if (yHist.homework) did.push('自我打卡');
       const didStr = did.length ? did.join('和') : `獲得了 ${yHist.xp} 經驗值`;
       petSay(`${petRow[1]} 嗨！我是${petRow[2]}，我記得你昨天完成了${didStr}，今天也一起加油吧！`, 'happy');
@@ -1899,7 +1899,7 @@
   function syncFocusMode() {
     const pi = window.PuppyInteractive;
     if (!pi || !pi.setPeek) return;
-    const want = (!!currentQuiz && activeTab === 'english') ||
+    const want = ((!!currentQuiz || (!!window.PuppyLang && window.PuppyLang.isPlaying())) && activeTab === 'english') ||
       (activeTab === 'typing' && !!window.PuppyTyping && window.PuppyTyping.isPlaying()) ||
       (activeTab === 'math' && !!window.PuppyMath && window.PuppyMath.isPlaying()) ||
       (activeTab === 'puzzle' && !!window.PuppyPuzzle && window.PuppyPuzzle.isPlaying());
@@ -1932,10 +1932,18 @@
     const wrap = document.getElementById('tab-english');
     syncFocusMode();
     if (currentQuiz) {
+      if (window.PuppyLang) window.PuppyLang.setView('words');
       renderQuizView(wrap);
       return;
     }
-
+    if (window.PuppyLang && window.PuppyLang.view() !== 'words') { window.PuppyLang.show(); return; }   // v3.171.0：🌍 外語教室大廳（lang.js）
+    renderWords(wrap);
+  }
+  // 學完國小入門的學生，從這一單元開始都是沒學過的字（jh1 前 39 個單元和入門的 300 字重複；順序不能改，會對不上舊紀錄）
+  const JH1_NEW = 39;
+  const kidAllDone = () => { const n = Math.ceil(((vocabDB && vocabDB.tracks.kid) || []).length / 10) * 3; for (let g = 0; g < n; g++) if (!engDone('kid', g)) return false; return n > 0; };
+  function goJh1New() { state.eng.track = 'jh1'; engPage = { track: 'jh1', p: Math.floor(JH1_NEW / ENG_PAGE) }; saveState(); renderEnglishTab(); const c = document.querySelector(`#tab-english [data-u="${JH1_NEW}"]`); if (c) { c.style.cssText = 'border-color:var(--orange);box-shadow:0 0 0 4px #ffd9a8;scroll-margin:120px;'; try { c.scrollIntoView({ block: 'center' }); } catch (e) { /* 忽略 */ } } }
+  function renderWords(wrap) {
     const curTrack = state.eng.track || 'kid';
     const wordIds = (vocabDB && vocabDB.tracks[curTrack]) || [];
     const totalUnits = Math.max(1, Math.ceil(wordIds.length / 10));
@@ -1951,6 +1959,7 @@
         <div class="section-title">
           <span>🦉 英語單字闖關</span>
           <div style="display:flex;gap:8px;">
+            ${window.PuppyLang ? '<button class="btn btn-soft" id="btnLangHome" style="min-height:38px;padding:6px 12px;font-size:0.9rem;">◀ 外語教室</button>' : ''}
             <button class="btn btn-soft" id="btnReviewMistakes" style="min-height:38px;padding:6px 12px;font-size:0.9rem;">
               💪 錯題複習 (${(state.eng.mistakes || []).length})
             </button>
@@ -1964,6 +1973,7 @@
             </button>
           `).join('')}
         </div>
+        ${curTrack === 'kid' && kidAllDone() ? '<div class="card-box" style="background:#fff6dc;text-align:center;line-height:1.7;margin:10px 0;"><b style="font-size:1.15rem;">🎉 你學完國小入門 300 字了！</b><br>下一站是「國小進階」，第 40 單元開始都是新單字。<br><button class="btn btn-orange" data-jhnew style="margin-top:8px;">🚀 去國小進階第 40 單元</button></div>' : curTrack === 'jh1' ? '<div class="section-sub" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff6dc;border-radius:14px;padding:8px 12px;"><span style="flex:1;min-width:200px;">學完「國小入門」的同學，從<b>第 40 單元</b>開始都是新單字。</span><button class="btn btn-soft" data-jhnew>🚀 直接去第 40 單元</button></div>' : ''}
 
         ${pages > 1 ? `<div class="eng-pages">
           <button class="btn btn-soft" data-engpage="${pg - 1}" ${pg ? '' : 'disabled'}>◀ 前面</button>
@@ -1977,7 +1987,7 @@
       const uids = wordIds.slice(u * 10, u * 10 + 10);
       const sampleWords = uids.slice(0, 4).map(id => vocabDB.byid[id] ? vocabDB.byid[id].w.split('/')[0] : '').join(', ');
       html += `
-        <div class="unit-card">
+        <div class="unit-card" data-u="${u}">
           <div style="font-weight:800;font-size:1.05rem;">第 ${u + 1} 單元</div>
           <div style="font-size:0.86rem;color:var(--muted);margin-top:2px;">${sampleWords}...</div>
           <div class="lesson-btns">
@@ -2023,6 +2033,9 @@
       });
     });
 
+    wrap.querySelectorAll('[data-jhnew]').forEach(b => b.addEventListener('click', goJh1New));
+    const lgBtn = document.getElementById('btnLangHome');
+    if (lgBtn) lgBtn.addEventListener('click', () => window.PuppyLang.home());
     const revBtn = document.getElementById('btnReviewMistakes');
     if (revBtn) {
       revBtn.addEventListener('click', () => startReviewSession());
@@ -2414,7 +2427,7 @@
     } else {
       const gIdx = qz.unitIdx * 3 + qz.lessonIdx;
       dayStreak('eng');   // v3.77.0：小雲朵（每天過 1 個英語闖關，新關卡、重玩都算）
-      ptEarn('en:' + qz.track + ':' + gIdx, '英語闖關', qz.track === 'kid' ? 3 : 7);   // v3.39.0：⏰ 新關卡、舊關卡重玩都算（同一關每天一次）
+      ptEarn('en:' + qz.track + ':' + gIdx, '英語單字闖關', qz.track === 'kid' ? 3 : 7);   // v3.39.0：⏰ 新關卡、舊關卡重玩都算（同一關每天一次）
       if (!engDone(qz.track, gIdx)) {
         // 第一次過這一關：算進「英語闖關完成幾關」（解鎖柴犬、小藍龍看這個數字）
         engMarkDone(qz.track, gIdx);
@@ -2422,7 +2435,7 @@
         const isUnit = qz.lessonIdx === 2;
         const stars = 2 + (perfect ? 1 : 0) + (isUnit ? 2 : 0);
         award(10 + (perfect ? 5 : 0), stars, 'english',
-          `${isUnit ? '單元總複習過關 👑' : '英語闖關過關'}${perfect ? '（全對加分！）' : ''}`, engLessonPath(qz));
+          `${isUnit ? '單元總複習過關 👑' : '英語單字闖關過關'}${perfect ? '（全對加分！）' : ''}`, engLessonPath(qz));
         if (window.PuppyClaw) claw = window.PuppyClaw.earn(true);   // 完成一關英語新關卡：夾娃娃機一輪 3 次（夾到就結束）
       } else {
         // 已經過關的關卡再練一次：獎勵比較少，也不算進解鎖進度（不能靠一直重玩第 1 關刷星星）
@@ -2437,6 +2450,20 @@
     }
     renderEnglishTab();
     engResult(qz, true, (state.stars || 0) - s0, (state.xp_total || 0) - x0, claw, note);
+  }
+
+  // v3.171.0：外語教室其他項目過關。新關卡 2⭐（全對 3⭐）＋夾娃娃機；重玩和單字闖關合用每天的次數；複習每天 1⭐。不算「英語單字闖關」的關數和每日任務
+  function langFinish(r) {
+    const td = todayStr(), s0 = state.stars || 0, x0 = state.xp_total || 0, path = `外語教室／${r.roomName}／${r.name}`; let claw = 0, note = '', stars = 0, xp = 10;
+    if (!state.history[td]) state.history[td] = {};
+    const h = state.history[td], min = ptEarn(r.key, r.name, r.gr);
+    if (r.rv) { const k = 'lrv_' + r.room, n = h[k] || 0; h[k] = n + 1; stars = n ? 0 : 1; xp = 8; if (n) note = '今天這間教室複習的星星已經拿過了，經驗值照樣算。'; }
+    else if (r.isNew) { stars = 2 + (r.perfect ? 1 : 0); xp = 10 + (r.perfect ? 5 : 0); }
+    else { const n = h.eng_replay || 0; h.eng_replay = n + 1; stars = n < ENG_REPLAY_STARS ? 1 : 0; xp = 5 + (r.perfect ? 2 : 0); if (!stars) note = '今天重玩舊關卡的星星已經拿滿，挑戰新關卡才有星星。'; }
+    h.lang = (h.lang || 0) + 1;
+    award(xp, stars, 'english', `${r.roomName}：${r.name}${r.perfect ? '（全對！）' : ''}`, path);
+    if (!r.rv && window.PuppyClaw) claw = window.PuppyClaw.earn(r.isNew);
+    return { stars: (state.stars || 0) - s0, xp: (state.xp_total || 0) - x0, claw, note, min };
   }
 
   // v3.65.0：做完一定看得到結果（以前只有狗狗的泡泡會說，英語頁看不到）
@@ -3797,7 +3824,12 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
   }
   window.addEventListener('hashchange', () => { const k = window.PuppyExams && window.PuppyExams.want(); if (k) openExam(k); else { openZi(); if (window.PuppyCurl && window.PuppyCurl.want()) window.PuppyCurl.open(true); if (window.PuppyStroke && window.PuppyStroke.want()) openBi(); } });
-  const goTab = t => (t === 'typing' ? goTyping() : switchTab(t));
+  // v3.171.0：'english'＝直接到英語單字闖關（今天的任務、故事、夾娃娃機）；'lang'＝外語教室大廳
+  const goTab = t => {
+    if (t === 'typing') return goTyping();
+    if ((t === 'english' || t === 'lang') && window.PuppyLang) { if (t === 'lang' || !window.PuppyLang.isPlaying()) window.PuppyLang.setView(t === 'lang' ? 'home' : 'words'); return switchTab('english'); }
+    return switchTab(t);
+  };
   function switchTab(tab, sure) {
     // v3.164.1（學生回報）：電腦教室考到一半，不小心按到別的分頁會直接交卷 → 先問一聲
     if (!sure && activeTab === 'computer' && tab !== 'computer' && inComputerExam()) {
@@ -3814,6 +3846,7 @@
     if (window.PuppyPaint && window.PuppyPaint.hide && activeTab === 'computer' && tab !== 'computer') window.PuppyPaint.hide();   // v3.80.0：💻 電腦教室
     if (window.PuppyMath && window.PuppyMath.hideSym && activeTab === 'math' && tab !== 'math') window.PuppyMath.hideSym();   // v3.45.0：數學教室裡的對稱魔法工坊
     if (window.PuppyMandarin && activeTab === 'mandarin' && tab !== 'mandarin') window.PuppyMandarin.hide();   // v3.95.0：📚 國語教室
+    if (window.PuppyLang && activeTab === 'english' && tab !== 'english') window.PuppyLang.hide();   // v3.171.0：🌍 外語教室
     activeTab = tab;
     foldPet(false);
     ['today', 'english', 'checkin', 'typing', 'math', 'mandarin', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
@@ -3847,7 +3880,10 @@
   function initEvents() {
     window.addEventListener('beforeunload', ev => { if (inComputerExam()) { ev.preventDefault(); ev.returnValue = ''; } });   // v3.164.1：考到一半按到重新整理或關掉，瀏覽器會先問
     document.querySelectorAll('.nav-tab').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        if (btn.dataset.tab === 'english' && activeTab === 'english' && window.PuppyLang && !currentQuiz && !window.PuppyLang.isPlaying()) window.PuppyLang.setView('home');   // v3.171.0：再按一次回大廳
+        switchTab(btn.dataset.tab);
+      });
     });
 
     // v3.66.1（老師 12-17）：年級選單的「體驗版」＝用新分頁打開小狗樂園；年級不變，原本這一頁留著
@@ -4173,8 +4209,20 @@
         updatePetSidebar();
       },
       say: msg => petSay(msg, 'normal'),
-      goEnglish: () => switchTab('english'),
+      goEnglish: () => goTab('lang'),
       refresh: () => { try { renderPlayground(); updatePetSidebar(); if (['today', 'english', 'checkin', 'dex', 'computer'].includes(activeTab)) switchTab(activeTab); } catch (e) { /* 忽略 */ } }   // v3.84.0：電腦教室也要更新（小畫家送的夾娃娃機）
+    });
+  }
+  // v3.171.0：🌍 外語教室（lang.js）：大廳、英語句子教室……；獎勵和英語單字闖關一樣
+  if (window.PuppyLang) {
+    window.PuppyLang.mount(document.getElementById('tab-english'), {
+      getState: () => state, save: () => saveState(), test: SELFTEST || /[?&]apptest=1/.test(location.search),
+      active: () => activeTab === 'english', ttsOn: () => !!state.settings.tts,
+      say: msg => petSay(msg, 'normal'), sync: () => syncFocusMode(),
+      claw: () => (window.PuppyClaw ? window.PuppyClaw.bannerHtml(true) : ''),
+      words: () => renderWords(document.getElementById('tab-english')),
+      wordsText: () => { const n = (state.totals || {}).eng_lessons || 0; return n ? `🏆 過關 ${n} 關` : '從這裡開始吧！'; },
+      finish: r => langFinish(r)
     });
   }
   // v3.43.0：📖 汪汪冒險故事（卡片在「🌟 今天」分頁）
@@ -4611,6 +4659,7 @@
       window.PuppyAsk = Object.assign(() => ({ then(f) { f(true); return this; } }), { tell() {}, open: false });
       keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* 忽略 */ } });
       state = loadState();
+      if (window.PuppyLang) window.PuppyLang.setView('words');
       const play = (u, l) => {
         startLesson('kid', u, l);
         let guard = 0;
@@ -6970,6 +7019,19 @@
           ok(sc && sc2, '打字捷徑：到電腦教室的打字練習；畫圖畫到一半就直接開打字關卡，圖留著');
           if (keepL) TY._t.common().lastTest = keepL;
         }
+      if (window.PuppyLang) {   // v3.171.0：🌍 外語教室
+        const G = window.PuppyLang, q0 = currentQuiz, bk = JSON.stringify(state), t0 = activeTab, td = todayStr(); currentQuiz = null;
+        try {
+          goTab('lang'); const c1 = document.querySelectorAll('#tab-english [data-room]').length === G.CARDS.length && /外語教室/.test(document.querySelector('.nav-tab[data-tab="english"]').textContent);
+          document.querySelector('#tab-english [data-room="words"]').click(); const c2 = !!document.querySelector('#tab-english .lesson-btn') && !!document.getElementById('btnLangHome'); document.getElementById('btnLangHome').click(); const c3 = G.view() === 'home'; goTab('english'); const c4 = G.view() === 'words' && !!document.querySelector('#tab-english .lesson-btn');
+          ok(c1 && c2 && c3 && c4, '外語教室：大廳每一間都有，點單字闖關進得去、回得來；今天的任務直接到單字闖關');
+          const K = new Set(vocabDB.tracks.kid); state.eng.track = 'kid'; for (let i = 0; i < 90; i++) engMarkDone('kid', i); renderEnglishTab(); const b = document.querySelector('#tab-english [data-jhnew]'); if (b) b.click();
+          ok(!!b && state.eng.track === 'jh1' && /第 40 單元/.test((document.querySelector('#tab-english [data-u="39"]') || {}).textContent || '') && !vocabDB.tracks.jh1.slice(JH1_NEW * 10).some(id => K.has(id)) && TRACKS[1][2] === '國小進階' && TRACKS[2][2] === '國中單字', '學完國小入門：帶到「國小進階」第 40 單元，後面沒有入門學過的字');
+          state.history[td] = {}; state.playtime = { days: {} }; const e0 = (state.totals.eng_lessons || 0), R = { room: 'zz', roomName: '測試教室', key: 'zz:1a', name: '第 1 關', gr: 5 }, a = langFinish({ ...R, perfect: true, isNew: true }), a2 = langFinish({ ...R, perfect: true, isNew: false }), a3 = langFinish({ ...R, key: 'zz:review', rv: true }), a4 = langFinish({ ...R, key: 'zz:review', rv: true });
+          ok(a.stars === 3 && a.claw === 3 && a.min === 2 && a2.stars === 1 && a2.min === 0 && a3.stars === 1 && a3.min === 2 && a4.stars === 0 && (state.totals.eng_lessons || 0) === e0 && state.history[td].english === 4 && state.history[td].lang === 4, '外語教室過關：新關卡有星星、夾娃娃機、益智時間 2 分；同一關一天只加一次；不算單字闖關的關數');
+        } catch (e) { ok(false, '外語教室檢查出錯：' + e.message); }
+        const o = JSON.parse(bk); o.tstamp = state.tstamp; o.tstamp2 = state.tstamp2; Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, o); currentQuiz = q0; G.setView('words'); closeModal(); switchTab(t0);
+      }
         if (window.PuppyVisit && window.PuppyVisit._t.fairPals) {   // v3.166.0：🎡 來去遊樂場
           const V = window.PuppyVisit, kF = JSON.stringify(state.fair || null), W0 = { pid: 'dog:威爾斯柯基' }, B0 = { pid: 'c3d:書帽小子.json' };
           delete state.fair; const a = V._t.fairPals(B0), b = V._t.fairPals(W0);

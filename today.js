@@ -185,7 +185,7 @@
   // 任務完成與否直接看當天的紀錄，不用另外打勾，所以學生沒辦法自己加任務、刷星星。
   // [代號, 圖示, 說明, 目標, 要去的分頁]
   const QUESTS = [
-    ['eng', '🦉', '英語闖關完成 1 關', 1, 'english'],
+    ['eng', '🦉', '英語單字闖關完成 1 關', 1, 'english'],
     ['engrv', '💪', '英語「錯題複習」1 次', 1, 'english'],
     ['math', '🧮', '數學教室：心算完成 1 回', 1, 'math'],
     ['typing', '⌨️', '打字練習完成 1 回', 1, 'typing'],
@@ -207,7 +207,7 @@
   function questProgress(id, day) {
     const st = H.getState();
     const h = (st.history || {})[day] || {};
-    if (id === 'eng') return Math.max(0, num(h.english) - num(h.review));
+    if (id === 'eng') return Math.max(0, num(h.english) - num(h.review) - num(h.lang));
     if (id === 'engrv') return num(h.review);
     if (id === 'math') { const m = (st.mathc && st.mathc.days && st.mathc.days[day]) || {}; return Object.values(m.plays || {}).reduce((x, y) => x + num(y), 0) + num(m.rv); }
     if (id === 'typing') return ['typing', 'zhuyin', 'chinese'].reduce((x, k) => x + num(st[k] && st[k].days && st[k].days[day] && st[k].days[day].lessons), 0);
@@ -274,7 +274,7 @@
     const mSub = m.total
       ? `還有 ${m.total} 題在本子裡${m.grad ? `，已經畢業 ${m.grad} 題` : ''}${!m.due && m.next ? `，下一次 ${mmdd(m.next)}` : ''}`
       : '心算答錯的題目會自動收進來';
-    const eSub = e.mistakes ? `剛答錯的 ${e.mistakes} 個字＋該複習的字` : '英語闖關答錯的字、快忘記的字';
+    const eSub = e.mistakes ? `剛答錯的 ${e.mistakes} 個字＋該複習的字` : '英語單字闖關答錯的字、快忘記的字';
     return `
       <div class="card-box td-card">
         <div class="section-title"><span>🔁 錯題複習本</span><span class="td-pill">${eDue + m.due ? `今天 ${eDue + m.due} 題` : '今天都複習完了'}</span></div>

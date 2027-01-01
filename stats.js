@@ -17,7 +17,7 @@
   const STAMP = 'puppyStudy.teacherStamp.v1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const SUBJ = { english: '🦉 英語闖關', math: '🧮 數學教室', typing: '⌨️ 打字練習', puzzle: '🧩 益智挑戰／🔬 實驗室', homework: '✅ 好習慣打卡', calm: '🌈 心情小站', duel: '⚔️ 雙人對戰', arcade: '🎪 挑戰遊樂場' };
+  const SUBJ = { english: '🌍 外語教室', math: '🧮 數學教室', typing: '⌨️ 打字練習', puzzle: '🧩 益智挑戰／🔬 實驗室', homework: '✅ 好習慣打卡', calm: '🌈 心情小站', duel: '⚔️ 雙人對戰', arcade: '🎪 挑戰遊樂場' };
   const TY = { en: '🔤 英打', zh: 'ㄅ 注音鍵位', cn: '中 中文打字' };
 
   function cred() { try { const x = JSON.parse(localStorage.getItem(STAMP) || 'null') || {}; return x.email && x.key ? { email: x.email, key: x.key } : null; } catch (e) { return null; } }
@@ -44,9 +44,9 @@
     // v3.78.0：同一類的課分年級比（學生只上自己年級的課，跨年級人數變少不是卡關）
     CAT.math.groups.forEach(g => { const cs = CAT.math.courses.filter(c => c[1] === g[0]); [...new Set(cs.map(c => c[3]))].forEach(gr => SEQ.push({ feat: '數學教室', name: `${g[1]}（${gr} 年級）`, keys: cs.filter(c => c[3] === gr).map(c => 'mc:' + c[0]) })); });
     Object.keys(TY).forEach(md => { (CAT.typing[md] || []).forEach((l, i) => add('ty:' + md + ':' + l[0], 'typing', md, TY[md], l[1], i)); SEQ.push({ feat: '打字練習', name: TY[md], keys: (CAT.typing[md] || []).map(l => 'ty:' + md + ':' + l[0]) }); });
-    CAT.eng.forEach(t => { for (let u = 0; u < t[3]; u++) add('en:' + t[0] + ':' + u, 'english', t[0], t[1] + ' ' + t[2], `第 ${u + 1} 關`, u); SEQ.push({ feat: '英語闖關', name: t[1] + ' ' + t[2], keys: Array.from({ length: t[3] }, (_, u) => 'en:' + t[0] + ':' + u) }); });
+    CAT.eng.forEach(t => { for (let u = 0; u < t[3]; u++) add('en:' + t[0] + ':' + u, 'english', t[0], t[1] + ' ' + t[2], `第 ${u + 1} 關`, u); SEQ.push({ feat: '英語單字闖關', name: t[1] + ' ' + t[2], keys: Array.from({ length: t[3] }, (_, u) => 'en:' + t[0] + ':' + u) }); });
   })();
-  const FEATS = [['puzzle', '🧩 益智挑戰'], ['lab', '🔬 實驗室'], ['math', '🧮 數學教室（課程）'], ['mathkit', '🧱 數學教具'], ['typing', '⌨️ 打字練習'], ['english', '🦉 英語闖關'], ['other', '❓ 其他（新代號）']];
+  const FEATS = [['puzzle', '🧩 益智挑戰'], ['lab', '🔬 實驗室'], ['math', '🧮 數學教室（課程）'], ['mathkit', '🧱 數學教具'], ['typing', '⌨️ 打字練習'], ['english', '🦉 英語單字闖關'], ['other', '❓ 其他（新代號）']];
   function info(key) {
     if (IDX[key]) return IDX[key];
     const p = key.split(':');
@@ -668,7 +668,7 @@
     ok(/真正卡住的關卡/.test(h1) && new RegExp(esc(pz0.levels[2][1]) + '[\\s\\S]*?>8<').test(h1) && h1.includes('80%'), '總覽：真正卡住的關卡（第 3 關 10 人開始、8 人卡住＝80%）');
     ok(!SEQ.some(sq => sq.keys.includes('pz:c3') && sq.keys.includes('pz:c2a')) && !SEQ.some(sq => sq.feat === '數學教室' && new Set(sq.keys.map(k => IDX[k].name.replace(/^.*（(\d) 年級）$/, '$1'))).size > 1), '卡關點不再拿魔術方塊不同大小、數學不同年級來比（誤報）');
     ok(/6<small class="kpi-y">（5）<\/small>/.test(h1) && /前一天（2026-12-18）/.test(h1), '總覽：數字後面括號顯示前一天最後的數字');
-    ok(/這 3 天最受歡迎/.test(h1) && h1.indexOf('益智挑戰／') < h1.indexOf('英語闖關</b> — 2 人') && h1.includes(esc(pz0.name)), '總覽：3 天內最受歡迎的功能、遊戲');
+    ok(/這 3 天最受歡迎/.test(h1) && h1.indexOf('益智挑戰／') < h1.indexOf('外語教室</b> — 2 人') && h1.includes(esc(pz0.name)), '總覽：3 天內最受歡迎的功能、遊戲');
     ok(/建議加提示的關卡/.test(h1) && new RegExp('建議</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[2][1])).test(h1) && new RegExp('觀察中</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[0][1])).test(h1) && new RegExp('觀察中</span></td><td>[^<]*</td><td><b>' + esc(pz0.levels[1][1])).test(h1) && $('stSug'), '總覽：建議加提示（5 人努力卡關→建議；4 人、1 人→觀察中），有複製給 Claude 的按鈕');
     ok(/努力卡關 5 人/.test(sugText(fake)) && !sugText(fake).includes(pz0.levels[1][1] + '」') && !sugText(fake).includes(pz0.levels[0][1] + '」'), '複製給 Claude 的文字：只列建議的關卡');
     ok(/還沒設定自動更新/.test(h1) && /setupAnalysis/.test(h1), '沒設定觸發器：提醒老師執行 setupAnalysis');

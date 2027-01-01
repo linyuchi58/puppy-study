@@ -92,7 +92,7 @@
       <h3 class="pz-h3">🔤 英語猜字</h3>
       <p class="section-sub" style="margin-top:0;">猜一個英文單字，<b>6 次內</b>猜中！每猜一次字母會變色：
         <b class="wd-chip ok">綠</b> 字母對、位置也對　<b class="wd-chip near">黃</b> 有這個字母但位置不對　<b class="wd-chip no">灰</b> 沒有這個字母。
-        猜的字要是真的英文單字（英語闖關單字庫裡的字），猜中以後會告訴你中文意思。</p>
+        猜的字要是真的英文單字（英語單字闖關單字庫裡的字），猜中以後會告訴你中文意思。</p>
       <div class="pz-levels">${LEVELS.map(card).join('')}</div>`;
   }
   function playHtml() {

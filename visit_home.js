@@ -28,7 +28,7 @@
     { id: 'cups', ico: '🏆', name: '獎盃', at: [228, 146, 108, 32], got: d => d.cups.filter(q => q[2]).length, need: d => d.cups.length, unit: '座', how: '',
       show: d => d.cups.filter(q => q[2]).map(q => q[0]),
       talk: (d, n) => { const L = d.cups.filter(q => q[2]), q = L[n % L.length]; return [`有 ${L.length} 座獎盃！|好厲害！`, `這座是「${q[1]}」|的獎盃！`]; } },
-    { id: 'books', ico: '📚', name: '書櫃', at: [228, 178, 108, 62], got: books, need: () => 120, unit: '次', how: '英語闖關、數學關卡、自我打卡每完成 5 次，書櫃多 1 本書。',
+    { id: 'books', ico: '📚', name: '書櫃', at: [228, 178, 108, 62], got: books, need: () => 120, unit: '次', how: '外語教室、數學關卡、自我打卡每完成 5 次，書櫃多 1 本書。',
       talk: d => ['好大的書櫃！', `主人已經完成|${books(d)} 次學習了！`] },
     { id: 'dolls', ico: '🧸', name: '娃娃堆', at: [418, 186, 56, 56], got: d => d.dolls, need: () => 20, unit: '個', how: '夾娃娃機夾到越多，娃娃堆越高。',
       talk: d => ['好多娃娃！|可以抱一下嗎？', `可以啊！主人在|娃娃機夾到 ${d.dolls} 個！`] },
