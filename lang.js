@@ -1,5 +1,5 @@
 // 《汪汪小精靈 學習小伙伴》🌍 外語教室（v3.171.0，老師 2027-01-01）
-// 大廳：🦉 英語單字闖關（app.js 原本的）、✏️ 英語句子教室（lang_en.js）。分頁代號還是 english，舊紀錄、寵物解鎖、後台統計都不受影響。
+// 大廳：🦉 英語單字闖關（app.js 原本的）、✏️ 英語句子教室（lang_en.js）、日語、韓語、越南語教室（lang_asia.js，v3.172.0）。分頁代號還是 english，舊紀錄、寵物解鎖、後台統計都不受影響。
 // 這個檔是大廳＋所有語言教室共用的「學一學→闖關→複習」引擎；每間教室的課文和題目在 lang_xx.js，按了才下載。
 // 教室（window.PuppyLangRooms[代號]）要有：
 //   { id, ico, name, sub, lang（語音代號）, color, stages:[名稱], lessons:[{ id, st, ico, name, sub, gr }], learn(課, 容器, 工具), quiz(課, 'a'|'b') → 題目[], review(弱點 sid[], 學過的課[]) → 題目[] }
@@ -10,7 +10,10 @@
   const ROOMS = window.PuppyLangRooms = window.PuppyLangRooms || {};
   const CARDS = [
     { id: 'words', ico: '🦉', name: '英語單字闖關', sub: '聽發音、認單字、拼拼看。從國小入門 300 字開始。', c: '#2b8a3e' },
-    { id: 'es', file: 'lang_en.js', ico: '✏️', name: '英語句子教室', sub: '把單字排成句子！學句型、文法，還有昨天、現在、明天怎麼說。', c: '#1c6fb8', n: 26 }
+    { id: 'es', file: 'lang_en.js', ico: '✏️', name: '英語句子教室', sub: '把單字排成句子！學句型、文法，還有昨天、現在、明天怎麼說。', c: '#1c6fb8', n: 26 },
+    { id: 'jp', file: 'lang_asia.js', ico: '🌸', name: '日語教室', sub: '從あいうえお開始認五十音，再學打招呼、數字、買東西。', c: '#c2255c', n: 50 },
+    { id: 'kr', file: 'lang_asia.js', ico: '한', name: '韓語教室', sub: '韓文字母像積木，拼一拼就會唸！再學打招呼、數字、買東西。', c: '#1864ab', n: 24 },
+    { id: 'vn', file: 'lang_asia.js', ico: '🍜', name: '越南語教室', sub: '打招呼、家人、買東西，還能學會在越南餐廳點餐。', c: '#0b7285', n: 18 }
   ];
   const PASS = 7;   // 答對 7 成才過關，和單字闖關一樣
   let api = null, pane = null, room = null, run = null, view = 'home', lesson = null, busy = false;
@@ -60,7 +63,7 @@
 .lg-m{border:3px solid var(--rc);border-radius:22px;padding:14px;margin:12px 0;background:#fbfdff}.lg-col{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}.lg-col>b{min-width:58px;color:var(--rc)}.lg-c{min-height:46px;padding:5px 14px;border-radius:13px;border:2px solid #cfd8e3;background:#fff;font:inherit;font-weight:800;font-size:1.06rem;cursor:pointer;color:var(--text)}.lg-c.on{background:var(--rc);border-color:var(--rc);color:#fff}
 .lg-big{text-align:center;font-size:1.9rem;font-weight:900;line-height:1.45;margin:4px 0}.lg-big i{font-style:normal;color:#e0372f;background:#fff0c2;border-radius:8px;padding:0 6px}.lg-zh{text-align:center;font-size:1.15rem;font-weight:700}
 .lg-tip{text-align:center;color:#8a5a00;font-weight:800;min-height:1.7em;line-height:1.6}.lg-vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0}.lg-vs p{margin:0;border-radius:14px;padding:10px 14px;line-height:1.6;font-weight:700}.lg-vs .n{background:var(--red-l)}.lg-vs .y{background:var(--green-l)}
-.lg-k{line-height:1.8;font-size:1.06rem;margin:8px 0;padding-left:1.3em}@media(max-width:560px){.lg-q .s{font-size:1.4rem}.lg-big{font-size:1.55rem}.lg-t{font-size:1.15rem;padding:6px 12px}.lg-pic{font-size:3.4rem}}
+.lg-k{line-height:1.8;font-size:1.06rem;margin:8px 0;padding-left:1.3em}@media(max-width:560px){.lg-wd{grid-template-columns:1fr 1fr!important}.lg-q .s{font-size:1.4rem}.lg-big{font-size:1.55rem}.lg-t{font-size:1.15rem;padding:6px 12px}.lg-pic{font-size:3.4rem}}
 @media(prefers-reduced-motion:reduce){.lg-pic{animation:none}}`;
     document.head.appendChild(s);
   }
@@ -120,9 +123,9 @@
     const hearOnly = q.hear && L;
     let h = '';
     if (q.t === 'pick') {
-      h = `${hearOnly ? spk(q.hear, true) : ''}<div class="lg-q">${hearOnly ? '<span class="k">按喇叭，聽聽看</span>' : ''}${q.hear && !L ? `<span class="s">${esc(q.hear)}</span>` : ''}${q.q}</div>` +
+      h = `${hearOnly ? spk(q.hear, true) : ''}<div class="lg-q">${hearOnly ? '<span class="k">按喇叭，聽聽看</span>' : ''}${q.hear && !L ? `<span class="s" lang="${room.lang}">${esc(q.read || q.hear)}</span>` : ''}${q.q}</div>` +
         (q.time ? `<div class="lg-line">${q.opts.map((o, i) => `<button type="button" class="lg-p" data-o="${i}">${o.h}</button>`).join('')}</div>` : `<div class="lg-opts${q.col ? ' c' : ''}">${q.opts.map((o, i) => `<button type="button" class="lg-o notranslate" translate="no" data-o="${i}">${o.h}</button>`).join('')}</div>`);
-    } else if (q.t === 'order') h = `<div class="lg-q"><span class="k">${q.ask || '把字卡排成句子'}</span>${esc(q.zh)}</div><div class="lg-slot notranslate" translate="no"></div><div class="lg-tiles notranslate" translate="no"></div><div style="text-align:center;margin-top:14px"><button class="btn btn-green" data-ck disabled style="min-height:54px;min-width:150px">排好了</button></div>`;
+    } else if (q.t === 'order') h = `<div class="lg-q"><span class="k">${q.ask ? esc(q.ask) : '把字卡排成句子'}</span>${esc(q.zh)}</div><div class="lg-slot notranslate" lang="${room.lang}" translate="no"></div><div class="lg-tiles notranslate" lang="${room.lang}" translate="no"></div><div style="text-align:center;margin-top:14px"><button class="btn btn-green" data-ck disabled style="min-height:54px;min-width:150px">排好了</button></div>`;
     else if (q.t === 'spot') h = `<div class="lg-q"><span class="k">🔍 有一個地方寫錯了，按那張字卡</span>${esc(q.zh)}</div><div class="lg-tiles notranslate" translate="no">${q.toks.map((w, i) => `<button type="button" class="lg-t" data-s="${i}">${esc(w)}</button>`).join('')}<span class="lg-end">${q.end || ''}</span></div>`;
     box(`<div class="lg-top"><button class="btn btn-soft" data-quit>✕ 離開</button><div class="lg-bar"><i style="width:${run.i / run.list.length * 100}%"></i></div><b>${q.redo ? '🔁 再試一次' : `${run.i + 1}／${run.n}`}</b></div><div class="eq-top" data-bug="${esc(room.name + '：' + run.name)}"></div>
       ${q.pic ? `<div class="lg-pic" aria-hidden="true">${q.pic}</div>` : ''}${h}<div id="lgFb"></div>`);
@@ -145,7 +148,7 @@
     if (ok && o.m[q.sid] > (o.r[q.sid] || 0) && !q.redo) o.r[q.sid] = (o.r[q.sid] || 0) + 1;
     if (!ok && !q.redo) { const c = Object.assign({}, q, { redo: 1, out: 0, order: 0 }); if (c.t === 'order') c.use = []; run.list.push(c); }   // 答錯的最後再練一次（不算分）
     api.save(); const last = run.i + 1 >= run.list.length;
-    pane.querySelector('#lgFb').innerHTML = `<div class="lg-fb ${ok ? 'ok' : 'no'}">${q.say ? spk(q.say) : ''}<div><b>${ok ? ['🎉 答對了！', '👍 好棒！', '✨ 沒錯！'][run.i % 3] : '💡 看一看，再記住它'}</b>${q.fix || q.say ? `<div class="en notranslate" translate="no">${esc(q.fix || q.say)}</div>` : ''}${q.zhA || q.zh ? `<div>${esc(q.zhA || q.zh)}</div>` : ''}${q.why ? `<div>👉 ${q.why}</div>` : ''}</div><button class="btn ${ok ? 'btn-green' : 'btn-orange'}" data-next style="min-height:54px">${last ? '看結果' : '下一題 ▶'}</button></div>`;
+    pane.querySelector('#lgFb').innerHTML = `<div class="lg-fb ${ok ? 'ok' : 'no'}">${q.say ? spk(q.say) : ''}<div><b>${ok ? ['🎉 答對了！', '👍 好棒！', '✨ 沒錯！'][run.i % 3] : '💡 看一看，再記住它'}</b>${q.fix || q.say ? `<div class="en notranslate" lang="${room.lang}" translate="no">${esc(q.fix || q.say)}</div>` : ''}${q.zhA || q.zh ? `<div>${esc(q.zhA || q.zh)}</div>` : ''}${q.why ? `<div>👉 ${q.why}</div>` : ''}</div><button class="btn ${ok ? 'btn-green' : 'btn-orange'}" data-next style="min-height:54px">${last ? '看結果' : '下一題 ▶'}</button></div>`;
     on('#lgFb [data-say]', b => say(b.dataset.say)); const nb = pane.querySelector('[data-next]'); nb.addEventListener('click', next); if (q.say) say(q.say);
     if (!ok) { nb.disabled = true; setTimeout(() => { nb.disabled = false; }, api.test ? 0 : 1400); }   // 答錯先看一下說明，不能一直亂按
     try { nb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 忽略 */ }
