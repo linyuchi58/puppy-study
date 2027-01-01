@@ -132,7 +132,7 @@
     bumper: { name: '碰碰車', ico: '🚗', btn: '📣 按喇叭', hint: '按住畫面，車子就往那裡開。鍵盤用方向鍵。', col: '#7a4fd0' },
     tower: { name: '自由落體', ico: '🗼', btn: '🛑 煞車！', hint: '掉到綠色的「煞車區」再按，停得離地面越近越厲害！', col: '#b3452f' },
     haunt: { name: '爆笑鬼屋', ico: '👻', btn: '😱 哇！嚇回去', hint: '手指帶著手電筒走，照到鬼，牠就嚇跑了。鍵盤用方向鍵。', col: '#4d3a8c' },
-    flume: { name: '激流獨木舟', ico: '🛶', btn: '⬆ 跳起來！', hint: '按住左邊或右邊划船，撿小鴨、閃石頭。鍵盤用方向鍵。', col: '#14766e' },
+    flume: { name: '激流獨木舟', ico: '🛶', pad: true, btn: '<span>◀ 左</span><span>⬆ 跳</span><span>右 ▶</span>', hint: '撿小鴨、閃石頭！按住大按鈕的左邊、右邊划船，按中間跳起來。鍵盤用方向鍵。', col: '#14766e' },
     cup: { name: '旋轉咖啡杯', ico: '☕', btn: '🌀 轉快一點！', hint: '一直按按鈕或空白鍵，越轉越快！', col: '#c2417c' },
     mole: { name: '打地鼠', ico: '🔨', btn: '🔨 打最近的', hint: '直接點跑出來的地鼠，別打到夥伴！鍵盤用數字鍵。', col: '#8a5a1f' },
     wheel: { name: '摩天輪', ico: '🎡', btn: '🎆 放煙火', hint: '慢慢看夜景，點天空就會放煙火。', col: '#3b57b8' }
@@ -536,18 +536,22 @@
   // ════════ 🛶 激流獨木舟：左右閃石頭、撿小鴨，最後衝下大瀑布 ════════
   const FLUME_T = 25;
   class Flume extends Ride {
-    constructor(F) { super(F, 'flume'); this.aimy = true; this.x = 0; this.vx = 0; this.aim = null; this.keys = {}; this.n = 0; this.ob = []; this.re = 0.6; this.gagAt = [4.5, 11.5, 18]; this.wet = 0; snd.play('flume'); snd.fx('splash'); [this.me, this.pal].forEach(p => mood(p, 'sit')); }
+    constructor(F) { super(F, 'flume'); this.aimy = true; this.x = 0; this.vx = 0; this.aim = null; this.keys = {}; this.pads = {}; this.lean = 0; this.n = 0; this.ob = []; this.re = 0.6; this.gagAt = [4.5, 11.5, 18]; this.wet = 0; snd.play('flume'); snd.fx('splash'); [this.me, this.pal].forEach(p => mood(p, 'sit')); }
     tap() { if (this.over) return; this.taps++; this.hop = this.hop > 0 ? this.hop : 0.75; snd.fx('boing'); }
+    // 大按鈕（老師 2027-01-01）：左、右各三分之一按住划船，按鈕跟著往那邊斜；中間三分之一跳。一根手指划、另一根跳也可以
+    pad(id, u, first) { if (u === null) { delete this.pads[id]; return; } const z = u < 1 / 3 ? -1 : u > 2 / 3 ? 1 : 0; this.pads[id] = z; if (first && (!z || this.fall !== undefined) && !(this.hop > 0)) this.tap(); }
+    side() { const K = this.keys, v = Object.values(this.pads); return clamp((K.ArrowRight || v.includes(1) ? 1 : 0) - (K.ArrowLeft || v.includes(-1) ? 1 : 0), -1, 1); }
     down(x, y) { this.aim = x; if (this.fall !== undefined) this.tap(); } move(x) { if (this.aim !== null) this.aim = x; } up() { this.aim = null; }
     key(k, on) { if (!/^Arrow/.test(k)) return false; if (k === 'ArrowUp' && on && !(this.hop > 0)) this.tap(); this.keys[k] = on; return true; }
     run(dt) {
+      const sd = this.side(); if (sd !== this.lean) { this.lean = sd; const b = F && F.el.querySelector('.big.pad'); if (b) { b.classList.toggle('l', sd < 0); b.classList.toggle('r', sd > 0); } }
       this.hop = Math.max(0, (this.hop || 0) - dt); this.wet = Math.max(0, this.wet - dt);
       if (this.fall !== undefined) {   // 大瀑布
         const was = this.fall; this.fall += dt; const f = this.fall, hit = (a, fn) => { if (was < a && f >= a) fn(); };
         hit(0.1, () => { snd.fx('rise'); this.shout('前面沒有路了！！', 480, 130, 56, '#ffd23f'); }); hit(1.9, () => { snd.fx('drop'); this.light(0.7); this.shout('哇啊啊啊～', 650, 90, 64, '#ffd23f'); [this.me, this.pal].forEach(p => mood(p, 'happy', 2)); });
         hit(3.1, () => { snd.fx('boom'); snd.fx('splash'); this.quake = 1; this.burst(560, 430, 130, ['#6fd0f5', '#c9f0ff', '#fff'], 760); this.shout('嘩啦啦！！', 500, 200, 100, '#6ff0ff'); this.wet = 9; snd.play('photo'); }); if (f > 5.4) this.over = true; snd.blow(f < 3.1 ? f / 3.1 : 0.1); return;
       }
-      const K = this.keys; let d = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0); if (!d && this.aim !== null) d = clamp((this.aim - 480 - this.x) / 60, -1, 1);
+      let d = sd; if (!d && this.aim !== null) d = clamp((this.aim - 480 - this.x) / 60, -1, 1);
       this.vx += d * 1900 * dt; this.vx *= Math.exp(-dt * 3.6); this.x = clamp(this.x + this.vx * dt, -290, 290);
       this.re -= dt; if (this.re <= 0 && this.t < FLUME_T - 1.5) { this.re = rnd(0.42, 0.72); const k = Math.random(); this.ob.push({ x: rnd(-290, 290), z: 0, k: k < 0.6 ? 'duck' : k < 0.92 ? 'rock' : 'log' }); }
       const v = 0.42 + this.t * 0.006; this.ob.forEach(q => {
@@ -761,10 +765,12 @@
 .ff-rides{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:700px){.ff-rides{grid-template-columns:repeat(2,1fr);gap:10px}}
 .ff .ride{color:#fff;min-height:76px;font-size:21px;box-shadow:0 5px 0 rgba(0,0,0,.35)}.ff .ride:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}.ff .ride small{display:block;font-size:14.5px;font-weight:400}
 .ff .big{width:100%;min-height:84px;font-size:30px;color:#4a2f00;background:linear-gradient(#ffe45e,#ffb52e);box-shadow:0 6px 0 #b9720c}.ff .big:active{transform:translateY(4px);box-shadow:0 2px 0 #b9720c}
+.ff .big.pad{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding-left:0;padding-right:0;min-height:112px;margin:14px 0 26px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s}.ff .big.pad span{pointer-events:none}.ff .big.pad span+span{border-left:3px dashed rgba(74,47,0,.35)}.ff .big.pad.l,.ff .big.pad.l:active{transform:rotate(-5deg) translateY(4px)}.ff .big.pad.r,.ff .big.pad.r:active{transform:rotate(5deg) translateY(4px)}
+@media(min-width:700px){.ff .big.pad.l,.ff .big.pad.l:active{transform:rotate(-3deg) translateY(4px)}.ff .big.pad.r,.ff .big.pad.r:active{transform:rotate(3deg) translateY(4px)}}
 .ff p{margin:8px 2px;text-align:center}.ff-pals{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 2px;align-items:center}.ff .pal{min-height:44px;padding:4px 14px;font-size:16px;background:#4a2f8f;color:#fff}.ff .pal[aria-pressed=true]{background:#6ff0ff;color:#1a1040}
 .ff-book{margin-top:12px;background:#2b1766;border-radius:16px;padding:10px 14px}.ff-book summary{cursor:pointer;font-weight:700;min-height:32px}.ff-book ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.ff-book li{background:#3d2780;border-radius:12px;padding:8px 10px;display:flex;gap:10px;align-items:center}.ff-book li i{font-style:normal;font-size:28px;width:36px;text-align:center}.ff-book small{display:block;font-size:14px;color:#d9ccff}
 .ff-bar b,.ff-bar button{white-space:nowrap}@media(max-width:520px){.ff-bar span span,.ff-bar b span,.ff-bar button span{display:none}}
-@media(max-height:520px){.ff canvas{width:min(100%,calc(58vh*960/540))}.ff .big{min-height:56px;font-size:23px}.ff-p{padding:8px 12px}.ff-bar{padding:4px 12px}}`;
+@media(max-height:520px){.ff canvas{width:min(100%,calc(58vh*960/540))}.ff .big{min-height:56px;font-size:23px}.ff .big.pad{min-height:72px;margin:6px 0 14px}.ff-p{padding:8px 12px}.ff-bar{padding:4px 12px}}`;
 
   // o：{ me: 樣子, name, pals: [{ key, name, look }], vip(), state(), save(), onClose() }
   function open(o) {
@@ -794,7 +800,7 @@
     const go = id => {
       if (!PLAY[id] || F.left() < 1) return; const q = F.store(); if (!o.vip()) { q.n += 1; o.save(); }
       F.mode = 'ride'; el.classList.remove('home'); F.t = 0; F.ride = new PLAY[id](F); top(); el.scrollTop = 0;
-      P.innerHTML = `<button type="button" class="big" data-f="tap">${RIDES[id].btn}</button><p>${RIDES[id].hint}</p>`; P.querySelector('.big').focus({ preventScroll: true });
+      P.innerHTML = `<button type="button" class="big${RIDES[id].pad ? ' pad' : ''}" data-f="tap">${RIDES[id].btn}</button><p>${RIDES[id].hint}</p>`; P.querySelector('.big').focus({ preventScroll: true });
     };
     const end = () => {
       const r = F.ride, last = r.id === 'bumper' && r.n >= 30 ? 'b6' : ON.has(r.last) ? r.last : any(POSE[r.id]);
@@ -805,7 +811,11 @@
     F.go = go; F.end = end; F.menu = menu;
     const tap = () => { if (F && F.ride) F.ride.tap(); };
     const at = ev => { const q = cv.getBoundingClientRect(); return [(ev.clientX - q.left) / q.width * W, (ev.clientY - q.top) / q.height * H]; };
-    el.addEventListener('pointerdown', ev => { snd.start(); if (ev.target.closest('.big')) { ev.preventDefault(); tap(); } });
+    el.addEventListener('pointerdown', ev => { snd.start(); const b = ev.target.closest('.big'); if (!b) return; ev.preventDefault(); if (F.ride && F.ride.pad && b.classList.contains('pad')) { try { b.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ } F.ride.pad(ev.pointerId, padU(b, ev), true); } else tap(); });
+    const padU = (b, ev) => { const q = b.parentNode.getBoundingClientRect(); return (ev.clientX - q.left - q.width / 2) / b.offsetWidth + 0.5; };   // 按在按鈕的哪裡：0＝最左、1＝最右（按鈕傾斜也不影響）
+    el.addEventListener('pointermove', ev => { if (F && F.ride && F.ride.pads && ev.pointerId in F.ride.pads) { const b = el.querySelector('.big.pad'); if (b) F.ride.pad(ev.pointerId, padU(b, ev)); } });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => el.addEventListener(k, ev => { if (F && F.ride && F.ride.pads) F.ride.pad(ev.pointerId, null); }));
+    el.addEventListener('contextmenu', ev => { if (ev.target.closest('.big')) ev.preventDefault(); });   // 平板長按不要跳出選單
     el.addEventListener('click', ev => {
       const b = ev.target.closest('[data-f]'); if (!b || b.disabled) return; const v = b.dataset.f; snd.start();
       if (v === 'tap') { if (ev.detail === 0) tap(); return; }   // 滑鼠、手指在 pointerdown 就算了；這裡只接鍵盤
