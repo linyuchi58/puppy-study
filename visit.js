@@ -882,7 +882,7 @@
       this.$('.vz-clock').hidden = true;
       this.st.wantOpen = 0;
       if (line) this.st.say(this.st.host, line, 4);
-      this.panel.innerHTML = `<div class="vz-row"><button type="button" class="vz-b go" data-v="send"${out < BASE_SEC ? ' disabled' : ''}>👋 送牠去作客</button><button type="button" class="vz-b in" data-v="scan">📷 掃同學的 QR Code</button><button type="button" class="vz-b soft" data-v="type">⌨️ 輸入同學的代碼</button></div>
+      this.panel.innerHTML = `<div class="vz-row"><button type="button" class="vz-b go" data-v="send"${out < BASE_SEC ? ' disabled' : ''}>👋 送牠去作客</button><button type="button" class="vz-b in" data-v="scan">📷 掃同學的 QR Code</button><button type="button" class="vz-b soft" data-v="type">⌨️ 輸入同學的代碼</button></div>${this.o.fair ? '<button type="button" class="vz-b fair" data-v="fair">🎡 來去遊樂場！<small>自己在家也能玩：和汪汪一起坐雲霄飛車、海盜船、碰碰車</small></button>' : ''}
         <p class="vz-msg"></p>${this.st.home ? `<p class="vz-day">🏠 現在是「<b>${window.PuppyHome.level(this.st.home)}</b>」。點房間裡的東西，看看怎麼變多！也可以拖著牠走、點地板叫牠過去。</p>` : ''}${s.vip() ? `<p class="vz-day">老師展示：不限次數，每次最長 <b>${mins(DAY_SEC)}</b>。</p>` : `<p class="vz-day">今天還可以去作客 <b>${out ? mins(out) : '0 分鐘'}</b>、招待同學 <b>${inn ? mins(inn) : '0 分鐘'}</b>${out < BASE_SEC || inn < BASE_SEC ? '，明天會重新算' : ''}。</p>`}`;
       if (s.vip() && this.o.list) this.panel.insertAdjacentHTML('beforeend', this.demoHtml());
     }
@@ -911,6 +911,7 @@
     }
     async click(v) {
       if (v.startsWith('d:')) this.demo(v.slice(2));
+      else if (v === 'fair') { if (this.o.fair) { this.msg('遊樂場開門中……'); const ok = await this.o.fair(this.my); this.msg(ok ? '' : '遊樂場載不進來，請檢查網路再試一次。'); } }
       else if (v === 'send') this.send();
       else if (v === 'cancel') { this.trip = null; this.home('那下次再去！'); } else if (v === 'left') this.depart();
       else if (v === 'gift' || v.startsWith('s:')) this.pack(v);
@@ -1047,6 +1048,7 @@
       this.mode = 'party'; this.small(false); this.note(''); this.head(`${gn}來玩了！`); this.$('.vz-clock').hidden = false;
       const gift = !r.star ? '' : d.got >= 1 && !r.demo ? 'full' : 'ok';
       if (!r.demo) d.inn = Math.min(DAY_SEC, d.inn + sec);
+      if (!r.demo && this.o.metPal) this.o.metPal(r.pet);   // v3.166.0：今天來作客過的，也可以約去遊樂場
       if (gift === 'ok' && !r.demo) { d.got = 1; S0.add(1, '同學送的星星'); }
       S0.save(); this.changed();
       // 兩個人會的加在一起，都可以玩
@@ -1095,6 +1097,7 @@
       this.panel.prepend(el);
     }
     tick(dt) {
+      if (window.PuppyFair && window.PuppyFair.isOpen()) return;   // 在遊樂場的時候，這裡先停
       if (this.party) {
         this.party.step(dt);
         if (this.party) { this.$('.vz-clock').textContent = `還有 ${clock(Math.ceil(this.party.left))}`; this.buttons(); }
@@ -1218,7 +1221,27 @@
     if (!site) return '';
     css();
     const no = locked();
-    return `<button type="button" class="pz-hub-btn ${no ? 'pz-hub-lock' : 'pz-visit'}" data-visit="1"><span class="pz-hub-ico">${no ? '🔒' : '🐾'}</span><b>寵物作客</b><small>${no || '掃 QR 去同學家玩'}</small></button>`;
+    return `<button type="button" class="pz-hub-btn ${no ? 'pz-hub-lock' : 'pz-visit'}" data-visit="1"><span class="pz-hub-ico">${no ? '🔒' : '🐾'}</span><b>寵物作客</b><small>${no || '去同學家、遊樂場玩'}</small></button>`;
+  }
+  // ── 🎡 來去遊樂場（v3.166.0，老師 2027-01-01）：自己在家也能玩，一定有伴（預設汪汪）。程式按了才下載 ──
+  const MASCOT = 'dog:威爾斯柯基', plain = (pid, more) => Object.assign({ pid, variant: '', outfits: {}, wear: { head: 'none', face: 'none', neck: 'none' }, skin: '' }, more);
+  function metPal(look) {
+    const st = site.getState(); if (!st.fair || typeof st.fair !== 'object' || Array.isArray(st.fair)) st.fair = {};
+    st.fair.pals = [{ d: today(), look }].concat((Array.isArray(st.fair.pals) ? st.fair.pals : []).filter(q => q && q.d === today() && q.look && q.look.pid !== look.pid)).slice(0, 3); site.save();
+  }
+  function fairPals(me) {
+    const H0 = site.home ? site.home() : null, own = ((H0 && H0.pals) || []).filter(p => p !== me.pid && p !== MASCOT && has(site.list, p)).slice(0, 4), L = [];
+    L.push({ key: 'w', name: '汪汪', look: plain(me.pid === MASCOT ? 'c3d:汪汪_新.json' : MASCOT) });   // 自己帶的就是汪汪時，換另一隻汪汪
+    const f = site.getState().fair;
+    (f && Array.isArray(f.pals) ? f.pals : []).forEach((q, i) => { if (q && q.d === today() && q.look && has(site.list, q.look.pid)) L.push({ key: 'g' + i, name: '同學的' + (q.look.pid === 'standee' ? '立牌' : site.nameOf(q.look.pid)), look: Object.assign(plain(q.look.pid), q.look, { guest: true }) }); });
+    own.filter(p => p !== L[0].look.pid).forEach(p => L.push({ key: 'o' + p, name: site.nameOf(p), look: plain(p) }));
+    return L;
+  }
+  async function goFair(me) {
+    try { if (!window.PuppyFair) await loadJs('funfair.js'); } catch (e) { return false; }
+    if (!box) return true;
+    window.PuppyFair.open({ me, name: site.nameOf(me.pid), pals: fairPals(me), vip: () => site.store.vip(), state: () => site.getState(), save: () => site.save(), onClose: () => { const b = box && box.el.querySelector('[data-v=fair]'); if (b) b.focus({ preventScroll: true }); } });
+    return true;
   }
   function open() {
     if (box || !site || locked()) return;
@@ -1227,7 +1250,7 @@
     el.className = 'vz-full'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '寵物作客');
     el.innerHTML = `<div class="vz-bar"><b>🐾 寵物作客</b><button type="button" class="vz-b soft" data-close>關閉</button></div><div class="vz-body"><div class="vz-app"></div><aside class="vz-book"></aside></div>`;
     document.body.append(el);
-    const home = site.home ? site.home() : null, app = new App(el.querySelector('.vz-app'), { home, codec: site.codec, store: site.store, list: site.list, onHome: h => { el.querySelector('.vz-book').innerHTML = bookHtml(site.store, h); }, room: 'green', net: net(), claw: () => { close(); site.clawOpen(); }, pet: site.look(), nameOf: site.nameOf, scan: () => scan(site.codec) });
+    const home = site.home ? site.home() : null, app = new App(el.querySelector('.vz-app'), { home, codec: site.codec, store: site.store, list: site.list, onHome: h => { el.querySelector('.vz-book').innerHTML = bookHtml(site.store, h); }, room: 'green', net: net(), claw: () => { close(); site.clawOpen(); }, fair: goFair, metPal, pet: site.look(), nameOf: site.nameOf, scan: () => scan(site.codec) });
     el.querySelector('.vz-book').innerHTML = bookHtml(site.store, home);
     const b = box = { el, app, was, raf: 0, last: performance.now(), key: ev => {
       if (document.querySelector('.vz-cam')) return;
@@ -1275,6 +1298,7 @@
 .vz-b{border:0;border-radius:14px;min-height:52px;padding:8px 16px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.3;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .vz-b.go{background:var(--green)}.vz-b.in{background:var(--orange)}.vz-b.soft{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .vz-b.gift,.vz-b.sec{background:#fff6d6;color:#6b4c00;box-shadow:inset 0 0 0 2px #f5b301}.vz-b.gift[aria-pressed=true],.vz-b.sec[aria-pressed=true]{background:#ffd84d}
+.vz-b.fair{width:100%;margin-top:10px;background:linear-gradient(100deg,#7a2fb8,#d12f78);font-size:20px;min-height:62px}.vz-b.fair small{display:block;font-size:15px;font-weight:400}
 .vz-b:disabled{opacity:.5;cursor:default}.vz-b:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
 .vz-msg{margin:8px 2px;min-height:1.6em;font-weight:700}.vz-day{margin:4px 2px 0;font-size:15px}
 .vz-qrbox{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:center}
@@ -1300,6 +1324,6 @@
     mount, open, close, tile, locked, awayLeft: () => (site ? site.store.awayLeft() : 0), isOpen: () => !!box,
     App, Stage, Party, makeStore, makeCodec, qrSvg, bookHtml, css, skills, maskOf, staySec, ACTS, PLAY, DUR, TALK, today, cloud, giftHtml, settle: () => (site && !box ? site.store.settle() : null),
     K: { BASE_SEC, STEP_SEC, DAY_SEC, HOME_SEC, NEED_XP, LUCK, IDEAS },
-    _t: { app: () => box && box.app, scan, readPhoto, engine, site: () => site, shift: n => { dayShift = n; } }
+    _t: { goFair, fairPals, metPal, app: () => box && box.app, scan, readPhoto, engine, site: () => site, shift: n => { dayShift = n; } }
   };
 })();

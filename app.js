@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.165.1';
-  const APP_BUILD = '20270101-2';
+  const APP_VERSION = 'v3.166.0';
+  const APP_BUILD = '20270101-3';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -6939,6 +6939,14 @@
           PP._t.setView('free'); switchTab('today'); goTab('typing'); const sc2 = activeTab === 'typing' && !!cp.querySelector('.pt-app');
           ok(sc && sc2, '打字捷徑：到電腦教室的打字練習；畫圖畫到一半就直接開打字關卡，圖留著');
           if (keepL) TY._t.common().lastTest = keepL;
+        }
+        if (window.PuppyVisit && window.PuppyVisit._t.fairPals) {   // v3.166.0：🎡 來去遊樂場
+          const V = window.PuppyVisit, kF = JSON.stringify(state.fair || null), W0 = { pid: 'dog:威爾斯柯基' }, B0 = { pid: 'c3d:書帽小子.json' };
+          delete state.fair; const a = V._t.fairPals(B0), b = V._t.fairPals(W0);
+          V._t.metPal({ pid: 'c3d:QQ龍.json', variant: '', outfits: {}, wear: { head: 'none', face: 'none', neck: 'none' }, skin: '' }); const g = V._t.fairPals(B0);
+          state.fair.pals[0].d = '20200101'; const old = V._t.fairPals(B0);
+          ok(a[0].name === '汪汪' && a[0].look.pid === W0.pid && b[0].name === '汪汪' && b[0].look.pid !== W0.pid && g.some(q => q.name.startsWith('同學的') && q.look.guest) && !old.some(q => q.look.guest), '來去遊樂場：一定有汪汪作伴，今天來作客過的同學寵物也可以約，隔天就不在名單上');
+          if (kF === 'null') delete state.fair; else state.fair = JSON.parse(kF);
         }
         if (window.PuppyVisit && window.PuppyVisit._t.site()) { // v3.119.0：🐾 寵物作客
           const V = window.PuppyVisit, site = V._t.site(), C = site.codec, keepV = JSON.stringify(state.visit || null), x0 = state.xp_total, T = window.PuppyPlaytime, L0 = JSON.stringify(state.daylog || null), stars0 = state.stars, se0 = state.totals.stars_earned, lg0 = JSON.stringify(state.cloud_ledger || null);
