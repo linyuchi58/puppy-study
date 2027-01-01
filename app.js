@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.168.1';
-  const APP_BUILD = '20270101-6';
+  const APP_VERSION = 'v3.168.2';
+  const APP_BUILD = '20270101-7';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -845,8 +845,20 @@
     const newLv = bondLevel(state.pets.bond[pid]);
     const after = maxBondLevel();
     const newTricks = TRICKS.filter(t => t[3] > before && t[3] <= after);
+    dexBond(pid, newLv !== oldLv);
     return { oldLv, newLv, newTricks };
   }
+
+  // v3.168.2（學生回報 2027-01-01「升到 2 級了，圖鑑還顯示 1 級」）：人在圖鑑頁時餵食、玩玩具，卡片上的親密度也要馬上跟著變
+  function dexBond(pid, lvUp) {
+    if (activeTab !== 'dex') return;
+    try {
+      if (lvUp) { const y = document.body.scrollTop; renderDexTab(); document.body.scrollTop = y; return; }   // 升級：可以用的顏色、造型也會變，整頁重畫
+      const el = [...document.querySelectorAll('#tab-dex [data-bond]')].find(e => e.dataset.bond === pid);
+      if (el) el.textContent = bondText(state.pets.bond[pid]);
+    } catch (e) { /* 忽略 */ }
+  }
+  const bondText = pts => `💕 親密度 Lv${bondLevel(pts || 0)} (${pts || 0} pt)`;
 
   function announceBond(res, petName, more) {
     if (res.newLv <= res.oldLv) return false;
@@ -3355,7 +3367,7 @@
                   拿手：${subj[0]} ${subj[1]}
                 </div>
                 ${unlocked ? `
-                  <div style="font-weight:800;color:var(--pink);font-size:0.92rem;margin:6px 0;">💕 親密度 Lv${lv} (${pts} pt)</div>
+                  <div style="font-weight:800;color:var(--pink);font-size:0.92rem;margin:6px 0;" data-bond="${pid}">${bondText(pts)}</div>
                   <button class="btn ${isCurrent ? 'btn-green' : 'btn-soft'}" data-use-pet="${pid}" style="width:100%;min-height:40px;" ${isCurrent ? 'disabled' : ''}>
                     ${isCurrent ? '✓ 目前陪伴中' : '換上牠'}
                   </button>
@@ -4445,12 +4457,13 @@
   const setGo = (v, age) => { document.cookie = `${GO}=${encodeURIComponent(v)}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${age}; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`; };
   const getGo = () => { const m = document.cookie.match(new RegExp('(?:^|; )' + GO + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };
   const copyText = t => { try { const r = navigator.clipboard && navigator.clipboard.writeText(t); if (r && r.catch) r.catch(() => {}); } catch (e) { /* 忽略 */ } };
+  const GO_OK = '✅ 你的進度準備好了！加好以後<b>馬上</b>從圖示打開，就會自動登入。如果沒有自動登入，就按「把進度拿過來」。';   // iOS 17.2 以前不會自動登入
   function handoff() {
     const m = window.PuppyCloud && window.PuppyCloud.meta();
     setGo('', 0);
     if (m && m.shared) return '⚠️ 這台是共用的，加好以後要自己再登入一次。';
-    if (m && m.sync && !m.limited) { setGo(m.sync, 86400); copyText('PUPPYGO:' + m.sync); return '✅ 你的進度準備好了！加好以後，從圖示打開就會自動登入。'; }
-    if (m && m.acct && !m.acct.includes('*')) { setGo('A:' + m.acct, 86400); copyText('PUPPYGO:A:' + m.acct); return '✅ 你的進度準備好了！加好以後，從圖示打開就會自動登入。'; }
+    if (m && m.sync && !m.limited) { setGo(m.sync, 86400); copyText('PUPPYGO:' + m.sync); return GO_OK; }
+    if (m && m.acct && !m.acct.includes('*')) { setGo('A:' + m.acct, 86400); copyText('PUPPYGO:A:' + m.acct); return GO_OK; }
     if (m) return '加好以後，第一次從圖示打開時，要再輸入一次帳號登入。';
     if (!(state.xp_total > 0 || state.stars > 0)) return '';
     copyText(encodeTransferCode());
@@ -4480,11 +4493,21 @@
         <button class="btn btn-soft" id="goNew" style="min-height:52px;">🌱 我是第一次玩</button>
       </div><p id="goMsg" role="status" style="font-weight:800;color:#b3421f;"></p>`);
     const q = id => document.getElementById(id);
+    // v3.168.2（學生回報「按了很多次沒有反應」）：按下去馬上說正在拿；沒拿到時每次都看得出來有按到，並且請他改用登入
+    let tries = 0;
     q('goTake').addEventListener('click', async () => {
+      const b = q('goTake'), m = q('goMsg'), old = b.textContent;
+      b.disabled = true; b.textContent = '⏳ 正在拿…'; m.textContent = '如果跳出「貼上」，請按一下。';
       let t = '';
-      try { t = await navigator.clipboard.readText(); } catch (e) { /* 沒有按「貼上」 */ }
+      try { t = await Promise.race([navigator.clipboard.readText(), new Promise(ok => setTimeout(ok, 15000, ''))]); } catch (e) { /* 沒有按「貼上」 */ }
+      const got = /^PUPPY(GO|3):/.test(String(t || '').trim());
+      if (got) m.textContent = '拿到了，正在登入，等一下喔…';
       if (await takeOver(t)) { done(); closeModal(); return; }
-      if (q('goMsg')) q('goMsg').textContent = '還沒有拿到。請回 Safari，在「同步碼」最上面再按一次「iPad／iPhone 加到主畫面」，然後回來這裡再按。';
+      if (!b.isConnected) return;
+      tries++;
+      b.disabled = false; b.textContent = old.replace(/^📥 (再試一次：)?/, '📥 再試一次：'); b.className = 'btn btn-soft'; q('goSync').className = 'btn btn-orange';
+      m.textContent = `😢 ${tries > 1 ? `試了 ${tries} 次，` : ''}${got ? '登入沒有成功，可能是網路不通。' : '沒有拿到進度。'}請按上面橘色的「🔑 我要登入」，輸入同步碼或帳號，進度就會回來。`;
+      m.scrollIntoView({ block: 'nearest' });
     });
     q('goSync').addEventListener('click', () => { closeModal(); if (C && C.on) C.gate(true); else switchTab('transfer'); });
     q('goNew').addEventListener('click', () => { done(); closeModal(); });
@@ -4636,6 +4659,13 @@
       state.pets.fullness = 5;
       state.stars = 20;
       ok(useItem('frisbee') === false && state.stars === 20, '餓的時候不能玩飛盤，星星不扣');
+      { // v3.168.2：人在圖鑑頁時升級，卡片馬上跟著變
+        const pid = state.pets.current, keep = state.pets.bond[pid], tab = activeTab, txt = () => [...document.querySelectorAll('#tab-dex [data-bond]')].find(e => e.dataset.bond === pid).textContent;
+        state.pets.bond[pid] = 26; switchTab('dex'); addBond(2);
+        const t1 = txt(); addBond(2); const t2 = txt();
+        ok(/Lv1 \(28 pt\)/.test(t1) && /Lv2 \(30 pt\)/.test(t2), '圖鑑：親密度增加、升級時卡片馬上更新，實際 ' + t1 + '／' + t2);
+        if (keep === undefined) delete state.pets.bond[pid]; else state.pets.bond[pid] = keep; switchTab(tab);
+      }
       addBond(100);
       lastTrickAt = 0;
       ok(doTrick('roll') === false, '餓的時候不能翻滾');
