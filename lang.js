@@ -1,5 +1,5 @@
 // 《汪汪小精靈 學習小伙伴》🌍 外語教室（v3.171.0，老師 2027-01-01）
-// 大廳：🦉 英語單字闖關（app.js 原本的）、✏️ 英語句子教室（lang_en.js）、日語、韓語、越南語教室（lang_asia.js，v3.172.0）。分頁代號還是 english，舊紀錄、寵物解鎖、後台統計都不受影響。
+// 大廳：🦉 英語單字闖關（app.js 原本的）、✏️ 英語句子教室（lang_en.js）、日語、韓語、越南語、泰語教室（lang_asia.js，v3.172.0、v3.181.0）。分頁代號還是 english，舊紀錄、寵物解鎖、後台統計都不受影響。
 // 這個檔是大廳＋所有語言教室共用的「學一學→闖關→複習」引擎；每間教室的課文和題目在 lang_xx.js，按了才下載（英語句子有兩個檔）。
 // 教室（window.PuppyLangRooms[代號]）要有：
 //   { id, ico, name, sub, lang（語音代號）, color, stages:[名稱], lessons:[{ id, st, ico, name, sub, gr }], learn(課, 容器, 工具), quiz(課, 'a'|'b') → 題目[], review(弱點 sid[], 學過的課[]) → 題目[] }
@@ -13,7 +13,8 @@
     { id: 'es', file: ['lang_en2.js', 'lang_en.js'], ico: '✏️', name: '英語句子教室', sub: '把單字排成句子！從「我是誰」到國中一年級，共七站 42 課。', c: '#1c6fb8', n: 84 },
     { id: 'jp', file: 'lang_asia.js', ico: '🌸', name: '日語教室', sub: '從あいうえお開始認五十音，再學打招呼、數字、買東西。', c: '#c2255c', n: 50 },
     { id: 'kr', file: 'lang_asia.js', ico: '한', name: '韓語教室', sub: '韓文字母像積木，拼一拼就會唸！再學打招呼、數字、買東西。', c: '#1864ab', n: 24 },
-    { id: 'vn', file: 'lang_asia.js', ico: '🍜', name: '越南語教室', sub: '打招呼、家人、買東西，還能學會在越南餐廳點餐。', c: '#0b7285', n: 18 }
+    { id: 'vn', file: 'lang_asia.js', ico: '🍜', name: '越南語教室', sub: '打招呼、家人、買東西，還能學會在越南餐廳點餐。', c: '#0b7285', n: 18 },
+    { id: 'th', file: 'lang_asia.js', ico: '🐘', name: '泰語教室', sub: '薩瓦滴！學打招呼、數字、買東西，還能在泰國餐廳點餐。', c: '#6741d9', n: 18 }   // v3.181.0
   ];
   const PASS = 7;   // 答對 7 成才過關，和單字闖關一樣
   let api = null, pane = null, room = null, run = null, view = 'home', lesson = null, busy = false;
@@ -76,7 +77,7 @@
     return one(2);
   }
 
-  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') ['lang_en2.js', 'lang_en.js', 'park_kr.js'].forEach(f => document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'));   // 自動檢查要先載入
+  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') ['lang_en2.js', 'lang_en.js', 'lang_asia.js', 'park_kr.js'].forEach(f => document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'));   // 自動檢查要先載入
 
   // ── 大廳 ──
   function home() {
@@ -139,9 +140,10 @@
     if (q.t === 'order') { tiles(); on('[data-ck]', () => { const a = q.use.map(i => q.tiles[i]).join('|'), ok = q.ans.some(x => x.join('|') === a); pane.querySelector('[data-ck]').parentNode.remove(); pane.querySelectorAll('.lg-slot .lg-t').forEach(x => { x.classList.add(ok ? 'good' : 'bad'); }); pane.querySelectorAll('.lg-t').forEach(x => { x.disabled = true; }); mark(ok); }); }
     if (hearOnly) setTimeout(() => { if (run && cur() === q && view === 'quiz') say(q.hear); }, 350);
   }
+  const tl = (q, i) => esc(q.tiles[i]) + (q.lab && q.lab[q.tiles[i]] ? `<small lang="zh-Hant" style="display:block;font-size:.95rem;color:var(--rc)">${esc(q.lab[q.tiles[i]])}</small>` : '');   // lab：字卡下面的諧音（泰語）
   function tiles() {
-    const q = cur(), A = pane.querySelector('.lg-slot'), B = pane.querySelector('.lg-tiles'); A.innerHTML = q.use.map((i, k) => `<button type="button" class="lg-t" data-u="${k}">${esc(q.tiles[i])}</button>`).join('') + (q.end ? `<span class="lg-end">${q.end}</span>` : '');
-    B.innerHTML = q.tiles.map((w, i) => `<button type="button" class="lg-t${q.use.includes(i) ? ' u' : ''}" data-t="${i}"${q.use.includes(i) ? ' disabled' : ''}>${esc(w)}</button>`).join('');
+    const q = cur(), A = pane.querySelector('.lg-slot'), B = pane.querySelector('.lg-tiles'); A.innerHTML = q.use.map((i, k) => `<button type="button" class="lg-t" data-u="${k}">${tl(q, i)}</button>`).join('') + (q.end ? `<span class="lg-end">${q.end}</span>` : '');
+    B.innerHTML = q.tiles.map((w, i) => `<button type="button" class="lg-t${q.use.includes(i) ? ' u' : ''}" data-t="${i}"${q.use.includes(i) ? ' disabled' : ''}>${tl(q, i)}</button>`).join('');
     B.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.t; if (q.use.includes(i)) return; q.use.push(i); if (q.sayTile) say(q.tiles[i]); tiles(); })); A.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', () => { q.use.splice(+b.dataset.u, 1); tiles(); }));
     const c = pane.querySelector('[data-ck]'); if (c) c.disabled = q.use.length < Math.min(...q.ans.map(a => a.length));
   }

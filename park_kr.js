@@ -2,7 +2,7 @@
 // 《汪汪小精靈 學習小伙伴》小狗樂園：한 韓語樂園（v3.178.0，老師 2027-01-02）
 // 給還不認字的孩子：聽韓語、看圖、動手玩。12 個地方，每個地方＝認識 6 個詞＋3 個小遊戲＋一個禮物；禮物會放進「我的韓國小鎮」，按了也會說韓語。
 // 原則和小狗樂園一樣：沒有倒數、沒有叉叉、不扣分；按錯會唸出按到的那個詞，再讓答案亮起來。只存在這台裝置（S.kr）。
-// 說話：韓語用裝置的韓語語音，說明用中文；S.kr.g='ko' 就全部說韓語。想加詞：改 W；想加遊戲：寫一個 G.xxx(done)，再放進 PL 的清單。
+// 說話：韓語用裝置的韓語語音，說明用中文。v3.181.0 起預設「中文帶路」（見 easy()）；S.kr.g='mix' 中文＋韓語、'ko' 全部說韓語。想加詞：改 W；想加遊戲：寫一個 G.xxx(done)，再放進 PL 的清單。
 (function () {
   'use strict';
   window.PuppyParkKr = function (A) {
@@ -14,12 +14,67 @@
     const N1 = ['영', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'], N2 = ['영', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'], N3 = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'], ZN = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十'];
     const PRAISE = ['잘했어요!', '최고예요!', '와, 맞아요!', '멋져요!', '딩동댕!'];
 
+    // ════ 中文帶路（v3.181.0，老師 2027-01-02：只聽得懂中文的幼兒，一進來全是韓語會直接放棄）════
+    // 預設：說明、題目、稱讚都講中文，韓語只出現「那一個詞」。同一個地方：第 1 次先中文再韓語，第 2 次先韓語再中文，第 3 次起題目裡的詞只講韓語（按錯、等久了才講中文）。
+    // 每句韓語先經過 easy()：FIX 是固定的句子（空的＝旁邊已經有中文，不用講），PAT 是句型。沒有對到的會記在 T.miss，自動遊玩測試要是空的。
+    // S.kr.g：沒有或 'zh'＝中文帶路、'mix'＝中文＋韓語（原本的）、'ko'＝全韓語
+    const ez = () => zhOn() && K().g !== 'mix', clean = z => String(z || '').replace(/（.*/, ''), miss = [];
+    const FIX = { '잘했어요!': '好棒！', '최고예요!': '你最厲害！', '와, 맞아요!': '哇，答對了！', '멋져요!': '太帥了！', '딩동댕!': '叮咚！', '눌러 보세요!': '', '똑똑똑!': '叩叩叩！', '불이 켜졌어요!': '燈亮了！', '냠냠냠! 맛있어요!': '', '맛있겠다!': '看起來好好吃！', '짝꿍을 찾아요!': '', '짝꿍 찾기!': '', '누구예요?': '', '뭐예요?': '', '출발! 부릉부릉!': '', '모두 탔어요! 출발! 부릉부릉!': '', '순서대로 눌러요!': '', '로켓 출발 준비!': '', '참 잘했어요!': '', '발사! 슝!': '', '집을 만들어요!': '', '우리 집 완성!': '', '다음은 뭐예요?': '', '멋져요! 나가요!': '', '와, 멋져요! 나가요!': '', '뭐라고 해요?': '', '오늘도 왔네요!': '', '안녕! 오늘도 왔네요! 선물이에요!': '', '참 잘했어요! 선물이에요!': '', '우리 마을이에요!': '', '안녕하세요! 어디 갈까요?': '', '뭐 하고 놀까요?': '', '안녕! 어디 갈까요?': '' };
+    const XD = [['김밥', '紫菜飯捲'], ['비빔밥', '韓式拌飯'], ['라면', '拉麵'], ['빙수', '韓式刨冰'], ['커요', '大'], ['작아요', '小'], ['많아요', '多'], ['적어요', '少'], ['길어요', '長'], ['짧아요', '短']];
+    let DI = null;
+    function zhOf(w) {   // 韓語詞 → 中文。同一個字有兩個意思（배＝船、肚子）時，先看現在在哪個地方
+      const f = L => { const x = (L || []).find(a => a[1] === w); return x && clean(x[2]); }, p = R && R.p, here = (p === 'body' && (PT.find(a => a[0] === w) || [])[1]) || f(p && W[p]); if (here) return here; if (!p && MGZ(w)) return MGZ(w);
+      if (!DI) { DI = {}; const put = (k, z) => { if (k && !DI[k]) DI[k] = clean(z); }; Object.values(W).forEach(L => L.forEach(x => put(x[1], x[2]))); DISH.forEach(d => d[3].forEach(x => put(x[1], x[2]))); ACT.forEach(x => put(x[1], x[2])); PT.forEach(x => put(x[0], x[1])); PIC.forEach(P => P[4].forEach(x => put(x[0], x[1]))); GF.forEach(x => put(x[1], x[2])); Object.values(PL).forEach(x => put(x[1], x[2])); Object.values(GN).forEach(x => put(x[1], x[2])); XD.forEach(x => put(x[0], x[1])); N3.forEach((x, i) => put(x, ZN[i].replace('兩', '二'))); }
+      return DI[w] || '';
+    }
+    const isN = t => { const i = Math.max(N1.indexOf(t), N2.indexOf(t)); return i > 0 ? i : 0; }, U4 = '(?:개|마리|명|대)', SNDS = () => SND.map(x => x[1]);
+    // 一句韓語拆成 [文字, 1 韓語／0 中文／2 要教的詞]；null＝沒見過的句子
+    function parts(t) {
+      t = t.trim(); if (t in FIX) return FIX[t] ? [[FIX[t], 0]] : []; const w = t.replace(/[!?.…]+$/, ''); if (w in FIX) return FIX[w] ? [[FIX[w], 0]] : []; if (zhOf(w)) return [[w, 2]]; let m; const X = s => parts(s) || [[s, 1]], num = s => [N1[isN(s)], 2];
+      if (SNDS().includes(w) || /^코+$/.test(w) || SNDS().some(s => w === `${s}! ${s}`)) return [[t, 1]];
+      for (const [p, z] of [['여기 있어요! ', '在這裡！'], ['찾았다! ', '找到了！'], ['똑같아요! ', '一樣的！'], ['아니요, ', '不是，'], ['짜잔! ', ''], ['순서대로 눌러요! ', ''], ['이게 더 ', ''], ['이건 ', ''], ['코코코코… ', '']]) if (t.startsWith(p)) return (z ? [[z, 0]] : p[0] === '코' ? [['코코코코', 1]] : []).concat(X(t.slice(p.length)));
+      if ((m = t.match(/^(.+)\? 같이 세어 봐요\. (.+)$/))) return [['不是喔，我們一起數！', 0], [m[2], 1]];
+      if (t.split(', ').every(x => isN(x.replace('!', '')))) return [[t, 1]];
+      if ((m = t.match(new RegExp(`^(.+) (\\S+) ${U4}, 그리고 (\\S+) ${U4}\\. .*$`)))) return [[zhOf(m[1]) + '，', 0], num(m[2]), ['加上', 0], num(m[3])];
+      if ((m = t.match(/^(\S+)하고 (\S+), 모두 몇 개예요\?$/))) return [num(m[1]), ['加', 0], num(m[2])];
+      if (/^모두 몇 /.test(t) || /^몇 /.test(t) || /^어느 게 더 /.test(t) || / 만들어요!$/.test(t)) return [];
+      if ((m = t.match(new RegExp(`^모두 (\\S+) ${U4}!`)))) return [num(m[1])];
+      if ((m = t.match(new RegExp(`^(\\S+) ${U4}!$`))) && isN(m[1])) return [num(m[1])];
+      if ((m = t.match(new RegExp(`^(\\S+) 개예요\\. .*$`)))) return [['現在是', 0], num(m[1])];
+      if ((m = t.match(new RegExp(`^(.+), 몇 ${U4}예요\\?$`)))) return X(m[1]).concat([['有幾個？', 0]]);
+      if ((m = t.match(/^(.+) (\S+) 개 주세요!$/)) && isN(m[2])) return [[`請給我${ZN[isN(m[2])]}個${zhOf(m[1])}！`, 0], [N1[isN(m[2])], 1]];
+      if ((m = t.match(/^(.+) (\S+) 개! 고마워요!$/))) return [num(m[2])];
+      if ((m = t.match(/^(\S+)[은는] (\S+)!$/)) && zhOf(m[2])) return [[`把${zhOf(m[1])}塗成`, 0], [m[2], 2]];
+      if ((m = t.match(/^(.+)… 다음은 뭐예요\?$/))) return m[1].split(', ').map(x => [x, 1]);
+      if (t.includes(', ')) { const a = t.replace(/!$/, '').split(', '); if (a.length === 2 && SNDS().includes(a[1])) return [[a[0], 2], ['的叫聲是', 0], [a[1], 1]]; if (a.length === 2 && isN(a[1])) return [[a[0], 2], [a[1], 1]]; if (a[1] === '고마워요') return [[a[0], 2]]; if (a.length > 3 && a.every(zhOf)) return a.map(x => [x, 1]); }
+      if ((m = t.match(/^(.+) 어디 있어요\?$/))) return X(m[1]).concat([['在哪裡？', 0]]);
+      if ((m = t.match(/^(.+) 주세요!$/))) return [['請給我', 0]].concat(X(m[1]));
+      if ((m = t.match(/^(.+) 타세요!$/))) return X(m[1]).concat([['請上車！', 0]]);
+      if ((m = t.match(/^(.+)[을를] (찾아요|넣어요)!$/)) && zhOf(m[1])) return [[m[2] === '찾아요' ? '找一找，' : '放進去，', 0], [m[1], 2]];
+      if ((m = t.match(/^(.+?)(이에요|예요)[.!]*$/)) && zhOf(m[1])) return [['這是', 0], [m[1], 2]];
+      if ((m = t.match(/^(.+) 네 번!$/)) || (m = t.match(/^(.+) 완성!/)) || (m = t.match(/^(.+)! (?:잡아요|톡톡)!$/))) return X(m[1]);
+      if ((m = t.match(/^(\S+) (써요|해요|신어요|메요|껴요)!$/))) return [['幫牠穿戴', 0], [m[1], 2]];
+      const s = t.match(/^(.+?!) (.+)$/); if (s) { const a = parts(s[1]), b = parts(s[2]); if (a && b) return a.concat(b); } return null;
+    }
+    function easy(list, keep) {
+      const o = [], lv = R ? R.lv : 0, has = z => o.some(x => !x[1] && x[0].includes(z)); const zh = z => { const k = z.replace(/[！，。？]/g, ''); if (k && !has(k)) o.push([z, 0]); };
+      list.forEach(([t, k]) => {
+        if (!k) return zh(t); if (SCS().includes(t)) return; let P = parts(t); if (!P) { if (!miss.includes(t)) miss.push(t); P = list.some(x => !x[1]) ? [] : [[t, 1]]; }
+        P.forEach(([x, c]) => { if (!c) return zh(x); if (c === 1) return o.push([x, 1]); const z = zhOf(x); if (lv >= 2 && !keep) return o.push([x, 1]); if (lv === 1) { o.push([x, 1]); return zh(z); } zh(z); o.push([x, 1]); });
+      });
+      return o.filter((x, i) => !(x[1] && i && o[i - 1][1] && o[i - 1][0] === x[0] && i > 1 && o[i - 2][0] === x[0]));
+    }
+    // 畫面上的字：大字是中文，小字是這一句裡的韓語詞
+    function face(k, z) { const P = k ? parts(k) || [] : [], w = P.filter(x => x[1]).map(x => x[0]).join(' '), c = P.map(x => (x[1] === 2 ? (R && R.lv >= 2 ? '' : zhOf(x[0])) : x[1] ? '' : x[0])).join(''); return [P.some(x => x[1] === 2) && !/把.*塗|聽聽看，要放|哪一個比較|合起來/.test(z || '') && c.length > 1 ? c : z || c, w]; }
+    const MGZ = w => { const m = MG.find(x => x[2] === w); return m ? m[3] : ''; };
+    const SCS = () => Object.values(SC).flatMap(L => L.map(s => s[1]));
+
     // ════ 說話：一句一句排隊，[字, 1]＝韓語、[字, 0]＝中文 ════
     let last = [];
     const vs = p => { try { return window.speechSynthesis.getVoices().filter(v => p.test(v.lang)); } catch (e) { return []; } };
     const noKo = () => { try { return !('speechSynthesis' in window) || (window.speechSynthesis.getVoices().length > 0 && !vs(/^ko/i).length); } catch (e) { return true; } };
-    function sp(list, keep) {
-      list = list.filter(x => x && x[0] && (x[1] || zhOn())); if (!keep) last = list;
+    function sp(list, keep, raw) {   // raw：已經排好中文、韓語，照唸（魔法小狗）
+      list = list.filter(x => x && x[0] && (x[1] || zhOn())); if (!keep) last = list; if (ez() && !raw) list = easy(list, keep);
       list.forEach(x => A.said.push(x[0])); while (A.said.length > 50) A.said.shift();
       if (!A.S().set.voice || !('speechSynthesis' in window)) return;
       try {
@@ -65,7 +120,7 @@
 .kq{display:flex;align-items:center;gap:2vmin;background:#fff;border-radius:5vmin;padding:1vmin 5vmin 1vmin 2vmin;box-shadow:0 1vmin 0 rgba(90,60,30,.18);max-width:94vw}.kq .kd{width:15vmin}.kq div{display:flex;flex-direction:column;line-height:1.25}.kq b{font-size:7vmin}.kq small{font-size:4.2vmin;color:#8a7561}.kq i{font-style:normal;font-size:12vmin;line-height:1.1}
 .kg{display:grid;gap:2vmin;width:100%;max-width:172vmin;grid-template-columns:repeat(6,1fr)}.kp{background:#fff;border-radius:5vmin;border-bottom:1.8vmin solid var(--c);box-shadow:0 1vmin 0 rgba(90,60,30,.2);padding:.8vmin .6vmin .4vmin;display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.2}.kp i{font-style:normal;font-size:min(11vmin,7.4vw);line-height:1.12}.kp b{font-size:min(5vmin,2.9vw);white-space:nowrap}.kp small{font-size:min(3.6vmin,2.2vw);color:#8a7561;white-space:nowrap}.kp u{text-decoration:none;font-size:3.2vmin;min-height:4vmin;line-height:1.25}
 .kf{display:flex;gap:2.4vmin;flex-wrap:wrap;justify-content:center}.kf button{background:#fff;border-radius:4vmin;padding:1.2vmin 3.4vmin;font-size:5vmin;box-shadow:0 1vmin 0 rgba(90,60,30,.2);white-space:nowrap}
-.hub{gap:1.8vmin!important;padding-top:12.5vmin!important;padding-bottom:2vmin!important}.kh{font-size:6vmin;display:flex;align-items:center;gap:2vmin}.kh .kd{width:12vmin}.kc b.l{font-size:4.6vmin;white-space:nowrap}.kc.s b.l{font-size:3.7vmin}.kc.s b.x{font-size:3.1vmin;white-space:nowrap}
+.hub{gap:1.8vmin!important;padding-top:12.5vmin!important;padding-bottom:2vmin!important}.kh{font-size:6vmin;display:flex;align-items:center;gap:2vmin}.kh .kd{width:12vmin}.kc b.l{font-size:4.6vmin;white-space:nowrap}.kc b.x{font-size:4vmin;white-space:nowrap}.kc.s b.l{font-size:3.7vmin}.kc.s b.x{font-size:3.1vmin;white-space:nowrap}
 .ko{display:flex;gap:3.4vmin;justify-content:center;flex-wrap:wrap;max-width:96vw}.kc{width:min(36vmin,20.5vw);height:min(38vmin,25vw);background:#fff;border:1.2vmin solid #fff;border-radius:5vmin;box-shadow:0 1.2vmin 0 rgba(90,60,30,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vmin;padding:0 .6vmin;transition:opacity .3s,transform .3s;line-height:1.2}
 .kc i{font-style:normal;font-size:19vmin;line-height:1.15;display:grid;place-items:center}.kc b{font-size:5.4vmin}.kc small{font-size:3.5vmin;color:#8a7561}.kc.s{width:28vmin;height:29vmin}.kc.s i{font-size:13.5vmin}.kc.s b{font-size:4.5vmin}.kc.hint,.kt.hint{border-color:#ffb300;animation:breathe 1s ease-in-out infinite}.kc.yes{border-color:#4caf50}.kc.dim{opacity:.35;transform:scale(.9)}.kc.on{background:#fff3c4}
 .ks{width:1em;height:1em;display:block}.kbl{display:block;width:.95em;height:.95em;border-radius:48% 52% 55% 45%/52% 46% 54% 48%;border:.06em solid #4a3826}.kc.s i b,.kc i b,.kt b{font-size:1em}.kn{font-size:1em;line-height:1;color:#2b7de0}
@@ -77,6 +132,12 @@
 .kw{position:relative}.kw .kd{width:60vmin}.kw em{position:absolute;font-style:normal;line-height:1;transform:translate(-50%,-50%);pointer-events:none}.kbk{position:relative;background:#fff8ea;border:1.2vmin dashed #d8b98a;border-radius:6vmin;min-width:80vmin;min-height:25vmin;padding:2vmin 3vmin;display:flex;flex-wrap:wrap;gap:1.2vmin;align-items:center;justify-content:center;font-size:13vmin;line-height:1.1;max-width:94vw}
 .kv{display:flex;gap:3vmin;align-items:center;justify-content:center;flex-wrap:wrap}.kv .kbk{min-width:36vmin;max-width:62vmin;min-height:20vmin;font-size:11vmin}.kv b{font-size:13vmin;color:#c2415a}.kl.m .kt{width:17vmin;height:17vmin;font-size:11vmin}.kl{display:flex;flex-wrap:wrap;gap:2vmin;justify-content:center;max-width:150vmin}.ksv{height:44vmin;max-width:94vw;display:block}.ksv .n{fill:#fffdf6}
 .kgf{font-size:42vmin;line-height:1;background:none;padding:0}.kgf.sh{animation:shake .3s}.ktw{position:absolute;inset:0;overflow:hidden}.ktw svg.bg{position:absolute;inset:0;width:100%;height:100%}.kti{position:absolute;transform:translate(-50%,-50%);background:none;padding:0;line-height:1}.kti.nw{animation:breathe .8s ease-in-out infinite}.ktq{position:absolute;left:50%;bottom:2vmin;transform:translateX(-50%);z-index:9}
+.kq b.ez{font-size:min(6vmin,5.4vw);line-height:1.3}.kq small.kw1:empty{display:none}.kw1{color:#2b6fc2!important;font-weight:800}.krs{position:absolute;inset:0;overflow:hidden;touch-action:none}.krs .bg{position:absolute;inset:0;width:100%;height:100%}.krs .sky{fill:#bfe8ff;transition:fill 1s}.krs .sky.nt{fill:#27306b}.krf{position:absolute;inset:0;pointer-events:none}
+.krd{position:absolute;left:0;top:0;width:40vmin;height:40vmin;background:none;padding:0;z-index:4;touch-action:none;transform-origin:50% 90%;cursor:grab}.krd .kd{width:100%}.krd:before{content:"";position:absolute;left:50%;top:-34%;transform:translateX(-50%);font-size:20vmin;line-height:1;z-index:2}.krd.bal:before{content:"🎈";top:-46%}.krd.umb:before{content:"☂️"}.krd.slp:before{content:"💤";font-size:12vmin;left:80%;top:-14%}.krd.rok:before{content:"🚀";top:62%;transform:translateX(-50%) rotate(-45deg);font-size:26vmin}.krd.dan .kd{animation:swy .28s ease-in-out infinite alternate}.krd.hue .kd{animation:khu 1.4s linear infinite}@keyframes khu{to{filter:hue-rotate(360deg)}}
+.krp{position:absolute;transform:translate(-50%,-50%);line-height:1}.krp.fall{animation:kfa 4s linear forwards}@keyframes kfa{to{top:105%}}.krp.up{animation:kup 1.5s ease-out forwards}@keyframes kup{to{margin-top:-22vmin;opacity:0}}.krp.hp,.krp.pal{animation:khp .5s cubic-bezier(.3,1.7,.5,1)}@keyframes khp{from{transform:translate(-50%,-50%) scale(0)}}.krp.no{animation:shake .3s}.krp.boom{animation:kbo 1.2s ease-out forwards}@keyframes kbo{from{transform:translate(-50%,-50%) scale(.1)}60%{opacity:1}to{transform:translate(-50%,-50%) scale(1.5);opacity:0}}.krp.bow{animation:kbw 9s forwards}@keyframes kbw{0%,100%{opacity:0}12%,80%{opacity:.9}}.krp.bow svg{display:block;width:100%}
+.krp.bb{width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 9%,rgba(255,255,255,.45) 22%,rgba(140,210,255,.75) 100%);border:2px solid #fff;animation:kbb 9s linear forwards}@keyframes kbb{to{top:-15%}}.krp.tw{filter:drop-shadow(0 0 1vmin #fff)}
+.krb{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;gap:1.6vmin;justify-content:center;padding:1.4vmin;background:rgba(255,255,255,.72)}.km{flex:0 1 21vmin;min-width:0;height:22vmin;background:#fff;border-radius:4vmin;border:.9vmin solid #c9a2ff;box-shadow:0 1vmin 0 rgba(90,60,30,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1.2}.km i{font-style:normal;font-size:min(10vmin,8.4vw);line-height:1.1}.km b{font-size:min(4.6vmin,3.7vw);white-space:nowrap}.km small{font-size:min(3.3vmin,2.7vw);white-space:nowrap}.km.q{border-style:dashed;border-color:#ffb300;background:#fff8dc}.km.ar{flex-basis:14vmin;border-color:#dfe6ee}.km.nw{border-color:#ffb300;animation:breathe .8s ease-in-out infinite}
+.krg{position:absolute;right:2.4vmin;top:16vmin;z-index:6;background:#ffcf3f;border-radius:4vmin;padding:2vmin 3vmin;font-size:5vmin;box-shadow:0 1vmin 0 rgba(90,60,30,.25)}@media(max-aspect-ratio:1/1){.krb{flex-wrap:wrap}.km{flex:0 0 29vmin;height:21vmin}.km.ar{flex-basis:90vmin;height:10vmin}.km b{font-size:4.6vmin}.km small{font-size:3.4vmin}}
 .kno{background:#fff6dc;border-radius:3vmin;padding:1.2vmin 3vmin;font-size:max(13px,2.9vmin);line-height:1.5;font-weight:700;max-width:92vw}
 .kact.clap .kd{animation:clp .4s ease-in-out infinite}@keyframes klz{to{transform:rotate(78deg)}}.kact.sleep .kd{animation:klz .6s forwards}.kact.jump .kd{animation:hop .5s ease-in-out infinite}.kact.spin .kd{animation:spn .8s linear infinite;transform-origin:50% 50%}.kact.wave .kd{animation:swy .35s ease-in-out infinite alternate}.kact.sit .kd{animation:sitd 1s ease-in-out infinite}.kact .kd{width:30vmin}
 @media(max-aspect-ratio:1/1){.kg{grid-template-columns:repeat(3,1fr)}.kp b{font-size:5vmin}.kp small{font-size:3.5vmin}.kp i{font-size:13vmin}.kk{padding-top:16vmin}.kc{width:40vmin;height:40vmin}.kc.s{width:29vmin;height:31vmin}.kg.g22{grid-template-columns:repeat(4,1fr)}.kg.g22 .kp i{font-size:9.5vmin}.kdr{gap:2.4vmin}.kdo{width:29vmin;height:42vmin;font-size:18vmin}.ksv{height:auto;width:72vw}.kbt{height:36vmin}.kbt u{width:18vmin;height:19vmin;font-size:12vmin}}
@@ -89,14 +150,16 @@
     const kd = (cls, face) => A.dog('', face || 'happy').replace('class="dog ', `class="kd ${cls || ''} `).replace('<ellipse cx="98" cy="82"', HB + '<ellipse cx="98" cy="82"');
     let R = null;   // 這一趟：{ p 地方, w 這次的詞, L 遊戲清單, i 第幾個, lv }
     function bar(back) {
-      const b = document.createElement('div'); b.className = 'bar', b.innerHTML = `<button class="ib" id="kBack" aria-label="回去">${back === home ? '🏘️' : '🏠'}</button><div class="dots">${R && back === home ? R.L.map((_, i) => `<b class="${i < R.i ? 'on' : ''}">${i < R.i ? '⭐' : ''}</b>`).join('') : ''}</div><button class="ib" id="kSay" aria-label="再聽一次" style="margin-right:70px">🔊</button>`;
-      app.appendChild(b); tap(b.querySelector('#kBack'), () => { snd.tap(); R = null; back(); }); tap(b.querySelector('#kSay'), () => sp(last));
+      const b = document.createElement('div'); b.className = 'bar', b.innerHTML = `<button class="ib" id="kBack" aria-label="回去">${back === home ? '🗺️' : back === room ? '🐶' : '🏠'}</button><div class="dots">${R && back === home ? R.L.map((_, i) => `<b class="${i < R.i ? 'on' : ''}">${i < R.i ? '⭐' : ''}</b>`).join('') : ''}</div><button class="ib" id="kSay" aria-label="再聽一次" style="margin-right:70px">🔊</button>`;
+      app.appendChild(b); tap(b.querySelector('#kBack'), () => { snd.tap(); R = null; back(); }); tap(b.querySelector('#kSay'), () => sp(last, true));
     }
-    function scr(h, back) { css(); A.enter('kr'); bar(back || home); const d = document.createElement('div'); d.className = 'kk'; d.innerHTML = h; app.insertBefore(d, app.firstChild); A.replay(() => sp(last)); return d; }
+    function scr(h, back) { css(); A.enter('kr'); bar(back || home); const d = document.createElement('div'); d.className = 'kk'; d.innerHTML = h; app.insertBefore(d, app.firstChild); A.replay(() => sp(last, true)); return d; }
     const ctr = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    const q = (k, z, pic) => `<div class="kq">${pic ? `<i>${pic}</i>` : kd()}<div><b id="kqk" lang="ko">${k}</b>${zhOn() && z ? `<small id="kqz">${z}</small>` : ''}</div></div>`;
-    const setQ = (k, z) => { const a = document.getElementById('kqk'), b = document.getElementById('kqz'); if (a) a.textContent = k; if (b) b.textContent = z || ''; };
-    const card = (w, c, at, z) => `<button class="kc ${c || ''}" data-i="${at}"><i>${w[0]}</i><b lang="ko" class="${w[1].length > 9 ? 'l x' : w[1].length > 4 ? 'l' : ''}">${w[1]}</b>${z && zhOn() ? `<small>${z}</small>` : ''}</button>`;
+    const q = (k, z, pic) => ez() ? (([a, b]) => `<div class="kq">${pic ? `<i>${pic}</i>` : kd()}<div><b id="kqk" class="ez">${a}</b><small id="kqz" class="kw1" lang="ko">${b}</small></div></div>`)(face(k, z)) : `<div class="kq">${pic ? `<i>${pic}</i>` : kd()}<div><b id="kqk" lang="ko">${k}</b>${zhOn() && z ? `<small id="kqz">${z}</small>` : ''}</div></div>`;
+    const setQ = (k, z) => { if (ez()) [k, z] = face(k, z); const a = document.getElementById('kqk'), b = document.getElementById('kqz'); if (a) a.textContent = k; if (b) b.textContent = z || ''; };
+    // 卡片上的字：中文帶路＝中文大、韓文小（第 3 次起只放韓文，靠耳朵找）
+    const lb = w => { const z = clean(w[2]), h = R && R.lv >= 2; return h ? `<b lang="ko" class="${w[1].length > 7 ? 'l x' : w[1].length > 4 ? 'l' : ''}">${w[1]}</b>` : `<b class="${z.length > 5 ? 'l x' : z.length > 4 ? 'l' : ''}">${z}</b><small class="kw1" lang="ko"${w[1].length > 7 ? ' style="font-size:2.7vmin"' : ''}>${w[1]}</small>`; };
+    const card = (w, c, at, z) => ez() ? `<button class="kc ${c || ''}" data-i="${at}"><i>${w[0]}</i>${lb(w)}</button>` : `<button class="kc ${c || ''}" data-i="${at}"><i>${w[0]}</i><b lang="ko" class="${w[1].length > 9 ? 'l x' : w[1].length > 4 ? 'l' : ''}">${w[1]}</b>${z && zhOn() ? `<small>${z}</small>` : ''}</button>`;
     const MS = () => [1600, 5000, 8000][Math.min(2, R.lv)], NO = () => Math.min(4, 2 + R.lv);
     const learn = (w, self) => { K().ok[w[1]] = (K().ok[w[1]] || 0) + (self ? 1 : 0.5); A.log('kr', self); };
     const rep = (fn, ms) => A.idle(fn, ms || 9000);
@@ -192,7 +255,7 @@
     // 翻牌配對
     G.pair = done => {
       const n = R.lv ? 4 : 3, I = shuf(R.w).slice(0, n), C = shuf([...I, ...I]), d = scr(`${q('짝꿍 찾기!', '翻開兩張一樣的！')}<div class="ko" style="max-width:min(${n * 31 + 4}vmin,96vw)">${C.map((w, i) => `<button class="kc s" data-i="${i}" style="background:#ffcf3f"><i>🐾</i></button>`).join('')}</div>`), bs = [...d.querySelectorAll('.kc')]; let op = [], got = 0, busy = false;
-      sp([['짝꿍을 찾아요!', 1], ['翻開兩張一樣的！', 0]]); const show = (i, v) => { bs[i].style.background = v ? '#fff' : '#ffcf3f'; bs[i].innerHTML = v ? `<i>${C[i][0]}</i><b lang="ko">${C[i][1]}</b>` : '<i>🐾</i>'; };
+      sp([['짝꿍을 찾아요!', 1], ['翻開兩張一樣的！', 0]]); const show = (i, v) => { bs[i].style.background = v ? '#fff' : '#ffcf3f'; bs[i].innerHTML = v ? `<i>${C[i][0]}</i>${ez() ? lb(C[i]) : `<b lang="ko">${C[i][1]}</b>`}` : '<i>🐾</i>'; };
       bs.forEach((b, i) => tap(b, () => { if (busy || op.includes(i) || b.classList.contains('yes')) return; snd.tap(); show(i, 1); op.push(i); ko(C[i][1], true); if (op.length < 2) return; busy = true; const [x, y] = op; op = []; later(() => { if (C[x] === C[y]) { bs[x].classList.add('yes'); bs[y].classList.add('yes'); snd.yes(); got++; learn(C[x], true); good('똑같아요! ' + C[x][1] + '!', [C[x][2].replace(/（.*/, ''), 0]); later(() => { busy = false; if (got >= n) done(); }, got >= n ? 3000 : 1500); } else { later(() => { show(x, 0); show(y, 0); busy = false; }, 700); } }, 1000); }));
       rep(() => sp([['翻開兩張一樣的！', 0]], true), 14000); T.cur = { pairs: () => I.map(w => bs.filter((_, i) => C[i] === w)), get over() { return got >= n; } };
     };
@@ -269,7 +332,7 @@
     const CM = [['커요', '大', '작아요', '小', '큰', '작은'], ['많아요', '多', '적어요', '少'], ['길어요', '長', '짧아요', '短']];
     G.cmp = (done, n = 0) => {
       const c = CM[n % 3], up = Math.random() < 0.6 || !R.lv, w = pick(things()), pen = v => `<svg viewBox="0 0 200 60" style="width:30vmin;height:9vmin"><path d="M8 15h${v * 150}l26 15l-26 15h${-v * 150}z" fill="#ffcf3f" stroke="#4a3826" stroke-width="4" stroke-linejoin="round"/></svg>`, P = n % 3 === 0 ? v => `<span style="font-size:${v ? 24 : 9}vmin">${w[0]}</span>` : n % 3 === 1 ? v => `<span style="font-size:7vmin;line-height:1.1;display:block;max-width:32vmin">${w[0].repeat(v ? 7 : 2)}</span>` : v => pen(v ? 1 : 0.3), k = `어느 게 더 ${up ? c[0] : c[2]}?`, ops = [1, 0].map(v => [P(v), v ? c[0] : c[2], v ? c[1] : c[3]]), g = up ? 0 : 1, d = scr(`${q(k, `哪一個比較${up ? c[1] : c[3]}？`)}<div class="ko">${shuf(ops.map((x, i) => `<button class="kc" data-i="${i}" style="height:44vmin"><i style="flex:1">${x[0]}</i><b lang="ko" class="cp" style="min-height:1.3em"></b></button>`)).join('')}</div>`);
-      choose({ bs: [...d.querySelectorAll('.kc')], ops, good: g, ask: [[k, 1], [`哪一個比較${up ? c[1] : c[3]}？`, 0]], no: x => [[`이건 ${x[1]}.`, 1], [`這個比較${x[2]}`, 0]], ok: s => { A.log('kr', s); d.querySelectorAll('.kc').forEach(b => { b.querySelector('.cp').textContent = ops[+b.dataset.i][1]; }); good(`이게 더 ${ops[g][1]}!`, [ops[g][2] + '！', 0]); later(() => (n + 1 >= 4 ? done() : G.cmp(done, n + 1)), 3200); } });
+      choose({ bs: [...d.querySelectorAll('.kc')], ops, good: g, ask: [[k, 1], [`哪一個比較${up ? c[1] : c[3]}？`, 0]], no: x => [[`이건 ${x[1]}.`, 1], [`這個比較${x[2]}`, 0]], ok: s => { A.log('kr', s); d.querySelectorAll('.kc').forEach(b => { b.querySelector('.cp').textContent = ez() ? ops[+b.dataset.i][2] + '　' + ops[+b.dataset.i][1] : ops[+b.dataset.i][1]; }); good(`이게 더 ${ops[g][1]}!`, [ops[g][2] + '！', 0]); later(() => (n + 1 >= 4 ? done() : G.cmp(done, n + 1)), 3200); } });
     };
     // 蓋房子：聽形狀
     const HS = [['네모', 'M0', 'translate(60 92) scale(1.8 1.1)'], ['세모', 'M0', 'translate(45 2) scale(2.1 1)'], ['동그라미', '', 'translate(86 104) scale(.46)'], ['하트', '', 'translate(170 100) scale(.5)'], ['별', '', 'translate(122 -4) scale(.5)']], HC = ['#ffe08a', '#ff6b6b', '#8fd0ff', '#f78fb5', '#ffcf3f'];
@@ -312,31 +375,90 @@
     function gift(r, hello) {
       const left = GF.map((_, i) => i).filter(i => !K().box.includes(i)), g = left.length ? left[0] : rnd(GF.length), d = scr(`${q(hello ? '오늘도 왔네요!' : '참 잘했어요!', hello ? '你今天也來了！送你禮物' : '做得真好！打開禮物')}<button class="kgf">🎁</button>`, home), b = d.querySelector('.kgf'); let n = 0;
       snd.win(); if (!hello) bits(innerWidth / 2, innerHeight / 2, 24); sp([[hello ? '안녕! 오늘도 왔네요! 선물이에요!' : '참 잘했어요! 선물이에요!', 1], [hello ? '你今天也來了！點三下，打開禮物！' : '做得真好！點三下，打開禮物！', 0]]);
-      tap(b, () => { if (n >= 3) return; n++; b.classList.remove('sh'); void b.offsetWidth; b.classList.add('sh'); snd.pop(); ko(N1[n] + '!', true); if (n < 3) return; if (!K().box.includes(g)) K().box.push(g); A.save(); later(() => { b.outerHTML = `<div style="font-size:38vmin;line-height:1" class="hop2">${GF[g][0]}</div>`; setQ(GF[g][1] + '!', GF[g][2]); snd.yes(); bits(innerWidth / 2, innerHeight * 0.6, 26); sp([['짜잔! ' + GF[g][1] + '!', 1], [GF[g][2] + '！', 0], [GF[g][1], 1]], true); later(() => town(g), 3800); }, 800); });
+      tap(b, () => { if (n >= 3) return; n++; b.classList.remove('sh'); void b.offsetWidth; b.classList.add('sh'); snd.pop(); ko(N1[n] + '!', true); if (n < 3) return; if (!K().box.includes(g)) K().box.push(g); A.save(); later(() => { b.outerHTML = `<div style="font-size:38vmin;line-height:1" class="hop2">${GF[g][0]}</div>`; setQ(GF[g][1] + '!', GF[g][2]); snd.yes(); bits(innerWidth / 2, innerHeight * 0.6, 26); const fm = r && open() < MG.length ? open() : -1; if (fm >= 0) { K().mg = (K().mg | 0) + 1; A.save(); } sp([['짜잔! ' + GF[g][1] + '!', 1], [GF[g][2] + '！', 0], [GF[g][1], 1]], true); later(() => town(g, fm), 3800); }, 800); });
       rep(() => { if (n < 3) b.classList.add('sh'); }, 6000); T.cur = { gift: b };
     }
-    function town(nw) {
+    function town(nw, fm) {
       const d = scr(`<div class="ktw"><svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0h100v100H0z" fill="#bfe8ff"/><path d="M0 52q18-26 36-6q16-22 34 0q14-14 30 2v60H0z" fill="#9fd3a8"/><path d="M0 62q50-10 100 0v40H0z" fill="#a6db7c"/><path d="M84 72q10-6 18 0v16q-16 4-20-6q-1-7 2-10z" fill="#8fd0ff"/><path d="M0 97h100" stroke="#8b8f9a" stroke-width="5"/></svg>${GF.map((g, i) => (K().box.includes(i) ? `<button class="kti${nw === i ? ' nw' : ''}" data-i="${i}" style="left:${g[3]}%;top:${g[4]}%;font-size:${g[5]}vmin;z-index:${Math.round(g[4])}">${g[0]}</button>` : '')).join('')}</div><div class="ktq kq" style="z-index:200;padding:1vmin 4vmin;gap:3vmin;white-space:nowrap"><b id="kqk" lang="ko" style="font-size:5.4vmin">우리 마을</b><small id="kqz">${zhOn() ? (K().box.length ? `我的小鎮 ${K().box.length}／${GF.length}` : '玩一玩，就會有禮物！') : ''}</small></div>`, home);
       d.style.padding = 0; sp([['우리 마을이에요!', 1], [nw === undefined ? '這是你的小鎮，點一點！' : '放進你的小鎮了！點一點，聽聽看！', 0]]);
       d.querySelectorAll('.kti').forEach(b => tap(b, () => { const g = GF[+b.dataset.i]; b.classList.remove('nw', 'hop2'); void b.offsetWidth; snd.pop(); bits(...ctr(b), 6); setQ(ye(g[1]), g[2]); sp([[g[1] + '!', 1], [g[2], 0], [ye(g[1]), 1]]); }));
-      if (nw !== undefined) later(home, 15000);
+      if (fm >= 0) later(() => room(fm), 6500); else if (nw !== undefined) later(room, 15000);
     }
 
-    // ════ 韓語樂園首頁 ════
+    // ════ 🪄 魔法小狗（v3.181.0，老師 2027-01-02：「想讓孩子主動想進來玩」）════
+    // 這裡是玩具，不是上課：沒有題目、沒有對錯、沒有完成。韓語＝魔法咒語，按了小狗真的會變；小狗可以抓起來丟、可以搔癢，天空和草地點了也有東西。
+    // 想再來的理由：旅行一次多一個新魔法（按 ❓ 就出發）、每天多一位新朋友。用過 4 次的魔法就只講韓語（孩子已經知道是什麼了）。
+    // [代號, 圖, 韓語, 中文]；前 6 個一開始就有，後面照順序打開
+    const MG = [['big', '🔍', '커져라', '變大'], ['jump', '🦘', '점프', '跳高高'], ['snow', '❄️', '눈', '下雪'], ['dance', '💃', '춤춰라', '跳舞'], ['small', '🐜', '작아져라', '變小'], ['bow', '🌈', '무지개', '彩虹'],
+      ['fly', '🎈', '날아라', '飛起來'], ['hide', '📦', '숨바꼭질', '躲貓貓'], ['bub', '🫧', '비눗방울', '吹泡泡'], ['ball', '⚽', '공', '球'], ['fire', '🎆', '불꽃놀이', '放煙火'], ['pal', '🐰', '친구', '朋友'], ['rain', '☔', '비', '下雨'], ['rocket', '🚀', '로켓', '火箭'], ['spin', '🌀', '돌아라', '轉圈圈'], ['night', '🌙', '밤', '晚上']];
+    const open = () => Math.min(MG.length, 6 + (K().mg | 0));
+    function room(nw) {
+      const td = new Date().toDateString(); let fresh = null; if (!Array.isArray(K().fr)) K().fr = [];
+      if (K().day !== td) { const L = W.ani.filter(a => a[1] !== '강아지' && !K().fr.includes(a[1])); K().day = td; if (L.length) { fresh = L[K().fr.length * 7 % L.length]; K().fr.push(fresh[1]); } A.save(); }
+      R = null; const n = open(), V = MG.slice(0, n), show = nw === undefined ? 0 : Math.floor(nw / 6), d = scr(`<div class="krs"><svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="sky" d="M0 0h100v100H0z"/><path d="M0 62q20-16 42-5q24-14 58 2v41H0z" fill="#9fd3a8"/><path d="M0 72q50-9 100 0v28H0z" fill="#a6db7c"/></svg><div class="krf"></div><button class="krd" aria-label="小狗">${kd()}</button></div><div class="krb"></div><button class="krg">🗺️ ${ez() ? '去旅行' : '여행'}</button>`, A.back);
+      d.style.padding = 0; const box = d.querySelector('.krs'), fx = d.querySelector('.krf'), el = d.querySelector('.krd'), sky = d.querySelector('.sky'), mn = () => Math.min(innerWidth, innerHeight), S0 = () => mn() * .4, gy = { v: innerHeight * .7 }, GY = () => gy.v, kk = t => sp([[t, 1]], true, true);
+      const s = { x: innerWidth / 2, y: 0, vx: 0, vy: 0, z: 1, t: 1, r: 0, vr: 0, fl: 0, g: null, ride: 0 }, say = (w, z, keep) => { const k = (K().ok[w] || 0) >= 4 && !keep; sp(k ? [[w + '!', 1]] : [[z + '！', 0], [w + '!', 1], [w + '!', 1]], true, true); last = [[w + '!', 1]]; };
+      const put = (h, x, y, size, ms, cls) => { const e = document.createElement('div'); e.className = 'krp ' + (cls || ''); e.innerHTML = h; e.style.cssText = `left:${x}px;top:${y}px;font-size:${size}px`; fx.appendChild(e); if (ms) later(() => e.remove(), ms); while (fx.children.length > 70) fx.firstChild.remove(); return e; };
+      const fall = (h, k, ms) => { for (let i = 0; i < (A.S().set.calm ? k / 2 : k); i++) later(() => put(h, Math.random() * innerWidth, -40, mn() * (.04 + Math.random() * .04), 4200, 'fall'), i * ms / k); }, tune = (a, g) => a.forEach((f, i) => f && note(f, i * g, g * .9, 'triangle', .1)), face = () => { el.classList.remove('hop2'); void el.offsetWidth; el.classList.add('hop2'); };
+      const head = () => [s.x, GY() + s.y - S0() * s.z * .5];
+      const pal = (w, x) => { const e = put(w[0], x, GY() - mn() * .02, mn() * .17, 0, 'pal'); e.style.pointerEvents = 'auto'; tap(e, () => { note(500 + rnd(300), 0, .2, 'triangle', .12); e.classList.remove('hp'); void e.offsetWidth; e.classList.add('hp'); const c = SND.find(a => a[0] === w[1]); sp(c ? [[w[2], 0], [w[1], 1], [c[1] + '!', 1]] : [[w[2], 0], [w[1], 1]], true, true); }); return e; };
+      let hid = null, ball = null, nightOn = false;
+      const M = {
+        big() { if (s.t > 1.9) { s.t = .5; snd.pop(); bits(...head(), 26); } else s.t *= 1.4; tune([262, 330, 392, 523], .07); }, small() { if (s.t < .4) { s.t = 1.7; snd.pop(); bits(...head(), 26); } else s.t /= 1.5; tune([523, 392, 330, 262], .07); },
+        jump() { s.vy = -innerHeight * 1.25; s.y -= 2; note(300, 0, .3, 'sine', .15); note(600, .1, .2, 'sine', .12); }, spin() { s.vr = 900; tune([392, 440, 494, 523, 587, 659], .08); },
+        dance() { el.classList.add('dan'); tune([392, 392, 440, 392, 523, 494, 0, 392, 392, 440, 392, 587, 523, 0, 659, 587, 523, 587, 659, 523], .24); for (let i = 0; i < 10; i++) later(() => put(pick(['🎵', '🎶', '✨']), s.x + (Math.random() - .5) * S0() * 2, head()[1] - Math.random() * S0(), mn() * .08, 1600, 'up'), i * 450); later(() => el.classList.remove('dan'), 5000); },
+        snow() { fall('❄️', 36, 4000); tune([880, 784, 659, 784, 880], .2); later(() => put('⛄', innerWidth * (.14 + Math.random() * .12), GY() - mn() * .03, mn() * .18, 14000, 'hp'), 2600); }, rain() { fall('💧', 40, 3600); el.classList.add('umb'); for (let i = 0; i < 12; i++) note(900 + rnd(500), i * .28, .05, 'sine', .05); later(() => { el.classList.remove('umb'); put('🌷', innerWidth * (.1 + Math.random() * .8), GY() + mn() * .07, mn() * .1, 20000, 'hp'); }, 5200); },
+        bow() { const e = put('<svg viewBox="0 0 200 104"><g fill="none" stroke-width="9">' + ['#e5382f', '#f5871f', '#ffd21f', '#3fa34d', '#2b7de0', '#8a4fc8'].map((c, i) => `<path d="M${8 + i * 8} 102a${92 - i * 8} ${92 - i * 8} 0 0 1 ${184 - i * 16} 0" stroke="${c}"/>`).join('') + '</g></svg>', innerWidth / 2, innerHeight * .34, 10, 9000, 'bow'); e.style.width = Math.min(innerWidth * .8, innerHeight * 1.1) + 'px'; el.classList.add('hue'); tune([523, 587, 659, 698, 784, 880], .12); later(() => el.classList.remove('hue'), 8000); },
+        fly() { s.fl = 6; s.vy = 0; el.classList.add('bal'); tune([392, 523, 659, 784], .16); later(() => el.classList.remove('bal'), 6000); }, rocket() { s.ride = 1; s.fl = 0; s.vy = -innerHeight * .9; el.classList.add('rok'); [0, .1, .2, .3, .4, .5].forEach((t, i) => note(120 + i * 60, t, .14, 'sawtooth', .07)); kk('삼, 이, 일, 발사!', true); },
+        bub() { for (let i = 0; i < 12; i++) later(() => { const e = put('', Math.random() * innerWidth * .9 + innerWidth * .05, innerHeight * .8, mn() * (.12 + Math.random() * .08), 9000, 'bb'); e.style.pointerEvents = 'auto'; tap(e, () => { if (e.g) return; e.g = 1; const [x, y] = ctr(e); e.remove(); snd.pop(); bits(x, y, 8); bc++; flash(x, y, String(bc)); if (bc <= 10) kk(N1[bc] + '!', true); }); }, i * 330); let bc = 0; },
+        ball() { if (ball) ball.e.remove(); const e = put('⚽', innerWidth * .2, 0, mn() * .15, 0, 'bal2'); e.style.pointerEvents = 'auto'; ball = { e, x: innerWidth * .2, y: -innerHeight * .5, vx: innerWidth * .2, vy: 0, r: 0 }; tap(e, () => { ball.vy = -innerHeight * (.9 + Math.random() * .5); ball.vx = (Math.random() - .5) * innerWidth * 1.2; note(240, 0, .12, 'square', .1); kk('슛!', true); }); },
+        fire() { for (let i = 0; i < 7; i++) later(() => { const x = innerWidth * (.15 + Math.random() * .7), y = innerHeight * (.12 + Math.random() * .3); put(pick(['💥', '🌟', '✨']), x, y, mn() * .28, 1300, 'boom'); bits(x, y, 18); note(200, 0, .12, 'square', .08); note(900 + rnd(500), .08, .3, 'triangle', .06); }, i * 520); },
+        pal() { const L = W.ani.filter(a => K().fr.includes(a[1])), w = pick(L.length > 2 && Math.random() < .5 ? L : W.ani.slice(1)); const ps = [...fx.querySelectorAll('.pal')]; if (ps.length > 3) ps[0].remove(); pal(w, innerWidth * pick([.14, .26, .74, .86])); tune([523, 659, 784], .09); later(() => sp([[w[2] + '來玩了！', 0], [w[1], 1]], true, true), 1900); },
+        hide() { if (hid) return; const X = [.22, .5, .78].map(a => a * innerWidth), at = rnd(3); el.style.visibility = 'hidden'; hid = X.map((x, i) => { const e = put('📦', x, GY() - mn() * .04, mn() * .27, 0, 'hp'); e.style.pointerEvents = 'auto'; tap(e, () => { if (!hid) return; if (i !== at) { e.classList.add('no'); note(200, 0, .1, 'square', .08); e.innerHTML = pick(['🌸', '🐛', '🍪', '🦋']); later(() => e.remove(), 1200); return; } hid.forEach(z => z.remove()); hid = null; s.x = x; s.y = 0; el.style.visibility = ''; M.jump(); bits(...head(), 24); snd.yes(); sp([['找到了！', 0], ['까꿍!', 1]], true, true); }); return e; }); sp([['小狗躲起來了！在哪個箱子裡？', 0], ['어디 있어요?', 1]], true, true); },
+        night() { if (nightOn) return; nightOn = true; sky.classList.add('nt'); el.classList.add('slp'); const st = Array.from({ length: 9 }, () => { const e = put('⭐', innerWidth * (.06 + Math.random() * .88), innerHeight * (.14 + Math.random() * .3), mn() * .09, 0, 'tw'); e.style.pointerEvents = 'auto'; tap(e, () => { note(pick([523, 587, 659, 784, 880, 1047]), 0, .5, 'sine', .12); kk('별!', true); e.classList.remove('hp'); void e.offsetWidth; e.classList.add('hp'); }); return e; }); tune([392, 0, 330, 392, 0, 330, 392, 440, 392, 349, 330], .35); later(() => { nightOn = false; sky.classList.remove('nt'); el.classList.remove('slp'); st.forEach(e => e.remove()); M.jump(); sp([['早安！', 0], ['좋은 아침!', 1]], true, true); }, 11000); }
+      };
+      const cast = m => { if (hid && m[0] !== 'hide') { hid.forEach(z => z.remove()); hid = null; el.style.visibility = ''; } K().ok[m[2]] = (K().ok[m[2]] || 0) + 1; A.save(); if (m[0] !== 'hide' && m[0] !== 'pal' && m[0] !== 'rocket') say(m[2], m[3]); else if (m[0] !== 'hide') sp([[m[3] + '！', 0], [m[2] + '!', 1]], true, true); M[m[0]](); const b = d.querySelector(`[data-m="${m[0]}"]`); if (b) { b.classList.remove('hop2', 'nw'); void b.offsetWidth; b.classList.add('hop2'); } };
+      // 魔法按鈕：一頁 6 個，大顆好按；❓ 是還沒拿到的，按了就去旅行拿
+      let pg = show; const pages = Math.ceil(Math.min(MG.length, n + 1) / 6), bar2 = d.querySelector('.krb'), draw = () => { const L = MG.slice(pg * 6, pg * 6 + 6).map((m, i) => (pg * 6 + i < n ? `<button class="km${nw === pg * 6 + i ? ' nw' : ''}" data-m="${m[0]}"><i>${m[1]}</i>${ez() ? `<b>${m[3]}</b><small class="kw1" lang="ko">${m[2]}</small>` : `<b lang="ko">${m[2]}</b>`}</button>` : pg * 6 + i === n ? `<button class="km q" data-q="1"><i>❓</i><b>${ez() ? '新魔法' : '새 마법'}</b></button>` : '')).join(''); gy.v = 0; bar2.innerHTML = L + (pages > 1 ? `<button class="km ar" data-pg="1" aria-label="其他魔法"><i>➡️</i></button>` : ''); bar2.querySelectorAll('[data-m]').forEach(b => tap(b, () => cast(MG.find(m => m[0] === b.dataset.m)))); const a = bar2.querySelector('[data-pg]'), qq = bar2.querySelector('[data-q]'); if (a) tap(a, () => { snd.tap(); pg = (pg + 1) % pages; draw(); }); gy.v = bar2.getBoundingClientRect().top - mn() * .07; if (qq) tap(qq, () => { snd.tap(); sp([['去旅行一次，就會得到新魔法！出發！', 0], ['출발!', 1]], true, true); later(() => go(pick(['ani', 'food', 'ride', 'col', 'body', 'wear'])), 2600); }); };
+      draw(); tap(d.querySelector('.krg'), () => { snd.tap(); home(); });
+      // 小狗：抓起來、丟出去、摸摸搔癢
+      let poke = 0; const pv = []; el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* 忽略 */ } s.g = { dx: s.x - e.clientX, dy: s.y - e.clientY, x0: e.clientX, y0: e.clientY, m: 0 }; pv.length = 0; });
+      el.addEventListener('pointermove', e => { if (!s.g) return; s.g.m = Math.max(s.g.m, Math.hypot(e.clientX - s.g.x0, e.clientY - s.g.y0)); if (s.g.m < 12) return; s.x = e.clientX + s.g.dx; s.y = Math.min(0, e.clientY + s.g.dy); pv.push([e.clientX, e.clientY, performance.now()]); if (pv.length > 6) pv.shift(); });
+      const drop = () => { if (!s.g) return; const m = s.g.m; s.g = null; if (m < 12) { poke++; if (poke % 3 === 0) { sp([['搔搔癢，哈哈哈！', 0], ['간질간질!', 1]], true, true); el.classList.add('dan'); later(() => el.classList.remove('dan'), 1500); [0, .12, .24, .36].forEach((t, i) => note(700 + i % 2 * 200, t, .1, 'sine', .12)); } else { face(); note(400 + rnd(200), 0, .15, 'triangle', .14); kk(pick(['멍멍!', '안녕!', '좋아요!']), true); } put('💖', s.x + (Math.random() - .5) * S0() * .5, head()[1] - S0() * .3, mn() * .09, 1500, 'up'); return; } const a = pv[0], b = pv[pv.length - 1], dt = a && b ? Math.max(.02, (b[2] - a[2]) / 1000) : 1; s.vx = a ? (b[0] - a[0]) / dt * .8 : 0; s.vy = a ? Math.max(-innerHeight * 2, (b[1] - a[1]) / dt * .8) : 0; s.vr = s.vx * .35; if (Math.hypot(s.vx, s.vy) > innerWidth * .5) kk('슝!', true); };
+      el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
+      // 點天空、點草地，會有東西跑出來
+      const SK = [['☁️', '구름', '雲'], ['🦋', '나비', '蝴蝶'], ['🐦', '새', '小鳥'], ['⭐', '별', '星星'], ['🎈', '풍선', '氣球']], GR = [['🌷', '꽃', '花'], ['🍄', '버섯', '香菇'], ['🐌', '달팽이', '蝸牛'], ['🌱', '새싹', '小芽'], ['🐞', '무당벌레', '瓢蟲']];
+      tap(box, e => { if (e.target.closest('.krd,.krp')) return; const g = e.clientY > innerHeight * .6, w = pick(g ? GR : SK); put(w[0], e.clientX, e.clientY, mn() * .12, 9000, 'hp'); note(g ? 330 + rnd(200) : 700 + rnd(300), 0, .2, 'triangle', .12); sp([[w[2], 0], [w[1], 1]], true, true); });
+      loop((dt, t) => {
+        s.z += (s.t - s.z) * Math.min(1, dt * 6); const half = S0() * s.z * .4;
+        if (!s.g) { if (s.fl > 0) { s.fl -= dt; s.y += (-innerHeight * .34 - s.y) * dt * 1.6; s.x += Math.sin(t / 700) * dt * innerWidth * .12; s.r = Math.sin(t / 400) * 8; s.vy = 0; } else if (s.ride) { s.vy -= innerHeight * dt; s.y += s.vy * dt; if (s.y < -innerHeight * 1.6) { s.ride = 0; s.vy = 0; el.classList.remove('rok'); s.x = innerWidth * (.3 + Math.random() * .4); s.y = -innerHeight * 1.1; } }
+          else { s.vy += innerHeight * 2.6 * dt; s.y += s.vy * dt; s.x += s.vx * dt; if (s.y > 0) { s.y = 0; if (s.vy > innerHeight * .5) { s.vy *= -.5; note(160, 0, .1, 'sine', .2); if (s.vy < -innerHeight * .45) kk('콩!', true); } else s.vy = 0; s.vx *= .6; if (Math.abs(s.vx) < 20) s.vx = 0; if (Math.abs(s.vr) < 200) s.vr = 0; } s.r += s.vr * dt; s.vr *= 1 - dt * .9; if (!s.vr) { s.r = ((s.r + 180) % 360 + 360) % 360 - 180; s.r *= 1 - Math.min(1, dt * 7); } } }
+        if (s.x < half) { s.x = half; s.vx = Math.abs(s.vx) * .7; } if (s.x > innerWidth - half) { s.x = innerWidth - half; s.vx = -Math.abs(s.vx) * .7; }
+        el.style.transform = `translate(${s.x - S0() / 2}px,${GY() + s.y - S0() + mn() * .08}px) rotate(${s.r}deg) scale(${s.z})`;
+        if (ball) { const b = ball, r = mn() * .07; b.vy += innerHeight * 2.2 * dt; b.y += b.vy * dt; b.x += b.vx * dt; b.r += b.vx * dt * .5; if (b.y > 0) { b.y = 0; b.vy = b.vy > innerHeight * .3 ? b.vy * -.72 : 0; b.vx *= .9; } if (b.x < r || b.x > innerWidth - r) { b.x = Math.max(r, Math.min(innerWidth - r, b.x)); b.vx *= -.9; } if (Math.abs(b.x - s.x) < half * .8 && b.y > -S0() * .5 && Math.abs(b.vx) < innerWidth * .3 && !s.g) { b.vx = (b.x < s.x ? -1 : 1) * innerWidth * .6; b.vy = -innerHeight * .9; note(240, 0, .1, 'square', .08); face(); } b.e.style.transform = `translate(${b.x - innerWidth * .2}px,${GY() + b.y}px) translate(-50%,-50%) rotate(${b.r}deg)`; b.e.style.left = innerWidth * .2 + 'px'; b.e.style.top = 0; }
+      });
+      if (nw !== undefined) { const m = MG[nw]; snd.win(); sp([['新魔法！按按看！', 0], [m[2] + '!', 1], [ez() ? '也去教家人說說看！' : '', 0]], true, true); } else if (fresh && K().hey) { pal(fresh, innerWidth * .8); later(() => snd.win(), 300); sp([['안녕!', 1], [`今天有新朋友！是${fresh[2]}！`, 0], [fresh[1], 1], [K().fr.length < W.ani.length - 1 ? '明天還有別的朋友會來喔！' : '', 0]], true, true); } else sp([['안녕!', 1], [!K().hey ? '你好！我是會說韓語的魔法小狗！聽不懂沒關係，按按看下面的魔法！' : '你來了！想變什麼魔法？', 0]], true, true);
+      if (!K().hey) { K().hey = 1; A.save(); if (fresh) later(() => { pal(fresh, innerWidth * .8); sp([[`${fresh[2]}也來玩了！`, 0], [fresh[1], 1]], true, true); }, 10000); } last = [[K().fr.length ? '안녕!' : '안녕!', 1], ['按按看下面的魔法！也可以把小狗抓起來丟喔！', 0]];
+      K().fr.slice(-3).filter(x => !fresh || x !== fresh[1]).forEach((k, i) => { const w = W.ani.find(a => a[1] === k); if (w) pal(w, innerWidth * [.12, .88, .26][i]); });
+      let ix = 0; rep(() => { const m = V[ix++ % V.length], b = d.querySelector(`[data-m="${m[0]}"]`); if (b) { b.classList.remove('hop2'); void b.offsetWidth; b.classList.add('hop2'); } if (ix < 4) sp(ix === 2 ? [['可以把我抓起來，丟高高喔！', 0]] : [[`要不要${m[3]}？`, 0], [m[2], 1]], true, true); }, 11000);
+      T.cur = { cast, M, s, room: 1, get over() { return false; } };
+    }
+
+    // ════ 韓語樂園：旅行地圖 ════
+    const nm2 = p => (ez() ? `<b>${p[2]}</b><small class="kw1" lang="ko">${p[1]}</small>` : `<b lang="ko">${p[1]}</b>${zhOn() ? `<small>${p[2]}</small>` : ''}`);
     function home() {
-      const td = new Date().toDateString(); if (K().day !== td) { const first = !K().day; K().day = td; A.save(); if (!first) return gift(null, true); }
-      R = null; const d = scr(`<div class="kh">${kd()}<span lang="ko">안녕! 어디 갈까요?</span></div><div class="kg">${Object.entries(PL).map(([k, p]) => `<button class="kp" data-p="${k}" style="--c:${p[3]}"><i>${p[0]}</i><b lang="ko">${p[1]}</b>${zhOn() ? `<small>${p[2]}</small>` : ''}<u>${'⭐'.repeat(Math.min(3, K().n[k] || 0))}</u></button>`).join('')}</div>
-        <div class="kf"><button id="kGm">🎮 놀이${zhOn() ? ' 遊戲' : ''}</button><button id="kTw">🏘️ 우리 마을${zhOn() ? ' 小鎮' : ''} ${K().box.length}</button><button id="kLg">${zhOn() ? '🗣️ 中文＋한국어' : '🗣️ 한국어만'}</button></div>${noKo() && !K().hid ? '<button class="kno" id="kNo">🔇 給大人：這台裝置沒有韓語發音，孩子會聽不到。請到「設定」加裝韓語語音（平板、手機：文字轉語音；Windows：語言→韓文→語音），或改用 Chrome、Edge 連上網路再開。點一下關掉</button>' : ''}`, A.back); d.classList.add('hub');
-      sp([['안녕하세요! 어디 갈까요?', 1], ['你好！想去哪裡玩？點一個！', 0]]);
+      R = null; const d = scr(`<div class="kh">${kd()}${ez() ? '<span>想去哪裡玩？</span>' : '<span lang="ko">안녕! 어디 갈까요?</span>'}</div><div class="kg">${Object.entries(PL).map(([k, p]) => `<button class="kp" data-p="${k}" style="--c:${p[3]}"><i>${p[0]}</i>${nm2(p)}<u>${'⭐'.repeat(Math.min(3, K().n[k] || 0))}</u></button>`).join('')}</div>
+        <div class="kf"><button id="kGm">🎮 ${ez() ? '小遊戲' : `놀이${zhOn() ? ' 遊戲' : ''}`}</button><button id="kTw">🏘️ ${ez() ? '我的小鎮' : `우리 마을${zhOn() ? ' 小鎮' : ''}`} ${K().box.length}</button><button id="kLg">🗣️ ${ez() ? '中文帶路' : zhOn() ? '中文＋한국어' : '한국어만'}</button></div>${noKo() && !K().hid ? '<button class="kno" id="kNo">🔇 給大人：這台裝置沒有韓語發音，孩子會聽不到。請到「設定」加裝韓語語音（平板、手機：文字轉語音；Windows：語言→韓文→語音），或改用 Chrome、Edge 連上網路再開。點一下關掉</button>' : ''}`, room); d.classList.add('hub');
+      sp([['안녕하세요! 어디 갈까요?', 1], ['想去哪裡玩？點一個！', 0]]);
       d.querySelectorAll('.kp').forEach(b => tap(b, () => { snd.tap(); go(b.dataset.p); })); tap(d.querySelector('#kGm'), () => { snd.tap(); games(); }); tap(d.querySelector('#kTw'), () => { snd.tap(); town(); });
-      tap(d.querySelector('#kLg'), () => { K().g = zhOn() ? 'ko' : 'zh'; A.save(); snd.tap(); home(); }); const no = d.querySelector('#kNo'); if (no) tap(no, () => { K().hid = 1; A.save(); no.remove(); });
+      tap(d.querySelector('#kLg'), () => { K().g = ez() ? 'mix' : zhOn() ? 'ko' : 'zh'; A.save(); snd.tap(); home(); }); const no = d.querySelector('#kNo'); if (no) tap(no, () => { K().hid = 1; A.save(); no.remove(); });
       let k = 0; const ps = [...d.querySelectorAll('.kp')]; rep(() => { const b = ps[k++ % ps.length], p = PL[b.dataset.p]; b.classList.remove('hop2'); void b.offsetWidth; b.classList.add('hop2'); sp([[p[1] + '!', 1], [p[2], 0]], true); }, 9000);
     }
     function games() {
-      const d = scr(`<div class="kh">${kd()}<span lang="ko">뭐 하고 놀까요?</span></div><div class="kg g22">${Object.entries(GN).map(([k, g]) => `<button class="kp" data-g="${k}" style="--c:#ffb300"><i>${g[0]}</i><b lang="ko">${g[1]}</b>${zhOn() ? `<small>${g[2]}</small>` : ''}</button>`).join('')}</div>`, home); d.classList.add('hub'); sp([['뭐 하고 놀까요?', 1], ['想玩哪一個？', 0]]);
+      const d = scr(`<div class="kh">${kd()}${ez() ? '<span>想玩哪一個？</span>' : '<span lang="ko">뭐 하고 놀까요?</span>'}</div><div class="kg g22">${Object.entries(GN).map(([k, g]) => `<button class="kp" data-g="${k}" style="--c:#ffb300"><i>${g[0]}</i>${nm2(g)}</button>`).join('')}</div>`, home); d.classList.add('hub'); sp([['뭐 하고 놀까요?', 1], ['想玩哪一個？', 0]]);
       d.querySelectorAll('.kp').forEach(b => tap(b, () => { snd.tap(); solo(b.dataset.g); }));
     }
-    const T = { cur: null, go, solo, home, town, gift, games, W, PL, GN, G, GF, SC, SND, DR, DISH, bat, ye, eul, sp, R: () => R, setR: r => { R = r; }, set: () => K() };
-    return { home, T, count: Object.values(W).reduce((a, x) => a + x.length, 0) };
+    const T = { room, MG, miss, parts, easy, zhOf, face, cur: null, go, solo, home, town, gift, games, W, PL, GN, G, GF, SC, SND, DR, DISH, bat, ye, eul, sp, R: () => R, setR: r => { R = r; }, set: () => K() };
+    return { home: room, T, count: Object.values(W).reduce((a, x) => a + x.length, 0) };
   };
 })();

@@ -220,7 +220,7 @@
           </div></div>
           <div class="pt-layers" id="ptLayers" hidden></div>
         </div>
-        <div class="pt-status"><span id="ptPos">📍 0, 0 px</span><span id="ptSelSz"></span><span id="ptCvSz"></span><span class="pt-grow"></span>
+        <div class="pt-status"><b id="ptNow"></b><span id="ptPos">📍 0, 0 px</span><span id="ptSelSz"></span><span id="ptCvSz"></span><span class="pt-grow"></span>
           <label class="pt-gtog"><input type="checkbox" id="ptGuideTog" checked> 顯示描描看虛線</label>
           <button class="pt-b" data-k="zoomout">－</button><span id="ptZoomV">100%</span><button class="pt-b" data-k="zoomin">＋</button><button class="pt-b" data-k="zoomfit">符合視窗</button>
         </div>
@@ -396,6 +396,8 @@
       if (t !== 'shape' || (act && sub && act.kind !== sub && !(act.kind !== 'line' && act.kind !== 'curve' && act.kind !== 'polygon' && sub !== 'line' && sub !== 'curve' && sub !== 'polygon'))) commitAct();
       if (t !== 'text') commitText();
       if (t !== 'rsel' && t !== 'fsel') commitSel();
+      // v3.180.1：自由畫布的橡皮擦自己記粗細（一開始 24，不然 4 點細細的很難擦），換回別的工具就恢復原來的粗細
+      if (opts.easyErase && (t === 'eraser') !== (st.tool === 'eraser')) { if (t === 'eraser') { st.penSize = st.size; st.size = st.erSize || 24; } else { st.erSize = st.size; st.size = st.penSize || 4; } }
       st.tool = t;
       if (t === 'brush' && sub) st.brush = sub;
       if (t === 'shape' && sub) { st.shape = sub; if (act && act.kind !== 'line' && act.kind !== 'curve' && act.kind !== 'polygon' && sub !== 'line' && sub !== 'curve' && sub !== 'polygon') { act.kind = sub; renderOver(); } }
@@ -423,6 +425,7 @@
       host.querySelector('[data-k="shiftlock"]').classList.toggle('on', st.shiftLock);
       host.querySelector('[data-k="outmenu"]').textContent = '外框：' + (st.outline === 'solid' ? '純色' : '無');
       host.querySelector('[data-k="fillmenu"]').textContent = '填滿：' + (st.fill === 'solid' ? '純色' : '無');
+      $('ptNow').textContent = `現在：${st.tool === 'eraser' ? '🧽 ' : st.tool === 'pencil' ? '✏️ ' : ''}${st.tool === 'brush' ? BRUSH_NAME[st.brush] : TOOL_NAME[st.tool]}`;   // v3.180.1：看得到手上是哪個工具
       $('ptSize').value = st.size; $('ptSizeV').textContent = st.size; $('ptAlpha').value = st.alpha; $('ptAlphaV').textContent = st.alpha + '%';
       ['bold', 'italic', 'underline'].forEach(k => host.querySelector(`[data-k="tb:${k}"]`).classList.toggle('on', st[k]));
       const bg = host.querySelector('[data-k="tb:bg"]'); bg.classList.toggle('on', st.textBg); bg.textContent = '背景：' + (st.textBg ? '不透明' : '透明');
@@ -585,11 +588,12 @@
 
     function startStroke(p, ev, tool) {
       const right = ev.button === 2;
-      const color = tool === 'eraser' ? st.c2 : right ? st.c2 : st.c1;
+      const easy = opts.easyErase && tool === 'eraser';   // v3.180.1：自由畫布一律擦成白色、擦乾淨（闖關和檢定照 Windows：用色彩 2）
+      const color = easy ? '#ffffff' : tool === 'eraser' ? st.c2 : right ? st.c2 : st.c1;
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const brush = tool === 'brush' ? st.brush : tool;
       const g = cv.getContext('2d');
-      stroke = { tool, brush, cv, g, color, pts: [p], len: 0, right, size: st.size, alpha: (st.alpha / 100) * (BRUSH_ALPHA[brush] || 1), seed: { r: 7 + Math.floor(Math.random() * 1000) }, erase: tool === 'eraser' && active > 0 };
+      stroke = { tool, brush, cv, g, color, pts: [p], len: 0, right, size: st.size, alpha: easy ? 1 : (st.alpha / 100) * (BRUSH_ALPHA[brush] || 1), seed: { r: 7 + Math.floor(Math.random() * 1000) }, erase: tool === 'eraser' && active > 0 };
       if (stroke.erase) { stroke.color = '#ff00ff'; }
       strokeSeg(g, brush, p, p, stroke.size, stroke.color, stroke.seed);
       renderOver();
