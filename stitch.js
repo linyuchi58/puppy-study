@@ -154,7 +154,7 @@
       if (pinch && P.size === 2) { const [a, b] = [...P.values()], x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; g.ox += x - pinch.x; g.oy += y - pinch.y; pinch.x = x; pinch.y = y; g.panned = true; zoomTo(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, x, y); return; }
       if (!drag || drag.id !== e.pointerId) return;
       if (drag.pan) { const m = Math.hypot(p.x - drag.x, p.y - drag.y); g.ox += p.x - drag.x; g.oy += p.y - drag.y; drag.x = p.x; drag.y = p.y; drag.m = (drag.m || 0) + m; if (drag.m > 20) g.panned = true; clampPan(); draw(); return; }
-      const n = Math.max(1, Math.ceil(Math.hypot(p.x - drag.x, p.y - drag.y) / (cs() * .4))); let any = false; for (let k = 1; k <= n; k++) if (stitch(at(drag.x + (p.x - drag.x) * k / n, drag.y + (p.y - drag.y) * k / n), false)) any = true; drag.x = p.x; drag.y = p.y; if (any && g) after();
+      const n = Math.max(1, Math.ceil(Math.hypot(p.x - drag.x, p.y - drag.y) / (cs() * .4))); let any = false; const x0 = drag.x, y0 = drag.y;   /* v3.180.1：繡到一半可能換畫面（過關、教學），drag 會被清掉 */ for (let k = 1; k <= n; k++) if (g) if (stitch(at(x0 + (p.x - x0) * k / n, y0 + (p.y - y0) * k / n), false)) any = true; if (drag) { drag.x = p.x; drag.y = p.y; } if (any && g) after();
     });
     const up = e => { P.delete(e.pointerId); if (P.size < 2) pinch = null; if (drag && drag.id === e.pointerId) drag = null; tutNext(); }; ['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, up));
     cv.addEventListener('wheel', e => { if (!g) return; e.preventDefault(); const p = pos(e); zoomTo(g.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p.x, p.y); tutNext(); }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());

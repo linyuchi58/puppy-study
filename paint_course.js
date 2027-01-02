@@ -484,9 +484,9 @@
     };
     if (X.png && !reportCanvas.img) { const im = new Image(); im.onload = () => { reportCanvas.img = im; go(); }; im.onerror = go; im.src = X.png; } else go();
   }
-  function makeStudio() {
+  function makeStudio(easy) {
     const box = host.querySelector('#pcStudio');
-    studio = new P.Studio(box, { w: 800, h: 500, toast: msg => say(msg, 'tip') });
+    studio = new P.Studio(box, { w: 800, h: 500, toast: msg => say(msg, 'tip'), easyErase: !!easy });   // easyErase：自由畫布的橡皮擦一定擦得乾淨（v3.180.1）
     layout(true);
     setTimeout(() => { try { layout(true, true); } catch (e) { /* 忽略 */ } }, 30);
     if (!layout.bound) { layout.bound = true; let t = 0; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (visible && studio && host && host.isConnected) layout(true); }, 150); }); }
@@ -515,7 +515,7 @@
     } catch (e) { console.error(e); }
   }
   function mountFree() {
-    makeStudio();
+    makeStudio(true);
     host.querySelector('#pcSave').addEventListener('click', () => download());
     host.querySelector('#pcNew').addEventListener('click', () => { ask('要清空畫布、重新開始嗎？', () => { if (view === 'free' && studio) { studio.reset(800, 500); studio.fitZoom(); } }, { ok: '清空' }); });
   }

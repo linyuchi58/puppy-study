@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.180.0';
-  const APP_BUILD = '20270102-10';
+  const APP_VERSION = 'v3.180.1';
+  const APP_BUILD = '20270102-11';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5770,6 +5770,10 @@
         ['num', 'add', 'mul'].forEach(m => { for (let k = 1; k < 200; k++) { const r = M.labels(14, m, k); if (new Set(r.N).size !== 14 || r.F.some((f, i) => { const q = f.match(/^(\d+)([＋－×÷])(\d+)$/); return q ? ({ '＋': +q[1] + +q[3], '－': q[1] - q[3], '×': q[1] * q[3], '÷': q[1] / q[3] })[q[2]] !== r.N[i] : +f !== r.N[i]; })) { e.push('算式 ' + m); break; } } });
         const a = Uint8Array.from({ length: 77 }, (_, i) => i * 7 % 3 === 1 ? 1 : 0); if (M.unpack(M.pack(a), 77).join() !== a.join()) e.push('存檔');
         ok(!e.length && X.LEVELS.length === (PETS.length - 1) * 3, `汪汪十字繡：${X.LEVELS.length} 張寵物圖案都完整、線軸的算式都對、繡到一半存得回來${e.length ? '（' + e.slice(0, 4).join('、') + '）' : ''}`);
+      }
+      if (window.PuppyPaint && window.PuppyPaint.Studio) {   // v3.180.1：自由畫布的橡皮擦（學生回報：按了橡皮擦還是鉛筆）
+        const px = easy => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:600px'; document.body.append(d); try { const S = new window.PuppyPaint.Studio(d, { w: 300, h: 200, easyErase: easy }), o = d.querySelector('.pt-top'), ln = () => { const r = o.getBoundingClientRect(), E = (t, x) => o.dispatchEvent(new PointerEvent(t, { clientX: r.left + x * r.width / 300, clientY: r.top + r.height / 2, pointerId: 1, button: 0, bubbles: true })); E('pointerdown', 50); E('pointermove', 200); E('pointerup', 200); }, dark = () => { const a = S.ctx().getImageData(40, 90, 180, 20).data; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] < 250) n++; return n; }; S.set({ c2: '#000000', alpha: 50 }); ln(); const n1 = dark(); S.setTool('eraser'); ln(); const n2 = dark(); S.setTool('pencil'); return [n1, n2, S.state().size]; } finally { d.remove(); } };
+        const a = px(true), b = px(false); ok(a[0] > 100 && a[1] === 0 && a[2] === 4 && b[1] >= b[0], '自由畫布：色彩 2 是黑色、透明度一半，橡皮擦還是擦得乾淨，換回鉛筆粗細不變；闖關照 Windows 的規則（' + a + '／' + b + '）');
       }
       if (window.PuppyGem) {   // v3.180.0：💎 汪汪寶石畫
         const X = window.PuppyGem, M = X._t, e = [];
