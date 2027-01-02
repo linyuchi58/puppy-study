@@ -214,6 +214,7 @@
   }
 
   const api = {
+    saves: true,   // v3.180.0：會存進度 → 時間到只多給 2 分鐘（playtime.js）
     attach(c) {
       ctx = c; if (!ticker) ticker = setInterval(() => { if (!g || !ctx.pane || !ctx.pane.getClientRects().length || document.hidden) return; if (!g.won && g.tut === undefined) g.sec += .5; if (g.tut !== undefined && !g.won && ctx.pane.querySelector('#xsCv')) draw(); }, 500);
       let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (g && ctx.pane && ctx.pane.getClientRects().length) size(); }, 200); }); document.addEventListener('visibilitychange', () => { if (document.hidden) store(); }); window.addEventListener('pagehide', store);
