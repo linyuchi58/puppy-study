@@ -15,7 +15,7 @@
     { id: 'kr', file: 'lang_asia.js', ico: '한', name: '韓語教室', sub: '韓文字母像積木，拼一拼就會唸！再學打招呼、數字、買東西。', c: '#1864ab', n: 24 },
     { id: 'vn', file: 'lang_asia.js', ico: '🍜', name: '越南語教室', sub: '打招呼、家人、買東西，還能學會在越南餐廳點餐。', c: '#0b7285', n: 18 },
     { id: 'th', file: 'lang_asia.js', ico: '🐘', name: '泰語教室', sub: '薩瓦滴！學打招呼、數字、買東西，還能在泰國餐廳點餐。', c: '#6741d9', n: 18 },   // v3.181.0
-    { id: 'tw', file: ['lang_asia.js', 'lang_tw.js', 'tw_audio.js'], ico: '🏮', name: '閩南語教室', sub: '教育部真人錄音！家族關係圖、逛夜市吃小吃，還有過年吉祥話。', c: '#b5391f', n: 50 }   // v3.184.0
+    { id: 'tw', file: ['lang_asia.js', 'lang_tw.js', 'tw_audio.js'], ico: '🏮', art: 1, name: '閩南語教室', sub: '教育部真人錄音！家族關係圖、逛夜市吃小吃，還有過年吉祥話。', c: '#b5391f', n: 50 }   // v3.184.0；art＝放在 🎪 綜合教室（v3.184.1，老師：閩南語不是外語）
   ];
   const PASS = 7;   // 答對 7 成才過關，和單字闖關一樣
   let api = null, pane = null, room = null, run = null, view = 'home', lesson = null, busy = false;
@@ -73,6 +73,10 @@
     document.head.appendChild(s);
   }
   const box = (h, c) => { pane.innerHTML = `<div class="card-box" style="--rc:${c || (room ? room.color : '#1c6fb8')}">${h}</div>`; };
+  // v3.184.1：同一套程式給兩個大廳用：'en'＝🌍 外語教室、'art'＝🎪 綜合教室（閩南語）。各有自己的畫面和進度，點到哪一邊就換成哪一邊
+  const H = {}; let at = 'en';
+  function swap(h) { if (h === at || !H[h]) return; hush(); H[at] = { pane, api, room, run, view, lesson }; at = h; ({ pane, api, room, run, view, lesson } = H[h]); }
+  const hostOf = h => (h === at ? { view, run } : H[h] || {}), playing = h => hostOf(h).view === 'quiz' && !!hostOf(h).run;
   const on = (q, f) => pane.querySelectorAll(q).forEach(b => b.addEventListener('click', () => f(b)));
 
   function load(f) {
@@ -85,18 +89,20 @@
 
   // ── 大廳 ──
   function home() {
+    if (at === 'art') { view = 'home'; room = null; run = null; lesson = null; hush(); api.home(); return; }
     view = 'home'; room = null; run = null; lesson = null; hush(); css();
     const prog = k => { if (k.id === 'words') return api.wordsText(); const n = Object.keys(rec(k.id).done).length; return n ? `🏆 過關 ${n}／${k.n}` : '🆕 新教室'; };
     box(`${api.claw()}<div class="lg-top"><h2>🌍 外語教室</h2></div><p class="section-sub" style="margin:4px 0">想學哪一個？每過一關，益智遊戲時間就會增加！</p>
-      <div class="lg-cards">${CARDS.map(k => `<button type="button" class="lg-card" data-room="${k.id}" style="--c:${k.c}"><span class="i" aria-hidden="true">${k.ico}</span><b>${k.name}</b><small>${k.sub}</small><em>${prog(k)}</em></button>`).join('')}</div>`);
+      <div class="lg-cards">${CARDS.filter(k => !k.art).map(k => `<button type="button" class="lg-card" data-room="${k.id}" style="--c:${k.c}"><span class="i" aria-hidden="true">${k.ico}</span><b>${k.name}</b><small>${k.sub}</small><em>${prog(k)}</em></button>`).join('')}</div>`);
     on('[data-room]', b => open(b.dataset.room));
     api.sync();
   }
+  const got = {};
   async function open(id) {
     if (id === 'words') { view = 'words'; api.words(); return true; }
     const k = CARDS.find(x => x.id === id); if (!k || busy) return false;
-    if (!ROOMS[id]) { busy = true; try { for (const f of [].concat(k.file)) await load(f); } catch (e) { api.say('🌍 教室載不進來，請檢查網路再試一次。'); return false; } finally { busy = false; } }
-    if (!ROOMS[id] || !api.active()) return false;
+    const h = at; if (!ROOMS[id]) { busy = true; try { for (const f of [].concat(k.file)) if (!got[f]) { await load(f); got[f] = 1; } } catch (e) { api.say('🌍 教室載不進來，請檢查網路再試一次。'); return false; } finally { busy = false; } }
+    if (!ROOMS[id] || at !== h || !api.active()) return false;
     room = ROOMS[id]; hall(); return true;
   }
 
@@ -104,7 +110,7 @@
   function hall() {
     view = 'hall'; run = null; lesson = null; hush(); css(); const o = rec(room.id), w = weak(room.id).length, n = Object.keys(o.done).length, all = room.lessons.length * 2;
     const nx = room.lessons.find(l => !o.done[l.id + 'a'] || !o.done[l.id + 'b']);
-    box(`<div class="lg-top"><button class="btn btn-soft" data-home>◀ 外語教室</button><h2>${room.ico} ${room.name}</h2><button class="btn btn-orange" data-rev ${n ? '' : 'disabled'}>💪 複習${w ? `（${w} 題要加強）` : ''}</button></div>
+    box(`<div class="lg-top"><button class="btn btn-soft" data-home>◀ ${at === 'art' ? '綜合教室' : '外語教室'}</button><h2>${room.ico} ${room.name}</h2><button class="btn btn-orange" data-rev ${n ? '' : 'disabled'}>💪 複習${w ? `（${w} 題要加強）` : ''}</button></div>
       <div class="lg-top" style="margin-top:10px"><div class="lg-bar"><i style="width:${n / all * 100}%"></i></div><b>過關 ${n}／${all}</b></div>
       ${noVoice(room.lang) ? `<div class="lg-note">🔇 這台平板沒有${room.voiceName}的發音，所以聽力題會改成看文字。想聽發音，可以請大人到平板的「設定」加裝${room.voiceName}語音。</div>` : ''}
       <p class="section-sub" style="margin:8px 0 0">每一課都可以直接學。先「學一學」，再闖兩關。<b>答對 7 成以上</b>就過關。</p>
@@ -135,7 +141,7 @@
         (q.time ? `<div class="lg-line">${q.opts.map((o, i) => `<button type="button" class="lg-p" data-o="${i}">${o.h}</button>`).join('')}</div>` : `<div class="lg-opts${q.col ? ' c' : ''}">${q.opts.map((o, i) => `<button type="button" class="lg-o notranslate" translate="no" data-o="${i}">${o.h}</button>`).join('')}</div>`);
     } else if (q.t === 'order') h = `<div class="lg-q"><span class="k">${q.ask ? esc(q.ask) : '把字卡排成句子'}</span>${esc(q.zh)}</div><div class="lg-slot notranslate" lang="${room.lang}" translate="no"></div><div class="lg-tiles notranslate" lang="${room.lang}" translate="no"></div><div style="text-align:center;margin-top:14px"><button class="btn btn-green" data-ck disabled style="min-height:54px;min-width:150px">排好了</button></div>`;
     else if (q.t === 'spot') h = `<div class="lg-q"><span class="k">🔍 有一個地方寫錯了，按那張字卡</span>${esc(q.zh)}</div><div class="lg-tiles notranslate" translate="no">${q.toks.map((w, i) => `<button type="button" class="lg-t" data-s="${i}">${esc(w)}</button>`).join('')}<span class="lg-end">${q.end || ''}</span></div>`;
-    box(`<div class="lg-top"><button class="btn btn-soft" data-quit>✕ 離開</button><div class="lg-bar"><i style="width:${run.i / run.list.length * 100}%"></i></div><b>${q.redo ? '🔁 再試一次' : `${run.i + 1}／${run.n}`}</b></div><div class="eq-top" data-bug="${esc(room.name + '：' + run.name)}"></div>
+    box(`<div class="lg-top"><button class="btn btn-soft" data-quit>✕ 離開</button><div class="lg-bar"><i style="width:${run.i / run.list.length * 100}%"></i></div><b>${q.redo ? '🔁 再試一次' : `${run.i + 1}／${run.n}`}</b></div><div class="${at === 'art' ? 'ar2-top' : 'eq-top'}" data-bug="${esc(room.name + '：' + run.name)}"></div>
       ${q.pic ? `<div class="lg-pic" aria-hidden="true">${q.pic}</div>` : ''}${h}<div id="lgFb"></div>`);
     on('[data-quit]', () => { hush(); hall(); });
     on('[data-say]', b => say(b.dataset.say));
@@ -175,12 +181,23 @@
   }
 
   const T = { esc, say, canSay, spk, shuffle, css, on: (el, q, f) => el.querySelectorAll(q).forEach(b => b.addEventListener('click', () => f(b))) };
+  // v3.184.1：閩南語教室放在 🎪 綜合教室，由 artroom.js 打開
+  (window.PuppyArtRooms = window.PuppyArtRooms || {}).tw = {
+    async open(el, a) {
+      if (!H.art && at !== 'art') { H.art = { pane: el, api: a, room: null, run: null, view: 'home', lesson: null }; el.addEventListener('click', () => { if (window.PuppyArt.view() === 'tw') swap('art'); }, true); }
+      swap('art'); api = a; css(); box('<p style="text-align:center;font-size:1.2rem">🏮 教室準備中……</p>', '#b5391f');
+      if (!await open('tw') && at === 'art' && view === 'home' && api.active() && window.PuppyArt.view() === 'tw') api.home();
+    },
+    show() { swap('art'); if (view === 'hall') hall(); else if (!room) this.open(pane, api); else api.sync(); },
+    hide: hush, busy: () => playing('art'), close() { swap('art'); hush(); room = run = lesson = null; view = 'home'; },
+    prog: s => { const n = Object.keys((((s || {}).lang || {}).tw || {}).done || {}).length; return n ? `🏆 過關 ${n}／50` : '🆕 新教室'; }
+  };
   window.PuppyLang = {
     T, CARDS, ROOMS,
-    mount(el, a) { pane = el; api = a; window.addEventListener('keydown', ev => { if (view !== 'quiz' || !run || !api.active() || /INPUT|TEXTAREA|SELECT/.test((ev.target || {}).tagName || '')) return; const n = +ev.key; if (n >= 1 && n <= 4) { const b = pane.querySelector(`[data-o="${n - 1}"]:not(:disabled)`); if (b) b.click(); } else if (ev.key === 'Enter' && (ev.target || {}).tagName !== 'BUTTON') { const b = pane.querySelector('[data-next]:not(:disabled),[data-ck]:not(:disabled)'); if (b) b.click(); } }); },
-    show() { if (view === 'words') api.words(); else if (view === 'home' || !room) home(); else if (view === 'hall') hall(); else api.sync(); },   // 學一學、闖關、結果：畫面還在，不用重畫,
-    setView: v => { view = v; if (v !== 'quiz') { run = null; if (v === 'home' || v === 'words') room = null; } }, view: () => view, home, open,
-    hide: hush, isPlaying: () => view === 'quiz' && !!run,
+    mount(el, a) { pane = el; api = a; el.addEventListener('click', () => swap('en'), true); window.addEventListener('keydown', ev => { const h = ['en', 'art'].find(x => (x === at ? api : (H[x] || {}).api || { active() {} }).active()); if (!h) return; swap(h); if (view !== 'quiz' || !run || !api.active() || /INPUT|TEXTAREA|SELECT/.test((ev.target || {}).tagName || '')) return; const n = +ev.key; if (n >= 1 && n <= 4) { const b = pane.querySelector(`[data-o="${n - 1}"]:not(:disabled)`); if (b) b.click(); } else if (ev.key === 'Enter' && (ev.target || {}).tagName !== 'BUTTON') { const b = pane.querySelector('[data-next]:not(:disabled),[data-ck]:not(:disabled)'); if (b) b.click(); } }); },
+    show() { swap('en'); if (view === 'words') api.words(); else if (view === 'home' || !room) home(); else if (view === 'hall') hall(); else api.sync(); },   // 學一學、闖關、結果：畫面還在，不用重畫,
+    setView: v => { swap('en'); view = v; if (v !== 'quiz') { run = null; if (v === 'home' || v === 'words') room = null; } }, view: () => hostOf('en').view, home: () => { swap('en'); home(); }, open: id => { swap('en'); return open(id); },
+    hide: hush, isPlaying: h => playing(h || 'en'),
     _t: { run: () => run, start, review, learn, hall, next, rec, weak, room: () => room, load, say, canSay }
   };
 })();
