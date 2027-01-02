@@ -149,7 +149,7 @@
     start: g => { g.fillStyle = '#333'; spots.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(x + 14, y + 8, 6, 0, Math.PI * 2); g.fill(); }); label(g, '畫布上有 3 個黑色污點', 400, 470, 16); },
     steps: [
       { say: '先選✏️ 鉛筆，隨便<b>畫一筆</b>。', hl: ['tool:pencil'], check: ev => ev.type === 'stroke' && ev.tool === 'pencil' },
-      { say: '哎呀畫錯了！按上面的 <b>↶ 復原</b>（或鍵盤 <b>Ctrl＋Z</b>），剛才那一筆就不見了。', hl: ['undo'], check: ev => ev.type === 'undo' && !ev.empty },
+      { say: '哎呀畫錯了！按左上角的 <b>↶ 復原</b>（或鍵盤 <b>Ctrl＋Z</b>），剛才那一筆就不見了。', hl: ['undo'], check: ev => ev.type === 'undo' && !ev.empty },
       { say: '後悔了想要回來？按 <b>↷ 重做</b>（<b>Ctrl＋Y</b>）就回來了！', hl: ['redo'], check: ev => ev.type === 'redo' && !ev.empty },
       { say: '再按一次 ↶ 復原，把那一筆收起來。', hl: ['undo'], check: ev => ev.type === 'undo' && !ev.empty },
       { say: '選<b>🧽 橡皮擦</b>，把粗細拉大一點，把 <b>3 個黑色污點</b>都擦乾淨！<br><small>橡皮擦其實是用「色彩 2」（白色）蓋過去喔。</small>', hl: ['tool:eraser', 'size'], guides: spots.map(([x, y]) => G('oval', x - 26, y - 22, 54, 50)),
@@ -354,8 +354,8 @@
     start: g => { g.fillStyle = '#d6f0ff'; g.fillRect(0, 0, 800, 500); fish(g, 150, 150, 1.2); },
     steps: [
       { say: '用<b>⬚ 選取</b>把小魚框起來。', hl: ['tool:rsel'], check: ev => ev.type === 'select' && ev.x < 90 && ev.x + ev.w > 200 && ev.y < 130 && ev.y + ev.h > 172 },
-      { say: '按 <b>📄 複製</b>（或 <b>Ctrl＋C</b>）。', hl: ['copy'], check: ev => ev.type === 'copy' },
-      { say: '按 <b>📋 貼上</b>（或 <b>Ctrl＋V</b>），會跑出一隻新的魚！把牠<b>拖到下面</b>去。', hl: ['paste'], check: (ev, A, C) => { if (ev.type === 'paste') C.p = (C.p || 0) + 1; return ev.type === 'selMove' && C.p >= 1; } },
+      { say: '點左上角的<b>「編輯」</b>，再選 <b>📄 複製</b>（或按 <b>Ctrl＋C</b>）。', hl: ['copy'], check: ev => ev.type === 'copy' },
+      { say: '再點<b>「編輯」</b>，選 <b>📋 貼上</b>（或按 <b>Ctrl＋V</b>），會跑出一隻新的魚！把牠<b>拖到下面</b>去。', hl: ['paste'], check: (ev, A, C) => { if (ev.type === 'paste') C.p = (C.p || 0) + 1; return ev.type === 'selMove' && C.p >= 1; } },
       { say: '再<b>貼上兩次</b>，把新的魚拖到不同地方。變成一群小魚啦！🐟🐟🐟', hl: ['paste'], check: (ev, A, C) => { if (ev.type === 'paste') C.q = (C.q || 0) + 1; if (ev.type === 'selMove' && C.q >= 1) C.m = (C.m || 0) + 1; return C.q >= 2 && C.m >= 2; } }
     ] });
   lesson({ id: 'c7c', ch: 7, icon: '🫥', title: '透明選取：去掉白色方塊', goal: '搬東西時，白色背景不要跟著過去',
@@ -363,9 +363,9 @@
     steps: [
       { say: '用<b>⬚ 選取</b>把左邊的星星框起來，搬到右邊黃色的地方，然後在空白處點一下。', hl: ['tool:rsel'], check: ev => ev.type === 'selCommit' && ev.moved && ev.dx > 200 && !ev.transparent },
       { say: '咦？星星後面多了一塊<b>白色方塊</b>，好醜！先按<b>↶ 復原</b>，回到搬家前。', hl: ['undo'], check: (ev, A) => ev.type === 'undo' && A.pixel(180, 240) !== '#ffffff' && U.colorDist(A.pixel(600, 240), '#fff5b8') < 30 },
-      { say: '按一下<b>◻️ 透明選取</b>（按鈕會變藍）。這樣選取時，<b>色彩 2（白色）的地方會變透明</b>。', hl: ['transp'], check: ev => ev.type === 'transp' && ev.on },
+      { say: '點「選取」<b>下面的小箭頭</b>，選<b>◻️ 透明選取</b>。這樣選取時，<b>色彩 2（白色）的地方會變透明</b>。', hl: ['transp'], check: ev => ev.type === 'transp' && ev.on },
       { say: '再選取星星、搬到黃色的地方。這次沒有白色方塊了！✨', hl: ['tool:rsel'], check: ev => ev.type === 'selCommit' && ev.moved && ev.dx > 200 && ev.transparent },
-      { say: '記得再按一次<b>◻️ 透明選取</b>把它關掉，免得之後搞混。', hl: ['transp'], check: ev => ev.type === 'transp' && !ev.on }
+      { say: '記得再點小箭頭，按一次<b>◻️ 透明選取</b>把它關掉，免得之後搞混。', hl: ['transp'], check: ev => ev.type === 'transp' && !ev.on }
     ] });
   lesson({ id: 'c7d', ch: 7, icon: '🔄', title: '旋轉和翻轉', goal: '讓選取的東西轉方向、左右顛倒',
     start: g => { g.save(); g.fillStyle = '#00a2e8'; const pts = U.shapePts('arrR', 80, 160, 220, 140); g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill(); g.restore(); fish(g, 600, 230, 1.6, '#a349a4'); label(g, '箭頭', 190, 340, 16); label(g, '小魚往右游', 600, 330, 16); },
@@ -385,7 +385,7 @@
   lesson({ id: 'c7f', ch: 7, icon: '✍️', title: '任意形狀選取和裁剪', goal: '沿著形狀選取、把圖剪成需要的大小',
     start: g => { g.fillStyle = '#e9f7e1'; g.fillRect(0, 0, 800, 500); g.save(); g.fillStyle = '#ff7fa8'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(160 + Math.cos(i * Math.PI / 3) * 34, 180 + Math.sin(i * Math.PI / 3) * 34, 26, 18, i * Math.PI / 3, 0, Math.PI * 2); g.fill(); } g.fillStyle = '#ffc90e'; g.beginPath(); g.arc(160, 180, 20, 0, Math.PI * 2); g.fill(); g.restore(); fish(g, 560, 330, 1.3, '#00a2e8'); },
     steps: [
-      { say: '點<b>✍️⬚ 任意形狀選取</b>，按住沿著<b>花朵的外圍畫一圈</b>（像用剪刀剪下來）。', hl: ['tool:fsel'], check: ev => ev.type === 'select' && ev.free && ev.x < 120 && ev.x + ev.w > 200 },
+      { say: '點「選取」<b>下面的小箭頭</b>，選<b>✍️⬚ 任意形狀</b>，按住沿著<b>花朵的外圍畫一圈</b>（像用剪刀剪下來）。', hl: ['tool:fsel'], check: ev => ev.type === 'select' && ev.free && ev.x < 120 && ev.x + ev.w > 200 },
       { say: '把花朵拖到別的地方放好。任意形狀選取只會帶走圈起來的部分喔！🌸', check: ev => ev.type === 'selCommit' && ev.moved },
       { say: '換<b>⬚ 矩形選取</b>，只框住<b>小魚</b>的範圍。', hl: ['tool:rsel'], check: ev => ev.type === 'select' && !ev.free && ev.x > 440 && ev.x + ev.w > 640 },
       { say: '按<b>「影像」區的 ✂️ 裁剪</b>，整張圖就只剩下小魚那一塊！（畫布變小了，看看下面的大小）', hl: ['crop'], check: ev => ev.type === 'crop' && ev.ok }

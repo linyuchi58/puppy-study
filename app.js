@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.181.0';
-  const APP_BUILD = '20270102-12';
+  const APP_VERSION = 'v3.182.0';
+  const APP_BUILD = '20270102-13';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5773,6 +5773,14 @@
       }
       if (window.PuppyPaint && window.PuppyPaint.Studio) {   // v3.180.1：自由畫布的橡皮擦（學生回報：按了橡皮擦還是鉛筆）
         const px = easy => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:600px'; document.body.append(d); try { const S = new window.PuppyPaint.Studio(d, { w: 300, h: 200, easyErase: easy }), o = d.querySelector('.pt-top'), ln = () => { const r = o.getBoundingClientRect(), E = (t, x) => o.dispatchEvent(new PointerEvent(t, { clientX: r.left + x * r.width / 300, clientY: r.top + r.height / 2, pointerId: 1, button: 0, bubbles: true })); E('pointerdown', 50); E('pointermove', 200); E('pointerup', 200); }, dark = () => { const a = S.ctx().getImageData(40, 90, 180, 20).data; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] < 250) n++; return n; }; S.set({ c2: '#000000', alpha: 50 }); ln(); const n1 = dark(); S.setTool('eraser'); ln(); const n2 = dark(); S.setTool('pencil'); return [n1, n2, S.state().size]; } finally { d.remove(); } };
+        {   // v3.182.0：介面像 Windows 11；每一關要框的按鈕都在（收進功能表的，框的是功能表）；換色
+          const P = window.PuppyPaint, d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:1100px;height:600px'; document.body.append(d); try {
+            const S = new P.Studio(d, { w: 300, h: 200, easyErase: true }), miss = new Set(), q = k => d.querySelector('[data-k="' + k + '"]'); P.LESSONS.forEach(l => (l.steps || []).forEach(s => (s.hl || []).forEach(k => { S.highlight([k]); if (!d.querySelector('.pt-glow')) miss.add(l.id + ':' + k); })));
+            const menus = ['selmenu', 'editmenu', 'viewmenu', 'rotmenu', 'flipmenu', 'outmenu', 'fillmenu', 'sizemenu', 'brushmenu'].filter(k => { q(k).click(); const n = d.querySelectorAll('#ptMenu [data-k]').length; q(k).click(); return n < 2; });
+            S.setTool('pencil'); q('slot:2').click(); q('pal:#ed1c24').click(); const c1 = S.state().c1 === '#ed1c24' && S.state().c2 === '#ffffff'; S.setTool('shape', 'oval'); q('slot:2').click(); q('pal:#00a2e8').click(); const c2 = S.state().c2 === '#00a2e8';
+            ok(!miss.size && !menus.length && c1 && c2 && !/[\u{1F300}-\u{1FAFF}]/u.test(d.querySelector('.pt-ribbon').textContent), '小畫家：每一關要框的按鈕都找得到、功能表都打得開、自由畫布用鉛筆換色一定換到色彩 1（' + [[...miss].slice(0, 5), menus, c1, c2] + '）');
+          } finally { d.remove(); }
+        }
         const a = px(true), b = px(false); ok(a[0] > 100 && a[1] === 0 && a[2] === 4 && b[1] >= b[0], '自由畫布：色彩 2 是黑色、透明度一半，橡皮擦還是擦得乾淨，換回鉛筆粗細不變；闖關照 Windows 的規則（' + a + '／' + b + '）');
       }
       if (window.PuppyGem) {   // v3.180.0：💎 汪汪寶石畫
