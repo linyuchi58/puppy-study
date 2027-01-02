@@ -291,7 +291,7 @@
     if (dots) dots.innerHTML = E.tasks.map((_, k) => { const done = X.got[k] != null, sk = !done && X.qk.includes(k);
       return `<button type="button" class="${done ? 'ok' : k === X.i ? 'now' : sk ? 'sk' : ''}"${done ? ' disabled' : ` data-k="${k}"`} title="第 ${k + 1} 題${done ? '（做完了）' : sk ? '（先跳過，還沒做）' : ''}">${k + 1}</button>`; }).join('');
     const items = T.free ? `<div class="pc-items">${T.items.map(([n, f]) => `<span class="${f(X.C) ? 'on' : ''}">${f(X.C) ? '✅' : '⬜'} ${esc(n)}</span>`).join('')}</div>` : '';
-    box.innerHTML = `<div class="pc-dog">🎓</div><div class="pc-bubble"><div class="pc-stepn">第 ${X.i + 1}／${E.tasks.length} 題　${cat ? cat[1] : ''}　（${T.pts} 分）</div><div class="pc-say">${T.say}</div>${items}
+    box.innerHTML = `<div class="pc-dog">🎓</div><div class="pc-bubble"><div class="pc-stepn">第 ${X.i + 1}／${E.tasks.length} 題　${cat ? cat[1] : ''}　（${T.pts} 分）</div><div class="pc-say">${P.icoText(T.say)}</div>${items}
       ${flash ? `<div class="pc-extra ok">${flash}</div>` : ''}
       <div class="pc-acts">${T.free ? '<button class="btn btn-orange" id="pcSubmit">✅ 交卷</button>' : '<button class="btn btn-soft" id="pcSkipQ">⏭️ 先做別題（之後可以點題號回來）</button>'}</div></div>`;
     const sk = box.querySelector('#pcSkipQ'); if (sk) sk.addEventListener('click', () => {
@@ -486,7 +486,7 @@
   }
   function makeStudio(easy) {
     const box = host.querySelector('#pcStudio');
-    studio = new P.Studio(box, { w: 800, h: 500, toast: msg => say(msg, 'tip'), easyErase: !!easy });   // easyErase：自由畫布的橡皮擦一定擦得乾淨（v3.180.1）
+    studio = new P.Studio(box, { w: 800, h: 500, toast: msg => say(msg, 'tip'), easyErase: !!easy, canResize: !!easy, exam: view === 'exam', onSave: download, onNew: easy ? newFree : null });   // easyErase：自由畫布的橡皮擦一定擦得乾淨（v3.180.1）
     layout(true);
     setTimeout(() => { try { layout(true, true); } catch (e) { /* 忽略 */ } }, 30);
     if (!layout.bound) { layout.bound = true; let t = 0; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (visible && studio && host && host.isConnected) layout(true); }, 150); }); }
@@ -517,7 +517,10 @@
   function mountFree() {
     makeStudio(true);
     host.querySelector('#pcSave').addEventListener('click', () => download());
-    host.querySelector('#pcNew').addEventListener('click', () => { ask('要清空畫布、重新開始嗎？', () => { if (view === 'free' && studio) { studio.reset(800, 500); studio.fitZoom(); } }, { ok: '清空' }); });
+    host.querySelector('#pcNew').addEventListener('click', newFree);
+  }
+  function newFree() {
+    ask('要清空畫布、重新開始嗎？', () => { if (view === 'free' && studio) { studio.reset(800, 500); studio.fitZoom(); } }, { ok: '清空' });
   }
   function download() {
     if (!studio) return;
@@ -554,7 +557,7 @@
     const dots = host.querySelector('#pcDots');
     if (dots) dots.innerHTML = L.steps.map((_, i) => `<i class="${i < cur.i ? 'ok' : i === cur.i ? 'now' : ''}"></i>`).join('');
     if (cur.finished) { box.innerHTML = finishHtml(); bindFinish(); return; }
-    box.innerHTML = `<div class="pc-dog">🐶</div><div class="pc-bubble"><div class="pc-stepn">第 ${cur.i + 1}／${n} 步</div><div class="pc-say">${s.say}</div>
+    box.innerHTML = `<div class="pc-dog">🐶</div><div class="pc-bubble"><div class="pc-stepn">第 ${cur.i + 1}／${n} 步</div><div class="pc-say">${P.icoText(s.say)}</div>
       ${cur.hints && s.hint ? `<div class="pc-hint">💡 ${s.hint}</div>` : ''}
       <div class="pc-acts">${s.free ? '<button class="btn btn-orange" id="pcDone">🎉 完成作品</button><button class="btn btn-soft" id="pcDl">💾 下載圖片</button>' : `${s.hint ? '<button class="btn btn-soft" id="pcHint">💡 提示</button>' : ''}<button class="btn btn-soft" id="pcAgain">🔁 這一關重來</button>${(cur.hints >= 1 || Date.now() - cur.stepT > 45000) ? '<button class="btn btn-soft pc-skip" id="pcSkip">⏭️ 跳過這一步</button>' : ''}`}${extra ? `<div class="pc-extra ${extra.cls || ''}">${extra.html}</div>` : ''}</div></div>`;
     const on = (id, fn) => { const el = box.querySelector('#' + id); if (el) el.addEventListener('click', fn); };
@@ -694,24 +697,24 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
 /* ── 模擬小畫家 ── */
 .pt-app [hidden]{display:none!important}
 .pt-app{position:relative;background:#f7f9fc;border:1px solid #e1e6ef;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;font-size:13px;color:#2b3445}
-.pt-ribbon{display:flex;align-items:stretch;gap:0;padding:6px 4px 2px;background:linear-gradient(#fdfbff,#f3f0fb);border-bottom:1px solid #e4def2;flex-wrap:nowrap;overflow:hidden}
-.pt-grp{display:flex;flex-direction:column;align-items:center;padding:0 5px;border-right:1px solid #ebe5f5;flex:0 0 auto}
+.pt-ribbon{display:flex;align-items:stretch;gap:0;padding:6px 4px 2px;background:#fbfcfa;border-bottom:1px solid #e3e6ea;flex-wrap:nowrap;overflow:hidden}
+.pt-grp{display:flex;flex-direction:column;align-items:center;padding:0 5px;border-right:1px solid #e3e6ea;flex:0 0 auto}
 .pt-grp:last-child{border-right:none}
 .pt-row{display:flex;gap:3px;align-items:center;flex:1}
 .pt-col{display:flex;flex-direction:column;gap:3px}
-.pt-gl{font-size:11px;color:#8a7f9e;margin-top:2px;white-space:nowrap}
-.pt-b{border:1px solid transparent;background:transparent;border-radius:8px;min-width:28px;height:28px;padding:0 4px;cursor:pointer;font:inherit;color:#2b3445;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
-.pt-b:hover{background:#ece6fb}.pt-b.on{background:#dcd2fb;border-color:#a998e6}
-.pt-big{flex-direction:column;height:60px;min-width:44px;font-size:20px}.pt-big small{font-size:11px}
+.pt-gl{font-size:11px;color:#4b5563;margin-top:2px;white-space:nowrap}
+.pt-b{border:1px solid transparent;background:transparent;border-radius:6px;min-width:32px;height:34px;padding:0 4px;cursor:pointer;font:inherit;color:#2b3445;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.pt-b:hover{background:#eef2f6}.pt-b.on{background:#fff;border-color:#0067c0;box-shadow:inset 0 0 0 1px #0067c0}.pt-i{width:22px;height:22px;display:inline-block;flex:0 0 auto;vertical-align:-.25em}.pt-top0{display:flex;align-items:center;gap:2px;padding:2px 8px;background:#f4f6f3;border-bottom:1px solid #e3e6ea;font-size:13px}.pt-top0 .pt-b{height:30px;padding:0 9px}.pt-top0 b{font-size:13px;color:#0067c0;padding-right:6px}.pt-v{width:1px;height:18px;background:#d5d9de;margin:0 4px}.pt-split{display:flex;flex-direction:column;align-items:center}.pt-split .pt-b{min-width:44px}.pt-only{height:22px}.pt-brush{height:70px!important;flex-direction:column}.pt-wheel{display:inline-block;position:relative;width:28px;height:28px;border-radius:50%;background:radial-gradient(#fff,transparent 62%),conic-gradient(red,#ff0,#0c0,#0ff,#00f,#f0f,red)}.pt-wheel:after{content:"+";position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;background:#fff;border:1px solid #555;font:700 12px/12px sans-serif;text-align:center;color:#333}.pt-wheel.s{width:18px;height:18px;vertical-align:-.25em}.pt-wheel.s:after{display:none}.pt-stage.grid .pt-top{background-image:linear-gradient(#0002 1px,transparent 1px),linear-gradient(90deg,#0002 1px,transparent 1px);background-size:20px 20px}.pt-h{position:absolute;width:10px;height:10px;background:#fff;border:1.5px solid #333;z-index:4;touch-action:none}.pt-h:after{content:"";position:absolute;inset:-14px}.pt-h.e{right:-11px;top:calc(50% - 5px);cursor:ew-resize}.pt-h.s{bottom:-11px;left:calc(50% - 5px);cursor:ns-resize}.pt-h.se{right:-11px;bottom:-11px;cursor:nwse-resize}.pt-stage.rs{outline:2px dashed #0067c0}
+.pt-big{flex-direction:column;height:64px;min-width:44px;font-size:20px}.pt-big small{font-size:11px}
 .pt-sel-ico{width:20px;height:16px;border:2px dashed #5a6a85;border-radius:2px}
-.pt-dd:after{content:'▾';font-size:10px;color:#8a7f9e}
-.pt-shgrid{display:grid;grid-template-columns:repeat(8,25px);gap:1px;max-height:81px;overflow-y:auto;padding:2px;background:#fff;border:1px solid #e4def2;border-radius:6px}
-.pt-sh{min-width:25px;width:25px;height:25px;padding:0}.pt-sh img{width:20px;height:20px}
-.pt-slots{display:flex;gap:4px}.pt-slot{border:2px solid transparent;background:transparent;border-radius:10px;padding:3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit}
-.pt-slot i{width:28px;height:28px;border-radius:50%;border:2px solid #c9c2dc;display:block}.pt-slot small{font-size:10px;color:#6a5f80}.pt-slot.on{border-color:#a998e6;background:#efe9ff}
-.pt-pal{display:grid;grid-template-columns:repeat(10,18px);gap:3px;margin:0 3px}
+.pt-dd:after{content:'';width:6px;height:6px;border:solid #555;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 2px 0 3px}
+.pt-shgrid{display:grid;grid-template-columns:repeat(7,24px);gap:1px;max-height:78px;overflow-y:auto;padding:2px;background:#fff;border:1px solid #e4def2;border-radius:6px}
+.pt-sh{min-width:24px;width:24px;height:24px;padding:0}.pt-sh img{width:20px;height:20px}
+.pt-slots{display:flex;flex-direction:column;gap:2px}.pt-slot{border:0;background:transparent;border-radius:10px;padding:1px 3px;cursor:pointer;display:flex;gap:4px;align-items:center;font:inherit}
+.pt-slot i{width:30px;height:30px;border-radius:50%;border:1px solid #9aa3ad;display:block;outline:2px solid transparent;outline-offset:2px;margin:3px}.pt-slot small{font-size:11px;color:#4b5563}.pt-slot.on i{outline-color:#0067c0}.pt-slot.on small{color:#0067c0;font-weight:800}
+.pt-pal{display:grid;grid-template-columns:repeat(10,20px);gap:5px;margin:0 4px}
 .pt-custom{display:contents}
-.pt-sw{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.18);cursor:pointer;padding:0}.pt-sw:hover{transform:scale(1.2)}
+.pt-no{background:transparent!important;pointer-events:none;border-color:#9aa3ad!important;box-sizing:border-box}.pt-sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.3);cursor:pointer;padding:0}.pt-sw:hover{transform:scale(1.2)}
 .pt-cname{position:absolute;z-index:25;pointer-events:none;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 12px;background:#fff;border:3px solid #8b6fe0;border-radius:16px;box-shadow:0 8px 22px rgba(60,40,100,.28);white-space:nowrap}
 .pt-cname i{width:36px;height:36px;border-radius:50%;border:2px solid rgba(0,0,0,.25);flex:0 0 auto}.pt-cname b{font-size:30px;line-height:1.2;color:#2b3445}
 .pt-edit{position:relative;font-size:20px;overflow:hidden}.pt-edit input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
@@ -720,7 +723,7 @@ body.pc-full:not(.nav-top) .bottom-nav{display:none!important}
 .pt-body{display:flex;min-height:0}
 .pt-side{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 4px;background:#fbfaff;border-right:1px solid #ebe5f5;width:58px;flex:0 0 58px}
 .pt-sl{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px;padding:4px}
-.pt-sl input{writing-mode:vertical-lr;direction:rtl;height:130px;width:22px;accent-color:#8b6fe0}
+.pt-sl input{writing-mode:vertical-lr;direction:rtl;height:130px;width:22px;accent-color:#0067c0}
 .pt-sl b{font-size:11px;color:#6a5f80}
 .pt-shift{flex-direction:column;height:46px;font-size:16px}.pt-shift small{font-size:10px}
 .pt-scroll{flex:1;min-width:0;height:min(64vh,580px);overflow:auto;background:#e8edf4 repeating-conic-gradient(#e3e8f0 0 25%,#edf1f6 0 50%) 0 0/24px 24px;padding:14px}

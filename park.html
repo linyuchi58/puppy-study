@@ -10,9 +10,9 @@
   <title>小狗樂園</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/student-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/student-apple-180.png">
-  <script src="./emoji.js?v=20270102-12"></script>
-  <script src="./update.js?v=20270102-12"></script>
-  <script src="./season.js?v=20270102-12"></script>
+  <script src="./emoji.js?v=20270102-14"></script>
+  <script src="./update.js?v=20270102-14"></script>
+  <script src="./season.js?v=20270102-14"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
@@ -123,6 +123,7 @@
     /* v3.161.0：找影子、顏色混一混、比一比、接下來 */
     .shd { filter: brightness(0) opacity(.78); transition: filter .5s; } .shd.lit { filter: none; } .two2 small { font-size: .5em; } .two2.p3 { font-size: .62em; letter-spacing: -.04em; line-height: 1.85; display: inline-block; }
     .home2 .cards.c8 { grid-template-columns: repeat(4, 1fr); max-width: 170vmin; }
+    @media (min-aspect-ratio: 1/1) { .home2 .tabs { gap: 1.2vmin; } .home2 .tab { min-width: 0; white-space: nowrap; font-size: min(4.2vmin, 2.5vw); padding-left: 1.3vmin; padding-right: 1.3vmin; } }   /* v3.183.0：多一類，名稱不要擠出去 */
     .ptr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.4vmin; background: #fff; border-radius: 5vmin; padding: 2.4vmin; width: min(100%, calc(var(--n) * 22vmin)); } .ptr u { text-decoration: none; aspect-ratio: 1 / 1; display: grid; place-items: center; font-size: min(14vmin, calc(66vw / var(--n))); line-height: 1; border-radius: 3vmin; border: .8vmin solid transparent; } .ptr .now { background: #fff3c4; } .ptr .q { border: .8vmin dashed #b9a98f; color: #c2415a; } .ptr .q.now { border-color: #ffb300; } .ptr .f { border-color: #4caf50; } .opts.low .opt { height: 38vmin; font-size: 8vmin; }
     .cw { color: #c2415a; font-size: 11vmin; } .cmpr .opt { justify-content: flex-end; padding: 1.4vmin; } .cmb { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; } .cp { height: 10vmin; font-size: 7.4vmin; line-height: 10vmin; color: #c2415a; white-space: nowrap; } .cbg { font-size: calc(25vmin * var(--v)) !important; line-height: 1.15 !important; } .cmp { width: 100%; align-self: center; } .cmp.tall { height: 100%; width: auto; max-width: 100%; align-self: flex-end; } .cmn { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-self: center; gap: 1vmin; } .cmn u { text-decoration: none; font-size: 8.4vmin; line-height: 1.1; width: 9.4vmin; text-align: center; }
     .pnt { display: grid; place-items: center; width: 24vmin; height: 24vmin; border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%; background: var(--p); border: 1vmin solid #4a3826; line-height: 1; } .pn { font-size: 7vmin; } .mxq { display: flex; align-items: center; gap: 2.4vmin; background: #fff; border-radius: 5vmin; padding: 1.6vmin 4vmin; } .mxq .pnt { width: 19vmin; height: 19vmin; } .mxq s { text-decoration: none; font-size: 10vmin; } .mxq em { font-style: normal; font-size: 12vmin; line-height: 1; } .mxq em:empty { display: none; } .pnt.qq { background: #fff; border-style: dashed; font-size: 12vmin; color: #c2415a; }
@@ -145,13 +146,14 @@
   <button class="x" id="xA" aria-label="離開第一步">✕</button>
   <button class="x" id="xB" aria-label="離開，回到汪汪小精靈" hidden>✕</button>
   <div id="xTip" hidden>要離開嗎？請再點右上角的 ✕ ⬆<button id="xSet">大人設定、看紀錄</button></div>
-  <script src="./zh_sound.js?v=20270102-12"></script>
-  <script src="./zhuyin_data.js?v=20270102-12"></script>
-  <script src="./zhuyin.js?v=20270102-12"></script>
-  <script src="./park_more.js?v=20270102-12"></script>
-  <script src="./park_life.js?v=20270102-12"></script>
-  <script src="./park_basic.js?v=20270102-12"></script>
-  <script src="./park_kr.js?v=20270102-12"></script>
-  <script src="./park.js?v=20270102-12"></script>
+  <script src="./zh_sound.js?v=20270102-14"></script>
+  <script src="./zhuyin_data.js?v=20270102-14"></script>
+  <script src="./zhuyin.js?v=20270102-14"></script>
+  <script src="./park_more.js?v=20270102-14"></script>
+  <script src="./park_life.js?v=20270102-14"></script>
+  <script src="./park_basic.js?v=20270102-14"></script>
+  <script src="./park_num.js?v=20270102-14"></script>
+  <script src="./park_kr.js?v=20270102-14"></script>
+  <script src="./park.js?v=20270102-14"></script>
 </body>
 </html>
