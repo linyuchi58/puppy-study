@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.178.1';
-  const APP_BUILD = '20270102-8';
+  const APP_VERSION = 'v3.179.0';
+  const APP_BUILD = '20270102-9';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4439,6 +4439,7 @@
   }
   // v3.14.0：🧩 益智挑戰（魔術方塊）
   if (window.PuppyPuzzle) {
+    window.PuppyStitchPet = () => state.pets.current || '';   // v3.179.0：十字繡把現在的夥伴排最前面
     window.PuppyPuzzle.mount(document.getElementById('tab-puzzle'), {
       getState: () => state,
       save: () => saveState(),
@@ -5763,6 +5764,13 @@
         ok(!SL.isSolved(b) && b.slice().sort((x, y) => x - y).join() === Array.from({ length: 16 }, (_, i) => i).join() && moved === 1 && SL.isSolved(b2) && moved3 === 3 && SL.isSolved(b3), '數字華容道：打亂後不是原樣、數字齊全；點同一欄最下面一次滑 3 格');
       }
       // v3.48.0：🔐 密碼破解王、🎯 24 點、🚗 塞車大脫困
+      if (window.PuppyStitch) {   // v3.179.0：🧵 汪汪十字繡
+        const X = window.PuppyStitch, M = X._t, e = [], petIds = new Set(PETS.map(p => p[0]));
+        X.LEVELS.forEach(l => { if (l.g.length !== l.w * l.h || l.total < 150 || !petIds.has(l.pid) || l.pal.some((c, k) => !/^#[0-9a-f]{6}$/.test(c) || !l.g.includes(k)) || Math.max(...l.g) >= l.pal.length) e.push(l.id); });
+        ['num', 'add', 'mul'].forEach(m => { for (let k = 1; k < 200; k++) { const r = M.labels(14, m, k); if (new Set(r.N).size !== 14 || r.F.some((f, i) => { const q = f.match(/^(\d+)([＋－×÷])(\d+)$/); return q ? ({ '＋': +q[1] + +q[3], '－': q[1] - q[3], '×': q[1] * q[3], '÷': q[1] / q[3] })[q[2]] !== r.N[i] : +f !== r.N[i]; })) { e.push('算式 ' + m); break; } } });
+        const a = Uint8Array.from({ length: 77 }, (_, i) => i * 7 % 3 === 1 ? 1 : 0); if (M.unpack(M.pack(a), 77).join() !== a.join()) e.push('存檔');
+        ok(!e.length && X.LEVELS.length === (PETS.length - 1) * 3, `汪汪十字繡：${X.LEVELS.length} 張寵物圖案都完整、線軸的算式都對、繡到一半存得回來${e.length ? '（' + e.slice(0, 4).join('、') + '）' : ''}`);
+      }
       if (window.PuppyMines) {   // v3.173.0：💣 踩地雷
         const M = window.PuppyMines._t, e = []; 
         window.PuppyMines.LEVELS.slice(0, 5).forEach(lv => { const f = Math.floor(lv.w * lv.h / 2), r = M.make(lv, f), N = M.nbs(lv.w, lv.h), c = M.count(N, r.m); if (r.m.reduce((a, b) => a + b, 0) !== lv.n || c[f] || r.m[f] || !r.fair || !M.solvable(lv.w, lv.h, lv.n, r.m, f)) e.push(lv.id); });
