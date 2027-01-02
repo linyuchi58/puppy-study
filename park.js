@@ -10,7 +10,7 @@
   const KEY = 'puppy_park_v1', $ = s => document.querySelector(s), app = $('#app');
   const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   // ── 紀錄（只存在這台裝置）──
-  const BASE = () => ({ set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, ...Object.fromEntries('mimic move word face want hop clock sort day sign need phone shade blend size pat syl hear ten sch'.split(' ').map(k => [k, { lv: 1, up: 0, down: 0 }])), ew: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, emv: { lv: 1, up: 0, down: 0 }, ph: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, tab: { i: 0 }, th: { s: -1, l: -1, a: -1, k: 0 }, log: {}, stk: [], pics: [] });
+  const BASE = () => ({ kr: { g: 'zh', n: {}, ok: {}, box: [], day: '', dish: 0, hid: 0 }, set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, ...Object.fromEntries('mimic move word face want hop clock sort day sign need phone shade blend size pat syl hear ten sch'.split(' ').map(k => [k, { lv: 1, up: 0, down: 0 }])), ew: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, emv: { lv: 1, up: 0, down: 0 }, ph: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, tab: { i: 0 }, th: { s: -1, l: -1, a: -1, k: 0 }, log: {}, stk: [], pics: [] });
   let S = BASE();
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') for (const k in S) if (o[k] && Array.isArray(o[k]) === Array.isArray(S[k])) S[k] = Array.isArray(S[k]) ? o[k] : Object.assign(S[k], o[k]); } catch (e) { /* 忽略 */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { S.pics = S.pics.slice(-3); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) { /* 忽略 */ } } }
@@ -121,11 +121,12 @@
   const GAMES = [['bubble', '🫧', '點泡泡', '#4aa8ff'], ['draw', '🎨', '畫畫', '#ff8a5c'], ['trace', '✏️', '描一描', '#b57bff'], ['find', '🔍', '找一找', '#57c46a'], ['keys', '🔤', '字母鍵盤', '#ffb300'], ['zy', 'ㄅ', '注音打字', '#2b7de0']];
   function home() {
     cur = 'home'; clear(); const ti = Math.max(0, Math.min(TABS.length - 1, S.tab.i | 0)), L = TABS[ti][2].split(' ').map(k => GAMES.find(g => g[0] === k)).filter(Boolean), txt = g => ['zy', 'bpm', 'word', 'ph'].includes(g[0]);
-    app.innerHTML = `<div class="pal">${PAL.map((p, i) => `<button class="pd2${S.th.s === i ? ' on' : ''}" data-p="${i}" aria-label="${p[0]}" style="--p:${p[3]}"></button>`).join('')}<button class="pd2 mk" id="bMix" aria-label="配顏色">🎨</button></div><div class="scr home2"><div class="tabs">${dog('', 'happy')}${TABS.map((t, i) => `<button class="tab${i === ti ? ' on' : ''}" data-t="${i}"><i>${t[0]}</i>${t[1]}</button>`).join('')}<button class="tab" id="bWall"><i>🖼️</i>貼紙${S.stk.length ? ' ' + S.stk.length : ''}</button></div>
+    app.innerHTML = `<div class="pal">${PAL.map((p, i) => `<button class="pd2${S.th.s === i ? ' on' : ''}" data-p="${i}" aria-label="${p[0]}" style="--p:${p[3]}"></button>`).join('')}<button class="pd2 mk" id="bMix" aria-label="配顏色">🎨</button></div><div class="scr home2"><div class="tabs">${dog('', 'happy')}${TABS.map((t, i) => `<button class="tab${i === ti ? ' on' : ''}" data-t="${i}"><i>${t[0]}</i>${t[1]}</button>`).join('')}${KR ? '<button class="tab" id="bKr"><i>한</i>韓語</button>' : ''}<button class="tab" id="bWall"><i>🖼️</i>貼紙${S.stk.length ? ' ' + S.stk.length : ''}</button></div>
       <div class="cards c${L.length}">${L.map(g => `<button class="card" data-g="${g[0]}" style="--c:${g[3]}"><i${txt(g) ? ' class="zyi"' : ''}>${g[1]}</i>${g[2]}</button>`).join('')}</div></div>`;
     say(home.said ? TABS[ti][1] : '你想玩什麼？點一個！'); home.said = true;
     app.querySelectorAll('.card').forEach(c => tap(c, () => { snd.tap(); home.said = false; play(c.dataset.g); }));
     app.querySelectorAll('.tab[data-t]').forEach(t => tap(t, () => { snd.tap(); S.tab.i = +t.dataset.t; save(); home(); }));
+    if (KR) tap($('#bKr'), () => { snd.tap(); home.said = false; KR.home(); });   // v3.178.0：한 韓語樂園（park_kr.js）
     tap($('#bWall'), () => { snd.tap(); wall(); });
     // 最上面的顏色圓點：點一下整個換色；再點同一顆，換一種配法（同一家 → 好鄰居 → 亮晶晶）
     app.querySelectorAll('.pd2[data-p]').forEach(b => tap(b, () => { const i = +b.dataset.p, n = S.th.s === i ? ((S.th.k | 0) + 1) % 3 : 0, a = SETS(i)[n]; note(SC[i % 6], 0, 0.25, 'triangle', 0.13); setTh(a, n); app.querySelectorAll('.pd2').forEach(x => x.classList.toggle('on', x === b)); const r = b.getBoundingClientRect(); bits(r.left + r.width / 2, r.top + r.height / 2, 8); say(n ? relSay(i, n === 1 ? a[1] : a[2]) : `${PAL[i][0]}！`, true); }));
@@ -134,10 +135,11 @@
   }
   // v3.155.0：第二批活動（park_more.js）
   // v3.158.0：第三批活動（park_life.js）
-  const HOOK = { S: () => S, app, pick, shuf, log, note, snd, say, seq: (...a) => seq(...a), dog, later, idle: (f, ms) => idle(f, ms), tap, bar, bits, flash, step: (...a) => step(...a), save, said, reward: () => reward(), enter: k => { cur = k; clear(); }, onKey: f => { onKey = f; }, replay: f => { rep = f; }, onLeave: f => offs.push(f), gen: () => gen };
+  const HOOK = { S: () => S, app, pick, shuf, log, note, snd, say, seq: (...a) => seq(...a), dog, later, idle: (f, ms) => idle(f, ms), tap, bar, bits, flash, step: (...a) => step(...a), save, said, reward: () => reward(), enter: k => { cur = k; clear(); }, onKey: f => { onKey = f; }, replay: f => { rep = f; }, onLeave: f => offs.push(f), back: () => home(), gen: () => gen };
   const MORE = window.PuppyParkMore ? window.PuppyParkMore(HOOK) : { games: [], run: {}, levels: [] }, LIFE = window.PuppyParkLife ? window.PuppyParkLife(HOOK) : { games: [], run: {}, levels: [], names: {} };
   // v3.161.0：最基礎的四種（park_basic.js）
   if (LIFE.kit && window.PuppyParkBasic) { const B = window.PuppyParkBasic(HOOK, LIFE.kit); LIFE.basic = B; Object.assign(LIFE.run, B.run); Object.assign(LIFE.names, B.names); LIFE.games.push(...B.games); LIFE.levels.push(...B.levels); }
+  const KR = window.PuppyParkKr ? window.PuppyParkKr(HOOK) : null;
   Object.assign(MORE.run, LIFE.run); MORE.levels.push(...LIFE.levels);
   GAMES.push(...MORE.games, ...LIFE.games);
   // 首頁分四類，一次只看幾張大卡片
@@ -510,12 +512,13 @@
     p.querySelectorAll('[data-v]').forEach(q => q.addEventListener('click', () => { clearTimeout(t); +q.dataset.v === a + b ? adult() : closePanel(); }));
     $('#gx').addEventListener('click', () => { clearTimeout(t); closePanel(); });
   }
-  const KN = { bubble: '點泡泡', draw: '畫畫（畫好幾張）', color: '照小狗說的顏色畫', trace: '描一描', find: '找一找', keys: '字母鍵盤', zy: '注音打字（一輪）', bpm: '認識注音', shop: '小狗商店', seq: '一步一步做', cnt: '數一數', beat: '打節奏', ...LIFE.names };
+  const KN = { bubble: '點泡泡', draw: '畫畫（畫好幾張）', color: '照小狗說的顏色畫', trace: '描一描', find: '找一找', keys: '字母鍵盤', zy: '注音打字（一輪）', bpm: '認識注音', shop: '小狗商店', seq: '一步一步做', cnt: '數一數', beat: '打節奏', kr: '韓語樂園（答對幾次）', ...LIFE.names };
   function adult() {
     const ds = Object.keys(S.log).sort().reverse().slice(0, 10), F = S.find, good = Object.keys(F.ok).filter(i => F.ok[i] >= 3).map(i => W[i][1]);
     const p = panel(`<h2>給大人看的</h2><p>紀錄只存在這台裝置，換電腦或電腦重開會還原的話就看不到。這裡不會加星星，也不會動到學習小伙伴的紀錄。</p>
       <p><button class="p" id="aBack">繼續玩</button><button id="aExit">離開，回學習小伙伴</button></p>
       <h3>目前程度</h3><table><tr><th>找一找</th><td>第 ${F.lv} 級／共 ${FL.length - 1} 級（${FL[F.lv].t}）</td></tr><tr><th>已經會的詞</th><td>${good.join('、') || '還沒有'}</td></tr><tr><th>正在學的詞</th><td>${F.act.map(i => W[i][1]).join('、')}</td></tr><tr><th>描一描</th><td>第 ${S.trace.lv} 級／共 3 級（${['', '畫得很寬鬆也算', '要畫得比較準', '要畫得很準'][S.trace.lv]}），下一個：${SH[S.trace.i % SH.length][0]}</td></tr><tr><th>字母鍵盤</th><td>第 ${S.keys.lv} 級／共 ${KL.length - 1} 級（${KL[S.keys.lv].t}）</td></tr><tr><th>已經會的字母</th><td>${Object.keys(S.keys.ok).filter(c => S.keys.ok[c] >= 3).sort().join(' ') || '還沒有'}</td></tr><tr><th>正在學的字母</th><td>${S.keys.act.join(' ')}</td></tr>${window.PuppyZhuyin ? window.PuppyZhuyin.summary('puppy_park_zy').map(r => `<tr><th>注音・${r[0]}</th><td>${r[1]}</td></tr>`).join('') : ''}</table>
+      ${KR ? `<h3>韓語樂園</h3><p>去過：${Object.keys(KR.T.PL).filter(k => S.kr.n[k]).map(k => `${KR.T.PL[k][2]} ${S.kr.n[k]} 次`).join('、') || '還沒有'}<br>比較熟的韓語（${Object.keys(S.kr.ok).filter(k => S.kr.ok[k] >= 3).length} 個）：${Object.keys(S.kr.ok).filter(k => S.kr.ok[k] >= 3).join('、') || '還沒有'}<br>還在練習：${Object.keys(S.kr.ok).filter(k => S.kr.ok[k] < 3).join('、') || '還沒有'}</p>` : ''}
       <h3>最近 10 天（自己做對／看提示做對）</h3><table><tr><th>活動</th>${ds.map(d => `<th>${d.slice(5)}</th>`).join('')}</tr>${Object.keys(KN).filter(k => ds.some(d => S.log[d][k])).map(k => `<tr><td>${KN[k]}</td>${ds.map(d => { const r = S.log[d][k]; return `<td>${r ? (!['bubble', 'draw', 'color', 'move', 'want', 'emv'].includes(k) ? r[0] + '／' + r[1] : r[0] + r[1]) : ''}</td>`; }).join('')}</tr>`).join('') || '<tr><td>還沒有紀錄</td></tr>'}</table>
       <h3>設定</h3><p>${[['voice', '說話'], ['sfx', '音效'], ['calm', '動畫慢一點、少一點'], ['mic', '認識注音：錄音放給自己聽']].map(s => `<button data-s="${s[0]}">${s[1]}：${S.set[s[0]] ? '開' : '關'}</button>`).join('')}</p><p><button id="aLess">找一找降一級</button><button id="aMore">找一找升一級</button><button id="kLess">字母鍵盤降一級</button><button id="kMore">字母鍵盤升一級</button></p>${MORE.levels.map(v => `<p><b>${v[1]}</b>：${v[2]()} <button data-lv="${v[0]}" data-d="-1">降一級</button><button data-lv="${v[0]}" data-d="1">升一級</button></p>`).join('')}${LIFE.enInfo ? `<p>已經會的英文單字：${LIFE.enInfo()[0]}　正在學：${LIFE.enInfo()[1]}<br>已經會的字母開頭：${LIFE.enInfo()[2]}　正在學：${LIFE.enInfo()[3]}</p>` : ''}${MORE.bpmInfo ? `<p>已經會的注音：${MORE.bpmInfo()[0]}　正在學：${MORE.bpmInfo()[1]}</p>` : ''}<p><small>錄音預設是關的。打開後，瀏覽器會問可不可以用麥克風，請大人按「允許」。聲音只放給學生自己聽，不會存檔，也不會傳出去。</small></p><p><button id="aNew">換一位學生（全部重新開始）</button></p>`);
     p.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { S.set[b.dataset.s] = !S.set[b.dataset.s]; save(); adult(); }));
@@ -528,7 +531,7 @@
     $('#aLess').addEventListener('click', lv(-1)); $('#aMore').addEventListener('click', lv(1));
     let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); try { localStorage.removeItem('puppy_park_zy'); } catch (e2) { /* 忽略 */ } adult(); });
   }
-  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, mix, PAL, SETS, rel, setTh, theme, MORE, LIFE, TABS, GAMES, get zyInst() { return zyInst; } };
+  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, mix, PAL, SETS, rel, setTh, theme, MORE, LIFE, KR, TABS, GAMES, get zyInst() { return zyInst; } };
   // v3.164.0：有新版時（update.js）：只在開始畫面和首頁提醒，停一下沒動就自己換；玩到一半不打擾
   if (window.PuppyUpdate) window.PuppyUpdate.host({ exam: () => cur !== 'start' && cur !== 'home', busy: () => false, auto: idle => idle > 30000, text: '按橘色的按鈕，就有新的可以玩！' });
   start();

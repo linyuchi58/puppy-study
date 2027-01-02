@@ -76,7 +76,7 @@
     return one(2);
   }
 
-  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') ['lang_en2.js', 'lang_en.js'].forEach(f => document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'));   // 自動檢查要先載入
+  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') ['lang_en2.js', 'lang_en.js', 'park_kr.js'].forEach(f => document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'));   // 自動檢查要先載入
 
   // ── 大廳 ──
   function home() {

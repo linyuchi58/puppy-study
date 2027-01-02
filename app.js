@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.177.0';
-  const APP_BUILD = '20270102-6';
+  const APP_VERSION = 'v3.178.0';
+  const APP_BUILD = '20270102-7';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -7059,6 +7059,12 @@
             const E = G.ROOMS.es, X = E._t, be = []; E.lessons.forEach(l => { if (!X.M[l.id] || !X.KEY[l.id]) be.push(l.name + '沒有學一學'); else X.M[l.id].cols[0][1].forEach((_, i) => { const r = X.M[l.id].f(i, 0, 0, 'd'); if (r.length !== 4 || r.some(x => !x || /undefined/.test(x))) be.push(l.name + '第 ' + i + ' 個選項'); }); ['a', 'b'].forEach(v => { for (let k = 0; k < 4; k++) { const q = E.quiz(l, v); if (q.length !== 10) be.push(l.name + '題數'); q.forEach(z => { if ((z.t === 'pick' && (z.opts.filter(o => o.ok).length !== 1 || new Set(z.opts.map(o => o.h)).size !== z.opts.length)) || (z.t === 'order' && z.ans.some(a => a.some(w => !z.tiles.includes(w))))) be.push(z.sid); }); } }); });
             goTab('lang'); document.querySelector('#tab-english [data-room="es"]').click(); const hallOk = document.querySelectorAll('#tab-english [data-l]').length === 42 && document.querySelectorAll('#tab-english [data-st]').length === 7;
             ok(hallOk && !be.length && E.lessons.length === 42 && E.lessons.length * 2 === G.CARDS.find(c => c.id === 'es').n, '英語句子教室：七站 42 課，每課都有學一學、每關 10 題都只有一個正確答案' + (be.length ? '（' + [...new Set(be)].slice(0, 4).join('、') + '）' : ''));
+          }
+          if (window.PuppyParkKr) {   // v3.178.0：體驗版的韓語樂園（只檢查資料；玩法在 park.html）
+            const KR = window.PuppyParkKr({}), Z = KR.T, bk2 = [], has = (L, w) => L.some(x => x[1] === w);
+            Object.entries(Z.PL).forEach(([p, x]) => { const L = Z.W[p]; if (!L || L.length < 5 || L.some(w => w.length !== 3 || w.some(v => !v)) || new Set(L.map(w => w[1])).size !== L.length || new Set(L.map(w => w[0])).size !== L.length) bk2.push(p); x[4].split(' ').forEach(g => { if (!Z.G[g] || !Z.GN[g]) bk2.push(p + g); }); });
+            Object.entries(Z.SC).forEach(([p, L]) => L.forEach(s => { if (!has(Z.W[p], s[3])) bk2.push(s[3]); })); Z.DR.forEach(d => { if (!has(Z.W.wear, d[0])) bk2.push(d[0]); }); Z.SND.forEach(d => { if (!has(Z.W.ani, d[0])) bk2.push(d[0]); });
+            ok(!bk2.length && Z.ye('곰') === '곰이에요' && Z.ye('토끼') === '토끼예요' && Z.eul('밥') === '밥을' && Z.eul('우유') === '우유를' && new Set(Z.GF.map(g => g[1])).size === Z.GF.length, '韓語樂園：' + Object.keys(Z.PL).length + ' 個地方、' + KR.count + ' 個詞、' + Object.keys(Z.GN).length + ' 種遊戲都對得起來，助詞會跟著字變' + (bk2.length ? '（' + bk2.join('、') + '）' : ''));
           }
         } catch (e) { ok(false, '外語教室檢查出錯：' + e.message); }
         const o = JSON.parse(bk); o.tstamp = state.tstamp; o.tstamp2 = state.tstamp2; Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, o); currentQuiz = q0; G.setView('words'); closeModal(); switchTab(t0);
