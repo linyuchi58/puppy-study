@@ -28,7 +28,7 @@
   }
   function home() {
     close(); view = 'home'; css();
-    pane.innerHTML = `<div class="card-box"><h2 style="margin:0;font-size:1.4rem">🎪 綜合教室</h2><p class="section-sub" style="margin:4px 0">玩音樂、學閩南語！想去哪一間？</p>
+    pane.innerHTML = `<div class="card-box">${window.PuppyCurl ? window.PuppyCurl.langBanner() : ''}<h2 style="margin:0;font-size:1.4rem">🎪 綜合教室</h2><p class="section-sub" style="margin:4px 0">玩音樂、學閩南語！想去哪一間？</p>
       <div class="ar2-cards">${CARDS.map(k => `<button type="button" class="ar2-card" data-art="${k.id}" style="--c:${k.c};--b:${k.bg}"><span class="i" aria-hidden="true">${k.ico}</span><b>${k.name}</b><small>${k.sub}</small><em>${k.id === 'tw' ? ROOMS.tw.prog(api.getState()) : { music: '🎵 開始作曲', theory: '🚩 一起闖關' }[k.id] || '🎭 上台表演'}</em></button>`).join('')}</div></div>`;
     pane.querySelectorAll('[data-art]').forEach(b => b.addEventListener('click', () => open(b.dataset.art)));
   }

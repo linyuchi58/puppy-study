@@ -5,6 +5,8 @@
 //   ‧ 同一天完成 NEED_N 門不同的課（心算、教具、面積、對稱工坊都算），而且在數學教室認真做滿 NEED_MIN 分鐘 → 送 1 次，每天最多 1 次，留 KEEP 天。
 //     太簡單的課、答太快的回合不算；時間只算正在做題、60 秒內有點按或打字的時候。
 //   ‧ v3.150.0（老師 06:53「冰壺的獎勵條件加上要從寫生字這裡拿到二顆星星」）：再加上國語教室「筆順小教練」的 NEED_W 顆星。可以好幾天慢慢存，送一次冰壺就用掉 2 顆的額度（星星本身不會被扣）。
+//   ‧ v3.185.0（老師 2027-01-02 20:39「閩南語教室或英語以外的外語教室完成 3 課，就送冰壺挑戰（同數學教室）」）：同一天在這些教室一共完成 NEED_L 課（兩關都過關；以前過的課，今天要兩關都再過一次才算）→ 也送 1 次。
+//     和數學教室共用「每天最多 1 次」，不看分鐘，也不用寫字的星星。紀錄：days[日期].l＝完成的課、lq＝過的關、f[日期]＝1 是語言教室送的。
 //   ‧ 每一次機會：先試推 1 次（不算分），再正式連推 PUSH 次，分數累加（v3.152.0，老師 12-31 07:30「冰壺不容易，改成每次可以測試一次，連推三次，得分一樣繼續推並累加」）。停在正中心 8⭐，往外 7、6…1，圈外、掉下去、推不動都是 0。
 //   ‧ 正式推「放手的那一刻」就記成用掉 1 推，重新整理也不能重來；中途離開，剩下的下次接著推。
 //   ‧ 不藏亂數：今天的冰面（偏滑／普通／偏澀、會往哪邊彎）依日期決定，全班一樣，推之前就看得到。其他全看推的速度、方向和刷冰。
@@ -12,20 +14,20 @@
 // 網址 #curl=demo：老師試玩，不給星星、不用機會。畫面和聲音都是自己畫、自己合成的。
 (function () {
   'use strict';
-  const NEED_N = 3, NEED_MIN = 10, NEED_W = 2, PUSH = 3, KEEP = 14, IDLE = 60000;
+  const NEED_L = 3, NEED_N = 3, NEED_MIN = 10, NEED_W = 2, PUSH = 3, KEEP = 14, IDLE = 60000;
   const Y0 = -2.6, YC = 26, YE = 30.6, XW = 3.6, BAND = 0.4, A0 = 1.9, V0 = Math.sqrt(2 * A0 * YC), SW = 0.82, SR = 0.42;
   const COL = ['#ffd43b', '#ff6b6b', '#ffffff', '#4dabf7', '#ffffff', '#69db7c', '#ffffff', '#b197fc'];   // 從中心往外：8、7…1
   let api = null, ov = null, G = null, lastAct = 0, sinceSave = 0, toastT = 0;
   const pad = n => String(n).padStart(2, '0'), dstr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, today = () => dstr(new Date());
-  const ago = s => Math.round((new Date(today() + 'T12:00:00') - new Date(s + 'T12:00:00')) / 864e5);
+  const ago = s => Math.round((new Date(today() + 'T12:00:00') - new Date(String(s).slice(0, 10) + 'T12:00:00')) / 864e5);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
   // ── 紀錄 ──
   function data() {
     const s = api.getState(), o = x => x && typeof x === 'object' && !Array.isArray(x);
     if (!o(s.curl)) s.curl = {};
-    const c = s.curl; if (!o(c.days)) c.days = {}; if (!o(c.t)) c.t = {}; if (!o(c.u)) c.u = {}; if (!o(c.us)) c.us = {};
-    Object.keys(c.days).forEach(d => { if (!(ago(d) < 3)) delete c.days[d]; }); Object.keys(c.t).forEach(d => { if (!(ago(d) < KEEP + 7)) { delete c.t[d]; delete c.u[d]; delete c.us[d]; } });
+    const c = s.curl; if (!o(c.days)) c.days = {}; if (!o(c.t)) c.t = {}; if (!o(c.u)) c.u = {}; if (!o(c.us)) c.us = {}; if (!o(c.f)) c.f = {};
+    Object.keys(c.days).forEach(d => { if (!(ago(d) < 3)) delete c.days[d]; }); Object.keys(c.t).forEach(d => { if (!(ago(d) < KEEP + 7)) { delete c.t[d]; delete c.u[d]; delete c.us[d]; delete c.f[d]; } });
     return c;
   }
   function day() { const c = data(), d = today(); const x = c.days[d] = c.days[d] || { k: {}, ms: 0 }; if (!x.k) x.k = {}; x.ms = +x.ms || 0; return x; }
@@ -41,15 +43,25 @@
     if (!api || !key || (opt && (opt.easy || opt.fast))) return;
     day().k[String(key)] = 1; api.save(); check(); refresh();
   }
+  // 語言教室過一關：lang.js 呼叫。id＝教室:課、lv＝a／b、isNew＝第一次過這一關、both＝這一課兩關都過了
+  function lesson(id, lv, isNew, both) {
+    if (!api || showOn()) return false; const d = day(); if (!d.l) d.l = {}; if (!d.lq) d.lq = {}; d.lq[id + lv] = 1;
+    if (both && (isNew || (d.lq[id + 'a'] && d.lq[id + 'b']))) d.l[id] = 1;
+    let won = false; if (data().t[today()] === undefined && langN() >= NEED_L) { data().t[today()] = 0; data().f[today()] = 1; won = true; toast(1); }
+    api.save(); refresh(); return won;
+  }
+  // v3.185.0：大獎另外送的 1 次（代號「日期#名字」），不算進每天最多 1 次
+  function give(tag) { if (!api) return false; const k = today() + '#' + tag, c = data(); if (c.t[k] !== undefined) return false; c.t[k] = 0; c.f[k] = 1; api.save(); refresh(); return true; }
+  const langN = () => Math.min(NEED_L, Object.keys(day().l || {}).length);
   const working = () => { if (showOn()) return false; const t = document.getElementById('tab-math'), M = window.PuppyMath; return !document.hidden && !!t && t.offsetParent !== null && !!M && M._t && !['home', 'result'].includes(M._t.view()) && Date.now() - lastAct < IDLE; };
   function tick() {
     if (!api || ov || !working()) return;
     const d = day(); if (data().t[today()] !== undefined) return;
     d.ms += 1000; sinceSave++; if (sinceSave >= 60) { sinceSave = 0; api.save(); } check();
   }
-  function toast() {
+  function toast(lang) {
     try { document.querySelectorAll('.cu-toast').forEach(e => e.remove()); } catch (e) { /* 忽略 */ }
-    addStyle(); const b = document.createElement('button'); b.type = 'button'; b.className = 'cu-toast'; b.innerHTML = '🥌 <b>太認真了！送你一次冰壺大師！</b><br><small>先把這一題做完，再到數學教室最上面推冰壺</small>';
+    addStyle(); const b = document.createElement('button'); b.type = 'button'; b.className = 'cu-toast'; b.innerHTML = '🥌 <b>太認真了！送你一次冰壺大師！</b><br><small>' + (lang ? '完成 3 課了！按「🥌 推冰壺」就可以玩' : '先把這一題做完，再到數學教室最上面推冰壺') + '</small>';
     b.onclick = () => b.remove(); document.body.appendChild(b); snd.fanfare(); clearTimeout(toastT); toastT = setTimeout(() => b.remove(), 7000);
   }
   const showOn = () => !!(window.PuppyDemo && window.PuppyDemo.on());   // v3.151.0：👑 老師展示：不限次數，不給星星、不寫進紀錄
@@ -63,7 +75,13 @@
     const left = [x.n < NEED_N ? `再完成 ${NEED_N - x.n} 門不同的課` : '', x.min < NEED_MIN ? `再認真做 ${NEED_MIN - x.min} 分鐘` : '', x.w < NEED_W ? `到國語教室「筆順小教練」再得 ${NEED_W - x.w} 顆星` : ''].filter(Boolean).join('、');
     return `<div class="cu-ban"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師</b>　${x.got ? (n ? `你得到推冰壺的機會了！先試推 1 次，再正式推 ${PUSH} 次，分數加起來（每推 0～8⭐）。` : '今天的機會已經用掉了，明天再來！') : `今天${left}，就能玩一次冰壺（連推 ${PUSH} 次，每推 0～8⭐）`}${x.got ? '' : `<div class="cu-bars">${bar(x.n, NEED_N, '📚 不同的課')}${bar(x.min, NEED_MIN, '⏱️ 分鐘')}${bar(x.w, NEED_W, '✍️ 寫字的星星')}</div>`}<small class="cu-rule">條件：① 同一天在數學教室完成 ${NEED_N} 門不同的課　② 認真做滿 ${NEED_MIN} 分鐘　③ 國語教室「筆順小教練」得到 ${NEED_W} 顆星（可以分好幾天存）。每天最多 1 次，${KEEP} 天內要用掉。</small>${best}</div>${go}</div>`;
   }
-  function refresh() { document.querySelectorAll('.cu-ban').forEach(b => { b.outerHTML = bannerHtml(); }); }   // 數學教室和國語教室（v3.150.1）最上面各有一條
+  // v3.185.0：語言教室（閩南語、日、韓、越、泰）最上面的那一條
+  function langBanner() {
+    if (!api) return ''; addStyle(); const show = showOn(), n = show ? 1 : tickets().length, k = langN(), got = data().t[today()] !== undefined, rule = `<small class="cu-rule">同一天在閩南語、日語、韓語、越南語、泰語教室一共完成 ${NEED_L} 課就送 1 次（每課兩關都要過，可以混著算）。和數學教室合起來，每天最多 1 次，${KEEP} 天內要用掉。</small>`;
+    const tx = show ? '（👑 老師展示）　不限次數，星星只顯示，不加進紀錄。' : n ? `　你有推冰壺的機會！先試推 1 次，再正式推 ${PUSH} 次，分數加起來（每推 0～8⭐）。` : got ? '　今天的機會已經用掉了，明天再來！' : `　今天再完成 ${NEED_L - k} 課，就能玩一次冰壺（連推 ${PUSH} 次，每推 0～8⭐）`;
+    return `<div class="cu-ban" data-lang="1"><span class="cu-ico" aria-hidden="true">🥌</span><div class="cu-tx"><b>冰壺大師</b>${tx}${show || n || got ? '' : `<div class="cu-bars"><span class="cu-pg"><i style="width:${k / NEED_L * 100}%"></i><b>📚 今天完成的課 ${k}／${NEED_L}</b></span></div>`}${rule}</div>${n ? `<button type="button" class="btn btn-orange cu-go" data-curl-open>🥌 推冰壺！${!show && n > 1 ? `（還有 ${n} 次）` : ''}</button>` : ''}</div>`;
+  }
+  function refresh() { document.querySelectorAll('.cu-ban').forEach(b => { b.outerHTML = b.dataset.lang ? langBanner() : bannerHtml(); }); }   // 數學教室和國語教室（v3.150.1）最上面各有一條
 
   // ── 聲音（全部用 WebAudio 合成；狗狗靜音時不出聲）──
   let ac = null, nb = null, glide = null;
@@ -262,7 +280,7 @@
     const cb = {
       weak: () => say('按住冰壺，<b>快快往前推</b>再放開！'),
       push(pw) { if (!demo) { const d = data(); if (real) { d.u[tk] = Math.max(+d.u[tk] || 0, k + 1); if (k + 1 >= PUSH) d.t[tk] = 2; d.n = (d.n || 0) + 1; } else d.t[tk] = Math.max(1, d.t[tk] || 0); api.save(); } say(`力道 <b>${pw}</b>　🧹 用手指<b>左右快速刷</b>，冰壺會滑得更遠、更直！`); },
-      stop(r) { if (real) { k++; sum += r.score; got.push(r.score); } if (real && !demo) { const d = data(); d.us[tk] = Math.max(+d.us[tk] || 0, sum); d.best = Math.max(d.best || 0, r.score); d.sum = (d.sum || 0) + r.score; if (r.score) api.award(0, r.score, 'math', `冰壺大師第 ${k} 推：${r.score}⭐`, '數學教室／冰壺大師'); api.save(); } say(''); },
+      stop(r) { if (real) { k++; sum += r.score; got.push(r.score); } if (real && !demo) { const d = data(); d.us[tk] = Math.max(+d.us[tk] || 0, sum); d.best = Math.max(d.best || 0, r.score); d.sum = (d.sum || 0) + r.score; if (r.score) api.award(0, r.score, d.f[tk] ? '' : 'math', `冰壺大師第 ${k} 推：${r.score}⭐`, d.f[tk] ? '語言教室／冰壺大師' : '數學教室／冰壺大師'); api.save(); } say(''); },
       done(r) {
         const dy = r.y - YC, far = Math.abs(dy) < 0.35 ? '前後剛剛好' : dy < 0 ? `短了 ${Math.abs(dy).toFixed(1)} 公尺，要<b>推快一點</b>或多刷冰` : `多了 ${dy.toFixed(1)} 公尺，要<b>推慢一點</b>`, side = Math.abs(r.x) < 0.35 || r.y < 0 ? '' : `，偏${r.x < 0 ? '左' : '右'} ${Math.abs(r.x).toFixed(1)} 公尺`;
         const e = q('#cuEnd'); e.hidden = false; const last = real && k >= PUSH, more = demo ? 1 : tickets().length;
@@ -290,7 +308,7 @@
   }
   const want = () => location.hash === '#curl=demo';
   window.PuppyCurl = {
-    mount, learn, check: () => !!api && check(), bannerHtml, open, close, isOpen: () => !!ov, want, tickets,
+    mount, learn, check: () => !!api && check(), bannerHtml, langBanner, lesson, give, langN, open, close, isOpen: () => !!ov, want, tickets,
     _t: { data, day, tick, check, need, iceOf, speedOf, scoreOf, sim, game: () => G, act: () => { lastAct = Date.now(); }, V0, K: { NEED_N, NEED_MIN, KEEP, PUSH, YC, YE, XW, BAND },
       checkAll() {
         const e = [], ice = { a: 1, k: 0 }, seen = new Set(); for (let v = 5; v < 15; v += 0.02) { const r = sim(0, 0, v, ice); seen.add(r.score); if (r.fall) seen.add('fall'); }

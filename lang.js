@@ -92,7 +92,7 @@
     if (at === 'art') { view = 'home'; room = null; run = null; lesson = null; hush(); api.home(); return; }
     view = 'home'; room = null; run = null; lesson = null; hush(); css();
     const prog = k => { if (k.id === 'words') return api.wordsText(); const n = Object.keys(rec(k.id).done).length; return n ? `🏆 過關 ${n}／${k.n}` : '🆕 新教室'; };
-    box(`${api.claw()}<div class="lg-top"><h2>🌍 外語教室</h2></div><p class="section-sub" style="margin:4px 0">想學哪一個？每過一關，益智遊戲時間就會增加！</p>
+    box(`${api.claw()}${CUR('') ? CUR('').langBanner() : ''}<div class="lg-top"><h2>🌍 外語教室</h2></div><p class="section-sub" style="margin:4px 0">想學哪一個？每過一關，益智遊戲時間就會增加！</p>
       <div class="lg-cards">${CARDS.filter(k => !k.art).map(k => `<button type="button" class="lg-card" data-room="${k.id}" style="--c:${k.c}"><span class="i" aria-hidden="true">${k.ico}</span><b>${k.name}</b><small>${k.sub}</small><em>${prog(k)}</em></button>`).join('')}</div>`);
     on('[data-room]', b => open(b.dataset.room));
     api.sync();
@@ -107,15 +107,23 @@
   }
 
   // ── 一間教室 ──
+  const CUR = id => (!['words', 'es'].includes(id) && window.PuppyCurl && window.PuppyCurl.lesson ? window.PuppyCurl : null);   // v3.185.0：英語以外的語言教室，完成 3 課送冰壺
+  // v3.185.0（老師 2027-01-02 20:40）：閩南語第二站「我的家族」7 課都完成 → 大獎一次：夾娃娃機最多 10 次（夾到就停）＋冰壺 1 次＋禮物盒 3 次。紀錄 lang.tw.fam＝哪一天送的（以前就完成的，進教室就補送）
+  const famL = () => room.lessons.filter(l => l.st === 1);
+  const famN = () => { const o = rec('tw'); return famL().filter(l => o.done[l.id + 'a'] && o.done[l.id + 'b']).length; };
+  function famGive() { if (room.id !== 'tw' || !api.family) return false; const o = rec('tw'); if (o.fam || famN() < famL().length) return false; const d = new Date(); o.fam = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); api.family(); api.save(); return true; }
+  const famCard = now => now ? `<div class="lg-note" data-fam="1" style="font-size:1.1rem;text-align:center;border:3px solid #f0b429"><b style="font-size:1.3rem">🎊 「我的家族」全部完成！送你大獎！</b><br>🕹️ 夾娃娃機最多 10 次（夾到就停）<br>🥌 冰壺挑戰 1 次<br>🎁 禮物盒 3 次（等一下會自己跳出來）<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn btn-orange" data-claw-open style="min-height:54px">🕹️ 去夾娃娃</button><button type="button" class="btn btn-orange" data-curl-open style="min-height:54px">🥌 推冰壺</button></div><small>不用急，夾娃娃機和冰壺可以留 14 天，在閩南語教室最上面就找得到。</small></div>`
+    : `<div class="lg-note">${rec('tw').fam ? '🏆 「我的家族」大獎已經得到了！' : `🏆 這一站 ${famL().length} 課都完成，送大獎：<b>🕹️ 夾娃娃機最多 10 次</b>（夾到就停）＋<b>🥌 冰壺 1 次</b>＋<b>🎁 禮物盒 3 次</b>！已經完成 ${famN()}／${famL().length} 課`}</div>`;
   function hall() {
     view = 'hall'; run = null; lesson = null; hush(); css(); const o = rec(room.id), w = weak(room.id).length, n = Object.keys(o.done).length, all = room.lessons.length * 2;
+    const won = famGive(), cw = room.id === 'tw' && window.PuppyClaw ? window.PuppyClaw.bannerHtml() : '';
     const nx = room.lessons.find(l => !o.done[l.id + 'a'] || !o.done[l.id + 'b']);
-    box(`<div class="lg-top"><button class="btn btn-soft" data-home>◀ ${at === 'art' ? '綜合教室' : '外語教室'}</button><h2>${room.ico} ${room.name}</h2><button class="btn btn-orange" data-rev ${n ? '' : 'disabled'}>💪 複習${w ? `（${w} 題要加強）` : ''}</button></div>
+    box(`${won ? famCard(1) : ''}${cw}${CUR(room.id) ? CUR(room.id).langBanner() : ''}<div class="lg-top"><button class="btn btn-soft" data-home>◀ ${at === 'art' ? '綜合教室' : '外語教室'}</button><h2>${room.ico} ${room.name}</h2><button class="btn btn-orange" data-rev ${n ? '' : 'disabled'}>💪 複習${w ? `（${w} 題要加強）` : ''}</button></div>
       <div class="lg-top" style="margin-top:10px"><div class="lg-bar"><i style="width:${n / all * 100}%"></i></div><b>過關 ${n}／${all}</b></div>
       ${noVoice(room.lang) ? `<div class="lg-note">🔇 這台平板沒有${room.voiceName}的發音，所以聽力題會改成看文字。想聽發音，可以請大人到平板的「設定」加裝${room.voiceName}語音。</div>` : ''}
       <p class="section-sub" style="margin:8px 0 0">每一課都可以直接學。先「學一學」，再闖兩關。<b>答對 7 成以上</b>就過關。</p>
       ${room.stages.length > 4 ? `<div class="lg-col" style="justify-content:center">${room.stages.map((st, i) => { const A = room.lessons.filter(l => l.st === i), d = A.filter(l => o.done[l.id + 'a'] && o.done[l.id + 'b']).length; return `<button type="button" class="lg-c" data-st="${i}">${st.split('：')[0]} ${d}／${A.length}</button>`; }).join('')}</div>` : ''}
-      ${room.stages.map((st, i) => `<div class="lg-st" id="lgSt${i}" style="scroll-margin-top:160px">${st}</div><div class="lg-les">${room.lessons.filter(l => l.st === i).map(l => `<div class="lg-le"${l === nx ? ' style="border-color:var(--orange);box-shadow:0 0 0 3px #ffe7c7"' : ''}><b>${l.ico} ${l.name}</b><small>${l.sub}</small><div><button class="l" data-l="${l.id}">📖 學一學</button>${['a', 'b'].map((q, j) => `<button class="${o.done[l.id + q] ? 'ok' : ''}" data-q="${l.id}|${q}">${o.done[l.id + q] ? '✓ ' : ''}第 ${j + 1} 關</button>`).join('')}</div></div>`).join('')}</div>`).join('')}`);
+      ${room.stages.map((st, i) => `<div class="lg-st" id="lgSt${i}" style="scroll-margin-top:160px">${st}</div>${room.id === 'tw' && i === 1 && !won ? famCard() : ''}<div class="lg-les">${room.lessons.filter(l => l.st === i).map(l => `<div class="lg-le"${l === nx ? ' style="border-color:var(--orange);box-shadow:0 0 0 3px #ffe7c7"' : ''}><b>${l.ico} ${l.name}</b><small>${l.sub}</small><div><button class="l" data-l="${l.id}">📖 學一學</button>${['a', 'b'].map((q, j) => `<button class="${o.done[l.id + q] ? 'ok' : ''}" data-q="${l.id}|${q}">${o.done[l.id + q] ? '✓ ' : ''}第 ${j + 1} 關</button>`).join('')}</div></div>`).join('')}</div>`).join('')}`);
     on('[data-home]', home); on('[data-st]', b => document.getElementById('lgSt' + b.dataset.st).scrollIntoView({ behavior: 'smooth', block: 'start' })); on('[data-rev]', () => review()); on('[data-l]', b => learn(b.dataset.l)); on('[data-q]', b => { const [l, q] = b.dataset.q.split('|'); start(l, q); });
     api.sync();
   }
@@ -171,11 +179,12 @@
   function next() { if (!run || !cur().out) return; hush(); run.i++; if (run.i < run.list.length) paint(); else finish(); }
   function finish() {
     const r = run, pass = r.right * 10 >= r.n * PASS, rv = r.id === 'review', key = r.id + r.lv, o = rec(room.id), isNew = !rv && !o.done[key]; let g = { stars: 0, xp: 0, claw: 0, note: '' };
-    run = null; view = 'result';
-    if (pass) { if (isNew) { const d = new Date(); o.done[key] = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); } g = api.finish({ room: room.id, roomName: room.name, key: room.id + ':' + (rv ? 'review' : key), name: r.name, gr: rv ? 3 : lesson.gr, perfect: r.right === r.n, isNew, rv }); }
+    run = null; view = 'result'; const CU = CUR(room.id), had = CU ? CU.langN() : 0;
+    if (pass) { if (isNew) { const d = new Date(); o.done[key] = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); } g = api.finish({ room: room.id, roomName: room.name, key: room.id + ':' + (rv ? 'review' : key), name: r.name, gr: rv ? 3 : lesson.gr, perfect: r.right === r.n, isNew, rv }); if (CU && !rv) CU.lesson(room.id + ':' + r.id, r.lv, isNew, !!(o.done[r.id + 'a'] && o.done[r.id + 'b'])); }
+    const won = pass && famGive();
     const i = rv ? -1 : room.lessons.indexOf(lesson), nx = rv ? null : !pass ? [lesson.id, r.lv, '再挑戰一次'] : r.lv === 'a' ? [lesson.id, 'b', '第 2 關 ▶'] : room.lessons[i + 1] ? [room.lessons[i + 1].id, '', `下一課：${room.lessons[i + 1].name} ▶`] : null;
     box(`<div style="text-align:center;line-height:1.8" data-pass="${pass ? 1 : 0}"><div style="font-size:3.6rem">${pass ? (r.right === r.n ? '🏆' : '🎉') : '💪'}</div><h2 style="margin:0">${pass ? (rv ? '複習完成！' : '過關了！') : '差一點點，再練一下就會了'}</h2><p style="font-size:1.15rem;margin:6px 0">${esc(r.name)}：答對 <b>${r.right}／${r.n}</b> 題</p>
-      ${pass ? `<p style="margin:6px 0;font-weight:800">${g.stars ? `⭐ +${g.stars}　` : ''}✨ +${g.xp} 經驗值${g.claw ? `　🎁 夾娃娃機 +${g.claw} 次` : ''}${g.min ? `　⏰ 益智時間 +${g.min} 分鐘` : ''}</p>${g.note ? `<p class="section-sub">${g.note}</p>` : ''}` : `<p class="section-sub">答對 ${Math.ceil(r.n * PASS / 10)} 題以上就過關。可以先回去「學一學」看一看。</p>`}
+      ${pass ? `<p style="margin:6px 0;font-weight:800">${g.stars ? `⭐ +${g.stars}　` : ''}✨ +${g.xp} 經驗值${g.claw ? `　🎁 夾娃娃機 +${g.claw} 次` : ''}${g.min ? `　⏰ 益智時間 +${g.min} 分鐘` : ''}</p>${g.note ? `<p class="section-sub">${g.note}</p>` : ''}` : `<p class="section-sub">答對 ${Math.ceil(r.n * PASS / 10)} 題以上就過關。可以先回去「學一學」看一看。</p>`}${won ? famCard(1) : CU && pass && !rv && (CU.langN() > had || CU.tickets().length) ? CU.langBanner() : ''}
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">${nx ? `<button class="btn btn-green" data-nx style="min-height:54px">${nx[2]}</button>` : ''}${!pass && !rv ? '<button class="btn btn-orange" data-again>📖 學一學</button>' : ''}<button class="btn btn-soft" data-hall>回${room.name}</button></div></div>`);
     on('[data-nx]', () => (nx[1] ? start(nx[0], nx[1]) : learn(nx[0]))); on('[data-again]', () => learn(lesson.id)); on('[data-hall]', hall); api.sync();
   }

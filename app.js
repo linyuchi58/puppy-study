@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.184.1';
-  const APP_BUILD = '20270102-16';
+  const APP_VERSION = 'v3.185.0';
+  const APP_BUILD = '20270102-17';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -2468,6 +2468,14 @@
     return { stars: (state.stars || 0) - s0, xp: (state.xp_total || 0) - x0, claw, note, min };
   }
 
+  // v3.185.0：閩南語「我的家族」全部完成的大獎（只送一次，lang.js 記在 lang.tw.fam）
+  function familyPrize() {
+    try { if (window.PuppyClaw) window.PuppyClaw.teacherGive(todayStr() + '@f'); } catch (e) { /* 忽略 */ }
+    try { if (window.PuppyCurl) window.PuppyCurl.give('f'); } catch (e) { /* 忽略 */ }
+    try { if (window.PuppyGift) for (let i = 0; i < 3; i++) window.PuppyGift.addExtra(8000); } catch (e) { /* 忽略 */ }
+    saveState(); petSay('🎊 你把一家人都認識完了，太厲害了！送你大獎！', 'happy');
+  }
+
   // v3.176.0：🎓 樂理小教室過關：新關卡有星星、經驗值、益智時間；重玩一天前幾次有 1 顆星（和外語教室一樣的規則）
   function theoryFinish(r) {
     const td = todayStr(), s0 = state.stars || 0, x0 = state.xp_total || 0; let note = '', stars, xp; if (!state.history[td]) state.history[td] = {};
@@ -4245,7 +4253,7 @@
       getState: () => state, save: () => saveState(), active: () => activeTab === 'art', say: msg => petSay(msg, 'normal'),
       who: () => { const m = window.PuppyCloud && window.PuppyCloud.meta(); return m ? String(m.sync || m.email || m.acct) : ''; },
       finish: r => (r.room === 'tw' ? langFinish(r) : theoryFinish(r)),
-      test: SELFTEST || /[?&]apptest=1/.test(location.search), ttsOn: () => !!state.settings.tts, sync: () => syncFocusMode()   // v3.184.1：閩南語教室用
+      test: SELFTEST || /[?&]apptest=1/.test(location.search), ttsOn: () => !!state.settings.tts, sync: () => syncFocusMode(), family: () => familyPrize()   // v3.184.1：閩南語教室用
     });
   }
   // v3.43.0：📖 汪汪冒險故事（卡片在「🌟 今天」分頁）
@@ -6332,6 +6340,9 @@
           state.curl.t[td] = 2; const c4 = CU.open() === false && !CT.check() && /明天再來/.test(CU.bannerHtml()); state.curl.t[td] = 1; state.curl.u = { [td]: 1 }; state.curl.us = { [td]: 5 }; const sx = state.stars, c6a = CU.open(); let gg = CT.game(); const fire = () => { gg.launch(0.2, 0); for (let i = 0; i < 4000 && gg.g.st === 'slide'; i++) gg.upd(0.05); }; const say0 = document.querySelector('#cuSay').textContent; fire(); const c6b = state.curl.u[td] === 2 && state.curl.t[td] === 1 && CU.tickets().length === 1; gg.reset(); fire(); const c6 = c6a && c6b && /第 2／3 推/.test(say0) && /累計 5⭐/.test(say0) && state.curl.t[td] === 2 && !CU.tickets().length && state.curl.us[td] === 5 && state.stars === sx; CU.close();
           const old = new Date(Date.now() - 15 * 864e5), od = `${old.getFullYear()}-${String(old.getMonth() + 1).padStart(2, '0')}-${String(old.getDate()).padStart(2, '0')}`; state.curl.t[od] = 0; const c5 = !CU.tickets().length, er = CT.checkAll();
           ok(c1 && c2 && c3 && c4 && c5 && c6 && !er.length && state.stars === s0, '冰壺大師：試推 1 次＋連推 3 次累加、中途離開接著推；3 門不同的課＋10 分鐘＋寫字 2 顆星送 1 次、每天 1 次、太簡單和太快不算、14 天過期；0～8 分都推得到、太遠會掉、刷冰會變遠' + (er.length ? '：' + er.join('、') : ''));
+          state.curl = {}; const LN = () => CU.langN(), rmT = () => document.querySelectorAll('.cu-toast').forEach(e => e.remove()); CU.lesson('tw:w1', 'a', true, false); const l1 = LN() === 0; CU.lesson('tw:w1', 'b', true, true); CU.lesson('tw:w1', 'b', false, true); CU.lesson('jp:1', 'a', false, true); const l2 = LN() === 1 && /再完成 2 課/.test(CU.langBanner()); CU.lesson('jp:1', 'b', false, true); const l3 = LN() === 2 && !CU.tickets().length, l4 = CU.lesson('th:1', 'b', true, true) && CU.tickets().join() === td && state.curl.f[td] === 1 && !state.curl.w && /data-curl-open/.test(CU.langBanner()); rmT();
+          state.curl.t[td] = 2; const l5 = !CU.lesson('th:2', 'b', true, true) && !CU.tickets().length && /明天再來/.test(CU.langBanner()) && !CT.check(); rmT();
+          ok(l1 && l2 && l3 && l4 && l5, '冰壺大師：閩南語、日韓越泰一天完成 3 課（每課兩關）也送 1 次，和數學教室合起來一天最多 1 次' + [l1, l2, l3, l4, l5].map(x => +!!x).join(''));
           if (keep === 'null') delete state.curl; else state.curl = JSON.parse(keep); if (keepBi === 'null') delete state.bi; else state.bi = JSON.parse(keepBi); saveState();
         }
         {   // v3.150.0：筆順小教練正式版
@@ -7115,6 +7126,10 @@
             switchTab('english'); const a3 = !!q('#tab-english [data-quit]'); q('#tab-english [data-quit]').click(); const a4 = document.querySelectorAll('#tab-english [data-l]').length === 9 && G.isPlaying('art'); switchTab('art'); q('#tab-art [data-quit]').click(); q('#tab-art [data-home]').click(); const a5 = A.view() === 'home' && !G.isPlaying('art');
             state.history[td] = {}; const f = langFinish({ room: 'tw', roomName: '閩南語教室', key: 'tw:zz', name: '測試', gr: 5, perfect: true, isNew: true }), a6 = f.stars === 3 && state.history[td].taigi === 1 && !state.history[td].english && !state.history[td].lang; state.lang = w;
             ok(a0 && a1 && a2 && a3 && a4 && a5 && a6, '閩南語教室在綜合教室：打得開、回得去，和外語教室互不影響，獎勵不算外語' + [a0, a1, a2, a3, a4, a5, a6].map(x => +!!x).join(''));
+            const bk2 = JSON.stringify([state.claw, state.curl, state.login]), CW = window.PuppyClaw, CU = window.PuppyCurl, GI = window.PuppyGift, w2 = state.lang; state.claw = {}; state.curl = {}; const gi = GI.extra(); state.lang = {}; switchTab('art'); A.home(); q('#tab-art [data-art="tw"]').click(); const o = G._t.rec('tw'), F = G.ROOMS.tw.lessons.filter(l => l.st === 1);
+            F.forEach(l => { o.done[l.id + 'a'] = o.done[l.id + 'b'] = 1; }); delete o.done[F[6].id + 'b']; G._t.hall(); const p1 = F.length === 7 && !o.fam && !CW.teacherLeft() && /已經完成 6／7 課/.test(q('#tab-art').textContent); o.done[F[6].id + 'b'] = 1; G._t.hall(); G._t.hall();
+            const p2 = o.fam > 20260000 && CW.teacherLeft() === 10 && CW.roundsLeft() === 1, p3 = CU.tickets().length === 1 && state.curl.t[td] === undefined, p4 = GI.extra() === gi + 3, src = CW._t.use(); CW._t.win(['star', 's', 1], src); const p5 = src.endsWith('@f') && CW.teacherLeft() === 0; A.home();
+            state.lang = w2; [state.claw, state.curl, state.login] = JSON.parse(bk2).map(x => x || undefined); ok(p1 && p2 && p3 && p4 && p5, '閩南語「我的家族」7 課都完成：送夾娃娃機最多 10 次（夾到就停）、冰壺 1 次、禮物盒 3 次，只送一次' + [p1, p2, p3, p4, p5].map(x => +!!x).join(''));
           }
           if (window.PuppyParkNum) {   // v3.183.0：體驗版「音樂時間」（只檢查資料；玩法在 park.html）
             const M = window.PuppyParkNum({ S: () => ({}), app: null, pick: a => a[0], shuf: a => a }).T, be = [], BAR = { elise: 1.5, elise2: 1.5, bday: 3, surp: 2 };

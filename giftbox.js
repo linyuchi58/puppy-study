@@ -73,12 +73,12 @@
   // 老師加送、還沒抽的次數
   function extra() { if (!H) return 0; const L = data(); return Math.max(0, L.tgot - L.tused); }
   function extraToday() { return !!H && data().tday === todayStr(); }
-  function addExtra() {
+  function addExtra(delay) {
     if (!H) return false;
     const L = data();
     L.tgot = Math.max(L.tgot, L.tused) + 1; L.tday = todayStr();
     H.save();
-    soon(1500);
+    soon(delay || 1500);
     return true;
   }
   const waiting = () => due() || extra() > 0;
@@ -164,7 +164,7 @@
     let out;
     if (kind === 'star') {
       const n = Math.min(STAR_MAX, val);
-      H.addStars(n, fromTeacher ? `🎁 老師加送的禮物盒：+${n}⭐` : L.n >= 2 ? `🎁 連續來 ${L.n} 天的禮物盒：+${n}⭐` : `🎁 見面禮物盒：+${n}⭐`);
+      H.addStars(n, fromTeacher ? `🎁 加送的禮物盒：+${n}⭐` : L.n >= 2 ? `🎁 連續來 ${L.n} 天的禮物盒：+${n}⭐` : `🎁 見面禮物盒：+${n}⭐`);
       out = { icon, text: `${n} 顆星星！`, code };
     } else if (kind === 'item') {
       L.inv[code] = (+L.inv[code] || 0) + val;
@@ -213,8 +213,8 @@
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = `<div class="gb-panel">
-      ${teacherBox ? `<div class="gb-title">🎁 老師加送的禮物盒！</div>
-      <div class="gb-sub">你表現得很棒，老師多送你一次！打開禮物盒，轉轉看會抽到什麼～</div>` : L.n >= 2 ? `<div class="gb-title">🎁 連續來 <b>${L.n}</b> 天的禮物盒！</div>
+      ${teacherBox ? `<div class="gb-title">🎁 加送的禮物盒！</div>
+      <div class="gb-sub">你表現得很棒，多送你一次${extra() > 1 ? `（還有 ${extra()} 次）` : ''}！打開禮物盒，轉轉看會抽到什麼～</div>` : L.n >= 2 ? `<div class="gb-title">🎁 連續來 <b>${L.n}</b> 天的禮物盒！</div>
       <div class="gb-sub">謝謝你每天都來找${esc(H.petName())}！打開禮物盒，轉轉看會抽到什麼～</div>` : `<div class="gb-title">🎁 新功能見面禮！</div>
       <div class="gb-sub">${esc(H.petName())}準備了禮物盒送你！以後只要連續每天都來，從第 2 天起每天都有一次～</div>`}
       <button class="gb-box" id="gbBox" aria-label="打開禮物盒"><span class="gb-lid">🎀</span><span class="gb-body">🎁</span><span class="gb-tap">點我打開！</span></button>
