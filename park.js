@@ -10,7 +10,7 @@
   const KEY = 'puppy_park_v1', $ = s => document.querySelector(s), app = $('#app');
   const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   // ── 紀錄（只存在這台裝置）──
-  const BASE = () => ({ kr: { g: 'zh', n: {}, ok: {}, box: [], day: '', dish: 0, hid: 0 }, set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, ...Object.fromEntries('mimic move word face want hop clock sort day sign need phone shade blend size pat syl hear ten sch'.split(' ').map(k => [k, { lv: 1, up: 0, down: 0 }])), ew: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, emv: { lv: 1, up: 0, down: 0 }, ph: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, tab: { i: 0 }, th: { s: -1, l: -1, a: -1, k: 0 }, log: {}, stk: [], pics: [] });
+  const BASE = () => ({ num: {}, kr: { g: 'zh', n: {}, ok: {}, box: [], day: '', dish: 0, hid: 0 }, set: { voice: true, sfx: true, calm: false, mic: false }, find: { lv: 1, up: 0, down: 0, next: 4, act: [0, 1, 2, 3], ok: {} }, trace: { lv: 1, up: 0, down: 0, i: 0 }, keys: { lv: 1, up: 0, down: 0, next: 3, act: ['F', 'J', 'D'], ok: {} }, bpm: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, shop: { lv: 1, up: 0, down: 0 }, seq: { lv: 1, up: 0, down: 0 }, cnt: { lv: 1, up: 0, down: 0 }, beat: { lv: 1, up: 0, down: 0 }, ...Object.fromEntries('mimic move word face want hop clock sort day sign need phone shade blend size pat syl hear ten sch'.split(' ').map(k => [k, { lv: 1, up: 0, down: 0 }])), ew: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, emv: { lv: 1, up: 0, down: 0 }, ph: { lv: 1, up: 0, down: 0, next: 3, act: [0, 1, 2], ok: {} }, tab: { i: 0 }, th: { s: -1, l: -1, a: -1, k: 0 }, log: {}, stk: [], pics: [] });
   let S = BASE();
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') for (const k in S) if (o[k] && Array.isArray(o[k]) === Array.isArray(S[k])) S[k] = Array.isArray(S[k]) ? o[k] : Object.assign(S[k], o[k]); } catch (e) { /* 忽略 */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { S.pics = S.pics.slice(-3); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) { /* 忽略 */ } } }
@@ -139,11 +139,14 @@
   const MORE = window.PuppyParkMore ? window.PuppyParkMore(HOOK) : { games: [], run: {}, levels: [] }, LIFE = window.PuppyParkLife ? window.PuppyParkLife(HOOK) : { games: [], run: {}, levels: [], names: {} };
   // v3.161.0：最基礎的四種（park_basic.js）
   if (LIFE.kit && window.PuppyParkBasic) { const B = window.PuppyParkBasic(HOOK, LIFE.kit); LIFE.basic = B; Object.assign(LIFE.run, B.run); Object.assign(LIFE.names, B.names); LIFE.games.push(...B.games); LIFE.levels.push(...B.levels); }
+  // v3.183.0：音樂時間（park_num.js）
+  const NUM = window.PuppyParkNum ? window.PuppyParkNum(HOOK) : { run: {}, games: [], names: {} };
   const KR = window.PuppyParkKr ? window.PuppyParkKr(HOOK) : null;
+  Object.assign(LIFE.run, NUM.run); Object.assign(LIFE.names, NUM.names); LIFE.games.push(...NUM.games);
   Object.assign(MORE.run, LIFE.run); MORE.levels.push(...LIFE.levels);
   GAMES.push(...MORE.games, ...LIFE.games);
   // 首頁分四類，一次只看幾張大卡片
-  const TABS = [['🎈', '玩一玩', 'bubble draw blend trace shade beat mimic move'], ['💬', '說話認字', 'find hear word syl bpm zy face want'], ['🔤', '英語', 'ew emv ph keys'], ['🔢', '數一數', 'size cnt ten pat hop shop clock'], ['🏠', '過生活', 'seq day sch sort sign need phone']];
+  const TABS = [['🎈', '玩一玩', 'bubble draw blend trace shade beat mimic move'], ['💬', '說話認字', 'find hear word syl bpm zy face want'], ['🔤', '英語', 'ew emv ph keys'], ['🔢', '數一數', 'size cnt ten pat hop shop clock'], ['🎼', '音樂時間', 'piano song echo clk2 dur stopw till'], ['🏠', '過生活', 'seq day sch sort sign need phone']];
   const play = g => (Object.assign({ bubble, draw, trace, find, keys, zy }, MORE.run))[g]();
 
   // ── 完成一輪：自己選一張貼紙 ──
@@ -531,7 +534,7 @@
     $('#aLess').addEventListener('click', lv(-1)); $('#aMore').addEventListener('click', lv(1));
     let sure = false; $('#aNew').addEventListener('click', e => { if (!sure) { sure = true; e.target.textContent = '貼紙、圖和紀錄都會清掉，再按一次確定'; return; } const set = S.set; S = BASE(); S.set = set; save(); try { localStorage.removeItem('puppy_park_zy'); } catch (e2) { /* 忽略 */ } adult(); });
   }
-  if (/[?&]apptest=1/.test(location.search)) window.PARK = { get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, mix, PAL, SETS, rel, setTh, theme, MORE, LIFE, KR, TABS, GAMES, get zyInst() { return zyInst; } };
+  if (/[?&]apptest=1/.test(location.search)) window.PARK = { NUM, get S() { return S; }, set S(v) { S = v; }, BASE, home, play, start, reward, wall, egg, peek, find, trace, draw, gate, adult, said, SH, W, FL, step, save, cur: () => cur, STK, dense, keys, KL, ABC, ORD, zy, mix, PAL, SETS, rel, setTh, theme, MORE, LIFE, KR, TABS, GAMES, get zyInst() { return zyInst; } };
   // v3.164.0：有新版時（update.js）：只在開始畫面和首頁提醒，停一下沒動就自己換；玩到一半不打擾
   if (window.PuppyUpdate) window.PuppyUpdate.host({ exam: () => cur !== 'start' && cur !== 'home', busy: () => false, auto: idle => idle > 30000, text: '按橘色的按鈕，就有新的可以玩！' });
   start();

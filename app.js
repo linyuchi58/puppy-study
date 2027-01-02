@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.182.0';
-  const APP_BUILD = '20270102-13';
+  const APP_VERSION = 'v3.183.0';
+  const APP_BUILD = '20270102-14';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -7104,6 +7104,12 @@
               ['a', 'b'].forEach(v => { for (let k = 0; k < 5; k++) { const q = R.quiz(l, v); if (q.length !== 10) be.push(l.id + '題數' + q.length); q.forEach(z => { if ((z.t === 'pick' && (z.opts.filter(o => o.ok).length !== 1 || z.opts.length < 3 || new Set(z.opts.map(o => o.h)).size !== z.opts.length)) || (z.t === 'order' && (z.ans.some(a => a.some(w => !z.tiles.includes(w))) || (id === 'th' && z.tiles.some(w => !z.lab[w]))))) be.push(l.id + ':' + z.sid); }); } }); }); });
             goTab('lang'); document.querySelector('#tab-english [data-room="th"]').click(); const hall = document.querySelectorAll('#tab-english [data-l]').length === 9;
             ok(hall && !be.length, '外語教室：日、韓、越、泰每關 10 題都只有一個正確答案；泰語字卡都有諧音' + (be.length ? '（' + [...new Set(be)].slice(0, 6).join('、') + '）' : ''));
+          }
+          if (window.PuppyParkNum) {   // v3.183.0：體驗版「音樂時間」（只檢查資料；玩法在 park.html）
+            const M = window.PuppyParkNum({ S: () => ({}), app: null, pick: a => a[0], shuf: a => a }).T, be = [], BAR = { elise: 1.5, elise2: 1.5, bday: 3, surp: 2 };
+            M.SONGS.forEach(s => { try { const L = M.parse(s[4]), F = L.flat().filter(x => x.d), lo = Math.min(...F.map(x => x.m)) >= 60 ? 60 : 55, K = M.W12(lo); if (F.some(x => x.m < lo || x.m > K[11])) be.push(s[2] + '超出琴鍵'); L.slice(1, -1).forEach((b, i) => { if (Math.abs(b.reduce((a, x) => a + x.b, 0) - (BAR[s[0]] || 4)) > 1e-6) be.push(s[2] + '第' + (i + 2) + '小節'); }); } catch (e) { be.push(s[2] + e.message); } });
+            const Q = window.PuppyParkNum({ S: () => ({}), app: null, pick: a => a[Math.floor(Math.random() * a.length)], shuf: a => a.slice() }).T; for (let lv = 0; lv < 7; lv++) for (let k = 0; k < 200; k++) { const q = Q.ask(lv), h = Q.hops(q.a, q.b); if (q.b - q.a !== q.k || q.k <= 0 || q.b >= 1440 || new Set(q.ops).size !== 3 || !q.ops.includes(q.k) || q.ops.some(x => x <= 0) || h.reduce((a, x) => a + x[1] - x[0], 0) !== q.k || h[0][0] !== q.a || h[h.length - 1][1] !== q.b || (lv < 4 && lv > 0 && Math.floor(q.a / 60) !== Math.floor((q.b - 1) / 60))) be.push('時間題 ' + lv + ':' + q.a + '+' + q.k); }
+            ok(!be.length && M.SONGS.length === 12, '音樂時間：12 首簡譜每小節拍數都對、都在琴鍵上；時間題都算得對' + (be.length ? '（' + [...new Set(be)].slice(0, 5).join('、') + '）' : ''));
           }
           if (window.PuppyParkKr) {   // v3.178.0：體驗版的韓語樂園（只檢查資料；玩法在 park.html）
             const KR = window.PuppyParkKr({}), Z = KR.T, bk2 = [], has = (L, w) => L.some(x => x[1] === w);
