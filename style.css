@@ -1444,6 +1444,7 @@ body.pet-away .pet-actions, body.pet-away .pet-playground-box { filter: grayscal
 /* ── v3.23.0 🌟 今天分頁、錯題複習本 ── */
 .nav-tab { position: relative; }
 .nav-tab[data-tab="today"] { --c: #e0a400; --cl: #fff6d6; }
+.nav-tab[data-tab="art"] { --c: #d6568c; --cl: #ffe9f2; }
 .nav-badge { position: absolute; top: 2px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #e53935; color: #fff; font-size: 0.75rem; font-weight: 900; line-height: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .nav-badge[hidden] { display: none; }
 /* 8 個分頁：中等寬度也改成上下排（圖示在上、字在下），才擠得下 */
@@ -2210,6 +2211,8 @@ body.nav-top { padding-bottom: 20px; }
 .nav-top .stats-pills { flex: 0 1 auto; justify-content: flex-end; gap: 3px 4px; }
 .nav-top .stat-badge { padding: 2px 8px; font-size: .8rem; white-space: nowrap; }
 .nav-top .pet-stage { max-height: calc(100vh - 92px - 24px); }
+/* v3.174.0：11 個主按鈕，iPad 9.7 吋橫放時字分兩行 */
+@media (max-width: 1120px) { .nav-top .nav-lbl { white-space: normal; max-width: 2.3em; line-height: 1.1; text-align: center; font-size: .78rem; } }
 @media (max-width: 1500px) { .nav-top .stats-pills { max-width: 158px; } }
 @media (min-width: 1501px) { .nav-top .nav-lbl { font-size: .95rem; } .nav-top .stat-badge { font-size: .92rem; } }
 /* v3.106.0 年級選單下面的「回阿集電腦教室」 */

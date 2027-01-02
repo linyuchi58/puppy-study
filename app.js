@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.173.0';
-  const APP_BUILD = '20270102-2';
+  const APP_VERSION = 'v3.176.0';
+  const APP_BUILD = '20270102-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1078,7 +1078,7 @@
 
   // v3.157.0：這次的獎勵是不是「學習」（打卡、心情、益智遊戲、對戰、遊樂場、老師發的都不算）→ 今天的連續學習轉盤才會掉下來
   function isLearn(subj, path) {
-    if (['english', 'math', 'typing', 'computer'].includes(subj)) return true;
+    if (['english', 'math', 'typing', 'computer', 'music'].includes(subj)) return true;
     return subj === 'puzzle' && /^(國語教室|數學教室|電腦教室|互動實驗室|實驗室)／/.test(String(path || ''));
   }
   // v3.157.0：心算、打字滿 3 顆星的課再認真做好，合計每天最多 REDO_CAP 顆（次數記在 mathc.days、typing.days 的 rs）
@@ -2466,6 +2466,15 @@
     return { stars: (state.stars || 0) - s0, xp: (state.xp_total || 0) - x0, claw, note, min };
   }
 
+  // v3.176.0：🎓 樂理小教室過關：新關卡有星星、經驗值、益智時間；重玩一天前幾次有 1 顆星（和外語教室一樣的規則）
+  function theoryFinish(r) {
+    const td = todayStr(), s0 = state.stars || 0, x0 = state.xp_total || 0; let note = '', stars, xp; if (!state.history[td]) state.history[td] = {};
+    const h = state.history[td], min = ptEarn(r.key, r.name, r.gr);
+    if (r.isNew) { stars = 2 + (r.perfect ? 1 : 0); xp = 10 + (r.perfect ? 5 : 0); } else { const n = h.th_replay || 0; h.th_replay = n + 1; stars = n < ENG_REPLAY_STARS ? 1 : 0; xp = 5 + (r.perfect ? 2 : 0); if (!stars) note = '今天重玩舊關卡的星星已經拿滿，挑戰新關卡才有星星。'; }
+    award(xp, stars, 'music', `樂理小教室：${r.name}${r.perfect ? '（全對！）' : ''}`, `綜合教室／樂理小教室／${r.name}`);
+    return { stars: (state.stars || 0) - s0, xp: (state.xp_total || 0) - x0, note, min };
+  }
+
   // v3.65.0：做完一定看得到結果（以前只有狗狗的泡泡會說，英語頁看不到）
   function engResult(qz, pass, stars, xp, claw, note) {
     const total = qz.correct + qz.wrong, pct = Math.floor(qz.correct * 100 / Math.max(1, total)), need = Math.ceil(total * ENG_PASS / 10);
@@ -3847,9 +3856,10 @@
     if (window.PuppyMath && window.PuppyMath.hideSym && activeTab === 'math' && tab !== 'math') window.PuppyMath.hideSym();   // v3.45.0：數學教室裡的對稱魔法工坊
     if (window.PuppyMandarin && activeTab === 'mandarin' && tab !== 'mandarin') window.PuppyMandarin.hide();   // v3.95.0：📚 國語教室
     if (window.PuppyLang && activeTab === 'english' && tab !== 'english') window.PuppyLang.hide();   // v3.171.0：🌍 外語教室
+    if (window.PuppyArt && activeTab === 'art' && tab !== 'art') window.PuppyArt.hide();   // v3.174.0：🎪 綜合教室
     activeTab = tab;
     foldPet(false);
-    ['today', 'english', 'checkin', 'typing', 'math', 'mandarin', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
+    ['today', 'english', 'checkin', 'typing', 'math', 'mandarin', 'art', 'puzzle', 'lab', 'computer', 'dex', 'transfer'].forEach(t => {
       const pane = document.getElementById('tab-' + t);
       if (pane) pane.style.display = t === tab ? 'block' : 'none';
     });
@@ -3868,6 +3878,7 @@
     if (tab === 'typing' && window.PuppyTyping) window.PuppyTyping.show();
     if (tab === 'math' && window.PuppyMath) window.PuppyMath.show();
     if (tab === 'mandarin' && window.PuppyMandarin) window.PuppyMandarin.show();
+    if (tab === 'art' && window.PuppyArt) window.PuppyArt.show();
     if (tab === 'puzzle' && window.PuppyPuzzle) window.PuppyPuzzle.show();
     if (tab === 'lab' && window.PuppyLab) window.PuppyLab.show();
     if (tab === 'computer' && window.PuppyPaint && window.PuppyPaint.show) window.PuppyPaint.show();
@@ -3882,6 +3893,7 @@
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.dataset.tab === 'english' && activeTab === 'english' && window.PuppyLang && !currentQuiz && !window.PuppyLang.isPlaying()) window.PuppyLang.setView('home');   // v3.171.0：再按一次回大廳
+        if (btn.dataset.tab === 'art' && activeTab === 'art' && window.PuppyArt) { window.PuppyArt.home(); return; }   // v3.174.0：再按一次回大廳
         switchTab(btn.dataset.tab);
       });
     });
@@ -4223,6 +4235,14 @@
       words: () => renderWords(document.getElementById('tab-english')),
       wordsText: () => { const n = (state.totals || {}).eng_lessons || 0; return n ? `🏆 過關 ${n} 關` : '從這裡開始吧！'; },
       finish: r => langFinish(r)
+    });
+  }
+  // v3.174.0：🎪 綜合教室（artroom.js）：音樂創作
+  if (window.PuppyArt) {
+    window.PuppyArt.mount(document.getElementById('tab-art'), {
+      getState: () => state, save: () => saveState(), active: () => activeTab === 'art', say: msg => petSay(msg, 'normal'),
+      who: () => { const m = window.PuppyCloud && window.PuppyCloud.meta(); return m ? String(m.sync || m.email || m.acct) : ''; },
+      finish: r => theoryFinish(r)
     });
   }
   // v3.43.0：📖 汪汪冒險故事（卡片在「🌟 今天」分頁）
@@ -7038,6 +7058,34 @@
         } catch (e) { ok(false, '外語教室檢查出錯：' + e.message); }
         const o = JSON.parse(bk); o.tstamp = state.tstamp; o.tstamp2 = state.tstamp2; Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, o); currentQuiz = q0; G.setView('words'); closeModal(); switchTab(t0);
       }
+        if (window.PuppyArt && window.PuppyArtRooms.music) {   // v3.174.0：🎪 綜合教室、音樂創作
+          const A = window.PuppyArt, R = window.PuppyArtRooms.music, M = window.PuppyMusic, T = R._t, kM = JSON.stringify(state.music || null), t0 = activeTab;
+          try {
+            delete state.music; switchTab('art'); A.home(); const c1 = document.querySelectorAll('#tab-art [data-art]').length === A.CARDS.length && !!document.querySelector('.nav-tab[data-tab="art"]');
+            document.querySelector('#tab-art [data-art="music"]').click(); const c2 = !!document.querySelector('#tab-art .mu-paper svg');
+            const bad = window.PuppySongs.L.filter(s => { const S = T.fromSong(s), cap = M.capOf(s.ts), n = s.x.split('//')[0].split('|').length; return S.parts.some((p, i) => p.some((b, j) => b.length !== s.x.split('//')[i].split('|')[j].replace(/^<[^>]*>/, '').trim().split(/\s+/).length || (j && j < n - 1 && Math.abs(M.sum(b, cap) - cap) > 1e-6))); }).map(s => s.n);
+            ok(c1 && c2 && !bad.length && window.PuppySongs.L.length >= 50, '綜合教室：大廳、音樂創作打得開，範例歌曲每一小節的拍數都對' + (bad.length ? '（' + bad.join('、') + '）' : ''));
+            T.set(M.blank(8)); T.tool({ g: 'note', v: 'q' }); [-2, 2, 4, 7].forEach((p, i) => T.put(0, 0, i, p)); const x1 = M.text(T.S()).split('|')[0], full = T.put(0, 0, 0, 0) === false; T.tool({ g: 'acc', v: '^' }); T.mark({ pt: 0, bar: 0, i: 1 }); const x2 = M.text(T.S()).split('|')[0]; T.undo(); const x3 = M.text(T.S()).split('|')[0];
+            const J = JSON.parse(JSON.stringify(M.toSprite(T.fromSong(window.PuppySongs.L.find(s => s.id === 'elise'))).data)); delete J.puppy_study; const mid = S => M.timeline(S).ev.filter(e => e.midi).map(e => e.midi).join(), same = mid(M.fromSprite(J)) === mid(T.fromSong(window.PuppySongs.L.find(s => s.id === 'elise')));
+            ok(x1 === "c g b e'" && full && x2 === "c ^g b e'" && x3 === x1 && same, '音樂創作：放音符、滿拍擋住、升記號、上一步；電腦版汪汪小精靈的編曲檔打開後每個音都一樣');
+            T.save(); const id = T.mine()[0], mg = window.PuppyMerge.merge({ music: { songs: { a: { u: 5, x: 1 }, b: { u: 1, d: '舊' } } } }, { music: { songs: { a: { u: 3, d: 'z' }, b: { u: 2, d: '新' } } } }).music.songs;
+            ok(!!id && M.unpack(state.music.songs[id].d).parts[0][0].length === 4 && mg.a.x === 1 && mg.b.d === '新' && M.order(M.fix({ x: '<rs>c1|<e1,re>d1|<e2>e1' })).join() === '0,1,0,2', '音樂創作：作品跟著學生存，雲端合併用比較晚的那一份；反覆記號會照順序走');
+            ['perc', 'str'].forEach(id => {   // v3.175.0：🎭 打擊樂教室、弦樂教室
+              const Z = window.PuppyArtRooms[id], Q = Z._t; A.home(); document.querySelector('#tab-art [data-art="' + id + '"]').click(); const n0 = Q.stage().length, bad2 = [];
+              window.PuppySongs.L.filter((s, i) => s.g !== 'ex' && i % 6 === 0).forEach(s => { const S = T.fromSong(s), TL = M.timeline(S), H = window.PuppyBand.harmony(S, TL); Q.cfg.list.forEach(I => (I.roles || [I.role]).forEach(r => { const e = window.PuppyBand.score(I, r, { S, TL, H, spb: 60 / S.bpm }); if (e.some(z => z.t < -0.01 || z.t > TL.total || (I.lo ? z.midi < I.lo - 1 || z.midi > I.hi + 11 : z.v >= (I.nv || 1))) || (!e.length && r !== 'col')) bad2.push(s.n + I.n + r); })); });
+              const info = Q.cfg.list.every(I => I.info.length === 3 && I.info.every(x => x.length > 6) && window.PuppyBand.LABS[I.lab] && Q.cfg.fams.some(f => f[0] === I.fam)), pre = Q.cfg.presets.every(p => p.a.every(a => Q.IN[a[0]] && (!a[3] || (Q.IN[a[0]].roles || []).includes(a[3]))));
+              Q.preset({ a: [] }); const s1 = Q.add(Q.cfg.list[0].id, 0.3, 0.4); Q.keep(); const sv = JSON.parse(state.music.st[id].d);
+              ok(n0 >= 4 && !bad2.length && info && pre && !!s1 && sv[4].length === 1 && sv[4][0][1] === 30 && document.querySelectorAll('#tab-art .sg-k').length > 4, (id === 'perc' ? '打擊樂教室' : '弦樂教室') + '：' + Q.cfg.list.length + ' 種樂器都有介紹和小實驗，每首歌每種角色都排得出譜，舞台會記住' + (bad2.length ? '（' + bad2.slice(0, 3).join('、') + '）' : ''));
+            });
+            {   // v3.176.0：🎓 樂理小教室
+              const H = window.PuppyArtRooms.theory._t, badQ = [], td = todayStr(), bk = JSON.stringify(state); H.L.forEach(l => { for (let k = 0; k < 6; k++) { const a = l.q(); if (a.length !== 8) badQ.push(l.n + '題數'); a.forEach(q => { if (!q.q || !q.why || (q.t === 'pick' && (q.opts.filter(o => o.ok).length !== 1 || q.opts.length < 2 || new Set(q.opts.map(o => o.h)).size !== q.opts.length)) || (q.t === 'place' && !Number.isInteger(q.p)) || (q.t === 'order' && q.items.length < 3)) badQ.push(l.n + '：' + q.q); }); } });
+              A.home(); document.querySelector('#tab-art [data-art="theory"]').click(); const m1 = document.querySelectorAll('#tab-art [data-l]').length === H.L.length; state.history[td] = {}; H.start('staff'); H.run().right = 8; const s0 = state.stars || 0; H.finish(); const g1 = (state.stars || 0) - s0, th = state.music.th.staff;
+              const j1 = H.judge([0, 1, 2, 2.5], [0.12, 1.1, 2.15, 2.6]).ok, j2 = H.judge([0, 1, 2, 2.5], [0, 1.4, 2, 2.5]).ok, j3 = H.judge([0, 1], [0]).ok; const o = JSON.parse(bk); Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, o);
+              ok(m1 && !badQ.length && H.L.length >= 30 && th === 3 && g1 === 3 && j1 && !j2 && !j3, '樂理小教室：' + H.L.length + ' 課，每課 8 題都只有一個正確答案；過關給星星；拍節奏整體慢一點不算錯、拍不準才算錯' + (badQ.length ? '（' + [...new Set(badQ)].slice(0, 3).join('、') + '）' : ''));
+            }
+          } catch (e) { ok(false, '綜合教室檢查出錯：' + e.message); }
+          T.tool({ g: 'note', v: 'q' }); A.home(); const k = JSON.parse(kM); if (k) state.music = k; else delete state.music; switchTab(t0);
+        }
         if (window.PuppyVisit && window.PuppyVisit._t.fairPals) {   // v3.166.0：🎡 來去遊樂場
           const V = window.PuppyVisit, kF = JSON.stringify(state.fair || null), W0 = { pid: 'dog:威爾斯柯基' }, B0 = { pid: 'c3d:書帽小子.json' };
           delete state.fair; const a = V._t.fairPals(B0), b = V._t.fairPals(W0);
@@ -7285,7 +7333,7 @@
       }
       { // v3.105.0：主按鈕在最上方、縮小後不再自動全螢幕、學生頁面不用瀏覽器內建視窗
         const nv = document.querySelector('.bottom-nav'), up = document.body.classList.contains('nav-top');
-        ok(nv.querySelectorAll('.nav-tab').length === 10 && !!nv.closest('.topbar') === up && up === window.matchMedia('(min-width: 1000px) and (orientation: landscape)').matches, '主按鈕：電腦和平板橫放在最上方，其他在下方，10 個都在');
+        ok(nv.querySelectorAll('.nav-tab').length === 11 && !!nv.closest('.topbar') === up && up === window.matchMedia('(min-width: 1000px) and (orientation: landscape)').matches, '主按鈕：電腦和平板橫放在最上方，其他在下方，11 個都在');
         const f0 = PuppyShell.off; PuppyShell.off = true;
         ok(PuppyShell.auto() === false && PuppyShell.layer() === document.body, '學生自己縮小後，不再自動全螢幕');
         PuppyShell.off = f0;
