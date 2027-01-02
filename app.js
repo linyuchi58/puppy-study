@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.176.0';
-  const APP_BUILD = '20270102-5';
+  const APP_VERSION = 'v3.177.0';
+  const APP_BUILD = '20270102-6';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -7055,6 +7055,11 @@
           ok(!!b && state.eng.track === 'jh1' && /第 40 單元/.test((document.querySelector('#tab-english [data-u="39"]') || {}).textContent || '') && !vocabDB.tracks.jh1.slice(JH1_NEW * 10).some(id => K.has(id)) && TRACKS[1][2] === '國小進階' && TRACKS[2][2] === '國中單字', '學完國小入門：帶到「國小進階」第 40 單元，後面沒有入門學過的字');
           state.history[td] = {}; state.playtime = { days: {} }; const e0 = (state.totals.eng_lessons || 0), R = { room: 'zz', roomName: '測試教室', key: 'zz:1a', name: '第 1 關', gr: 5 }, a = langFinish({ ...R, perfect: true, isNew: true }), a2 = langFinish({ ...R, perfect: true, isNew: false }), a3 = langFinish({ ...R, key: 'zz:review', rv: true }), a4 = langFinish({ ...R, key: 'zz:review', rv: true });
           ok(a.stars === 3 && a.claw === 3 && a.min === 2 && a2.stars === 1 && a2.min === 0 && a3.stars === 1 && a3.min === 2 && a4.stars === 0 && (state.totals.eng_lessons || 0) === e0 && state.history[td].english === 4 && state.history[td].lang === 4, '外語教室過關：新關卡有星星、夾娃娃機、益智時間 2 分；同一關一天只加一次；不算單字闖關的關數');
+          if (G.ROOMS.es) {   // v3.177.0：英語句子教室七站 42 課
+            const E = G.ROOMS.es, X = E._t, be = []; E.lessons.forEach(l => { if (!X.M[l.id] || !X.KEY[l.id]) be.push(l.name + '沒有學一學'); else X.M[l.id].cols[0][1].forEach((_, i) => { const r = X.M[l.id].f(i, 0, 0, 'd'); if (r.length !== 4 || r.some(x => !x || /undefined/.test(x))) be.push(l.name + '第 ' + i + ' 個選項'); }); ['a', 'b'].forEach(v => { for (let k = 0; k < 4; k++) { const q = E.quiz(l, v); if (q.length !== 10) be.push(l.name + '題數'); q.forEach(z => { if ((z.t === 'pick' && (z.opts.filter(o => o.ok).length !== 1 || new Set(z.opts.map(o => o.h)).size !== z.opts.length)) || (z.t === 'order' && z.ans.some(a => a.some(w => !z.tiles.includes(w))))) be.push(z.sid); }); } }); });
+            goTab('lang'); document.querySelector('#tab-english [data-room="es"]').click(); const hallOk = document.querySelectorAll('#tab-english [data-l]').length === 42 && document.querySelectorAll('#tab-english [data-st]').length === 7;
+            ok(hallOk && !be.length && E.lessons.length === 42 && E.lessons.length * 2 === G.CARDS.find(c => c.id === 'es').n, '英語句子教室：七站 42 課，每課都有學一學、每關 10 題都只有一個正確答案' + (be.length ? '（' + [...new Set(be)].slice(0, 4).join('、') + '）' : ''));
+          }
         } catch (e) { ok(false, '外語教室檢查出錯：' + e.message); }
         const o = JSON.parse(bk); o.tstamp = state.tstamp; o.tstamp2 = state.tstamp2; Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, o); currentQuiz = q0; G.setView('words'); closeModal(); switchTab(t0);
       }

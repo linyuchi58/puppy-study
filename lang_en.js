@@ -1,5 +1,5 @@
 // 《汪汪小精靈 學習小伙伴》🌍 外語教室：✏️ 英語句子教室（v3.171.0，老師 2027-01-01）
-// 句型、文法、時態合在一起學：13 課，每課「學一學」（換一個字，句子和圖跟著變）＋兩關。引擎在 lang.js。
+// 句型、文法、時態合在一起學：這裡是第一～三站 13 課，第四～七站（s14～s42）在 lang_en2.js，要先載入。每課「學一學」（換一個字，句子和圖跟著變）＋兩關。引擎在 lang.js。
 // 課文寫法，一行一句：英文|中文|圖|為什麼|時間（y 昨天、d 每天、n 現在、f 明天，只有時態的課有）
 //   {對的|錯的|錯的}＝考這個地方；底線＝連在一起的一張字卡；~＝時間、地點的字卡，放句首也算對。
 // swap 一行一題：原來的句子|要怎麼變|對的|錯的|錯的|為什麼（中文可以寫在對的句子後面，用 = 隔開）
@@ -265,6 +265,7 @@ They will play tomorrow.|tomorrow 換成 every day|They play every day.=他們�
 We watch TV every night.|every night 換成 last night|We watched TV last night.=我們昨天晚上看電視。|We watch TV last night.|We are watching TV last night.` }
   ];
 
+  const E2 = window.PuppyEs2 || { L: [], stages: [] }; L.push(...E2.L);   // v3.177.0：第四～七站（國小生活對話～國中一年級）
   // ── 一行課文 → 一句 ──
   const words = t => t.split(' ').filter(Boolean).map(w => w.replace(/_/g, ' '));
   L.forEach(l => {
@@ -276,16 +277,17 @@ We watch TV every night.|every night 換成 last night|We watched TV last night.
     });
     l.W = l.swap.trim().split('\n').map((r, i) => { const [base, how, ok, n1, n2, why] = r.split('|'), [en, zh] = ok.split('='); return { sid: l.id + '.w' + i, base, how, en, zh, no: [n1, n2], why: why || l.why, l }; });
   });
-  const KEEP = /^(I|I'm|Tom|Amy|Tom and Amy|English|TV|Mom|last Sunday|next Sunday)$/, low = w => (KEEP.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1));
+  const KEEP = /^(I|Tom|Amy|Ken|Mom|English|TV|MRT|Taiwan|Taipei|Japan|Christmas|(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day|January|March|May|June|July|September|December)\b/, low = w => (KEEP.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1));
 
   // ── 一句 → 題目 ──
   const mkFill = s => ({ t: 'pick', sid: s.sid, pic: s.pic, zh: s.zh, say: s.en, why: s.why, col: 1, q: `<span class="k">${esc(s.zh)}</span><span class="s notranslate" translate="no">${esc(s.a.join(' '))} <span class="lg-gap">？</span> ${esc(s.b.join(' '))}${s.end}</span>`, opts: s.ops.map((o, i) => ({ h: esc(o), ok: !i })) });
   const mkHear = (s, pool) => ({ t: 'pick', sid: s.sid, hear: s.en, zh: s.zh, say: s.en, why: s.why, q: '是哪一個意思？', opts: [{ h: esc(s.zh), ok: true }].concat(shuffle(pool.filter(x => x.zh !== s.zh)).slice(0, 2).map(x => ({ h: esc(x.zh) }))) });
   function mkOrder(s, hard) {
     const A = [s.toks]; if (s.mv) A.push([s.mv].concat(s.toks.slice(0, -1)));
+    const adv = s.end === '.' ? s.toks.findIndex(w => /^(sometimes|usually|often)$/.test(w)) : -1; if (adv > 0) A.slice().forEach(t => { const k = t.indexOf(s.toks[adv]); A.push([t[k]].concat(t.slice(0, k), t.slice(k + 1))); });   // Sometimes I… 放句首也對
     let tiles = s.toks.slice(), ans = A.map(a => a.slice());
     if (hard) { const ex = words(s.ops.slice(1).join(' ')).find(w => !tiles.some(t => t.toLowerCase() === w.toLowerCase())); tiles = tiles.map(low); ans = ans.map(a => a.map(low)); if (ex) tiles.push(low(ex)); }
-    else if (ans[1]) ans[1] = ans[1].slice();
+    
     return { t: 'order', sid: s.sid, pic: s.pic, zh: s.zh, say: s.en, why: s.why, tiles, ans, end: s.end, use: [], ask: hard ? '把字卡排成句子（有的字卡用不到喔）' : '把字卡排成句子' };
   }
   function mkSpot(s) { const no = s.ops[1], t = s.a.concat(words(no), s.b), n = s.a.length, k = words(no).length; return { t: 'spot', sid: s.sid, pic: s.pic, zh: s.zh, toks: t, bad: Array.from({ length: k }, (_, i) => n + i), end: s.end, say: s.en, fix: s.en, why: s.why }; }
@@ -344,6 +346,10 @@ We watch TV every night.|every night 換成 last night|We watched TV last night.
     s12: [[FUT, GO, "不會：won't。"], ['I will went.', 'I will go.', 'will 後面用原形。']],
     s13: [['先找時間的字，再決定動詞怎麼變。', 'yesterday → 過去式；every day → 原形或加 s。', 'now → am／is／are ＋ ing；tomorrow → will ＋ 原形。'], ['I play soccer yesterday.', 'I played soccer yesterday.', '看到 yesterday，動詞要換成過去式。']]
   };
+  E2.L.forEach(l => {
+    KEY[l.id] = l.key; if (typeof l.learn !== 'string') { M[l.id] = l.learn; return; }
+    const R = l.learn.trim().split('\n').map(r => r.split('|')); M[l.id] = { cols: [[l.col, R.map(r => r[0])]], f: a => [R[a][1].replace(/\*([^*]+)\*/g, '<i>$1</i>'), R[a][2], R[a][3], R[a][4]] };
+  });
   function learn(l, el) {
     const m = M[l.id], k = KEY[l.id], sel = m.cols.map(() => 0); let t = 'd';
     el.innerHTML = `<div class="lg-m"><b style="color:var(--rc)">🎛️ 換一換，句子就變了！按按看</b>${m.cols.map(([n, a], c) => `<div class="lg-col"><b>${n}</b>${a.map((x, j) => `<button type="button" class="lg-c" data-c="${c}|${j}">${x}</button>`).join('')}</div>`).join('')}
@@ -357,5 +363,5 @@ We watch TV every night.|every night 換成 last night|We watched TV last night.
     };
     T.on(el, '[data-c]', b => { const [c, j] = b.dataset.c.split('|').map(Number); sel[c] = j; draw(true); }); T.on(el, '[data-tm]', b => { t = b.dataset.tm; draw(true); }); T.on(el, '[data-hear]', () => T.say(txt)); draw();
   }
-  window.PuppyLangRooms.es = { id: 'es', ico: '✏️', name: '英語句子教室', color: '#1c6fb8', lang: 'en-US', voiceName: '英語', stages: ['🌱 第一站：說出一句話', '🌿 第二站：會問、會答、會說不', '🕰️ 第三站：時光機（昨天、現在、明天）'], lessons: L, learn, quiz, review, _t: { M, KEY, mkOrder, mkFill, mkSpot, mkTime, mkSwap, mkHear } };
+  window.PuppyLangRooms.es = { id: 'es', ico: '✏️', name: '英語句子教室', color: '#1c6fb8', lang: 'en-US', voiceName: '英語', stages: ['🌱 第一站：說出一句話', '🌿 第二站：會問、會答、會說不', '🕰️ 第三站：時光機（昨天、現在、明天）', ...E2.stages], lessons: L, learn, quiz, review, _t: { M, KEY, mkOrder, mkFill, mkSpot, mkTime, mkSwap, mkHear } };
 })();
