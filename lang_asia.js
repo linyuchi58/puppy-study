@@ -1,8 +1,8 @@
-// 《汪汪小精靈 學習小伙伴》🌍 外語教室：日語教室、韓語教室、越南語教室（v3.172.0，老師 2027-01-01）
-// 三間教室共用這一個檔的出題方法，畫面引擎在 lang.js。課有三種：
+// 《汪汪小精靈 學習小伙伴》🌍 外語教室：日語教室、韓語教室、越南語教室（v3.172.0，老師 2027-01-01）、泰語教室（v3.181.0）
+// 四間教室共用這一個檔的出題方法，畫面引擎在 lang.js。課有三種：
 //   kana／jamo＝認字母（學一學可以描寫）、syl＝韓文拼字、item＝生活用語（單字、句子）、shop＝小魔王：汪汪商店（情境對話＋聽價錢）
 // 生活用語一行一個：原文|唸法|中文|圖|諧音或小提醒。原文裡的 / 只用來切字卡，畫面上不會出現。
-// 諧音只是幫忙記，不是標準發音；真正的聲音用裝置的語音。內容由 Claude 編寫，請懂日、韓、越語的老師看過再大量使用。
+// 諧音只是幫忙記，不是標準發音；真正的聲音用裝置的語音。內容由 Claude 編寫，請懂日、韓、越、泰語的老師看過再大量使用。
 (function () {
   'use strict';
   const { T, ROOMS } = window.PuppyLang, { esc, shuffle } = T;
@@ -543,20 +543,149 @@ Cảm/ơn|感 恩|謝謝|🙏|`]
 50.000 đồng|năm mươi nghìn đồng|南 沒 銀 動
 100.000 đồng|một trăm nghìn đồng|莫 沾 銀 動`) };
 
+  // ════════ 🇹🇭 泰語（v3.181.0，老師 2027-01-02；比照越南語）════════
+  // 唸法欄＝中文諧音。泰文字沒有空格，所以畫面上字連在一起；/ 切字卡，諧音也要用空格切成一樣多段（字卡會附諧音，自動檢查會對）
+  const TH = {
+    tone: ['🎵', '五個聲調', `
+มา|媽|來|🏃|聲音平平的，像第一聲
+ไข่|凱（低低的）|蛋|🥚|從低的地方開始，一直低低的
+ข้าว|靠|飯、米飯|🍚|從高往下掉，像第四聲
+ม้า|媽（高高的）|馬|🐴|聲音高高的；意思也是「馬」，好記！
+หมา|麻（先低再高）|狗|🐶|先往下再往上。學會叫汪汪了！
+แมว|咩烏|貓|🐱|平平的，很像貓咪的叫聲`],
+    hi: ['🙏', '打招呼', `
+สวัสดี|薩瓦滴|你好|🙏|見面、說再見都可以用，雙手合十更有禮貌
+ครับ|卡ㄆ（短短的）|禮貌的句尾（男生說）|👦|男生說話，句子最後加這個就有禮貌
+ค่ะ|卡（短短的）|禮貌的句尾（女生說）|👧|女生說話，句子最後加這個；問問題時寫成 คะ
+ขอบคุณ|闊坤|謝謝|💐|
+ไม่/เป็น/ไร|麥 本 來|不客氣、沒關係|🤗|
+ขอ/โทษ|摳 透|對不起、不好意思|🙇|
+ลาก่อน|拉滾|再見（要分開比較久）|👋|平常說再見，說「薩瓦滴」就可以
+เจอ/กัน/ใหม่|遮 甘 買|下次見|🗓️|
+สบาย/ดี/ไหม|沙拜 滴 埋|你好嗎？|❓|句尾放 ไหม，就變成問句
+สบาย/ดี|沙拜 滴|我很好|💪|ดี 就是「好」
+ฝัน/ดี|凡 滴|晚安（祝你有好夢）|😴|ฝัน 是「夢」、ดี 是「好」`],
+    num: ['🔢', '數字', `
+หนึ่ง|能|1|1️⃣|泰國數字寫成 ๑
+สอง|鬆|2|2️⃣|泰國數字寫成 ๒
+สาม|三|3|3️⃣|聽起來就像中文的「三」！寫成 ๓
+สี่|西|4|4️⃣|和台語的「四」很像。寫成 ๔
+ห้า|哈|5|5️⃣|泰國數字寫成 ๕
+หก|霍|6|6️⃣|泰國數字寫成 ๖
+เจ็ด|傑|7|7️⃣|泰國數字寫成 ๗
+แปด|貝|8|8️⃣|泰國數字寫成 ๘
+เก้า|告|9|9️⃣|和台語的「九」很像。寫成 ๙
+สิบ|夕|10|🔟|泰國數字寫成 ๑๐
+หนึ่ง/ร้อย|能 羅伊|100|💯|ร้อย 就是「百」
+หนึ่ง/พัน|能 攀|1000|💵|พัน 就是「千」`],
+    fam: ['👨‍👩‍👧', '家人和稱呼', `
+แม่|咩|媽媽|👩|
+พ่อ|破|爸爸|👨|
+ปู่|補|爺爺|👴|爸爸的爸爸
+ย่า|亞|奶奶|👵|爸爸的媽媽
+ตา|搭|外公|🧓|媽媽的爸爸
+ยาย|押伊|外婆|👵|媽媽的媽媽
+พี่|披|哥哥、姊姊|🧑|哥哥姊姊都叫這個，也用來叫比自己大的人
+น้อง|農|弟弟、妹妹|🧒|也用來叫比自己小的人
+ป้า|罷|阿姨（年紀比爸媽大）|👩‍🦳|
+ลุง|隆|伯伯|🧔|
+เพื่อน|噴|朋友|🤝|
+ครู|枯嚕|老師|👩‍🏫|
+ครอบครัว|擴跨|家庭、家人|🏠|`],
+    buy: ['🛍️', '購物', `
+เท่าไหร่|套來|多少錢？|💵|
+นี่/คือ/อะไร|逆 科 阿來|這是什麼？|❓|อะไร 就是「什麼」
+ขอ/อันนี้|摳 安尼|請給我這個|👇|ขอ 是「請給我」、อันนี้ 是「這個」
+แพง/ไป|篇 拜|太貴了|💸|แพง 就是「貴」
+ถูก/มาก|吐 馬|好便宜|🏷️|ถูก 是「便宜」、มาก 是「很」
+ลด/ได้/ไหม|漏 帶 埋|可以算便宜一點嗎？|🙏|
+หนึ่ง/อัน|能 安|一個|☝️|
+สอง/อัน|鬆 安|兩個|✌️|
+เงิน|恩|錢|💰|也有「銀」的意思
+บาท|巴|泰銖（泰國的錢）|🪙|
+ตลาด|搭辣|市場|🏪|
+อยาก/ซื้อ|亞 思|我想買|🛒|ซื้อ 就是「買」`],
+    life: ['🏠', '生活常用語', `
+ใช่|菜|對、是|🙆|
+ไม่/ใช่|麥 菜|不是|🙅|前面加 ไม่，就變成「不」
+น้ำ|南|水|💧|
+ห้องน้ำ/อยู่/ที่ไหน|轟南 由 替乃|廁所在哪裡？|🚻|ห้องน้ำ 是廁所、ที่ไหน 是「哪裡」
+ไม่/เข้าใจ|麥 靠齋|我聽不懂|🤷|
+รอ/สักครู่|摟 薩庫|請等一下|✋|
+ช่วย/ด้วย|吹 對|救命！請幫幫我|🆘|很緊急的時候大聲喊
+อร่อย|阿羅伊|好吃|😋|
+หิว/ข้าว|修 靠|我肚子餓|🍚|一個字一個字翻是「餓、飯」
+ไป/กัน/เถอะ|拜 甘 特|我們走吧|🚶|ไป 就是「去」
+นักเรียน|那連|學生|🎒|
+ช้าง|昌|大象|🐘|大象是泰國的國家動物
+ไต้หวัน|帶完|台灣|🧋|
+ประเทศ/ไทย|巴帖 泰|泰國|🛕|ประเทศ 就是「國家」`],
+    food: ['🍲', '泰國餐廳：菜單', `
+ต้ม/ยำ/กุ้ง|董 央 共|泰式酸辣蝦湯|🍲|ต้ม 煮、ยำ 涼拌、กุ้ง 蝦子
+ผัด/ไทย|帕 泰|泰式炒河粉|🍜|ผัด 就是「炒」
+ส้ม/ตำ|送 當|涼拌青木瓜|🥗|有的很辣，先問問看
+ข้าว/ผัด|靠 帕|炒飯|🍛|ข้าว 飯、ผัด 炒
+ข้าว/มัน/ไก่|靠 慢 改|海南雞飯|🍗|ไก่ 就是「雞」
+ผัด/กะเพรา|帕 嘎拋|打拋（香草炒肉）|🌿|กะเพรา 是一種香草，「打拋」就是它的名字
+แกง/เขียว/หวาน|更 翹 完|綠咖哩|🥘|เขียว 綠色、หวาน 甜
+ข้าว/เหนียว/มะม่วง|靠 鳥 媽蒙|芒果糯米飯|🥭|มะม่วง 就是「芒果」
+ชา/เย็น|恰 顏|泰式冰奶茶|🧋|ชา 就是「茶」、เย็น 是「冰涼」
+น้ำ/มะพร้าว|南 媽拋|椰子水|🥥|น้ำ 就是「水」
+น้ำ/ปลา|南 不拉|魚露|🐟|ปลา 就是「魚」
+ผักชี|帕七|香菜|🥬|
+พริก|批克|辣椒|🌶️|怕辣要先看清楚`],
+    eat: ['🙋', '泰國餐廳：點餐', `
+พี่/ครับ|披 卡ㄆ|叫店員（男生說）|🙋‍♂️|พี่ 是「哥哥、姊姊」，叫店員很親切
+พี่/คะ|披 卡|叫店員（女生說）|🙋‍♀️|
+เชิญ/ค่ะ|稱 卡|請進、請坐|🚪|店員會對你說
+ขอ/สั่ง/อาหาร|摳 上 阿含|我要點餐|📝|อาหาร 就是「食物」
+ขอ/ข้าวผัด/หนึ่ง/จาน|摳 靠帕 能 站|請給我一盤炒飯|🍛|จาน 是「盤子」
+ขอ/ชาเย็น/หนึ่ง/แก้ว|摳 恰顏 能 給歐|請給我一杯泰式奶茶|🧋|แก้ว 是「杯子」
+ไม่/เผ็ด|麥 佩|不要辣|🚫|เผ็ด 就是「辣」
+เผ็ด/น้อย|佩 諾伊|小辣|🌶️|น้อย 是「少少的」
+ไม่/ใส่/ผักชี|麥 賽 帕七|不要放香菜|🌿|ใส่ 就是「放」
+กิน/ที่นี่|金 替尼|在這裡吃（內用）|🪑|กิน 就是「吃」
+ห่อ/กลับ/บ้าน|活 嘎 半|外帶|🥡|就是「包起來帶回家」
+อร่อย/มาก|阿羅伊 馬|好好吃！|😋|老闆聽到會很開心
+เช็ค/บิล|切 賓|結帳、買單|🧾|從英文 check 和 bill 來的
+ขอบคุณ|闊坤|謝謝|🙏|`]
+  };
+  const TSHOP = { sit: rows(`
+🙏|走進店裡，先跟店員打招呼|สวัสดี|薩瓦滴|你好
+📝|看好菜單了，你想點餐|ขอสั่งอาหาร|摳 上 阿含|我要點餐
+🍛|你想吃一盤炒飯|ขอข้าวผัดหนึ่งจาน|摳 靠帕 能 站|請給我一盤炒飯
+🧋|天氣好熱，想喝泰式奶茶|ขอชาเย็นหนึ่งแก้ว|摳 恰顏 能 給歐|請給我一杯泰式奶茶
+🚫|你不敢吃辣|ไม่เผ็ด|麥 佩|不要辣
+🌿|你不敢吃香菜|ไม่ใส่ผักชี|麥 賽 帕七|不要放香菜
+🪑|店員問你要在哪裡吃，你要在店裡吃|กินที่นี่|金 替尼|在這裡吃（內用）
+🥡|你要帶回家吃|ห่อกลับบ้าน|活 嘎 半|外帶
+😋|炒飯好好吃，你跟老闆說|อร่อยมาก|阿羅伊 馬|好好吃！
+🧾|吃完了，要付錢|เช็คบิล|切 賓|結帳、買單
+💐|老闆把找的錢給你，你說|ขอบคุณ|闊坤|謝謝
+🚻|想上廁所|ห้องน้ำอยู่ที่ไหน|轟南 由 替乃|廁所在哪裡？
+❓|菜單上有不認識的東西|นี่คืออะไร|逆 科 阿來|這是什麼？`), price: rows(`
+10 泰銖|สิบบาท|夕 巴
+20 泰銖|ยี่สิบบาท|憶 夕 巴
+30 泰銖|สามสิบบาท|三 夕 巴
+50 泰銖|ห้าสิบบาท|哈 夕 巴
+90 泰銖|เก้าสิบบาท|告 夕 巴
+100 泰銖|หนึ่งร้อยบาท|能 羅伊 巴`) };
+
   // ── 出題 ──
   const pickN = (a, n, no) => shuffle(a.filter(x => !no(x))).slice(0, n);
   function engine(id, LG, letterName) {
-    const F = (t, s) => `<span lang="${LG}" class="notranslate" translate="no"${s ? ` style="font-size:${s}rem"` : ''}>${esc(t)}</span>`, isV = id === 'vn', rd = s => (isV ? `像「${esc(s)}」` : esc(s));
+    const F = (t, s) => `<span lang="${LG}" class="notranslate" translate="no"${s ? ` style="font-size:${s}rem"` : ''}>${esc(t)}</span>`, isT = id === 'th', isV = id === 'vn' || isT, hide = id === 'vn', rd = s => (isV ? `像「${esc(s)}」` : esc(s));
     const two = (a, b) => `${a}${b ? `<br><small style="font-weight:700;color:var(--muted)">${b}</small>` : ''}`;
     // 生活用語
     const fixI = x => `${x.t}${x.r ? `（${isV ? '像：' : ''}${x.r}）` : ''}`, base = x => ({ sid: x.sid, say: x.t, zh: x.zh, fix: fixI(x), why: x.tip ? esc(x.tip) : '', pic: '' });
     const num = x => /^\d+$/.test(x.zh);
     const q1 = (x, P) => Object.assign(base(x), { t: 'pick', hear: x.t, read: fixI(x), q: '是什麼意思？', col: num(x), opts: [{ h: esc(x.zh), ok: true }].concat(pickN(P, 3, y => y.zh === x.zh).map(y => ({ h: esc(y.zh) }))) });
     const q2 = (x, P) => Object.assign(base(x), { t: 'pick', q: `<span class="s">${F(x.t)}</span><span class="k">${rd(x.r)}</span>是什麼意思？`, col: num(x), opts: [{ h: esc(x.zh), ok: true }].concat(pickN(P, 3, y => y.zh === x.zh).map(y => ({ h: esc(y.zh) }))) });
-    const q3 = (x, P, hard) => Object.assign(base(x), { t: 'pick', pic: num(x) ? '' : x.pic, q: `<span class="s">${esc(x.zh)}</span>怎麼說？`, opts: [{ h: two(F(x.t), hard && isV ? '' : rd(x.r)), ok: true }].concat(pickN(P, 3, y => y.zh === x.zh || y.t === x.t).map(y => ({ h: two(F(y.t), hard && isV ? '' : rd(y.r)) }))) });
-    const q4 = (x, P) => Object.assign(base(x), { t: 'pick', hear: x.t, read: x.r, q: '是哪一個？', opts: [{ h: F(x.t), ok: true }].concat(pickN(P, 3, y => y.t === x.t).map(y => ({ h: F(y.t) }))) });
-    const q5 = (x, P) => { const ex = shuffle(P.flatMap(y => y.cut).filter(w => !x.cut.includes(w)))[0]; return Object.assign(base(x), { t: 'order', pic: x.pic, ask: `把字卡排成「${esc(x.zh)}」（${isV ? '諧音：' : ''}${esc(x.r)}）`, zh: '', zhA: x.zh, tiles: x.cut.concat(ex && x.cut.length < 5 ? [ex] : []), ans: [x.cut], use: [], sayTile: 1 }); };
-    const q6 = P => { const N = P.filter(num), v = {}; N.forEach(x => { v[x.zh] = x; }); let a, b; do { a = 1 + Math.floor(Math.random() * 9); b = 1 + Math.floor(Math.random() * 9); } while (a + b > 10); const x = v[a + b], A = v[a], B = v[b]; return Object.assign(base(x), { t: 'pick', fix: `${A.t} ＋ ${B.t} ＝ ${x.t}`, zh: `${a} ＋ ${b} ＝ ${a + b}`, why: '', q: `<span class="k">用${isV ? '越南語' : id === 'kr' ? '韓語' : '日語'}算算看</span><span class="s">${F(A.t)} ＋ ${F(B.t)} ＝ ？</span>`, opts: [{ h: two(F(x.t), ''), ok: true }].concat(pickN(N.filter(y => +y.zh <= 10), 3, y => y.zh === x.zh).map(y => ({ h: F(y.t) }))) }); };
+    const q3 = (x, P, hard) => Object.assign(base(x), { t: 'pick', pic: num(x) ? '' : x.pic, q: `<span class="s">${esc(x.zh)}</span>怎麼說？`, opts: [{ h: two(F(x.t), hard && hide ? '' : rd(x.r)), ok: true }].concat(pickN(P, 3, y => y.zh === x.zh || y.t === x.t).map(y => ({ h: two(F(y.t), hard && hide ? '' : rd(y.r)) }))) });
+    const q4 = (x, P) => Object.assign(base(x), { t: 'pick', hear: x.t, read: x.r, q: '是哪一個？', opts: [{ h: two(F(x.t), isT ? rd(x.r) : ''), ok: true }].concat(pickN(P, 3, y => y.t === x.t).map(y => ({ h: two(F(y.t), isT ? rd(y.r) : '') }))) });
+    const lab = isT ? P => { const m = {}; P.forEach(y => { const r = y.r.split(' '); y.cut.forEach((w, i) => { if (!m[w]) m[w] = y.cut.length === 1 ? y.r : r[i] || ''; }); }); return m; } : () => null;
+    const q5 = (x, P) => { const ex = shuffle(P.flatMap(y => y.cut).filter(w => !x.cut.includes(w)))[0]; return Object.assign(base(x), { t: 'order', pic: x.pic, ask: `把字卡排成「${esc(x.zh)}」（${isV ? '諧音：' : ''}${esc(x.r)}）`, zh: '', zhA: x.zh, tiles: x.cut.concat(ex && x.cut.length < 5 ? [ex] : []), ans: [x.cut], use: [], sayTile: 1, lab: lab(x.cut.length > 1 ? [x].concat(P) : P) }); };
+    const q6 = P => { const N = P.filter(num), v = {}; N.forEach(x => { v[x.zh] = x; }); let a, b; do { a = 1 + Math.floor(Math.random() * 9); b = 1 + Math.floor(Math.random() * 9); } while (a + b > 10); const x = v[a + b], A = v[a], B = v[b]; return Object.assign(base(x), { t: 'pick', fix: `${A.t} ＋ ${B.t} ＝ ${x.t}`, zh: `${a} ＋ ${b} ＝ ${a + b}`, why: '', q: `<span class="k">用${isT ? '泰語' : isV ? '越南語' : id === 'kr' ? '韓語' : '日語'}算算看</span><span class="s">${F(A.t)} ＋ ${F(B.t)} ＝ ？</span>${isT ? `<span class="k">像「${esc(A.r)}」加「${esc(B.r)}」</span>` : ''}`, opts: [{ h: two(F(x.t), isT ? rd(x.r) : ''), ok: true }].concat(pickN(N.filter(y => +y.zh <= 10), 3, y => y.zh === x.zh).map(y => ({ h: two(F(y.t), isT ? rd(y.r) : '') }))) }); };
     function items(l, lv) {
       const P = l.I, S = shuffle(P), cut = shuffle(P.filter(x => x.cut.length > 1)), out = []; let i = 0; const nx = () => S[i++ % S.length];
       if (lv === 'a') { for (let k = 0; k < 3; k++) out.push(q2(nx(), P)); for (let k = 0; k < 3; k++) out.push(q1(nx(), P)); for (let k = 0; k < 4; k++) out.push(q3(nx(), P)); return out; }
@@ -588,7 +717,7 @@ Cảm/ơn|感 恩|謝謝|🙏|`]
     }
     // 小魔王：商店
     function shop(l, lv) {
-      const S = shuffle(l.sit), P = shuffle(l.price), out = [], s1 = (x, hard) => ({ t: 'pick', sid: x.sid, pic: x.pic, say: x.t, fix: fixI(x), zh: x.zh, why: '', q: `<span class="k">${hard ? '你要怎麼說？' : '選出你要說的話'}</span>${esc(x.q)}`, opts: [{ h: two(F(x.t), hard && isV ? '' : rd(x.r)), ok: true }].concat(pickN(l.sit, 3, y => y.t === x.t).map(y => ({ h: two(F(y.t), hard && isV ? '' : rd(y.r)) }))) });
+      const S = shuffle(l.sit), P = shuffle(l.price), out = [], s1 = (x, hard) => ({ t: 'pick', sid: x.sid, pic: x.pic, say: x.t, fix: fixI(x), zh: x.zh, why: '', q: `<span class="k">${hard ? '你要怎麼說？' : '選出你要說的話'}</span>${esc(x.q)}`, opts: [{ h: two(F(x.t), hard && hide ? '' : rd(x.r)), ok: true }].concat(pickN(l.sit, 3, y => y.t === x.t).map(y => ({ h: two(F(y.t), hard && hide ? '' : rd(y.r)) }))) });
       const s2 = x => ({ t: 'pick', col: 1, sid: x.sid, hear: x.t, read: fixI(x), say: x.t, fix: fixI(x), zh: x.zh, why: '', q: '🏷️ 店員說的價錢是多少？', opts: [{ h: esc(x.zh), ok: true }].concat(pickN(l.price, 3, y => y.zh === x.zh).map(y => ({ h: esc(y.zh) }))) });
       S.slice(0, 7).forEach((x, i) => out.push(lv === 'a' ? s1(x) : i % 2 ? s1(x, true) : Object.assign(q1(x, l.sit), { zh: x.zh }))); P.slice(0, 3).forEach(x => out.push(s2(x))); return shuffle(out);
     }
@@ -657,5 +786,11 @@ Cảm/ơn|感 恩|謝謝|🙏|`]
     it('v1', 0, VN.tone, { sub: 'ba、cá、bà、phở、sữa、mẹ', note: '越南語有六個聲調，用字母上面（或下面）的小符號表示。聲調不一樣，意思就不一樣！' + '<br>' + VN_NOTE }); it('v2', 0, VN.hi, { note: VN_NOTE + '<br>很多越南話和漢字是親戚，例如 cảm ơn 就是「感恩」。' }); it('v3', 0, VN.num, { note: VN_NOTE });
     it('v4', 1, VN.fam, { note: '越南人說話很少直接說「你」，會看年紀叫對方哥哥、姊姊或弟弟妹妹，很有禮貌。<br>' + VN_NOTE }); it('v5', 1, VN.buy, { note: VN_NOTE }); it('v6', 1, VN.life, { note: VN_NOTE });
     it('v7', 2, VN.food, { note: '台灣有很多越南小吃店。下次去吃，找找看菜單上有沒有這些字！<br>' + VN_NOTE }); it('v8', 2, VN.eat, { note: '用越南話點餐，老闆聽到一定很開心。<br>' + VN_NOTE }); add(shopL('v9', 2, VSHOP, '汪汪河粉店', '小魔王：用越南語點餐', '🐶「Xin chào! Mời vào!」（你好！請進！）'));
+  } });
+  const TH_NOTE = '藍紫色的字是中文諧音，<b>只是幫忙記，不是標準發音</b>。請按卡片聽真正的聲音。';
+  make({ id: 'th', lang: 'th-TH', voice: '泰語', ico: '🐘', name: '泰語教室', color: '#6741d9', stages: ['🎵 第一站：聲音和打招呼', '🏠 第二站：生活泰語', '🍲 第三站：泰國餐廳'], build(add, it) {
+    it('t1', 0, TH.tone, { sub: '來、蛋、飯、馬、狗、貓', note: '泰語有五個聲調，聲音高低不一樣，意思就不一樣！「來、馬、狗」聽起來都像「媽」，仔細聽哪裡不同。<br>泰文字是泰國人自己的字母，現在<b>不用會寫、也不用會認</b>，先用聽的就好。<br>' + TH_NOTE }); it('t2', 0, TH.hi, { note: '泰國人說話很有禮貌：男生在句子最後加 ครับ（卡ㄆ），女生加 ค่ะ（卡）。例如女生說「薩瓦滴 卡」。<br>' + TH_NOTE }); it('t3', 0, TH.num, { note: '泰國有自己的數字寫法，卡片下面可以看到。<br>' + TH_NOTE });
+    it('t4', 1, TH.fam, { note: '泰國人把爸爸那邊和媽媽那邊的爺爺奶奶分開叫，和中文一樣。<br>' + TH_NOTE }); it('t5', 1, TH.buy, { note: TH_NOTE }); it('t6', 1, TH.life, { note: TH_NOTE });
+    it('t7', 2, TH.food, { note: '台灣有很多泰國餐廳。下次去吃，找找看菜單上有沒有這些菜！<br>' + TH_NOTE }); it('t8', 2, TH.eat, { note: '用泰語點餐，老闆聽到一定很開心。最後記得加 ครับ（男生）或 ค่ะ（女生）。<br>' + TH_NOTE }); add(shopL('t9', 2, TSHOP, '汪汪泰國餐廳', '小魔王：用泰語點餐', '🐶「สวัสดีค่ะ เชิญค่ะ」（你好，請進！）'));
   } });
 })();

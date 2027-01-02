@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.180.1';
-  const APP_BUILD = '20270102-11';
+  const APP_VERSION = 'v3.181.0';
+  const APP_BUILD = '20270102-12';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -7091,10 +7091,21 @@
             goTab('lang'); document.querySelector('#tab-english [data-room="es"]').click(); const hallOk = document.querySelectorAll('#tab-english [data-l]').length === 42 && document.querySelectorAll('#tab-english [data-st]').length === 7;
             ok(hallOk && !be.length && E.lessons.length === 42 && E.lessons.length * 2 === G.CARDS.find(c => c.id === 'es').n, '英語句子教室：七站 42 課，每課都有學一學、每關 10 題都只有一個正確答案' + (be.length ? '（' + [...new Set(be)].slice(0, 4).join('、') + '）' : ''));
           }
+          if (G.ROOMS.th) {   // v3.181.0：泰語教室（和日、韓、越一起檢查）
+            const be = [], sids = new Set(); ['jp', 'kr', 'vn', 'th'].forEach(id => { const R = G.ROOMS[id]; if (R.lessons.length * 2 !== G.CARDS.find(c => c.id === id).n) be.push(id + '課數'); R.lessons.forEach(l => { (l.I || []).concat(l.sit || [], l.price || []).forEach(x => { if (sids.has(id + x.sid)) be.push(id + x.sid + '重複'); sids.add(id + x.sid); if (id === 'th' && (!x.t || !x.r || !x.zh || !/^[\u0e00-\u0e7f]+$/.test(x.t) || (x.cut.length > 1 && x.cut.length !== x.r.split(' ').length))) be.push(x.sid + x.zh); });
+              ['a', 'b'].forEach(v => { for (let k = 0; k < 5; k++) { const q = R.quiz(l, v); if (q.length !== 10) be.push(l.id + '題數' + q.length); q.forEach(z => { if ((z.t === 'pick' && (z.opts.filter(o => o.ok).length !== 1 || z.opts.length < 3 || new Set(z.opts.map(o => o.h)).size !== z.opts.length)) || (z.t === 'order' && (z.ans.some(a => a.some(w => !z.tiles.includes(w))) || (id === 'th' && z.tiles.some(w => !z.lab[w]))))) be.push(l.id + ':' + z.sid); }); } }); }); });
+            goTab('lang'); document.querySelector('#tab-english [data-room="th"]').click(); const hall = document.querySelectorAll('#tab-english [data-l]').length === 9;
+            ok(hall && !be.length, '外語教室：日、韓、越、泰每關 10 題都只有一個正確答案；泰語字卡都有諧音' + (be.length ? '（' + [...new Set(be)].slice(0, 6).join('、') + '）' : ''));
+          }
           if (window.PuppyParkKr) {   // v3.178.0：體驗版的韓語樂園（只檢查資料；玩法在 park.html）
             const KR = window.PuppyParkKr({}), Z = KR.T, bk2 = [], has = (L, w) => L.some(x => x[1] === w);
             Object.entries(Z.PL).forEach(([p, x]) => { const L = Z.W[p]; if (!L || L.length < 5 || L.some(w => w.length !== 3 || w.some(v => !v)) || new Set(L.map(w => w[1])).size !== L.length || new Set(L.map(w => w[0])).size !== L.length) bk2.push(p); x[4].split(' ').forEach(g => { if (!Z.G[g] || !Z.GN[g]) bk2.push(p + g); }); });
             Object.entries(Z.SC).forEach(([p, L]) => L.forEach(s => { if (!has(Z.W[p], s[3])) bk2.push(s[3]); })); Z.DR.forEach(d => { if (!has(Z.W.wear, d[0])) bk2.push(d[0]); }); Z.SND.forEach(d => { if (!has(Z.W.ani, d[0])) bk2.push(d[0]); });
+            // v3.181.0：中文帶路、魔法小狗
+            const zq = (p, lv, l, k) => { Z.setR({ p, lv, w: Z.W[p] }); const r = Z.easy(l, k).map(x => x.join('')).join('|'); Z.setR(null); return r; }, mz = Z.miss.length;
+            const ez1 = zq('food', 0, [['사과 어디 있어요?', 1]]), ez2 = zq('food', 2, [['사과 어디 있어요?', 1]]), ez3 = zq('body', 0, [['배!', 1]], true), ez4 = zq('ride', 0, [['배!', 1]], true);
+            Object.keys(Z.PL).forEach(p => Z.W[p].forEach(w => [w[1] + ' 어디 있어요?', w[1] + ' 주세요!', w[1] + ' 타세요!', Z.ye(w[1]) + '.', Z.eul(w[1]) + ' 찾아요!', '여기 있어요! ' + w[1] + '!'].forEach(t => zq(p, 0, [[t, 1]]))));
+            ok(ez1 === '蘋果0|사과1|在哪裡？0' && ez2 === '사과1|在哪裡？0' && ez3 === '肚子0|배1' && ez4 === '船0|배1' && Z.miss.length === mz && Z.MG.length === 16 && new Set(Z.MG.map(m => m[2])).size === 16, '韓語樂園：中文帶路，每一種句子都有中文，韓語只留要教的詞；16 個魔法（' + [ez1, ez2, ez3, ez4, Z.miss.slice(0, 3)] + '）');
             ok(!bk2.length && Z.ye('곰') === '곰이에요' && Z.ye('토끼') === '토끼예요' && Z.eul('밥') === '밥을' && Z.eul('우유') === '우유를' && new Set(Z.GF.map(g => g[1])).size === Z.GF.length, '韓語樂園：' + Object.keys(Z.PL).length + ' 個地方、' + KR.count + ' 個詞、' + Object.keys(Z.GN).length + ' 種遊戲都對得起來，助詞會跟著字變' + (bk2.length ? '（' + bk2.join('、') + '）' : ''));
           }
         } catch (e) { ok(false, '外語教室檢查出錯：' + e.message); }
