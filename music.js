@@ -84,13 +84,13 @@
   // opt.print：匯出圖片用（不畫狗狗、按鈕、選取框）
   function draw(W, opt) {
     opt = opt || {}; const P = PAPER[opt.print ? (paper === 'board' ? 'cream' : paper) : paper], ink = P[2], soft = P[3];
-    const g = Math.max(8.5, Math.min(13.5, W / 74)) * (opt.print ? 1 : zoom), nb = S.parts[0].length, np = S.parts.length, K = M.KS[S.ks], left = (opt.print ? 14 : 48) + (np > 1 ? 16 : 0), x1 = W - 10;
-    const headW = first => 3.5 * g + Math.abs(K.n) * 1.05 * g + 0.6 * g + (first ? 2.4 * g : 0), minBar = (cap() > 2.5 ? 9 : 7) * g;
+    const g = opt.g || Math.max(8.5, Math.min(13.5, W / 74)) * (opt.print ? 1 : zoom), nb = S.parts[0].length, np = S.parts.length, K = M.KS[S.ks], left = (opt.print ? 14 : 48) + (np > 1 ? 16 : 0), x1 = W - 10;
+    const headW = first => 3.5 * g + Math.abs(K.n) * 1.05 * g + 0.6 * g + (first && !opt.noTs ? 2.4 * g : 0), minBar = (cap() > 2.5 ? 9 : 7) * g;
     const lyr = S.parts.some(p => p.some(b => b.some(i => i.l))), fit = Math.max(1, Math.floor((x1 - left - headW(true)) / minBar));
     const mpr = Math.max(1, Math.min(S.mpr || 4, S.mpr ? Math.max(fit, Math.floor((x1 - left - headW(true)) / (6.2 * g))) : fit));
-    const top = 5.4 * g, gap = 8.2 * g, bot = (lyr ? 8 : 6.2) * g, sysH = top + 4 * g + (np > 1 ? gap + 4 * g : 0) + bot, y00 = opt.print ? 54 : 6, rows = Math.ceil(nb / mpr), H = y00 + rows * sysH + 8;
+    const top = (opt.bare ? opt.up || 3.8 : 5.4) * g, gap = 8.2 * g, bot = (opt.bare ? opt.down || 4 : lyr ? 8 : 6.2) * g, sysH = top + 4 * g + (np > 1 ? gap + 4 * g : 0) + bot, y00 = opt.bare ? 2 : opt.print ? 54 : 6, rows = Math.ceil(nb / mpr), H = y00 + rows * sysH + 8;
     const o = [], hits = [], bars = [], R = [], heads = {};
-    if (opt.print) o.push(`<text x="${W / 2}" y="36" text-anchor="middle" font-size="26" font-weight="900" fill="${ink}">${esc(S.title)}</text><text x="${W - 14}" y="44" text-anchor="end" font-size="13" fill="${ink}">${M.term(S.bpm)[2]}（1 分鐘 ${S.bpm} 拍）</text>`);
+    if (opt.print && !opt.bare) o.push(`<text x="${W / 2}" y="36" text-anchor="middle" font-size="26" font-weight="900" fill="${ink}">${esc(S.title)}</text><text x="${W - 14}" y="44" text-anchor="end" font-size="13" fill="${ink}">${M.term(S.bpm)[2]}（1 分鐘 ${S.bpm} 拍）</text>`);
     for (let r = 0; r < rows; r++) {
       const y0 = y00 + r * sysH + top, staffY = S.parts.map((_, pi) => y0 + pi * (4 * g + gap)), yb = staffY[np - 1] + 4 * g, mx0 = left + headW(r === 0), bw = (x1 - mx0) / mpr;
       R.push({ y0: y0 - top, staffY, yb, mx0, bw, from: r * mpr, n: Math.min(mpr, nb - r * mpr) });
@@ -101,7 +101,7 @@
         for (let l = 0; l < 5; l++) o.push(line(left, y + l * g, xe, y + l * g, Math.max(1, g * 0.1), ink, 'opacity=".75"'));
         o.push(gl(C === 'B' ? 'F' : 'G', left + 0.45 * g, C === 'B' ? y + g : y + 3 * g, g, ink));
         K.pos.forEach((q, i) => { const a = K.n > 0 ? 'sh' : 'fl', py = y + 4 * g - (C === 'B' ? q - 2 : q) * g / 2; o.push(gl(a, left + 3.55 * g + i * 1.05 * g, py, g, color ? '#d6568c' : ink)); });
-        if (!r) S.ts.split('/').forEach((n, i) => { const nx = left + (K.n ? 4 : 3.7) * g + Math.abs(K.n) * 1.05 * g; o.push(gl('n' + n, nx, y + (i ? 3 : 1) * g, g, ink)); });
+        if (!r && !opt.noTs) S.ts.split('/').forEach((n, i) => { const nx = left + (K.n ? 4 : 3.7) * g + Math.abs(K.n) * 1.05 * g; o.push(gl('n' + n, nx, y + (i ? 3 : 1) * g, g, ink)); });
       });
       o.push(line(left, staffY[0], left, yb, g * 0.14, ink));
       if (np > 1) o.push(`<path d="M${r1(left - 0.3 * g)} ${r1(staffY[0])} q${r1(-1.5 * g)} ${r1((yb - staffY[0]) * .25)} ${r1(-0.6 * g)} ${r1((yb - staffY[0]) * .42)} q${r1(.3 * g)} ${r1((yb - staffY[0]) * .05)} ${r1(-.5 * g)} ${r1((yb - staffY[0]) * .08)} q${r1(.8 * g)} ${r1((yb - staffY[0]) * .03)} ${r1(.5 * g)} ${r1((yb - staffY[0]) * .08)} q${r1(-.9 * g)} ${r1((yb - staffY[0]) * .17)} ${r1(.6 * g)} ${r1((yb - staffY[0]) * .42)}" fill="none" stroke="${ink}" stroke-width="${r1(g * .28)}"/>`);
@@ -109,7 +109,7 @@
         const bi = r * mpr + c, bx = mx0 + c * bw, be = bx + bw, mk = S.marks[bi], last = bi === nb - 1;
         bars[bi] = { x: bx, w: bw, r };
         if (selBar === bi && !opt.print) o.push(`<rect x="${r1(bx + 1)}" y="${r1(staffY[0] - .5 * g)}" width="${r1(bw - 2)}" height="${r1(yb - staffY[0] + g)}" rx="10" fill="#ffd75e" opacity=".28"/>`);
-        o.push(`<g data-bar="${bi}" style="cursor:pointer"><rect x="${r1(bx)}" y="${r1(staffY[0] - 2.9 * g)}" width="${r1(3.2 * g)}" height="${r1(2.4 * g)}" fill="transparent"/><text x="${r1(bx + .4 * g)}" y="${r1(staffY[0] - .9 * g)}" font-size="${r1(g * 1.15)}" font-weight="800" fill="${selBar === bi && !opt.print ? '#d6568c' : soft}">${bi + 1}</text></g>`);
+        if (!opt.bare) o.push(`<g data-bar="${bi}" style="cursor:pointer"><rect x="${r1(bx)}" y="${r1(staffY[0] - 2.9 * g)}" width="${r1(3.2 * g)}" height="${r1(2.4 * g)}" fill="transparent"/><text x="${r1(bx + .4 * g)}" y="${r1(staffY[0] - .9 * g)}" font-size="${r1(g * 1.15)}" font-weight="800" fill="${selBar === bi && !opt.print ? '#d6568c' : soft}">${bi + 1}</text></g>`);
         // 小節線、反覆記號
         const dots = x => staffY.map(y => `<circle cx="${r1(x)}" cy="${r1(y + 1.5 * g)}" r="${r1(.22 * g)}" fill="${ink}"/><circle cx="${r1(x)}" cy="${r1(y + 2.5 * g)}" r="${r1(.22 * g)}" fill="${ink}"/>`).join('');
         if (mk.rs) o.push(line(bx + .25 * g, staffY[0], bx + .25 * g, yb, g * .5, ink), line(bx + .8 * g, staffY[0], bx + .8 * g, yb, g * .14, ink), dots(bx + 1.25 * g));
@@ -126,6 +126,7 @@
       }
     }
     curves(o, heads, g, ink, x1, left);
+    if (opt.bare) opt.out = { g, rows: R, bars, heads, H };
     lay = opt.print ? lay : { g, rows: R, hits, bars, mpr, W, H, heads, sysH, np };
     const hid = opt.print ? '' : hits.map((h, i) => `<circle class="mu-h" data-h="${i}" cx="${r1(h.x)}" cy="${r1(h.y)}" r="${r1(Math.max(13, g * 1.25))}" fill="transparent"/>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${r1(H)}" viewBox="0 0 ${W} ${r1(H)}" font-family="'Microsoft JhengHei UI','PingFang TC','Noto Sans TC',sans-serif"><rect width="${W}" height="${r1(H)}" fill="${P[1]}"/>${o.join('')}${opt.print ? '' : `<g id="muGhost" opacity=".45" style="pointer-events:none"></g>${hid}<g id="muDog" style="display:none;pointer-events:none">${DOG(g)}</g>`}</svg>`;
@@ -192,6 +193,11 @@
   }
 
   // ── 編輯 ──
+  // 別的教室（樂理小教室）要畫一小段五線譜時用：回傳 { svg, lay }
+  function mini(score, W, o) {
+    const k = [S, sel, selBar, color, paper, lay], opt = Object.assign({ print: true, bare: true }, o); S = score; sel = null; selBar = -1; color = opt.color !== false; paper = 'cream'; let svg = '';
+    try { svg = draw(W, opt); } finally { [S, sel, selBar, color, paper, lay] = k; } return { svg, lay: opt.out };
+  }
   const snap = () => M.pack(S);
   function change(fn) { const b = snap(); if (fn() === false) return false; const a = snap(); if (a === b) { paint(); return true; } undo.push(b); if (undo.length > 80) undo.shift(); redo = []; dirty = true; later(); paint(); return true; }
   function back(from, to) { if (!from.length) return; stop(); to.push(snap()); S = M.unpack(from.pop()); sel = null; selBar = Math.min(selBar, S.parts[0].length - 1); dirty = true; later(); ui(); }
@@ -484,7 +490,7 @@
     },
     show() { if ($('.mu') && who0 === api.who()) { onSize(); } else window.PuppyArtRooms.music.open(pane, api); }, hide() { stop(); keep(); },
     close() { stop(); keep(); document.querySelectorAll('.mu-ov,.mu-fly,#muMsg').forEach(x => x.remove()); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onSize); },
-    busy: () => !!pl,
+    busy: () => !!pl, mini, ICO, T, rec, COL,
     _t: { S: () => S, set: setSong, fromSong, put, mark, barMark, press, setTs, setClef, draw, save, mine, del, tool: t => { tool = t; }, lay: () => lay, undo: () => back(undo, redo), png, dice, act, play, stop, pl: () => pl, keep, id: () => id, FING, sel: s => { sel = s; } }
   };
 })();

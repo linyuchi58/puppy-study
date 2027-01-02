@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.175.0';
-  const APP_BUILD = '20270102-4';
+  const APP_VERSION = 'v3.176.0';
+  const APP_BUILD = '20270102-5';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -1078,7 +1078,7 @@
 
   // v3.157.0：這次的獎勵是不是「學習」（打卡、心情、益智遊戲、對戰、遊樂場、老師發的都不算）→ 今天的連續學習轉盤才會掉下來
   function isLearn(subj, path) {
-    if (['english', 'math', 'typing', 'computer'].includes(subj)) return true;
+    if (['english', 'math', 'typing', 'computer', 'music'].includes(subj)) return true;
     return subj === 'puzzle' && /^(國語教室|數學教室|電腦教室|互動實驗室|實驗室)／/.test(String(path || ''));
   }
   // v3.157.0：心算、打字滿 3 顆星的課再認真做好，合計每天最多 REDO_CAP 顆（次數記在 mathc.days、typing.days 的 rs）
@@ -2464,6 +2464,15 @@
     award(xp, stars, 'english', `${r.roomName}：${r.name}${r.perfect ? '（全對！）' : ''}`, path);
     if (!r.rv && window.PuppyClaw) claw = window.PuppyClaw.earn(r.isNew);
     return { stars: (state.stars || 0) - s0, xp: (state.xp_total || 0) - x0, claw, note, min };
+  }
+
+  // v3.176.0：🎓 樂理小教室過關：新關卡有星星、經驗值、益智時間；重玩一天前幾次有 1 顆星（和外語教室一樣的規則）
+  function theoryFinish(r) {
+    const td = todayStr(), s0 = state.stars || 0, x0 = state.xp_total || 0; let note = '', stars, xp; if (!state.history[td]) state.history[td] = {};
+    const h = state.history[td], min = ptEarn(r.key, r.name, r.gr);
+    if (r.isNew) { stars = 2 + (r.perfect ? 1 : 0); xp = 10 + (r.perfect ? 5 : 0); } else { const n = h.th_replay || 0; h.th_replay = n + 1; stars = n < ENG_REPLAY_STARS ? 1 : 0; xp = 5 + (r.perfect ? 2 : 0); if (!stars) note = '今天重玩舊關卡的星星已經拿滿，挑戰新關卡才有星星。'; }
+    award(xp, stars, 'music', `樂理小教室：${r.name}${r.perfect ? '（全對！）' : ''}`, `綜合教室／樂理小教室／${r.name}`);
+    return { stars: (state.stars || 0) - s0, xp: (state.xp_total || 0) - x0, note, min };
   }
 
   // v3.65.0：做完一定看得到結果（以前只有狗狗的泡泡會說，英語頁看不到）
@@ -4232,7 +4241,8 @@
   if (window.PuppyArt) {
     window.PuppyArt.mount(document.getElementById('tab-art'), {
       getState: () => state, save: () => saveState(), active: () => activeTab === 'art', say: msg => petSay(msg, 'normal'),
-      who: () => { const m = window.PuppyCloud && window.PuppyCloud.meta(); return m ? String(m.sync || m.email || m.acct) : ''; }
+      who: () => { const m = window.PuppyCloud && window.PuppyCloud.meta(); return m ? String(m.sync || m.email || m.acct) : ''; },
+      finish: r => theoryFinish(r)
     });
   }
   // v3.43.0：📖 汪汪冒險故事（卡片在「🌟 今天」分頁）
@@ -7067,6 +7077,12 @@
               Q.preset({ a: [] }); const s1 = Q.add(Q.cfg.list[0].id, 0.3, 0.4); Q.keep(); const sv = JSON.parse(state.music.st[id].d);
               ok(n0 >= 4 && !bad2.length && info && pre && !!s1 && sv[4].length === 1 && sv[4][0][1] === 30 && document.querySelectorAll('#tab-art .sg-k').length > 4, (id === 'perc' ? '打擊樂教室' : '弦樂教室') + '：' + Q.cfg.list.length + ' 種樂器都有介紹和小實驗，每首歌每種角色都排得出譜，舞台會記住' + (bad2.length ? '（' + bad2.slice(0, 3).join('、') + '）' : ''));
             });
+            {   // v3.176.0：🎓 樂理小教室
+              const H = window.PuppyArtRooms.theory._t, badQ = [], td = todayStr(), bk = JSON.stringify(state); H.L.forEach(l => { for (let k = 0; k < 6; k++) { const a = l.q(); if (a.length !== 8) badQ.push(l.n + '題數'); a.forEach(q => { if (!q.q || !q.why || (q.t === 'pick' && (q.opts.filter(o => o.ok).length !== 1 || q.opts.length < 2 || new Set(q.opts.map(o => o.h)).size !== q.opts.length)) || (q.t === 'place' && !Number.isInteger(q.p)) || (q.t === 'order' && q.items.length < 3)) badQ.push(l.n + '：' + q.q); }); } });
+              A.home(); document.querySelector('#tab-art [data-art="theory"]').click(); const m1 = document.querySelectorAll('#tab-art [data-l]').length === H.L.length; state.history[td] = {}; H.start('staff'); H.run().right = 8; const s0 = state.stars || 0; H.finish(); const g1 = (state.stars || 0) - s0, th = state.music.th.staff;
+              const j1 = H.judge([0, 1, 2, 2.5], [0.12, 1.1, 2.15, 2.6]).ok, j2 = H.judge([0, 1, 2, 2.5], [0, 1.4, 2, 2.5]).ok, j3 = H.judge([0, 1], [0]).ok; const o = JSON.parse(bk); Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, o);
+              ok(m1 && !badQ.length && H.L.length >= 30 && th === 3 && g1 === 3 && j1 && !j2 && !j3, '樂理小教室：' + H.L.length + ' 課，每課 8 題都只有一個正確答案；過關給星星；拍節奏整體慢一點不算錯、拍不準才算錯' + (badQ.length ? '（' + [...new Set(badQ)].slice(0, 3).join('、') + '）' : ''));
+            }
           } catch (e) { ok(false, '綜合教室檢查出錯：' + e.message); }
           T.tool({ g: 'note', v: 'q' }); A.home(); const k = JSON.parse(kM); if (k) state.music = k; else delete state.music; switchTab(t0);
         }
