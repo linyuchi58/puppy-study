@@ -674,7 +674,7 @@ Cảm/ơn|感 恩|謝謝|🙏|`]
   // ── 出題 ──
   const pickN = (a, n, no) => shuffle(a.filter(x => !no(x))).slice(0, n);
   function engine(id, LG, letterName) {
-    const F = (t, s) => `<span lang="${LG}" class="notranslate" translate="no"${s ? ` style="font-size:${s}rem"` : ''}>${esc(t)}</span>`, isT = id === 'th', isV = id === 'vn' || isT, hide = id === 'vn', rd = s => (isV ? `像「${esc(s)}」` : esc(s));
+    const F = (t, s) => `<span lang="${LG}" class="notranslate" translate="no"${s ? ` style="font-size:${s}rem"` : ''}>${esc(t)}</span>`, isW = id === 'tw', isT = id === 'th' || isW, isV = id === 'vn' || id === 'th', hide = id === 'vn', rd = s => (isV ? `像「${esc(s)}」` : esc(s));
     const two = (a, b) => `${a}${b ? `<br><small style="font-weight:700;color:var(--muted)">${b}</small>` : ''}`;
     // 生活用語
     const fixI = x => `${x.t}${x.r ? `（${isV ? '像：' : ''}${x.r}）` : ''}`, base = x => ({ sid: x.sid, say: x.t, zh: x.zh, fix: fixI(x), why: x.tip ? esc(x.tip) : '', pic: '' });
@@ -683,11 +683,14 @@ Cảm/ơn|感 恩|謝謝|🙏|`]
     const q2 = (x, P) => Object.assign(base(x), { t: 'pick', q: `<span class="s">${F(x.t)}</span><span class="k">${rd(x.r)}</span>是什麼意思？`, col: num(x), opts: [{ h: esc(x.zh), ok: true }].concat(pickN(P, 3, y => y.zh === x.zh).map(y => ({ h: esc(y.zh) }))) });
     const q3 = (x, P, hard) => Object.assign(base(x), { t: 'pick', pic: num(x) ? '' : x.pic, q: `<span class="s">${esc(x.zh)}</span>怎麼說？`, opts: [{ h: two(F(x.t), hard && hide ? '' : rd(x.r)), ok: true }].concat(pickN(P, 3, y => y.zh === x.zh || y.t === x.t).map(y => ({ h: two(F(y.t), hard && hide ? '' : rd(y.r)) }))) });
     const q4 = (x, P) => Object.assign(base(x), { t: 'pick', hear: x.t, read: x.r, q: '是哪一個？', opts: [{ h: two(F(x.t), isT ? rd(x.r) : ''), ok: true }].concat(pickN(P, 3, y => y.t === x.t).map(y => ({ h: two(F(y.t), isT ? rd(y.r) : '') }))) });
-    const lab = isT ? P => { const m = {}; P.forEach(y => { const r = y.r.split(' '); y.cut.forEach((w, i) => { if (!m[w]) m[w] = y.cut.length === 1 ? y.r : r[i] || ''; }); }); return m; } : () => null;
-    const q5 = (x, P) => { const ex = shuffle(P.flatMap(y => y.cut).filter(w => !x.cut.includes(w)))[0]; return Object.assign(base(x), { t: 'order', pic: x.pic, ask: `把字卡排成「${esc(x.zh)}」（${isV ? '諧音：' : ''}${esc(x.r)}）`, zh: '', zhA: x.zh, tiles: x.cut.concat(ex && x.cut.length < 5 ? [ex] : []), ans: [x.cut], use: [], sayTile: 1, lab: lab(x.cut.length > 1 ? [x].concat(P) : P) }); };
+    const lab = isT ? P => { const m = {}; P.forEach(y => { const r = isW ? y.r.replace(/--| /g, '-').split('-') : y.r.split(' '); y.cut.forEach((w, i) => { if (!m[w]) m[w] = y.cut.length === 1 ? y.r : r[i] || ''; }); }); return m; } : () => null;
+    const q5 = (x, P) => { const ex = shuffle(P.flatMap(y => y.cut).filter(w => !x.cut.includes(w)))[0]; return Object.assign(base(x), { t: 'order', pic: x.pic, ask: `把字卡排成「${esc(x.zh)}」（${isV ? '諧音：' : isW ? '臺羅：' : ''}${esc(x.r)}）`, zh: '', zhA: x.zh, tiles: x.cut.concat(ex && x.cut.length < 5 ? [ex] : []), ans: [x.cut], use: [], sayTile: isW ? 0 : 1, lab: lab(x.cut.length > 1 ? [x].concat(P) : P) }); };
     const q6 = P => { const N = P.filter(num), v = {}; N.forEach(x => { v[x.zh] = x; }); let a, b; do { a = 1 + Math.floor(Math.random() * 9); b = 1 + Math.floor(Math.random() * 9); } while (a + b > 10); const x = v[a + b], A = v[a], B = v[b]; return Object.assign(base(x), { t: 'pick', fix: `${A.t} ＋ ${B.t} ＝ ${x.t}`, zh: `${a} ＋ ${b} ＝ ${a + b}`, why: '', q: `<span class="k">用${isT ? '泰語' : isV ? '越南語' : id === 'kr' ? '韓語' : '日語'}算算看</span><span class="s">${F(A.t)} ＋ ${F(B.t)} ＝ ？</span>${isT ? `<span class="k">像「${esc(A.r)}」加「${esc(B.r)}」</span>` : ''}`, opts: [{ h: two(F(x.t), isT ? rd(x.r) : ''), ok: true }].concat(pickN(N.filter(y => +y.zh <= 10), 3, y => y.zh === x.zh).map(y => ({ h: two(F(y.t), isT ? rd(y.r) : '') }))) }); };
     function items(l, lv) {
       const P = l.I, S = shuffle(P), cut = shuffle(P.filter(x => x.cut.length > 1)), out = []; let i = 0; const nx = () => S[i++ % S.length];
+      if (isW) {   // v3.184.0：閩南語很多字和國語一樣，看字就猜得到，所以以聽力為主
+        for (let k = 0; k < (lv === 'a' ? 6 : 3); k++) out.push(q1(nx(), P)); for (let k = 0; k < (lv === 'a' ? 2 : 4); k++) out.push(q4(nx(), P)); const us = new Set(out.map(q => q.sid)); if (lv !== 'a') cut.filter(x => !us.has(x.sid)).concat(cut).slice(0, 3).forEach(x => out.push(q5(x, P))); while (out.length < 10) out.push(q3(nx(), P)); return out.slice(0, 10);
+      }
       if (lv === 'a') { for (let k = 0; k < 3; k++) out.push(q2(nx(), P)); for (let k = 0; k < 3; k++) out.push(q1(nx(), P)); for (let k = 0; k < 4; k++) out.push(q3(nx(), P)); return out; }
       const n6 = num(P[0]) ? 4 : 0, n5 = Math.min(4 - n6 + (n6 ? 0 : 0), cut.length); for (let k = 0; k < 3; k++) out.push(q4(nx(), P)); for (let k = 0; k < n6; k++) out.push(q6(P)); const used = new Set(out.map(q => q.sid)); while (out.length < 10 - Math.max(0, n5)) out.push(q3(nx(), P, true)); cut.filter(x => !used.has(x.sid)).concat(cut).slice(0, Math.max(0, n5)).forEach(x => out.push(q5(x, P))); return out.slice(0, 10);
     }
@@ -718,7 +721,7 @@ Cảm/ơn|感 恩|謝謝|🙏|`]
     // 小魔王：商店
     function shop(l, lv) {
       const S = shuffle(l.sit), P = shuffle(l.price), out = [], s1 = (x, hard) => ({ t: 'pick', sid: x.sid, pic: x.pic, say: x.t, fix: fixI(x), zh: x.zh, why: '', q: `<span class="k">${hard ? '你要怎麼說？' : '選出你要說的話'}</span>${esc(x.q)}`, opts: [{ h: two(F(x.t), hard && hide ? '' : rd(x.r)), ok: true }].concat(pickN(l.sit, 3, y => y.t === x.t).map(y => ({ h: two(F(y.t), hard && hide ? '' : rd(y.r)) }))) });
-      const s2 = x => ({ t: 'pick', col: 1, sid: x.sid, hear: x.t, read: fixI(x), say: x.t, fix: fixI(x), zh: x.zh, why: '', q: '🏷️ 店員說的價錢是多少？', opts: [{ h: esc(x.zh), ok: true }].concat(pickN(l.price, 3, y => y.zh === x.zh).map(y => ({ h: esc(y.zh) }))) });
+      const s2 = x => ({ t: 'pick', col: 1, sid: x.sid, hear: x.t, read: fixI(x), say: x.t, fix: fixI(x), zh: x.zh, why: '', q: l.pq || '🏷️ 店員說的價錢是多少？', opts: [{ h: esc(x.zh), ok: true }].concat(pickN(l.price, 3, y => y.zh === x.zh).map(y => ({ h: esc(y.zh) }))) });
       S.slice(0, 7).forEach((x, i) => out.push(lv === 'a' ? s1(x) : i % 2 ? s1(x, true) : Object.assign(q1(x, l.sit), { zh: x.zh }))); P.slice(0, 3).forEach(x => out.push(s2(x))); return shuffle(out);
     }
     return { F, rd, items, letters, syl, shop, mk, un, q3, q2, k2, k3, spell, s: l => l };
@@ -745,9 +748,9 @@ Cảm/ơn|感 恩|謝謝|🙏|`]
   function learn(l, el, E, o) {
     const F = E.F, hear = T.canSay(o.lang), spk = hear ? '<button type="button" class="lg-sp" data-hear aria-label="聽發音">🔊</button>' : '';
     if (l.kind === 'shop') {
-      el.innerHTML = `<div class="lg-m" style="text-align:center"><div style="font-size:3.6rem">🏪🐶</div><div class="lg-big" style="font-size:1.5rem">${l.hello}</div><p class="lg-k" style="padding:0">這一關把前面學過的話拿出來用！先看看會用到的句子，再去闖關。</p></div>${grid(l.sit, E)}<h3>🏷️ 價錢怎麼唸</h3>${grid(l.price.map(x => Object.assign({ pic: '🏷️' }, x)), E)}`; cards(el, l.sit.concat(l.price)); return;
+      el.innerHTML = `<div class="lg-m" style="text-align:center"><div style="font-size:3.6rem">🏪🐶</div><div class="lg-big" style="font-size:1.5rem">${l.hello}</div><p class="lg-k" style="padding:0">這一關把前面學過的話拿出來用！先看看會用到的句子，再去闖關。</p></div>${grid(l.sit, E)}<h3>${l.ph || '🏷️ 價錢怎麼唸'}</h3>${grid(l.price.map(x => Object.assign({ pic: '🏷️' }, x)), E)}`; cards(el, l.sit.concat(l.price)); return;
     }
-    if (l.kind === 'item') { el.innerHTML = `${l.note ? `<div class="lg-note">${l.note}</div>` : ''}<p class="section-sub">${hear ? '按一張卡片，聽一次，跟著唸一次。' : '看一看，唸唸看。'}</p>${grid(l.I, E)}`; cards(el, l.I); return; }
+    if (l.kind === 'item') { el.innerHTML = `${l.note ? `<div class="lg-note">${l.note}</div>` : ''}${l.top || ''}<p class="section-sub">${hear ? '按一張卡片，聽一次，跟著唸一次。' : '看一看，唸唸看。'}</p>${grid(l.I, E)}`; cards(el, l.I); return; }
     if (l.kind === 'syl') {
       const C = l.end ? [...'ㄱㄴㅁㅂㅅㅈㄷㅎ'] : [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎ'], V = l.end ? [...'ㅏㅗㅜㅣㅕ'] : [...'ㅏㅓㅗㅜㅡㅣㅑㅕㅛㅠ'], B = [...'ㄱㄴㄹㅁㅂㅇ'], sel = [l.end ? 2 : 1, l.end ? 2 : 0, 2]; let x = '';
       el.innerHTML = `<div class="lg-note">${l.note}</div><div class="lg-m"><b style="color:var(--rc)">🧱 像積木一樣拼拼看</b>${[['子音', C], ['母音', V]].concat(l.end ? [['放下面', B]] : []).map(([n, a], c) => `<div class="lg-col"><b>${n}</b>${a.map((w, j) => `<button type="button" class="lg-c" data-c="${c}|${j}">${F(w)}</button>`).join('')}</div>`).join('')}<div class="lg-big" style="font-size:5rem;line-height:1.3"></div><div class="lg-zh"></div><div style="text-align:center;margin-top:6px">${spk}</div></div><h3>會用到的字</h3>${grid(l.I.map(w => ({ t: w.w, r: w.r, zh: w.zh, pic: w.pic })), E)}`;
@@ -770,6 +773,7 @@ Cảm/ơn|感 恩|謝謝|🙏|`]
   const cards = el => T.on(el, '[data-v]', b => { el.querySelectorAll('[data-v]').forEach(x => { x.style.background = ''; }); b.style.background = 'var(--green-l)'; T.say(b.dataset.v); });
   const shopL = (id, st, d, name, sub, hello) => ({ id, st, ico: '🏪', name, sub, kind: 'shop', hello, sit: d.sit.map((r, i) => ({ sid: id + '.' + i, pic: r[0], q: r[1], t: r[2], r: r[3], zh: r[4], cut: [r[2]], tip: '' })), price: d.price.map((r, i) => ({ sid: id + '.p' + i, zh: r[0], t: r[1], r: r[2], cut: [r[1]], tip: '', pic: '🏷️' })) });
 
+  window.PuppyLangMake = { make, shopL, rows };   // 閩南語教室（lang_tw.js）也用這一套
   make({ id: 'jp', lang: 'ja-JP', voice: '日語', ico: '🌸', name: '日語教室', color: '#c2255c', words: SP, stages: ['あ 第一站：平假名', 'ア 第二站：片假名（外來的東西常用）', '🗾 第三站：生活日語'], build(add, it) {
     [[HIRA, 'h', 0], [KATA, 'k', 1]].forEach(([A, p, st]) => A.forEach((g, n) => { const dot = n === 9; add({ id: p + (n + 1), st, set: p, kind: 'letter', ico: dot ? '゛' : rows(g[1])[0][0], name: g[0], sub: dot ? 'か→が、は→ば→ぱ，聲音變重了' : rows(g[1]).map(r => r[0]).join(' '), note: dot ? st ? '右上角加「兩點」，聲音會變重：カ ka → ガ ga。ハ行加「圈圈」會變成 p 的聲音：ハ ha → バ ba → パ pa。' : '右上角加「兩點」，聲音會變重：か ka → が ga。は行加「圈圈」會變成 p 的聲音：は ha → ば ba → ぱ pa。' : n || st ? '' : '平假名是很久以前，日本人把漢字寫得又快又草變成的。所以很多字和漢字長得很像！',
       I: rows(g[1]).map((r, i) => ({ sid: `${p}${n + 1}.${i}`, set: p, c: r[0], r: r[1], say: { は: 'ハ', へ: 'ヘ' }[r[0]] || r[0], why: r[2] ? `從漢字「${r[2]}」${p === 'h' ? '的草書變來的' : '拿出一部分變來的'}` : '', w: r[3], wr: r[4], wz: r[5], we: r[6] })) }); }));

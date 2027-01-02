@@ -14,7 +14,8 @@
     { id: 'jp', file: 'lang_asia.js', ico: '🌸', name: '日語教室', sub: '從あいうえお開始認五十音，再學打招呼、數字、買東西。', c: '#c2255c', n: 50 },
     { id: 'kr', file: 'lang_asia.js', ico: '한', name: '韓語教室', sub: '韓文字母像積木，拼一拼就會唸！再學打招呼、數字、買東西。', c: '#1864ab', n: 24 },
     { id: 'vn', file: 'lang_asia.js', ico: '🍜', name: '越南語教室', sub: '打招呼、家人、買東西，還能學會在越南餐廳點餐。', c: '#0b7285', n: 18 },
-    { id: 'th', file: 'lang_asia.js', ico: '🐘', name: '泰語教室', sub: '薩瓦滴！學打招呼、數字、買東西，還能在泰國餐廳點餐。', c: '#6741d9', n: 18 }   // v3.181.0
+    { id: 'th', file: 'lang_asia.js', ico: '🐘', name: '泰語教室', sub: '薩瓦滴！學打招呼、數字、買東西，還能在泰國餐廳點餐。', c: '#6741d9', n: 18 },   // v3.181.0
+    { id: 'tw', file: ['lang_asia.js', 'lang_tw.js', 'tw_audio.js'], ico: '🏮', name: '閩南語教室', sub: '教育部真人錄音！家族關係圖、逛夜市吃小吃，還有過年吉祥話。', c: '#b5391f', n: 50 }   // v3.184.0
   ];
   const PASS = 7;   // 答對 7 成才過關，和單字闖關一樣
   let api = null, pane = null, room = null, run = null, view = 'home', lesson = null, busy = false;
@@ -26,13 +27,16 @@
   // ── 發音：用裝置的語音。有語音清單、但是沒有這種語言，才算「不會唸」；清單是空的（有些平板問不到）就照樣試
   const SY = () => ('speechSynthesis' in window ? window.speechSynthesis : null);
   const voices = lang => { try { const p = lang.slice(0, 2).toLowerCase(); return SY().getVoices().filter(v => String(v.lang).toLowerCase().startsWith(p)); } catch (e) { return []; } };
-  function canSay(lang) { const s = SY(); if (!s || window.PUPPY_SOUND_OFF || !api.ttsOn()) return false; try { return !s.getVoices().length || voices(lang).length > 0; } catch (e) { return false; } }
-  function noVoice(lang) { const s = SY(); try { return !!s && s.getVoices().length > 0 && !voices(lang).length; } catch (e) { return false; } }
+  // v3.184.0：閩南語用教育部的真人錄音（tw_audio.js），不靠裝置的語音
+  const TWA = () => window.PuppyTwAudio || {}, TW = 'nan-TW'; let au = null, auU = '';
+  function playTw(t, rate) { const b = TWA()[t]; if (!b) return false; try { const a = atob(b), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); au = au || new Audio(); au.pause(); if (auU) URL.revokeObjectURL(auU); au.src = auU = URL.createObjectURL(new Blob([u], { type: 'audio/mpeg' })); au.playbackRate = rate && rate < 0.8 ? 0.75 : 1; const p = au.play(); if (p && p.catch) p.catch(() => {}); return true; } catch (e) { return false; } }
+  function canSay(lang) { if (lang === TW) return !window.PUPPY_SOUND_OFF && api.ttsOn() && !!window.PuppyTwAudio; const s = SY(); if (!s || window.PUPPY_SOUND_OFF || !api.ttsOn()) return false; try { return !s.getVoices().length || voices(lang).length > 0; } catch (e) { return false; } }
+  function noVoice(lang) { if (lang === TW) return false; const s = SY(); try { return !!s && s.getVoices().length > 0 && !voices(lang).length; } catch (e) { return false; } }
   function say(text, rate, lang) {
-    lang = lang || (room && room.lang) || 'en-US'; if (!canSay(lang)) return false;
+    lang = lang || (room && room.lang) || 'en-US'; if (!canSay(lang)) return false; if (lang === TW) return playTw(text, rate);
     try { const s = SY(), u = new SpeechSynthesisUtterance(text), vs = voices(lang); s.cancel(); u.lang = lang; u.rate = rate || 0.85; const v = vs.find(x => x.lang.replace('_', '-') === lang && /Google|Natural|Premium|Enhanced/i.test(x.name)) || vs.find(x => x.lang.replace('_', '-') === lang) || vs[0]; if (v) u.voice = v; s.speak(u); return true; } catch (e) { return false; }
   }
-  const hush = () => { try { SY().cancel(); } catch (e) { /* 忽略 */ } };
+  const hush = () => { if (au) au.pause(); try { SY().cancel(); } catch (e) { /* 忽略 */ } };
   let ac = null;
   function ding(ok) { if (window.PUPPY_SOUND_OFF) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); (ok ? [659, 880] : [233, 196]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.1; o.type = ok ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.26); }); } catch (e) { /* 忽略 */ } }
 
@@ -77,7 +81,7 @@
     return one(2);
   }
 
-  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') ['lang_en2.js', 'lang_en.js', 'lang_asia.js', 'park_kr.js', 'park_num.js'].forEach(f => document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'));   // 自動檢查要先載入
+  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') ['lang_en2.js', 'lang_en.js', 'lang_asia.js', 'lang_tw.js', 'tw_audio.js', 'park_kr.js', 'park_num.js'].forEach(f => document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'));   // 自動檢查要先載入
 
   // ── 大廳 ──
   function home() {
