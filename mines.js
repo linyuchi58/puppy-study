@@ -50,7 +50,10 @@
     return { safe: [...safe], mine };
   }
   function solvable(w, h, n, mine, first) { const N = nbs(w, h), num = count(N, mine), open = new Uint8Array(w * h); let k = flood(N, num, open, first).length; for (;;) { if (k === w * h - n) return true; const d = deduce(N, num, open, n, true); if (!d.safe.length) return false; d.safe.forEach(([j]) => { if (!open[j]) k += flood(N, num, open, j).length; }); } }
-  function make(lv, first) { const t = Date.now(); let m; for (let k = 0; k < 4000; k++) { m = lay(lv.w, lv.h, lv.n, first); if (solvable(lv.w, lv.h, lv.n, m, first)) return { m, fair: true }; if (Date.now() - t > TRY_MS) break; } return { m, fair: false }; }
+  // 第一下打開以後，最少還要再挖幾下（一整片空白算一下）。v3.178.1：學生遇到「第一下就全部打開、1 秒過關」，太少就重出
+  const KEEP = 5;
+  function steps(w, h, mine, first) { const N = nbs(w, h), num = count(N, mine), open = new Uint8Array(w * h); flood(N, num, open, first); let c = 0; for (let i = 0; i < w * h; i++) if (!open[i] && !mine[i] && !num[i]) { flood(N, num, open, i); c++; } for (let i = 0; i < w * h; i++) if (!open[i] && !mine[i]) c++; return c; }
+  function make(lv, first) { const t = Date.now(); let m; for (let k = 0; k < 4000; k++) { m = lay(lv.w, lv.h, lv.n, first); if (steps(lv.w, lv.h, m, first) >= KEEP && solvable(lv.w, lv.h, lv.n, m, first)) return { m, fair: true }; if (Date.now() - t > TRY_MS) break; } return { m, fair: false }; }
 
   // ── 開局、動作 ──
   const fresh = (lv, extra) => Object.assign({ lv, w: lv.w, h: lv.h, n: lv.n, N: nbs(lv.w, lv.h), mine: null, num: null, open: new Uint8Array(lv.w * lv.h), flag: new Uint8Array(lv.w * lv.h), mode: 'dig', started: 0, done: false, won: false, hints: 0, result: null, moves: 0, fair: false }, extra);
@@ -174,7 +177,7 @@
     isPlaying() { return !!g && !g.done; },
     isFree() { return !!g && g.tut !== undefined; },
     hide() { }, LEVELS,
-    _t: { start, learn, dig, flag, chord, hint, make, lay, solvable, deduce, count, nbs, LESSONS, BY_ID, game: () => g }
+    _t: { start, learn, dig, flag, chord, hint, make, lay, steps, KEEP, solvable, deduce, count, nbs, LESSONS, BY_ID, game: () => g }
   };
   window.PuppyMines = api;
 })();

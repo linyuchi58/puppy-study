@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.178.0';
-  const APP_BUILD = '20270102-7';
+  const APP_VERSION = 'v3.178.1';
+  const APP_BUILD = '20270102-8';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -5766,6 +5766,7 @@
       if (window.PuppyMines) {   // v3.173.0：💣 踩地雷
         const M = window.PuppyMines._t, e = []; 
         window.PuppyMines.LEVELS.slice(0, 5).forEach(lv => { const f = Math.floor(lv.w * lv.h / 2), r = M.make(lv, f), N = M.nbs(lv.w, lv.h), c = M.count(N, r.m); if (r.m.reduce((a, b) => a + b, 0) !== lv.n || c[f] || r.m[f] || !r.fair || !M.solvable(lv.w, lv.h, lv.n, r.m, f)) e.push(lv.id); });
+        { const lv = window.PuppyMines.LEVELS[0]; for (let k = 0; k < 300; k++) { const f = k % 36; if (M.steps(lv.w, lv.h, M.make(lv, f).m, f) < M.KEEP) { e.push('第一下就快過關'); break; } } }   // v3.178.1
         M.LESSONS.forEach((L, k) => { const s = [...L.b.join('')], w = L.b[0].length, N = M.nbs(w, L.b.length), m = s.map(x => (/[*F]/.test(x) ? 1 : 0)), d = M.deduce(N, M.count(N, m), s.map(x => (x === 'o' ? 1 : 0)), m.reduce((a, b) => a + b, 0), true), sf = d.safe.map(x => x[0]); if (L.b.some(r => r.length !== w) || s.some((x, i) => (x === '.' && !sf.includes(i)) || (m[i] && !d.mine.has(i)))) e.push('小教室 ' + (k + 1)); });
         ok(!e.length, '踩地雷：第一下一定安全、地雷數量對、題目靠推理就能完成，小教室每一招都推得出來：' + e.join('、'));
       }
