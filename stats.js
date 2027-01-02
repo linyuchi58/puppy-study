@@ -17,7 +17,7 @@
   const STAMP = 'puppyStudy.teacherStamp.v1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const SUBJ = { english: '🌍 外語教室', math: '🧮 數學教室', typing: '⌨️ 打字練習', puzzle: '🧩 益智挑戰／🔬 實驗室', homework: '✅ 好習慣打卡', calm: '🌈 心情小站', duel: '⚔️ 雙人對戰', arcade: '🎪 挑戰遊樂場' };
+  const SUBJ = { english: '🌍 外語教室', music: '🎼 樂理小教室', taigi: '🏮 閩南語教室', math: '🧮 數學教室', typing: '⌨️ 打字練習', puzzle: '🧩 益智挑戰／🔬 實驗室', homework: '✅ 好習慣打卡', calm: '🌈 心情小站', duel: '⚔️ 雙人對戰', arcade: '🎪 挑戰遊樂場' };
   const TY = { en: '🔤 英打', zh: 'ㄅ 注音鍵位', cn: '中 中文打字' };
 
   function cred() { try { const x = JSON.parse(localStorage.getItem(STAMP) || 'null') || {}; return x.email && x.key ? { email: x.email, key: x.key } : null; } catch (e) { return null; } }

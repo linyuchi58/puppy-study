@@ -8,7 +8,8 @@
     { id: 'music', files: ['music_core.js', 'music_songs.js', 'music.js'], ico: '🎼', name: '音樂創作', sub: '把音符放到五線譜上，小狗就會唱給你聽！還有好多範例歌曲可以聽、可以改。', c: '#d6568c', bg: '#fff0f6' },
     { id: 'perc', files: ['music_core.js', 'music_songs.js', 'stage.js', 'stage_perc.js'], ico: '🥁', name: '打擊樂教室', sub: '把鼓、木琴、大鑼拖上舞台，選一首歌，小狗樂團就會合奏！還有每個樂器的祕密。', c: '#c2410c', bg: '#fff4e6' },
     { id: 'str', files: ['music_core.js', 'music_songs.js', 'stage.js', 'stage_str.js'], ico: '🎻', name: '弦樂教室', sub: '小提琴、大提琴、二胡、豎琴……排出你的弦樂團，聽聽看誰唱旋律、誰唱低音。', c: '#3b5bdb', bg: '#eef3ff' },
-    { id: 'theory', files: ['music_core.js', 'music_songs.js', 'music.js', 'theory.js'], ico: '🎓', name: '樂理小教室', sub: '五線譜、節奏、強弱、音階……跟小狗一課一課學，聽一聽、按一按、拍一拍，闖關拿星星！', c: '#7048e8', bg: '#f5f0ff' }
+    { id: 'theory', files: ['music_core.js', 'music_songs.js', 'music.js', 'theory.js'], ico: '🎓', name: '樂理小教室', sub: '五線譜、節奏、強弱、音階……跟小狗一課一課學，聽一聽、按一按、拍一拍，闖關拿星星！', c: '#7048e8', bg: '#f5f0ff' },
+    { id: 'tw', files: [], ico: '🏮', name: '閩南語教室', sub: '教育部真人錄音！家族關係圖、逛夜市吃小吃，還有過年吉祥話。', c: '#b5391f', bg: '#fff1ec' }   // v3.184.1：程式在 lang.js
   ];
   let api = null, pane = null, view = 'home', busy = false;
   const loaded = {};
@@ -27,8 +28,8 @@
   }
   function home() {
     close(); view = 'home'; css();
-    pane.innerHTML = `<div class="card-box"><h2 style="margin:0;font-size:1.4rem">🎪 綜合教室</h2><p class="section-sub" style="margin:4px 0">在這裡玩創作！想玩哪一個？</p>
-      <div class="ar2-cards">${CARDS.map(k => `<button type="button" class="ar2-card" data-art="${k.id}" style="--c:${k.c};--b:${k.bg}"><span class="i" aria-hidden="true">${k.ico}</span><b>${k.name}</b><small>${k.sub}</small><em>${{ music: '🎵 開始作曲', theory: '🚩 一起闖關' }[k.id] || '🎭 上台表演'}</em></button>`).join('')}</div></div>`;
+    pane.innerHTML = `<div class="card-box"><h2 style="margin:0;font-size:1.4rem">🎪 綜合教室</h2><p class="section-sub" style="margin:4px 0">玩音樂、學閩南語！想去哪一間？</p>
+      <div class="ar2-cards">${CARDS.map(k => `<button type="button" class="ar2-card" data-art="${k.id}" style="--c:${k.c};--b:${k.bg}"><span class="i" aria-hidden="true">${k.ico}</span><b>${k.name}</b><small>${k.sub}</small><em>${k.id === 'tw' ? ROOMS.tw.prog(api.getState()) : { music: '🎵 開始作曲', theory: '🚩 一起闖關' }[k.id] || '🎭 上台表演'}</em></button>`).join('')}</div></div>`;
     pane.querySelectorAll('[data-art]').forEach(b => b.addEventListener('click', () => open(b.dataset.art)));
   }
   const close = () => { if (view !== 'home' && ROOMS[view]) ROOMS[view].close(); };
