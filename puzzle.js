@@ -313,6 +313,10 @@
     { id: 'reversi', ico: '⚪', name: '黑白棋', sub: '夾住就翻面（有小教室）' },
     // v3.173.0（老師 2027-01-02）：早期電腦內建的經典遊戲
     { id: 'mines', ico: '💣', name: '踩地雷', sub: '經典推理遊戲（有小教室）' },
+    // v3.179.0（老師 2027-01-02）：用寵物夥伴的圖案繡十字繡
+    { id: 'stitch', ico: '🧵', name: '汪汪十字繡', sub: '照號碼繡出寵物（有教學）' },
+    // v3.180.0（老師 2027-01-02）：把放錯的寶石搬到對的顏色
+    { id: 'gem', ico: '💎', name: '汪汪寶石畫', sub: '搬寶石，排出圖案（有教學）' },
     { id: 'sudoku', ico: '🔢', name: '數獨', sub: '數字不重複' },
     { id: 'slide', ico: '🔲', name: '數字華容道', sub: '滑回 1、2、3' },
     // v3.37.1：⚖️ 槓桿天平拿掉（和 🔬 實驗室的槓桿平衡工坊重複）
@@ -349,7 +353,7 @@
     { id: 'quickdraw', ico: '✏️', name: '猜畫小遊戲', sub: 'Quick, Draw!（新分頁、不計獎勵）', url: 'https://quickdraw.withgoogle.com/?locale=zh_TW' }
     // v3.34.0：🪞 對稱魔法工坊搬到 🔬 互動實驗室（lab.js）
   ];
-  const SUBS = { jigsaw: 'PuppyJigsaw', tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', checkers: 'PuppyCheckers', xiangqi: 'PuppyXiangqi', chess: 'PuppyChess', reversi: 'PuppyReversi', mines: 'PuppyMines', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet', domino: 'PuppyDomino', bubble: 'PuppyBubble', mech: 'PuppyMech', pipe: 'PuppyPipe' };
+  const SUBS = { jigsaw: 'PuppyJigsaw', tangram: 'PuppyTangram', gomoku: 'PuppyGomoku', checkers: 'PuppyCheckers', xiangqi: 'PuppyXiangqi', chess: 'PuppyChess', reversi: 'PuppyReversi', mines: 'PuppyMines', stitch: 'PuppyStitch', gem: 'PuppyGem', sudoku: 'PuppySudoku', slide: 'PuppySlide', laser: 'PuppyLaser', pento: 'PuppyPento', geo: 'PuppyGeo', marble: 'PuppyMarble', soma: 'PuppySoma', code: 'PuppyCode', m24: 'Puppy24', jam: 'PuppyJam', flow: 'PuppyFlow', bot: 'PuppyBot', word: 'PuppyWord', set: 'PuppySet', hanoi: 'PuppyHanoi', melody: 'PuppyMelody', nono: 'PuppyNono', toss: 'PuppyToss', magnet: 'PuppyMagnet', domino: 'PuppyDomino', bubble: 'PuppyBubble', mech: 'PuppyMech', pipe: 'PuppyPipe' };
   // v3.52.0：正在玩的遊戲叫什麼（今天紀錄用）
   function hubName() {
     const id = Object.keys(SUBS).find(k => sub && window[SUBS[k]] === sub);
@@ -824,6 +828,7 @@
       if (api.won) api.won();
       return r;
     },
+    data, save() { api.save(); },   // v3.179.0：十字繡繡到一半要存
     dayLeft(lv) { const d = today(); return Math.max(0, lv.per - ((d.wins && d.wins[lv.id]) || 0)); },
     wins(id) { return data().wins[id] || 0; },
     best(id) { return data().best[id] || 0; },
@@ -856,6 +861,7 @@
         resizeT = setTimeout(() => { if (view === 'play' && game && pane && pane.getClientRects().length && !busy && !drag) { const res = game.result; render(); if (res) showResult(); } }, 200);
       });
     },
+    canResume() { return view === 'sub' && !!sub && !!sub.saves && !!sub.isPlaying(); },   // v3.180.0：玩到一半會存進度的遊戲
     show() { render(); },
     stop() { stopAll(); },
     atHome() { return view === 'home'; },

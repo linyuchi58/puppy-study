@@ -47,6 +47,7 @@
   }
 
   let api = null;
+  const WRAP = 120; let wrapT = 0;   // v3.180.0（老師 2027-01-02）：會存進度的遊戲（十字繡、寶石畫），時間到多給 2 分鐘收尾，再自動存檔離開
   let grace = false;          // 時間用完那一刻正在玩的那一局：可以玩完
   let wasPlaying = false;
   let unsaved = 0;
@@ -202,12 +203,14 @@
     return !!el && el.style.display !== 'none' && !!el.getClientRects().length;
   }
   function locked() { return info().left <= 0; }
+  function wraps() { const P = pz(); return !!(P && P.canResume && P.canResume()); }
 
   // 每秒：正在玩就扣時間；時間到了就處理鎖定
   function tick() {
     if (!api) return;
     const P = pz();
-    const playing = !!(P && P.isPlaying && P.isPlaying());
+    const before0 = info().left;   // 這一秒開始的時候還有沒有時間
+    const playing = !!(P && P.isPlaying && P.isPlaying()) && !(P.isFree && P.isFree());   // v3.180.0：教學不扣時間（踩地雷、十字繡的教學以前會扣）
     const shown = puzzleShown();
     // v3.46.0：剛開始玩的那一刻算一次操作（從選單點進去）
     if (playing && !wasPlaying) lastInput = Math.max(lastInput, Date.now() - 1000);
@@ -221,9 +224,9 @@
       const left = before - 1;
       if (before > 0 && left <= 0) {
         // 剛剛用完：這一局可以玩完
-        grace = true;
+        grace = true; wrapT = 0;
         save();
-        say('⏰ 今天的益智遊戲時間用完了！這一局可以玩完，玩完就去學習區賺時間吧！');
+        say(wraps() ? '⏰ 今天的益智遊戲時間用完了！再給你 2 分鐘收尾，時間到會自動存檔，下次可以接著做。' : '⏰ 今天的益智遊戲時間用完了！這一局可以玩完，玩完就去學習區賺時間吧！');
       } else if (left === 60 && !warned['1m' + todayStr()]) {
         warned['1m' + todayStr()] = 1;
         say('⏰ 益智遊戲時間只剩 1 分鐘囉！');
@@ -236,6 +239,11 @@
         if (wasPlaying || grace) { grace = false; save(); }
         // 這一局玩完回到選單 → 換成休息卡（看結果畫面時先不打擾）
         if (shown && P && P.atHome && P.atHome() && !document.querySelector('#tab-puzzle .pt-lock')) P.show();
+      } else if (grace && shown && !document.hidden && wraps() && before0 <= 0 && ++wrapT >= WRAP) {
+        grace = false; if (P.stop) P.stop();   // 離開前遊戲會自己存檔
+        say('💾 幫你存好了！下次有遊戲時間，再接著做。現在去學習區賺時間吧！');
+      } else if (grace && wraps() && wrapT === WRAP - 30 && !warned['w' + todayStr()]) {
+        warned['w' + todayStr()] = 1; say('⏰ 再 30 秒就要存檔離開囉！');
       } else if (!grace && shown) {
         // 時間已經用完還開新的一局：回到休息卡
         if (P && P.stop) P.stop();
@@ -272,6 +280,8 @@
     const t = info();
     const P = pz();
     if (P && P.isFree && P.isFree()) return `<span class="pt-ico">📗</span><span class="pt-main"><b>小教室不扣時間，放心慢慢學！</b></span><span class="pt-keep">⏸ 遊戲時間停在 <b>${fmt(t.left)}</b></span>@@`;
+    const wl = grace && wraps() ? WRAP - wrapT : 0;
+    if (wl > 0) return `<span class="pt-ico">💾</span><span class="pt-main">收尾時間 <b class="pt-left low">${fmt(wl)}</b></span>　會自動存檔@@`;
     const pct = t.total ? Math.max(0, Math.min(100, Math.round(t.left / t.total * 100))) : 0;
     const lvTxt = t.levelFull ? `學習加時已滿 ${LEVEL_CAP_MIN} 分` : `學習加時 ${t.levelMin}／${LEVEL_CAP_MIN} 分`;
     const lvLine = t.guest
@@ -391,7 +401,7 @@
       refresh();
     },
     earn, addBonus, info, locked, refresh, spend, flush: () => { if (unsaved) save(); },
-    isGrace: () => grace,
+    isGrace: () => grace, wrapLeft: () => (grace && wraps() ? WRAP - wrapT : 0),
     isPaused: () => paused,
     lockHtml, bindLock,
     _t: { setGuest: g => { guestOverride = (g === null || g === undefined) ? null : !!g; lastNo = 0; }, setLevel: f => { if (api) api.level = f; }, tick, today, data, fmt, barHtml, setGrace: g => { grace = !!g; }, reset: () => { lastNo = 0; grace = false; wasPlaying = false; warned = {}; lastInput = Date.now(); paused = false; }, idleFor: sec => { lastInput = Date.now() - sec * 1000; }, poke }

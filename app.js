@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.178.0';
-  const APP_BUILD = '20270102-7';
+  const APP_VERSION = 'v3.180.0';
+  const APP_BUILD = '20270102-10';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -4439,6 +4439,7 @@
   }
   // v3.14.0：🧩 益智挑戰（魔術方塊）
   if (window.PuppyPuzzle) {
+    window.PuppyStitchPet = () => state.pets.current || '';   // v3.179.0：十字繡把現在的夥伴排最前面
     window.PuppyPuzzle.mount(document.getElementById('tab-puzzle'), {
       getState: () => state,
       save: () => saveState(),
@@ -5763,9 +5764,35 @@
         ok(!SL.isSolved(b) && b.slice().sort((x, y) => x - y).join() === Array.from({ length: 16 }, (_, i) => i).join() && moved === 1 && SL.isSolved(b2) && moved3 === 3 && SL.isSolved(b3), '數字華容道：打亂後不是原樣、數字齊全；點同一欄最下面一次滑 3 格');
       }
       // v3.48.0：🔐 密碼破解王、🎯 24 點、🚗 塞車大脫困
+      if (window.PuppyStitch) {   // v3.179.0：🧵 汪汪十字繡
+        const X = window.PuppyStitch, M = X._t, e = [], petIds = new Set(PETS.map(p => p[0]));
+        X.LEVELS.forEach(l => { if (l.g.length !== l.w * l.h || l.total < 150 || !petIds.has(l.pid) || l.pal.some((c, k) => !/^#[0-9a-f]{6}$/.test(c) || !l.g.includes(k)) || Math.max(...l.g) >= l.pal.length) e.push(l.id); });
+        ['num', 'add', 'mul'].forEach(m => { for (let k = 1; k < 200; k++) { const r = M.labels(14, m, k); if (new Set(r.N).size !== 14 || r.F.some((f, i) => { const q = f.match(/^(\d+)([＋－×÷])(\d+)$/); return q ? ({ '＋': +q[1] + +q[3], '－': q[1] - q[3], '×': q[1] * q[3], '÷': q[1] / q[3] })[q[2]] !== r.N[i] : +f !== r.N[i]; })) { e.push('算式 ' + m); break; } } });
+        const a = Uint8Array.from({ length: 77 }, (_, i) => i * 7 % 3 === 1 ? 1 : 0); if (M.unpack(M.pack(a), 77).join() !== a.join()) e.push('存檔');
+        ok(!e.length && X.LEVELS.length === (PETS.length - 1) * 3, `汪汪十字繡：${X.LEVELS.length} 張寵物圖案都完整、線軸的算式都對、繡到一半存得回來${e.length ? '（' + e.slice(0, 4).join('、') + '）' : ''}`);
+      }
+      if (window.PuppyGem) {   // v3.180.0：💎 汪汪寶石畫
+        const X = window.PuppyGem, M = X._t, e = [];
+        X.LEVELS.forEach((l, q) => {
+          const G = M.scramble(l, 99 + q), cnt = (A, c) => A.filter(v => v === c).length; if (l.pal.some((_, c) => cnt(G, c) !== cnt(l.t, c)) || M.right(l, G) > l.total * .55) e.push(l.id + ' 題目');
+          const S = { G: G.slice(), tray: [], cap: 0 }; S.cap = M.capOf(l, S.G); let n = 0; while (!M.solved(l, S.G) && n++ < 3000) { const W = []; l.t.forEach((_, i) => { if (M.wrong(l, S.G, i)) W.push(i); }); const F = M.lift(l, S, W[(n * 7919) % W.length]); if (S.tray.length > S.cap) { e.push(l.id + ' 盒子'); break; } if (!F.length && M.bestMove(l, S) < 0) break; } if (!M.solved(l, S.G)) e.push(l.id + ' 卡住');
+        });
+        ok(!e.length && X.LEVELS.length === 12 + (PETS.length - 1) * 2, `汪汪寶石畫：${X.LEVELS.length} 張都排得完，隨便點也不會卡住${e.length ? '（' + e.slice(0, 4).join('、') + '）' : ''}`);
+        const T = window.PuppyPlaytime, PZ = window.PuppyPuzzle; if (T && PZ.canResume) {   // 時間到：會存進度的遊戲多 2 分鐘，然後存檔離開
+          const bk = JSON.stringify(state), t0 = activeTab, hid = []; try {
+            T._t.setGuest(false); T._t.reset(); switchTab('puzzle'); for (let d = document.getElementById('tab-puzzle'); d && d !== document.documentElement; d = d.parentElement) if (getComputedStyle(d).display === 'none') { hid.push([d, d.style.cssText]); d.style.setProperty('display', 'block', 'important'); } ['stTut', 'gmTut'].forEach(k => { PZ._t.data()[k] = 1; }); const res = [];
+            [[window.PuppyStitch, 'xs-corgi-s', x => { x.pickSpool(0); x.stitch(x.game().lv.g.indexOf(0), true); }], [X, 'gm-heart', x => x.move(x.bestMove(x.game().lv, x.game().S))]].forEach(([mod, id, act]) => {
+              T._t.today().used = 0; T._t.reset(); mod._t.start(id, true); act(mod._t); T._t.today().used += T.info().left - 1; T._t.poke(); T._t.tick(); const g1 = T.isGrace() && PZ.isPlaying(); for (let i = 0; i < 119; i++) { T._t.poke(); T._t.tick(); } const mid = PZ.isPlaying(); for (let i = 0; i < 3; i++) { T._t.poke(); T._t.tick(); } res.push(g1 && mid && !PZ.isPlaying() && !!mod._t.saved(id));
+            });
+            T._t.reset(); T._t.today().used += T.info().left - 50; const u1 = T._t.today().used; window.PuppyMines._t.learn(0); T._t.poke(); T._t.tick(); T._t.tick(); res.push(T._t.today().used === u1); PZ.stop();
+            ok(res.every(Boolean), '十字繡、寶石畫：時間到還有 2 分鐘，然後自動存檔離開；教學不扣時間' + (res.every(Boolean) ? '' : '（' + res + '）'));
+          } catch (er) { ok(false, '2 分鐘收尾檢查出錯：' + er.message); } finally { try { PZ.stop(); } catch (x) { /* 忽略 */ } hid.forEach(([d, c]) => { d.style.cssText = c; }); const o = JSON.parse(bk); Object.keys(state).forEach(k => { delete state[k]; }); Object.assign(state, o); T._t.setGuest(null); T._t.reset(); switchTab(t0); }
+        }
+      }
       if (window.PuppyMines) {   // v3.173.0：💣 踩地雷
         const M = window.PuppyMines._t, e = []; 
         window.PuppyMines.LEVELS.slice(0, 5).forEach(lv => { const f = Math.floor(lv.w * lv.h / 2), r = M.make(lv, f), N = M.nbs(lv.w, lv.h), c = M.count(N, r.m); if (r.m.reduce((a, b) => a + b, 0) !== lv.n || c[f] || r.m[f] || !r.fair || !M.solvable(lv.w, lv.h, lv.n, r.m, f)) e.push(lv.id); });
+        { const lv = window.PuppyMines.LEVELS[0]; for (let k = 0; k < 300; k++) { const f = k % 36; if (M.steps(lv.w, lv.h, M.make(lv, f).m, f) < M.KEEP) { e.push('第一下就快過關'); break; } } }   // v3.178.1
         M.LESSONS.forEach((L, k) => { const s = [...L.b.join('')], w = L.b[0].length, N = M.nbs(w, L.b.length), m = s.map(x => (/[*F]/.test(x) ? 1 : 0)), d = M.deduce(N, M.count(N, m), s.map(x => (x === 'o' ? 1 : 0)), m.reduce((a, b) => a + b, 0), true), sf = d.safe.map(x => x[0]); if (L.b.some(r => r.length !== w) || s.some((x, i) => (x === '.' && !sf.includes(i)) || (m[i] && !d.mine.has(i)))) e.push('小教室 ' + (k + 1)); });
         ok(!e.length, '踩地雷：第一下一定安全、地雷數量對、題目靠推理就能完成，小教室每一招都推得出來：' + e.join('、'));
       }
