@@ -1,6 +1,6 @@
 // 《汪汪小精靈 學習小伙伴》🌍 外語教室（v3.171.0，老師 2027-01-01）
 // 大廳：🦉 英語單字闖關（app.js 原本的）、✏️ 英語句子教室（lang_en.js）、日語、韓語、越南語教室（lang_asia.js，v3.172.0）。分頁代號還是 english，舊紀錄、寵物解鎖、後台統計都不受影響。
-// 這個檔是大廳＋所有語言教室共用的「學一學→闖關→複習」引擎；每間教室的課文和題目在 lang_xx.js，按了才下載。
+// 這個檔是大廳＋所有語言教室共用的「學一學→闖關→複習」引擎；每間教室的課文和題目在 lang_xx.js，按了才下載（英語句子有兩個檔）。
 // 教室（window.PuppyLangRooms[代號]）要有：
 //   { id, ico, name, sub, lang（語音代號）, color, stages:[名稱], lessons:[{ id, st, ico, name, sub, gr }], learn(課, 容器, 工具), quiz(課, 'a'|'b') → 題目[], review(弱點 sid[], 學過的課[]) → 題目[] }
 // 題目：{ t:'pick', q, pic, hear, opts:[{ h, ok }], why, say, zh, sid, time }、{ t:'order', zh, pic, tiles, ans:[[…]], end, why, say, sid }、{ t:'spot', zh, pic, toks, bad:[第幾張], fix, why, say, sid }
@@ -10,7 +10,7 @@
   const ROOMS = window.PuppyLangRooms = window.PuppyLangRooms || {};
   const CARDS = [
     { id: 'words', ico: '🦉', name: '英語單字闖關', sub: '聽發音、認單字、拼拼看。從國小入門 300 字開始。', c: '#2b8a3e' },
-    { id: 'es', file: 'lang_en.js', ico: '✏️', name: '英語句子教室', sub: '把單字排成句子！學句型、文法，還有昨天、現在、明天怎麼說。', c: '#1c6fb8', n: 26 },
+    { id: 'es', file: ['lang_en2.js', 'lang_en.js'], ico: '✏️', name: '英語句子教室', sub: '把單字排成句子！從「我是誰」到國中一年級，共七站 42 課。', c: '#1c6fb8', n: 84 },
     { id: 'jp', file: 'lang_asia.js', ico: '🌸', name: '日語教室', sub: '從あいうえお開始認五十音，再學打招呼、數字、買東西。', c: '#c2255c', n: 50 },
     { id: 'kr', file: 'lang_asia.js', ico: '한', name: '韓語教室', sub: '韓文字母像積木，拼一拼就會唸！再學打招呼、數字、買東西。', c: '#1864ab', n: 24 },
     { id: 'vn', file: 'lang_asia.js', ico: '🍜', name: '越南語教室', sub: '打招呼、家人、買東西，還能學會在越南餐廳點餐。', c: '#0b7285', n: 18 }
@@ -76,6 +76,8 @@
     return one(2);
   }
 
+  if (/[?&]selftest=1/.test(location.search) && document.readyState === 'loading') ['lang_en2.js', 'lang_en.js', 'park_kr.js'].forEach(f => document.write('<scr' + 'ipt src="./' + f + '"></scr' + 'ipt>'));   // 自動檢查要先載入
+
   // ── 大廳 ──
   function home() {
     view = 'home'; room = null; run = null; lesson = null; hush(); css();
@@ -88,7 +90,7 @@
   async function open(id) {
     if (id === 'words') { view = 'words'; api.words(); return true; }
     const k = CARDS.find(x => x.id === id); if (!k || busy) return false;
-    if (!ROOMS[id]) { busy = true; try { await load(k.file); } catch (e) { api.say('🌍 教室載不進來，請檢查網路再試一次。'); return false; } finally { busy = false; } }
+    if (!ROOMS[id]) { busy = true; try { for (const f of [].concat(k.file)) await load(f); } catch (e) { api.say('🌍 教室載不進來，請檢查網路再試一次。'); return false; } finally { busy = false; } }
     if (!ROOMS[id] || !api.active()) return false;
     room = ROOMS[id]; hall(); return true;
   }
@@ -101,8 +103,9 @@
       <div class="lg-top" style="margin-top:10px"><div class="lg-bar"><i style="width:${n / all * 100}%"></i></div><b>過關 ${n}／${all}</b></div>
       ${noVoice(room.lang) ? `<div class="lg-note">🔇 這台平板沒有${room.voiceName}的發音，所以聽力題會改成看文字。想聽發音，可以請大人到平板的「設定」加裝${room.voiceName}語音。</div>` : ''}
       <p class="section-sub" style="margin:8px 0 0">每一課都可以直接學。先「學一學」，再闖兩關。<b>答對 7 成以上</b>就過關。</p>
-      ${room.stages.map((st, i) => `<div class="lg-st">${st}</div><div class="lg-les">${room.lessons.filter(l => l.st === i).map(l => `<div class="lg-le"${l === nx ? ' style="border-color:var(--orange);box-shadow:0 0 0 3px #ffe7c7"' : ''}><b>${l.ico} ${l.name}</b><small>${l.sub}</small><div><button class="l" data-l="${l.id}">📖 學一學</button>${['a', 'b'].map((q, j) => `<button class="${o.done[l.id + q] ? 'ok' : ''}" data-q="${l.id}|${q}">${o.done[l.id + q] ? '✓ ' : ''}第 ${j + 1} 關</button>`).join('')}</div></div>`).join('')}</div>`).join('')}`);
-    on('[data-home]', home); on('[data-rev]', () => review()); on('[data-l]', b => learn(b.dataset.l)); on('[data-q]', b => { const [l, q] = b.dataset.q.split('|'); start(l, q); });
+      ${room.stages.length > 4 ? `<div class="lg-col" style="justify-content:center">${room.stages.map((st, i) => { const A = room.lessons.filter(l => l.st === i), d = A.filter(l => o.done[l.id + 'a'] && o.done[l.id + 'b']).length; return `<button type="button" class="lg-c" data-st="${i}">${st.split('：')[0]} ${d}／${A.length}</button>`; }).join('')}</div>` : ''}
+      ${room.stages.map((st, i) => `<div class="lg-st" id="lgSt${i}" style="scroll-margin-top:160px">${st}</div><div class="lg-les">${room.lessons.filter(l => l.st === i).map(l => `<div class="lg-le"${l === nx ? ' style="border-color:var(--orange);box-shadow:0 0 0 3px #ffe7c7"' : ''}><b>${l.ico} ${l.name}</b><small>${l.sub}</small><div><button class="l" data-l="${l.id}">📖 學一學</button>${['a', 'b'].map((q, j) => `<button class="${o.done[l.id + q] ? 'ok' : ''}" data-q="${l.id}|${q}">${o.done[l.id + q] ? '✓ ' : ''}第 ${j + 1} 關</button>`).join('')}</div></div>`).join('')}</div>`).join('')}`);
+    on('[data-home]', home); on('[data-st]', b => document.getElementById('lgSt' + b.dataset.st).scrollIntoView({ behavior: 'smooth', block: 'start' })); on('[data-rev]', () => review()); on('[data-l]', b => learn(b.dataset.l)); on('[data-q]', b => { const [l, q] = b.dataset.q.split('|'); start(l, q); });
     api.sync();
   }
   function learn(id) {
