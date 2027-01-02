@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v3.183.0';
-  const APP_BUILD = '20270102-14';
+  const APP_VERSION = 'v3.184.0';
+  const APP_BUILD = '20270102-15';
   window.PUPPY_VERSION = APP_VERSION + '（' + APP_BUILD + '）';   // v3.8.1：測驗準備畫面顯示版本，方便老師確認全班同一版
   // 網址加 ?selftest=1 或 ?apptest=1 是自動測試：用另一個存檔位置，不會動到學生真正的紀錄
   const SELFTEST = /[?&](selftest|apptest)=1/.test(location.search);
@@ -7100,10 +7100,11 @@
             ok(hallOk && !be.length && E.lessons.length === 42 && E.lessons.length * 2 === G.CARDS.find(c => c.id === 'es').n, '英語句子教室：七站 42 課，每課都有學一學、每關 10 題都只有一個正確答案' + (be.length ? '（' + [...new Set(be)].slice(0, 4).join('、') + '）' : ''));
           }
           if (G.ROOMS.th) {   // v3.181.0：泰語教室（和日、韓、越一起檢查）
-            const be = [], sids = new Set(); ['jp', 'kr', 'vn', 'th'].forEach(id => { const R = G.ROOMS[id]; if (R.lessons.length * 2 !== G.CARDS.find(c => c.id === id).n) be.push(id + '課數'); R.lessons.forEach(l => { (l.I || []).concat(l.sit || [], l.price || []).forEach(x => { if (sids.has(id + x.sid)) be.push(id + x.sid + '重複'); sids.add(id + x.sid); if (id === 'th' && (!x.t || !x.r || !x.zh || !/^[\u0e00-\u0e7f]+$/.test(x.t) || (x.cut.length > 1 && x.cut.length !== x.r.split(' ').length))) be.push(x.sid + x.zh); });
-              ['a', 'b'].forEach(v => { for (let k = 0; k < 5; k++) { const q = R.quiz(l, v); if (q.length !== 10) be.push(l.id + '題數' + q.length); q.forEach(z => { if ((z.t === 'pick' && (z.opts.filter(o => o.ok).length !== 1 || z.opts.length < 3 || new Set(z.opts.map(o => o.h)).size !== z.opts.length)) || (z.t === 'order' && (z.ans.some(a => a.some(w => !z.tiles.includes(w))) || (id === 'th' && z.tiles.some(w => !z.lab[w]))))) be.push(l.id + ':' + z.sid); }); } }); }); });
+            const be = [], sids = new Set(); ['jp', 'kr', 'vn', 'th', 'tw'].forEach(id => { const R = G.ROOMS[id]; if (R.lessons.length * 2 !== G.CARDS.find(c => c.id === id).n) be.push(id + '課數'); R.lessons.forEach(l => { (l.I || []).concat(l.sit || [], l.price || []).forEach(x => { if (sids.has(id + x.sid)) be.push(id + x.sid + '重複'); sids.add(id + x.sid); if (id === 'th' && (!x.t || !x.r || !x.zh || !/^[\u0e00-\u0e7f]+$/.test(x.t) || (x.cut.length > 1 && x.cut.length !== x.r.split(' ').length))) be.push(x.sid + x.zh); if (id === 'tw' && (!(window.PuppyTwAudio || {})[x.t] || !x.r || !x.zh || (x.cut.length > 1 && x.cut.length !== x.r.replace(/--| /g, '-').split('-').length))) be.push('tw' + x.t); });
+              ['a', 'b'].forEach(v => { for (let k = 0; k < 5; k++) { const q = R.quiz(l, v); if (q.length !== 10) be.push(l.id + '題數' + q.length); q.forEach(z => { if ((z.t === 'pick' && (z.opts.filter(o => o.ok).length !== 1 || z.opts.length < 3 || new Set(z.opts.map(o => o.h)).size !== z.opts.length)) || (z.t === 'order' && (z.ans.some(a => a.some(w => !z.tiles.includes(w))) || ((id === 'th' || id === 'tw') && z.tiles.some(w => !z.lab[w]))))) be.push(l.id + ':' + z.sid); }); } }); }); });
+            { const TR = G.ROOMS.tw.TREE, AU = window.PuppyTwAudio || {}; Object.entries(TR).forEach(([k, t]) => { const ns = new Set(), c = {}; t.n.forEach(n => { c[n[0]] = (c[n[0]] || 0) + 1; ns.add(n[0] + (c[n[0]] > 1 ? '#' + c[n[0]] : '')); if (!AU[n[0]]) be.push('家族圖' + k + n[0]); }); t.c.concat(t.p.map(p => p[0].split('+').concat(p.slice(1)))).flat().forEach(x => { if (!ns.has(x)) be.push('家族圖' + k + '線' + x); }); }); G.ROOMS.tw.LINE.forEach(x => { if (!AU[x[1]]) be.push('時間表' + x[1]); }); }
             goTab('lang'); document.querySelector('#tab-english [data-room="th"]').click(); const hall = document.querySelectorAll('#tab-english [data-l]').length === 9;
-            ok(hall && !be.length, '外語教室：日、韓、越、泰每關 10 題都只有一個正確答案；泰語字卡都有諧音' + (be.length ? '（' + [...new Set(be)].slice(0, 6).join('、') + '）' : ''));
+            ok(hall && !be.length, '外語教室：閩南語每個詞都有錄音；日、韓、越、泰、閩南語每關 10 題都只有一個正確答案；泰語字卡都有諧音' + (be.length ? '（' + [...new Set(be)].slice(0, 6).join('、') + '）' : ''));
           }
           if (window.PuppyParkNum) {   // v3.183.0：體驗版「音樂時間」（只檢查資料；玩法在 park.html）
             const M = window.PuppyParkNum({ S: () => ({}), app: null, pick: a => a[0], shuf: a => a }).T, be = [], BAR = { elise: 1.5, elise2: 1.5, bday: 3, surp: 2 };

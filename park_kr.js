@@ -79,7 +79,7 @@
       if (!A.S().set.voice || !('speechSynthesis' in window)) return;
       try {
         const sy = window.speechSynthesis; sy.cancel();
-        list.forEach(([t, ko]) => { const u = new SpeechSynthesisUtterance(t), v = ko ? vs(/^ko/i) : vs(/^zh[-_]TW/i); u.lang = ko ? 'ko-KR' : 'zh-TW'; u.rate = ko ? 0.8 : 0.95; u.pitch = 1.1; if (v.length) u.voice = v.find(x => /Google|Natural|Premium|Enhanced|Yuna|SunHi/i.test(x.name)) || v[0]; sy.speak(u); });
+        list.forEach(([t, ko]) => { const u = new SpeechSynthesisUtterance(t), v = ko ? vs(/^ko/i) : (x => x.length ? x : vs(/^(zh[-_](CN|Hans|SG)|cmn|zh$)/i))(vs(/^zh[-_](TW|Hant[-_]TW)/i)); u.lang = ko ? 'ko-KR' : 'zh-TW'; u.rate = ko ? 0.8 : 0.95; u.pitch = 1.1; if (v.length) u.voice = v.find(x => /Google|Natural|Premium|Enhanced|Yuna|SunHi/i.test(x.name)) || v[0]; sy.speak(u); });
       } catch (e) { /* 忽略 */ }
     }
     const ko = (t, keep) => sp([[t, 1]], keep), good = (w, ...more) => sp([[pick(PRAISE), 1], [w, 1], ...more], true);
@@ -448,10 +448,10 @@
     const nm2 = p => (ez() ? `<b>${p[2]}</b><small class="kw1" lang="ko">${p[1]}</small>` : `<b lang="ko">${p[1]}</b>${zhOn() ? `<small>${p[2]}</small>` : ''}`);
     function home() {
       R = null; const d = scr(`<div class="kh">${kd()}${ez() ? '<span>想去哪裡玩？</span>' : '<span lang="ko">안녕! 어디 갈까요?</span>'}</div><div class="kg">${Object.entries(PL).map(([k, p]) => `<button class="kp" data-p="${k}" style="--c:${p[3]}"><i>${p[0]}</i>${nm2(p)}<u>${'⭐'.repeat(Math.min(3, K().n[k] || 0))}</u></button>`).join('')}</div>
-        <div class="kf"><button id="kGm">🎮 ${ez() ? '小遊戲' : `놀이${zhOn() ? ' 遊戲' : ''}`}</button><button id="kTw">🏘️ ${ez() ? '我的小鎮' : `우리 마을${zhOn() ? ' 小鎮' : ''}`} ${K().box.length}</button><button id="kLg">🗣️ ${ez() ? '中文帶路' : zhOn() ? '中文＋한국어' : '한국어만'}</button></div>${noKo() && !K().hid ? '<button class="kno" id="kNo">🔇 給大人：這台裝置沒有韓語發音，孩子會聽不到。請到「設定」加裝韓語語音（平板、手機：文字轉語音；Windows：語言→韓文→語音），或改用 Chrome、Edge 連上網路再開。點一下關掉</button>' : ''}`, room); d.classList.add('hub');
+        <div class="kf"><button id="kGm">🎮 ${ez() ? '小遊戲' : `놀이${zhOn() ? ' 遊戲' : ''}`}</button><button id="kTw">🏘️ ${ez() ? '我的小鎮' : `우리 마을${zhOn() ? ' 小鎮' : ''}`} ${K().box.length}</button></div>${noKo() && !K().hid ? '<button class="kno" id="kNo">🔇 給大人：這台裝置沒有韓語發音，孩子會聽不到。請到「設定」加裝韓語語音（平板、手機：文字轉語音；Windows：語言→韓文→語音），或改用 Chrome、Edge 連上網路再開。點一下關掉</button>' : ''}`, room); d.classList.add('hub');
       sp([['안녕하세요! 어디 갈까요?', 1], ['想去哪裡玩？點一個！', 0]]);
       d.querySelectorAll('.kp').forEach(b => tap(b, () => { snd.tap(); go(b.dataset.p); })); tap(d.querySelector('#kGm'), () => { snd.tap(); games(); }); tap(d.querySelector('#kTw'), () => { snd.tap(); town(); });
-      tap(d.querySelector('#kLg'), () => { K().g = ez() ? 'mix' : zhOn() ? 'ko' : 'zh'; A.save(); snd.tap(); home(); }); const no = d.querySelector('#kNo'); if (no) tap(no, () => { K().hid = 1; A.save(); no.remove(); });
+      const no = d.querySelector('#kNo'); if (no) tap(no, () => { K().hid = 1; A.save(); no.remove(); });
       let k = 0; const ps = [...d.querySelectorAll('.kp')]; rep(() => { const b = ps[k++ % ps.length], p = PL[b.dataset.p]; b.classList.remove('hop2'); void b.offsetWidth; b.classList.add('hop2'); sp([[p[1] + '!', 1], [p[2], 0]], true); }, 9000);
     }
     function games() {
